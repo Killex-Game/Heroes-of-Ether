@@ -42,7 +42,9 @@ const ACHIEVEMENTS = Object.freeze([
     name: "Толстяк",
     stat: "absorbedMass",
     description: "Получить массу от соперников",
-    thresholds: [1000, 5000, 10000, 50000],
+    thresholds: [10000, 50000, 100000, 500000, 1000000],
+    legacyThresholds: [1000, 5000, 10000, 50000],
+    rewards: [10, 30, 50, 100, 300],
   },
   {
     id: "maximum",
@@ -50,14 +52,17 @@ const ACHIEVEMENTS = Object.freeze([
     stat: "maxMass",
     exception: true,
     description: "Достичь массы на арене",
-    thresholds: [25000, 50000, 100000, 200000],
+    thresholds: [25000, 50000, 100000, 200000, 300000],
+    rewards: [10, 30, 50, 100, 300],
   },
   {
     id: "boosters",
     name: "По назначению",
     stat: "boosterUses",
     description: "Успешно применить бустеры",
-    thresholds: [100, 500, 1000, 5000],
+    thresholds: [1000, 5000, 10000, 50000, 100000],
+    legacyThresholds: [100, 500, 1000, 5000],
+    rewards: [10, 30, 50, 100, 150],
   },
 ]);
 const GREATNESS_REWARDS = Object.freeze([10, 30, 50, 100]);
@@ -146,7 +151,7 @@ function validateProgress(p) {
           ? !integer(s.kingLegacyDegrees) || s.kingLegacyDegrees > 4 ||
             s.claimed.king < s.kingLegacyDegrees ||
             s.absorptionKills < a.thresholds.slice(s.kingLegacyDegrees, s.claimed.king).reduce((sum, n) => sum + n, 0)
-          : s.claimed[a.id] > a.thresholds.filter((n) => s[a.stat] >= n).length),
+          : s.claimed[a.id] > a.thresholds.filter((n, i) => s[a.stat] >= (a.legacyThresholds?.[i] ?? n)).length),
     )
   )
     throw Error("Повреждён прогресс игрока. Файл сохранений не перезаписан.");
@@ -223,7 +228,7 @@ function awardAchievements(p, at = Date.now(), extraCurrent = false) {
     ) {
       p.greatness = add(
         p.greatness,
-        (a.rewards || GREATNESS_REWARDS)[p.progress.claimed[a.id]] * accounts.benefits(p, at).greatnessMultiplier,
+        (a.rewards || GREATNESS_REWARDS)[p.progress.claimed[a.id]],
       );
       stages.consume(p.progress, a);
       p.progress.claimed[a.id]++;

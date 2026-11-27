@@ -34,7 +34,7 @@ test("legacy Friday stage migration persists without losing rewards, and repeate
     p = store.find(f.user.token); s = p.blackFriday.runs[f.run.id];
     assert.equal(s.achievementClaims.friday_tokens, 2);
     assert.equal(s.stageSpent.friday_tokens, 400);
-    assert.equal(p.greatness - before, 25);
+    assert.equal(p.greatness - before, 50);
     await store.close();
     store = new ProfileStore({ filePath, journal: true, now: f.now });
     store.events = f.manager;

@@ -251,3 +251,5 @@ body #clanDialog .clan-daily-rank[data-tier] > strong {
     overflow:auto}
   #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) {max-height:110px}
 }
+
+.ranking-table > .clan-muted { margin:0; padding:14px 18px; }

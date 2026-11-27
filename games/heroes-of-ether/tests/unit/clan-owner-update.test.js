@@ -19,18 +19,18 @@ test('personal objectives are not inferred from shared rewards; repeats and old 
  quest.daily(p,b);
  assert.equal(p.activity.values.clan_quest_help,1);
  assert.equal(p.activity.values.clan_quest_five,0);
- assert.equal(p.activity.values.clan_quest_days,1);
- assert.deepEqual(p.clanQuestAchievements.types,['xp']);
+ assert.equal(p.activity.values.clan_quest_days,undefined);
+ assert.deepEqual(p.clanQuestAchievements.types,[]);
  assert.equal(p.greatness-before,25);
  const saved=structuredClone(p);quest.daily(p,b);quest.daily(p,board(p,'2026-11-23'));
  assert.deepEqual(p,saved);
 });
-test('five goals, distinct days and distinct types are permanent and fixed rewards ignore paid status',()=>{
+test('five goals on distinct days count while retired objectives stay absent and fixed rewards ignore paid status',()=>{
  const p=profile();p.account={vipUntil:at+1e10,premiumUntil:at+1e10};const before=p.greatness;
  for(const day of ['2026-11-24','2026-11-26','2026-11-29'])quest.daily(p,board(p,day));
  assert.equal(p.activity.values.clan_quest_help,15);assert.equal(p.activity.values.clan_quest_five,3);
- assert.equal(p.activity.values.clan_quest_days,3);assert.equal(p.activity.values.clan_quest_types,5);
- assert.equal(p.greatness-before,75+75+25+75);
+ assert.equal(p.activity.values.clan_quest_days,undefined);assert.equal(p.activity.values.clan_quest_types,undefined);
+ assert.equal(p.greatness-before,75+75);
 });
 test('legacy migration retains existing activity and only proven seasonal medals count',()=>{
  const p=profile();delete p.clanQuestAchievements;

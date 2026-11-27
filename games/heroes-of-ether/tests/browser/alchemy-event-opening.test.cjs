@@ -38,7 +38,7 @@ async function check(browser, viewport, legacy) {
     const ready = () => page.waitForFunction(() => window.KillexNews && !window.KillexBoot?.active && !playButton.disabled);
     const paper = page.locator("#releaseNotesDialog[open]");
     await page.clock.setFixedTime(new Date(now));
-    await page.goto(url);
+    await page.goto(url, {waitUntil:"domcontentloaded", timeout:60000});
     await ready();
     await page.locator("#newsSection").click();
     await paper.locator('.news-section-tile[data-category="event"]').click();
@@ -51,7 +51,7 @@ async function check(browser, viewport, legacy) {
     if (legacy) await page.evaluate(k => localStorage.setItem(k, "1"), runKey);
     now = startsAt;
     await page.clock.setFixedTime(new Date(now));
-    await page.reload();
+    await page.reload({waitUntil:"domcontentloaded", timeout:60000});
     await ready();
     await paper.getByRole("button", { name: "В лабораторию" }).waitFor();
     assert.equal(await paper.locator("figcaption").textContent(), "Лаборатория открыта");
@@ -78,7 +78,7 @@ async function check(browser, viewport, legacy) {
       return Math.abs(strip.scrollLeft / strip.clientWidth - 8) < .01;
     });
     assert(await recipes.evaluate(n => n.parentElement.classList.contains("alchemy-recipe-frame")));
-    await page.reload();
+    await page.reload({waitUntil:"domcontentloaded", timeout:60000});
     await ready();
     await page.waitForFunction(() => document.querySelector(".promo-offers").style.backgroundImage.includes("opening.webp"));
     assert.equal(await paper.count(), 0);

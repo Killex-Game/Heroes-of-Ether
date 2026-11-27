@@ -8,8 +8,8 @@
     return node;
   };
   class ClanPreview {
-    static link(node, clan, open) {
-      if (!clan?.id) return;
+    static link(node, clan, open, ownId) {
+      if (!clan?.id || (clan.id !== ownId && clan.privacy !== "open")) return;
       const link = el("button", "clan-view-link");
       link.type = "button";
       link.setAttribute("aria-label", `Посмотреть клан [${clan.prefix}] ${clan.name}`);
@@ -43,6 +43,7 @@
         this.clanId = null;
       });
     }
+    get viewerClanId() { return this.owner.data?.profile?.clanId; }
     openClan(id) { return this.open(id); }
     async open(id) {
       if (!id || !this.owner.game.isLobby()) return;

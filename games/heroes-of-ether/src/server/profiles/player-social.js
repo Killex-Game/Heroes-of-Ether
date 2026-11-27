@@ -267,6 +267,7 @@ function mutate(store, token, input) {
       const target = byId(input.targetId),
         gift = gifts.find((g) => g.id === input.giftId);
       if (!target || !gift) fail("Выбери подарок и получателя.");
+      if (gift.category === "debuff" && input.anonymous === true) fail("Негативный подарок можно отправить только от своего имени.");
 
       if (input.confirmed !== true) fail("Подтверди отправку и стоимость подарка.");
       if (!require("./event-gift-unlocks").unlocked(sender, gift)) fail(gift.unlockHint);

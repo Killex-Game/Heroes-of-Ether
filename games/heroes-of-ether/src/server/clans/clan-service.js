@@ -243,22 +243,26 @@ class ClanService {
   }
   // A separate projection: viewing another clan never grants its member-only data.
   preview(token, clanId) {
-    if (!this.profiles.find(token)) throw new BoosterError("Сначала открой лобби.", 401);
-    this.profiles.refreshCompetition();
+    const viewer = this.profiles.find(token);
+    if (!viewer) throw new BoosterError("Сначала открой лобби.", 401);
     const data = this.profiles.data, clan = data.clans[clanId];
     if (!clan || typeof clanId !== "string" || !Object.hasOwn(data.clans, clanId))
       throw new BoosterError("Клан больше не существует.", 404);
+    if (clan.privacy !== "open" && viewer.clanId !== clan.id)
+      throw new BoosterError("Просмотр закрытого клана доступен только его участникам.", 403);
+    this.profiles.refreshCompetition();
+    const current = this.profiles.data, updated = current.clans[clanId];
     const at = this.profiles.now();
     return {
       clan: {
-        ...this.publicClan(clan),
-        members: clan.members.map((id) => ({
+        ...this.publicClan(updated),
+        members: updated.members.map((id) => ({
           ...this.player(this.profiles.byId(id)),
-          role: roleOf(clan, id, at),
-          kills: competition.memberScore(data.competition?.day, clan, id),
+          role: roleOf(updated, id, at),
+          kills: competition.memberScore(current.competition?.day, updated, id),
         })),
       },
-      competition: competition.publicState(data, clan, at, ["preview"]),
+      competition: competition.publicState(current, updated, at, ["preview"]),
     };
   }
   details(clan, viewer) {

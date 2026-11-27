@@ -160,6 +160,10 @@
         this.filters.set(id, control);
         tabs.append(control);
       }
+      tabs.append(button("sf-tab", "Инвентарь", () => {
+        this.skins.close();
+        this.owner.openInventory();
+      }));
       this.defaults = el("section", "skin-defaults");
       this.defaults.append(
         el("h3", "", "Доступны всем"),

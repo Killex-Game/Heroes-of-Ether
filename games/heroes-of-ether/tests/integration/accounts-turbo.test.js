@@ -101,7 +101,7 @@ test("Вход в клане не выдаёт величие VIP/Premium ни �
   assert.equal(p().greatness, before);
   setTime(NOW + 86400000);
   store.open(a.token);
-  assert.equal(p().greatness, before + 23); // Первое место и первая степень «Топ» с Premium, не бонус входа.
+  assert.equal(p().greatness, before + 3 + 25); // Подиум и фиксированная первая степень «Топ».
   assert.equal(p().regalia["greatness-1"].count, 1);
   assert.equal(p().account.dailyAmount, 0);
   assert.equal(clans.state(a.token).mine.greatness, p().greatness);

@@ -98,11 +98,12 @@
       owner.questRankingPage=Math.max(1,Math.min(pages,owner.questRankingPage||1));
       owner.questRankingPageSize=pageSize;
       const items=rows.slice((owner.questRankingPage-1)*pageSize,owner.questRankingPage*pageSize).map(r=>{
-        const row=el('button','clan-daily-rank leaderboard-row');row.type='button';row.dataset.place=r.rank;
+        const viewable=r.id===clan.id || r.privacy==="open";
+        const row=el(viewable?'button':'div','clan-daily-rank leaderboard-row');if(viewable)row.type='button';row.dataset.place=r.rank;
         const tier=calendar.questPrize(r.rank)?.id;if(tier)row.dataset.tier=tier;
-        row.setAttribute('aria-label',`Посмотреть клан [${r.prefix}] ${r.name}`);
+        if(viewable)row.setAttribute('aria-label',`Посмотреть клан [${r.prefix}] ${r.name}`);
         row.title=`[${r.prefix}] ${r.name}`;
-        row.onclick=()=>owner.openClan(r.id);if(r.id===clan.id)row.classList.add('own');
+        if(viewable)row.onclick=()=>owner.openClan(r.id);if(r.id===clan.id)row.classList.add('own');
         row.append(el('b','',r.rank),el('span','',row.title),el('strong','',num(r.completed)));return row;
       });
       list.replaceChildren(...items);

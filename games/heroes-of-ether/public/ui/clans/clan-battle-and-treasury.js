@@ -187,7 +187,7 @@
             el("b", "clan-battle-score", num(count)),
           );
           versus.append(team);
-          window.KillexClanPreview.link(team, c, (id) => this.owner.openClan(id));
+          window.KillexClanPreview.link(team, c, (id) => this.owner.openClan(id), this.owner.data?.profile?.clanId ?? this.owner.viewerClanId);
         }
         const bar = el("div", "clan-battle-bar"),
           own = el("span"),
@@ -270,7 +270,7 @@
               "[" + value.prefix + "] " + value.name,
             ),
           );
-          window.KillexClanPreview.link(node, value, (id) => this.owner.openClan(id));
+          window.KillexClanPreview.link(node, value, (id) => this.owner.openClan(id), this.owner.data?.profile?.clanId ?? this.owner.viewerClanId);
         } else node.append(el("strong", "", "Соперник"));
         node.append(
           el(
@@ -541,7 +541,7 @@
           rows.append(heading);
           previousZone = zone.id;
         }
-        const li = el("li", "clan-league-row leaderboard-row");
+        const li = el("li", "clan-league-row");
         li.dataset.place = row.place;
         li.dataset.outcome = row.outcome;
         li.dataset.zone = zone?.id || "stay";
@@ -561,7 +561,7 @@
         const crest = art("", "clan-league-crest");
         window.KillexClanCrests.paintImage(crest, row.crest, row.emblem);
         li.append(el("b", "", row.place), crest, name, el("strong", "", num(row.kills)));
-        window.KillexClanPreview.link(li, row, (id) => this.owner.openClan(id));
+        window.KillexClanPreview.link(li, row, (id) => this.owner.openClan(id), this.owner.data?.profile?.clanId ?? this.owner.viewerClanId);
         rows.append(li);
       }
       root.append(rows);

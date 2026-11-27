@@ -143,6 +143,7 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
   const [kind, action] = parts,
     base = { requestId, actorId };
   if (kind === "promo-code") return { ...base, kind: "reward", label: "Промокод: " + action };
+  if (kind === "booster-exchange") return { ...base, kind: "purchase", label: "Обменник" };
   if (kind === "album-reward") return { ...base, kind: "reward", label: "Награда Альбома" };
   if (signature.startsWith("buy:")) {
     const id = signature.slice(4),

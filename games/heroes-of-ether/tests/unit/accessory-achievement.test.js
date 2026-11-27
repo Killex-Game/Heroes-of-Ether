@@ -30,10 +30,10 @@ test("Модник: постоянное владение суммируется
   f.buy("striped_bow", id);
   assert.equal(f.get().activity.values.fashionista, 5);
   assert.equal(f.get().activity.claimed.fashionista, 1);
-  assert.equal(f.get().greatness, before + 10);
+  assert.equal(f.get().greatness, before + 25);
   f.buy("striped_bow", id);
   f.buy("striped_bow");
-  assert.equal(f.get().greatness, before + 10);
+  assert.equal(f.get().greatness, before + 25);
   for (const item of catalog.items.filter((i) => i.price)) f.buy(item.id);
   assert.equal(f.get().activity.values.fashionista, 10);
   assert.equal(f.get().activity.claimed.fashionista, 2);
@@ -45,11 +45,11 @@ test("Модник: все пять накопительных порогов и
     start = p.greatness;
   for (const [count, total, claimed] of [
     [4, 0, 0],
-    [5, 10, 1],
-    [10, 40, 2],
-    [15, 90, 3],
-    [20, 190, 4],
-    [25, 440, 5],
+    [5, 25, 1],
+    [10, 75, 2],
+    [15, 150, 3],
+    [20, 300, 4],
+    [25, 600, 5],
   ]) {
     // Simulates durable historical ownership when the catalog later gains more accessories.
     p.activity.values.fashionista = count;
@@ -78,7 +78,7 @@ test("Модник: отказ записи откатывает покупку 
   const reload = new ProfileStore({ filePath, now: () => AT }),
     p = reload.find(f.session.token);
   assert.equal(p.activity.claimed.fashionista, 1);
-  assert.equal(p.greatness, before.greatness + 10);
+  assert.equal(p.greatness, before.greatness + 25);
   const result = reload.setAccessory(f.session.token, {
     action: "buy",
     accessoryId: "striped_bow",
@@ -93,7 +93,7 @@ test("Модник: старые профили мигрируют без пот
   f.buy("sombrero_hat");
   f.buy("striped_bow");
   const p = f.get();
-  p.greatness -= 10;
+  p.greatness -= 25;
   delete p.activity.values.fashionista;
   delete p.activity.claimed.fashionista;
   delete p.activity.stageSpent.fashionista;
@@ -102,7 +102,7 @@ test("Модник: старые профили мигрируют без пот
   assert.equal(p.activity.values.fashionista, 5);
   activity.validateActivity(p);
   activity.awardExtra(p, AT);
-  assert.equal(p.greatness, before + 10);
+  assert.equal(p.greatness, before + 25);
   assert.equal(activity.migrateAccessories(p), false);
   delete p.activity.claimed.fashionista;
   assert.equal(activity.migrateAccessories(p), false);

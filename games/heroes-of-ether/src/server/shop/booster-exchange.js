@@ -1,0 +1,93 @@
+"use strict";
+const {createHash, randomInt} = require("node:crypto");
+const {BOOSTERS, BoosterError} = require("../boosters/booster-catalog");
+const ledger = require("../profiles/operation-receipts");
+const activity = require("../progression/activity-achievements");
+const easter = require("../events/easter-hunt");
+const chests = require("../clans/clan-chest-rewards");
+const catalog = require("./exchange-catalog");
+const fail = (message, status = 400) => { throw new BoosterError(message, status); };
+const eligible = item => item?.ready && item.tier !== "potion";
+function view(player, at) {
+  const items = [];
+  for (const [id, count] of Object.entries(player.inventory)) {
+    const item = BOOSTERS.get(id);
+    const available = id === "easter_egg" ? easter.count(player, at) : count;
+    if (eligible(item) && available >= 10) items.push({id, name:item.name, icon:item.icon, count:available});
+  }
+  return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, chestDay:player.exchangeChestDay || null};
+}
+function selection(input) {
+  if (!Array.isArray(input) || input.length > 100) fail("Выбери не более 100 видов бустеров.");
+  const counts = new Map();
+  for (const row of input) {
+    if (!row || !eligible(BOOSTERS.get(row.id)) || counts.has(row.id) ||
+        !Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 1000 || row.count % 10)
+      fail("Выбирай бустеры десятками из своего запаса.");
+    counts.set(row.id,row.count);
+  }
+  return [...counts].sort(([a],[b]) => a.localeCompare(b));
+}
+function roll(random) {
+  let point = random(100);
+  for (const [weight, reward] of catalog.secretPrizes) {
+    if (point < weight) return reward;
+    point -= weight;
+  }
+  throw Error("Invalid secret chest weights");
+}
+function credit(object, key, amount) {
+  const value = (object[key] || 0) + amount;
+  if (!Number.isSafeInteger(value)) fail("Баланс переполнен.",409);
+  object[key] = value;
+}
+function exchange(store, token, input, batch, random = randomInt) {
+  const now = store.now(), player = store.find(token, batch?.next);
+  if (!player) fail("Сначала войди в игру.",401);
+  if (typeof input.requestId !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(input.requestId))
+    fail("Неверный номер операции.");
+  const rows = selection(input.items);
+  const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows])).digest("hex");
+  const receipt = ledger.read(player,input.requestId);
+  if (receipt !== ledger.MISSING) {
+    let old;
+    try { old = JSON.parse(receipt); } catch {}
+    if (old?.[0] !== "booster-exchange" || old[1] !== fingerprint) fail("Этот номер уже использован.",409);
+    return {replay:true, reward:old[2], rewardText:catalog.describe(old[2]), ...(batch ? {} : {profile:store.view(player)})};
+  }
+  const rotation = catalog.rotation(now);
+  if (rotation.day !== input.day) fail("Наступил новый день. Выбери предложение заново.",409);
+  const offer = rotation.offers.find(item => item.id === input.offerId);
+  if (!offer) fail("Этого предложения сегодня нет.",409);
+  const cost = offer.cost, total = rows.reduce((sum,[,n])=>sum+n,0);
+  if (total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
+  const reward = offer.id === "secret" ? roll(random) : offer.reward;
+  const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
+  const result = store.transactProfile(token,input.requestId,signature,p => {
+    if (reward.chest && p.exchangeChestDay === rotation.day) fail("Сегодня этот сундук уже получен.",409);
+    if (cost.currency) {
+      if (p.wallet[cost.currency] < cost.amount) fail("Недостаточно валюты.",409);
+      p.wallet[cost.currency] -= cost.amount;
+      activity.spend(p,cost.currency,cost.amount,now);
+    }
+    for (const [id,n] of rows) {
+      if ((p.inventory[id] || 0) < n) fail("Запас бустеров изменился.",409);
+      if (id === "easter_egg") easter.consume(p,now,n);
+      p.inventory[id] -= n;
+    }
+    for (const [id,amount] of Object.entries(reward)) {
+      if (id === "chest") { chests.grant(p,amount,now); p.exchangeChestDay = rotation.day; }
+      else if (id === "coins" || id === "crystals") credit(p.wallet,id,amount);
+      else if (id === "greatness") credit(p,id,amount);
+      else if (id === "vipHours") {
+        p.account ||= require("../accounts/account-benefits").fresh();
+        p.account.vipUntil = Math.max(now,p.account.vipUntil || 0);
+        credit(p.account,"vipUntil",amount * 3600000);
+      } else credit(p.inventory,id,amount);
+    }
+    const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
+    if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
+  },undefined,undefined,batch);
+  return {...result,reward,rewardText:catalog.describe(reward)};
+}
+module.exports = {view,exchange};

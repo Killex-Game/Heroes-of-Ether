@@ -61,21 +61,21 @@ function setup(filePath = null) {
     },
   };
 }
-test("Витрина содержит 49 цепочек без Карьеры; все иконки существуют, исключённые системы отсутствуют", () => {
+test("Витрина содержит 47 цепочек без Карьеры; все иконки существуют, исключённые системы отсутствуют", () => {
   const { store, p } = setup(),
     entries = store.view(p()).progress.achievements;
-  assert.equal(entries.length, 49);
-  assert.equal(entries.filter((a) => a.available).length, 49);
+  assert.equal(entries.length, 47);
+  assert.equal(entries.filter((a) => a.available).length, 47);
   assert.equal(entries.filter((a) => !a.available).length, 0);
-  assert.equal(new Set(entries.map((a) => a.id)).size, 49);
+  assert.equal(new Set(entries.map((a) => a.id)).size, 47);
   for (const a of [...entries, { id: "career" }])
     assert.ok(fs.existsSync(path.resolve(__dirname, "../../public", art.achievement(a.id).split("?")[0])), a.id);
   const by = (id) => entries.find((a) => a.id === id);
-  assert.deepEqual(by("vip").rewards, [100, 150, 300, 500]);
-  assert.deepEqual(by("premium").rewards, [150, 300, 500, 1000]);
-  assert.deepEqual(by("strong_love").thresholds, [30, 60, 120, 240]);
+  assert.deepEqual(by("vip").rewards, [100, 150, 300, 500, 1000]);
+  assert.deepEqual(by("premium").rewards, [150, 300, 500, 1000, 2000]);
+  assert.deepEqual(by("strong_love").thresholds, [30, 60, 120, 240, 365]);
   assert.deepEqual(by("marriage").thresholds, [1]);
-  assert.deepEqual(by("not_stingy").rewards, [50, 150, 300, 500]);
+  assert.deepEqual(by("not_stingy").rewards, [50, 150, 300, 500, 2000]);
   assert.deepEqual(by("gamer").thresholds, [24, 168, 336, 744]);
   assert.equal(
     entries.some((a) => /Фортуна|Любовный месяц|ярмарк/i.test(a.name)),
@@ -197,7 +197,7 @@ test("Игроман учитывает секунды живой жизни, п
   store.startLife(a.profile.id, "new-life", false);
   events([{ type: "lifeEnded", lifeId: "new-life", durationSeconds: 13, reason: "left" }]);
   assert.equal(p().activity.arenaSeconds, 86420);
-  assert.equal(p().greatness, 10);
+  assert.equal(p().greatness, 25);
 });
 test("За клан: жизнь от минуты, одно завершение, смена членства посреди жизни не даёт зачёт", () => {
   const { store, a, b, p, create, action, events } = setup(),

@@ -83,3 +83,11 @@ test("Explicit anonymous operation protects self gifts and shares receipts with 
   assert.equal(f.store.socialAction(f.a.token, { ...previousClient, action: "gift-anonymous" }).replay, true);
   assert.deepEqual(f.store.data, previousState);
 });
+
+test("Negative gifts require a named sender before debiting either profile", () => {
+  const f = setup(), before = structuredClone(f.store.data);
+  for (const gift of require("../../src/server/profiles/gift-catalog").gifts.filter(g => g.category === "debuff"))
+    for (const action of ["gift", "gift-anonymous"])
+      assert.throws(() => f.store.socialAction(f.a.token, f.input({ action, giftId:gift.id, anonymous:true })), /своего имени/);
+  assert.deepEqual(f.store.data,before);
+});

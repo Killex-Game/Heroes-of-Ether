@@ -316,10 +316,6 @@
         event.preventDefault(); this.playerSearch = input.value.trim().slice(0, 64);
         this.playerPage = 1; this.owner.load();
       };
-      if (this.playerSearch) {
-        const reset = button("Сбросить", () => { this.playerSearch = ""; this.playerPage = 1; this.owner.load(); }, "sf-button sf-tertiary");
-        reset.dataset.busy = "true"; search.append(reset);
-      }
       panel.append(search);
       if (daily) {
         const rules = window.KillexDailyRankings;
@@ -622,7 +618,7 @@
           row.append(action);
         }
         rows.append(row);
-        window.KillexClanPreview.link(row, clan, (id) => this.owner.openClan(id));
+        window.KillexClanPreview.link(row, clan, (id) => this.owner.openClan(id), data.mine?.id);
       }
       panel.append(
         rows,

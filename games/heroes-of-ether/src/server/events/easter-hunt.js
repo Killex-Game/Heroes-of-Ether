@@ -155,15 +155,18 @@ function expire(p, at) {
   if (!p.inventory.easter_egg && p.quickSlots)
     p.quickSlots = p.quickSlots.map((id) => (id === "easter_egg" ? null : id));
 }
-function consume(p, at) {
+function consume(p, at, amount = 1) {
   expire(p, at);
-  const batch = p.easter?.batches
-    .slice()
-    .sort((a, b) => a.expiresAt - b.expiresAt)
-    .find((b) => b.count);
-  if (!batch) throw new BoosterError("Срок хранения пасхального бустера закончился.", 409);
-  batch.count--;
-  p.easter.batches = p.easter.batches.filter((b) => b.count);
+  if (!Number.isSafeInteger(amount) || amount < 1 || (p.inventory.easter_egg || 0) < amount)
+    throw new BoosterError("Срок хранения пасхального бустера закончился.", 409);
+  const batches = p.easter.batches.slice().sort((a, b) => a.expiresAt - b.expiresAt);
+  for (const batch of batches) {
+    const take = Math.min(batch.count, amount);
+    batch.count -= take;
+    amount -= take;
+    if (!amount) break;
+  }
+  p.easter.batches = p.easter.batches.filter(b => b.count > 0);
 }
 function capture(p, at) {
   if (!refreshDue(p, at)) return p;

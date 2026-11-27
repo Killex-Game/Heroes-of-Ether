@@ -90,13 +90,30 @@
       box.body.append(line);
     }
   }
-  function acknowledgedNotice(box, action, noticeId, label) {
+  async function replyToGift(sender) {
+    const player = await window.KillexPlayerProfile.open(sender.id);
+    if (player?.id === sender.id) await giftShop(player);
+  }
+  function receivedActions(box, accept, senders, reply) {
+    const actions = el("div", "social-actions");
+    actions.append(accept);
+    for (const sender of senders) {
+      const text = senders.length === 1 ? "Отправить в ответ" : "Ответить " + sender.name;
+      actions.append(button(text, () => reply(sender)));
+    }
+    box.body.append(actions);
+  }
+  function acknowledgedNotice(box, action, noticeId, label, sender) {
     const accept = button(label, null, "sf-button sf-primary");
     const acknowledge = () => perform({ action, noticeId }, accept, box, () => box.dialog.close());
     accept.onclick = acknowledge;
     box.dialog.querySelector(".personal-close").onclick = acknowledge;
     box.dialog.addEventListener("cancel", e => { e.preventDefault(); acknowledge(); });
-    box.body.append(accept);
+    if (!sender) box.body.append(accept);
+    else receivedActions(box, accept, [sender], () => perform({ action, noticeId }, accept, box, () => {
+      box.dialog.close();
+      replyToGift(sender);
+    }));
   }
   function showDivorce(explicitNotice) {
     if ((!explicitNotice && !canNotify()) || divorceBox?.dialog.isConnected) return;
@@ -169,7 +186,12 @@
         }
         box.body.append(list);
       }
-      box.body.append(button("Спасибо!", () => box.dialog.close(), "sf-button sf-primary"));
+      const senders = new Map();
+      for (const n of state.giftNotices || [])
+        if (!n.anonymous && n.from?.id && groups.some(g => g.gift.id === n.gift?.id))
+          senders.set(n.from.id, n.from);
+      receivedActions(box, button("Спасибо!", () => box.dialog.close(), "sf-button sf-primary"),
+        [...senders.values()], sender => { box.dialog.close(); replyToGift(sender); });
       for (const group of groups) shownGifts.set(group.gift.id, group.through);
       giftAck = { playerId: own.id, busy: false, payload: { action: "gifts-seen",
         requestId: window.KillexRequestIds.create(), through: groups.map(g => ({ giftId: g.gift.id, through: g.through })) } };
@@ -185,7 +207,7 @@
     box.dialog.classList.add("gift-received-dialog");
     presentation(box, notice.anonymous ? null : notice.from,
       notice.anonymous ? "Кто-то решил порадовать тебя и оставил своё имя в тайне." : "Этот игрок дарит тебе подарок!", notice.gift);
-    acknowledgedNotice(box, "gift-read", notice.id, "Спасибо!");
+    acknowledgedNotice(box, "gift-read", notice.id, "Спасибо!", notice.anonymous ? null : notice.from);
     box.dialog.addEventListener("close", () => {
       giftBox = null;
       queueMicrotask(showNotices);
@@ -434,7 +456,7 @@
           ),
           el("p", "", "Получатель: " + player.name),
           cost,
-          privacy,
+          ...(item.category === "debuff" ? [] : [privacy]),
           actions,
         );
         send.onclick = async () => {

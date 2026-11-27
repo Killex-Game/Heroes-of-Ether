@@ -59,7 +59,7 @@ test("Остаток выхода яда не переходит в следую
   arena.boosterEffects.apply(b, BOOSTERS.get("poison"), 5000);
   arena.boosterEffects.tick(b, 25000);
   assert.equal(foodMass(arena), 0);
-  assert.equal(b.poisonFoodRemainder, 90);
+  assert.equal(b.poisonFoodRemainder, 30);
   arena.resetPlayer(b, 30000);
   assert.equal(b.poisonFoodRemainder, 0);
 });

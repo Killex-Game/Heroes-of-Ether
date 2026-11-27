@@ -24,7 +24,7 @@ const BOOSTER_RULES = Object.freeze({
   PULL_FOLLOW_THROUGH_MS: 400,
 });
 const eventSpecials = [
-  ["laser", "Лазер", "Наведи луч на соперника, чтобы за 12 секунд забрать до 30% массы задетой части. Во время передачи вы оба движетесь на 10% медленнее. Ледяной щит защищает от луча."],
+  ["laser", "Лазер", "Наведи луч на соперника, чтобы каждые полсекунды забирать 3% текущей массы задетой части в течение 12 секунд. Во время передачи вы оба движетесь на 10% медленнее. Ледяной щит защищает от луча."],
   ["nut", "Орехи", "Бросает один орех. При взрыве он рассыпает природный эфир общей массой 250."],
   ["ice_shield", "Ледяной щит", "Защищает на 20 секунд и замораживает приблизившихся соперников, замедляя их на 30%."],
   ["rose", "Роза", "На 40 секунд превращает получателя в белого голубя и даёт +5% к опыту арены и положительным бустерам."],
@@ -32,7 +32,7 @@ const eventSpecials = [
 ].map(([id, name, effect]) => ({ id, name, effect, tier: "event",
   icon: "assets/boosters/event-specials/" + id + ".webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
-  laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 420 },
+  laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 500 },
   nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160 },
   ice_shield: { kind: "shield", target: "self", durationMs: 20000 },
   rose: { kind: "rose", target: "direction", durationMs: 40000, flightMs: 3600, maxDistance: 648, flightSpeed: 180 },
@@ -118,7 +118,7 @@ const implementations = {
   knuckles: { kind: "knuckles", durationMs: 15000, flightSpeed: 200, maxDistance: 400 },
   poison: {
     kind: "poison",
-    fraction: 0.35,
+    fraction: 0.15,
     durationMs: 10000,
     tickMs: 1500,
     flightSpeed: 160,
@@ -126,7 +126,7 @@ const implementations = {
   },
   mega_poison: {
     kind: "poison",
-    fraction: 0.5,
+    fraction: 0.25,
     durationMs: 15000,
     tickMs: 1500,
     flightSpeed: 200,
@@ -249,8 +249,8 @@ Object.assign(usage, {
   glove: "Отталкивает соперника",
   mine: "Взрывает соперника на 8 частей.",
   axe: "Делит задетую часть на 4 без потери массы.",
-  poison: "Сжигает 35% массы за 10 секунд.",
-  mega_poison: "Сжигает 50% массы за 15 секунд.",
+  poison: "Сжигает 15% массы за 10 секунд.",
+  mega_poison: "Сжигает 25% массы за 15 секунд.",
   lock: "На 10 секунд запрещает поглощать игроков и еду.",
   sponge: "Запускает обычное соединение текущих частей без ожидания.",
   speed: "Увеличивает скорость на 50% на 15 секунд.",

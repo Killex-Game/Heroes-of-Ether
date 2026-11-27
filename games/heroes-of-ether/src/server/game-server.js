@@ -907,6 +907,10 @@ function createGameServer({
                 },
           );
         }
+        if (apiUrl.pathname === "/api/exchange" && req.method === "GET") {
+          const player = requireLobby(sessionToken(req));
+          return reply(200, require("./shop/booster-exchange").view(player, profiles.now()));
+        }
         if (apiUrl.pathname === "/api/social" && req.method === "GET") {
           const token = sessionToken(req);
           requireLobby(token, { allowArena: true });
@@ -967,6 +971,7 @@ function createGameServer({
         }
         if (
           [
+            "/api/exchange",
             "/api/quests/action",
             "/api/easter/action",
             "/api/alchemy/action",
@@ -1044,6 +1049,9 @@ function createGameServer({
               throw new BoosterError("Не удалось сохранить сбор яиц. Повтори действие позже.", 503);
             return reply(200, require("./events/easter-hunt").mutate(profiles, token, body));
           }
+          if (req.url === "/api/exchange")
+            return reply(200, await durableLobbyAction(token, batch =>
+              require("./shop/booster-exchange").exchange(profiles, token, body, batch)));
           if (req.url === "/api/alchemy/action")
             return reply(200, await durableLobbyAction(token, batch =>
               require("./events/ether-alchemy").mutate(profiles, token, body, batch)));

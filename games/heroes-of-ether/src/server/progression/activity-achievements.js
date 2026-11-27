@@ -3,7 +3,6 @@
 const stages = require("./achievement-stages");
 let titleAwards;
 // Новые цепочки. Не подключённые игровые системы не могут выдавать награды.
-const accounts = require("../accounts/account-benefits");
 const petRules = require("../../../public/shared/pet-rules");
 const accessories = require("../../../public/shared/accessory-catalog");
 // Preview-only concepts cannot count as ownership. Their catalogue entries
@@ -18,8 +17,8 @@ const LEAGUE_IDS = [
   "champion_dynasty",
 ];
 const COMMON = [10, 30, 50, 100],
-  SPEND = [50, 150, 300, 500],
-  PURCHASE = [50, 150, 300, 500];
+  ECONOMY_REWARDS = [50, 150, 300, 500, 1000];
+const legacyTargets = { top: [1, 3, 5, 10], loving: [10, 30, 50, 100] };
 const entry = (id, name, category, unit, thresholds, rewards, description, unavailable = "") =>
   Object.freeze({
     id,
@@ -27,6 +26,7 @@ const entry = (id, name, category, unit, thresholds, rewards, description, unava
     category,
     unit,
     thresholds: Object.freeze(thresholds),
+    ...(legacyTargets[id] && { legacyThresholds: legacyTargets[id] }),
     rewards: Object.freeze(rewards),
     description,
     unavailable,
@@ -38,7 +38,7 @@ const PET_ACHIEVEMENTS = [
     "pets",
     "питомцев",
     [1, 2, 3, 4],
-    COMMON,
+    [25, 50, 75, 150],
     "Собрать коллекцию питомцев.",
   ),
   entry(
@@ -101,7 +101,7 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
       "collection",
       "аксессуаров",
       [5, 10, 15, 20, 25],
-      [10, 30, 50, 100, 250],
+      stages.DEFAULT_REWARDS,
       "Собрать аксессуаров",
     ),
     cumulative: true,
@@ -158,8 +158,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "VIP",
     "status",
     "недель",
-    [1, 3, 5, 10],
-    [100, 150, 300, 500],
+    [1, 3, 5, 10, 50],
+    [100, 150, 300, 500, 1000],
     "Активировать VIP.",
   ),
   entry(
@@ -167,8 +167,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Premium",
     "status",
     "недель",
-    [1, 3, 5, 10],
-    [150, 300, 500, 1000],
+    [1, 3, 5, 10, 50],
+    [150, 300, 500, 1000, 2000],
     "Активировать Premium.",
   ),
   entry(
@@ -176,8 +176,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Крепкая любовь",
     "social",
     "дней",
-    [30, 60, 120, 240],
-    [10, 30, 50, 100],
+    [30, 60, 120, 240, 365],
+    stages.DEFAULT_REWARDS,
     "Быть в браке с одним игроком. При расторжении брака прогресс текущей степени сбрасывается.",
   ),
   entry(
@@ -185,8 +185,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Любящие",
     "social",
     "подарков",
-    [10, 30, 50, 100],
-    COMMON,
+    [10, 30, 50, 250, 500],
+    stages.DEFAULT_REWARDS,
     "Сделать подарки мужу или жене. При расторжении брака прогресс текущей степени сбрасывается.",
   ),
   entry(
@@ -194,8 +194,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Всегда вместе",
     "social",
     "дней",
-    [7, 14, 21, 30],
-    COMMON,
+    [7, 14, 21, 30, 90],
+    stages.DEFAULT_REWARDS,
     "Быть в одном клане с мужем или женой. При расторжении брака прогресс текущей степени сбрасывается.",
   ),
   entry(
@@ -203,8 +203,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Ценные",
     "social",
     "усилителей",
-    [10, 30, 50, 100],
-    [10, 30, 50, 100],
+    [10, 30, 50, 100, 500],
+    stages.DEFAULT_REWARDS,
     "Подарить мужу или жене усилители. При расторжении брака прогресс текущей степени сбрасывается.",
   ),
   entry("marriage", "Брак", "social", "браков", [1], [100], "Заключить брак"),
@@ -213,8 +213,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Богач",
     "economy",
     "монет",
-    [10000, 50000, 100000, 250000],
-    PURCHASE,
+    [10000, 50000, 100000, 250000, 500000],
+    ECONOMY_REWARDS,
     "Купить монеты.",
   ),
   entry(
@@ -222,8 +222,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Транжира",
     "economy",
     "монет",
-    [15000, 50000, 150000, 300000],
-    SPEND,
+    [15000, 50000, 150000, 300000, 500000],
+    ECONOMY_REWARDS,
     "Потратить монеты.",
   ),
   entry(
@@ -231,8 +231,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Шахтер",
     "economy",
     "кристаллов",
-    [1000, 3000, 5000, 10000],
-    PURCHASE,
+    [1000, 3000, 5000, 10000, 50000],
+    ECONOMY_REWARDS,
     "Купить кристаллы.",
   ),
   entry(
@@ -240,8 +240,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Транжира I",
     "economy",
     "кристаллов",
-    [1000, 5000, 10000, 15000],
-    SPEND,
+    [1000, 5000, 10000, 15000, 50000],
+    ECONOMY_REWARDS,
     "Потратить кристаллы.",
   ),
   entry(
@@ -249,8 +249,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Банкир",
     "economy",
     "эфира",
-    [1000, 3000, 5000, 10000],
-    PURCHASE,
+    [1000, 3000, 5000, 10000, 50000],
+    ECONOMY_REWARDS,
     "Купить эфир.",
   ),
   entry(
@@ -258,8 +258,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Транжира II",
     "economy",
     "эфира",
-    [3000, 5000, 10000, 15000],
-    SPEND,
+    [3000, 5000, 10000, 15000, 50000],
+    ECONOMY_REWARDS,
     "Потратить эфир.",
   ),
   entry(
@@ -267,8 +267,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Топ",
     "arena",
     "раз",
-    [1, 3, 5, 10],
-    COMMON,
+    [1, 5, 10, 25, 50],
+    stages.DEFAULT_REWARDS,
     "Попасть на 1-3 место любой категории по суточному итогу рейтинга",
   ),
   entry(
@@ -276,8 +276,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Щедрый",
     "social",
     "подарков",
-    [5, 30, 50, 100],
-    COMMON,
+    [5, 30, 50, 100, 500],
+    stages.DEFAULT_REWARDS,
     "Подарить подарки другим игрокам.",
   ),
   entry(
@@ -285,8 +285,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Нужный",
     "social",
     "подарков",
-    [5, 30, 50, 100],
-    COMMON,
+    [5, 30, 50, 100, 500],
+    stages.DEFAULT_REWARDS,
     "Получать подарки от других игроков.",
   ),
   entry(
@@ -294,8 +294,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Общительный",
     "social",
     "сообщений",
-    [5, 30, 50, 100],
-    COMMON,
+    [5, 30, 50, 100, 500],
+    stages.DEFAULT_REWARDS,
     "Написать сообщения в любой чат",
   ),
   entry(
@@ -303,8 +303,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "За клан",
     "clan",
     "входов на арену",
-    [5, 30, 50, 100],
-    COMMON,
+    [5, 30, 50, 100, 500],
+    [10, 30, 50, 100, 300],
     "Завершить игру на арене длительностью от минуты, состоя в одном клане от начала до конца игры.",
   ),
   entry(
@@ -312,8 +312,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Капиталовложение",
     "clan",
     "взносов",
-    [5, 10, 30, 50],
-    COMMON,
+    [5, 10, 30, 50, 100],
+    [10, 30, 50, 100, 300],
     "Сделать взносы в казну клана. (Количество взносов)",
   ),
   entry(
@@ -321,8 +321,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Не жалко",
     "clan",
     "эфира",
-    [10, 100, 1000, 10000],
-    [50, 150, 300, 500],
+    [10, 100, 1000, 10000, 50000],
+    [50, 150, 300, 500, 2000],
     "Внести эфир в казну клана. (Сумма взноса)",
   ),
   entry(
@@ -331,7 +331,7 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "clan",
     "дней",
     [7, 30, 180, 365],
-    COMMON,
+    [50, 150, 300, 500],
     "Непрерывно состоять в одном клане.",
   ),
   entry(
@@ -340,7 +340,7 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "loyalty",
     "часов",
     [24, 168, 336, 744],
-    COMMON,
+    [25, 75, 150, 300],
     "Провести указанное число часов живым игроком на арене.",
   ),
   entry(
@@ -348,8 +348,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Прыгун",
     "arena",
     "соперников",
-    [10, 50, 100, 500],
-    COMMON,
+    [10, 50, 100, 500, 1000],
+    [10, 30, 50, 100, 150],
     "Поглощать соперников частью шара, выпущенной разделением по пробелу, пока действует её разгон.",
   ),
   entry(
@@ -357,8 +357,8 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
     "Завсегдатай",
     "loyalty",
     "дней",
-    [7, 14, 21, 30],
-    COMMON,
+    [7, 14, 21, 30, 90],
+    [25, 75, 150, 300, 500],
     "Заходить в игру каждый день подряд.",
   ),
   Object.freeze({
@@ -378,12 +378,12 @@ const EXTRA_ACHIEVEMENTS = Object.freeze([
 // The catalog is fixed. Build lookup tables once, instead of sorting/filtering
 // targets and allocating arrays for every profile in every persisted arena tick.
 const validationTargets = new Map(
-  EXTRA_ACHIEVEMENTS.map((d) => [d.id, [...d.thresholds].sort((a, b) => a - b)]),
+  EXTRA_ACHIEVEMENTS.map((d) => [d.id, d.thresholds.map((n,i) => legacyTargets[d.id]?.[i] ?? n).sort((a, b) => a - b)]),
 );
 // Keep the same catalogue order, with one shape for the hot award scan. UI
 // definitions have optional presentation fields that are irrelevant here.
 const awardDefinitions = EXTRA_ACHIEVEMENTS.filter(d => !d.unavailable).map(d => ({
-  id: d.id, targets: d.thresholds, rewards: d.rewards, cumulative: d.exception === true, fixedReward: d.fixedReward,
+  id: d.id, targets: d.thresholds, rewards: d.rewards, cumulative: d.exception === true,
 }));
 const leagueSpent = LEAGUE_IDS.map((id) => {
   const d = EXTRA_ACHIEVEMENTS.find((d) => d.id === id),
@@ -626,7 +626,7 @@ function awardExtra(p, at = Date.now()) {
         copiedClaims = true;
       }
       if (!d.cumulative) spent[id] += targets[degree];
-      p.greatness = sum(p.greatness, d.rewards[degree] * (d.fixedReward ? 1 : accounts.benefits(p, at).greatnessMultiplier));
+      p.greatness = sum(p.greatness, d.rewards[degree]);
       claimed[id] = ++degree;
     }
   }

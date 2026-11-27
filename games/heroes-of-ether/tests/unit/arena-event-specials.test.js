@@ -15,7 +15,7 @@ function scene() {
     Object.assign(p, { x,y,targetX:x,targetY:y,level:100,mass:1000,radius:radiusForMass(1000),protectedUntil:0 });
     return p;
   };
-  return { arena, a:player(1000,1000), b:player(1350,1000), c:player(1000,1350) };
+  return { arena, a:player(1000,1000), b:player(1200,1000), c:player(1000,1200) };
 }
 const cast = (arena,p,id,x,y,at=5000) => arena.prepareBooster(p.id,
   {boosterId:id,spawnSerial:p.spawnSerial,aimX:x,aimY:y},at)();
@@ -57,15 +57,20 @@ test("Journal recovery preserves a spent grant without reissuing it and does not
 test("Laser conserves mass, switches along the ray, and ends at the original deadline", () => {
   const {arena,a,b,c}=scene();
   cast(arena,a,"laser",b.x,b.y);
-  for(let t=5050;t<=11000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1150,850,1000]);
+  arena.combat.update(5499);
+  assert.equal(b.mass,1000);
+  arena.combat.update(5500);
+  assert.equal(b.mass,970);
+  for(let t=5550;t<=11000;t+=50) arena.combat.update(t);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1306, 694, 1000]);
   arena.handleInput(a.id,{type:"move",x:c.x,y:c.y},11000);
   for(let t=11050;t<=17000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1300,850,850]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1612, 694, 694]);
   assert.equal(arena.combat.shots.length,0);
 });
 test("Laser locks only the intersected part and respects receiver capacity and protection",() => {
   const {arena,a,b}=scene();
+  b.x = 1400;
   b.parts=[{id:"first",x:b.x,y:b.y,mass:1000,radius:radiusForMass(1000)},
            {id:"second",x:b.x,y:b.y+230,mass:400,radius:radiusForMass(400)}];
   b.mainPartId="first";arena.syncParts(b);
@@ -97,10 +102,10 @@ test("A fixed-length laser pierces ordinary and clan shields; an ice shield stop
     cast(arena,a,"laser",b.x,b.y);
     arena.combat.update(11000);
     const shot=arena.combat.shots[0];
-    assert.equal(shot.beamLength,420);
+    assert.equal(shot.beamLength,210);
     assert.equal(shot.drainDistance>0,id!=="ice_shield");
     arena.combat.update(17000);
-    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1300,700],id);
+    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1518, 482],id);
   }
 });
 test("A magician card passes regular and ice shields; a clan shield reflects it", () => {

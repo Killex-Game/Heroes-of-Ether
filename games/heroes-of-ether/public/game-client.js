@@ -223,6 +223,7 @@
     ui.lobbyStatus.dataset.kind = error ? "error" : "info";
   }
   function refreshJoinControls() {
+    if (phase !== "arena" && phase !== "connecting") window.KillexArenaLandscape.stop();
     lobbyMusic.setActive(phase === "lobby");
     window.KillexControls.state(
       ui.play,
@@ -652,6 +653,11 @@
     setLobbyStatus("");
     let reservation;
     try {
+      if (!(await window.KillexArenaLandscape.begin())) {
+        if (phase === "connecting" && generation === joinGeneration) ui.cancel.click();
+        return;
+      }
+      if (phase !== "connecting" || generation !== joinGeneration) return;
       await boosterUI.prepareArena();
       if (phase !== "connecting" || generation !== joinGeneration) return;
       setLobbyStatus("");
@@ -2240,6 +2246,7 @@
     feedHeld = false;
     boosterUI?.stopMassRepeat();
   });
+  new window.KillexBoosterExchange(profile => boosterUI.updateProfile(profile));
   cosmeticsUI = new window.KillexCosmeticsUI({
     isLobby: () => phase === "lobby",
     getSkin: () => preferences.previewSkin,
@@ -2248,6 +2255,7 @@
     updateProfile: (profile) => boosterUI.updateProfile(profile),
     isProfileOnArena: () => boosterUI.serverInArena,
     openShop: () => boosterUI.openSkinShop(),
+    openInventory: () => boosterUI.open("inventory"),
   });
   document.addEventListener("killex:open-skins", () => cosmeticsUI.openSkins());
   new window.KillexPersonalUI({

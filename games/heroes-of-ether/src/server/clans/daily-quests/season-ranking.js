@@ -36,7 +36,7 @@ function add(state, clanId, day, quests) {
   state.scores[clanId] = {completed, reachedAt:Math.max(prior.reachedAt,...unseen.map(q=>q.completedAt))};
 }
 function rows(data, state) {
-  return Object.values(data.clans).map(c => ({id:c.id,name:c.name,prefix:c.prefix,emblem:c.emblem,crest:c.crest,
+  return Object.values(data.clans).map(c => ({id:c.id,name:c.name,prefix:c.prefix,privacy:c.privacy,emblem:c.emblem,crest:c.crest,
     level:clanProgress(c.xp).level,completed:state?.scores[c.id]?.completed || 0,
     reachedAt:state?.scores[c.id]?.reachedAt || null}))
     .sort((a,b)=>b.completed-a.completed || (a.reachedAt??Infinity)-(b.reachedAt??Infinity) ||

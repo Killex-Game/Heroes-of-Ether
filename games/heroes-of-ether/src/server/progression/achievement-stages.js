@@ -8,7 +8,7 @@ function ensure(state, definitions, value) {
     state.stageSpent = Object.fromEntries(
       definitions.map((d) => {
         const claimed = state.claimed[d.id] || 0;
-        return [d.id, Math.min(value(d), claimed ? d.thresholds[claimed - 1] : 0)];
+        return [d.id, Math.min(value(d), claimed ? (d.legacyThresholds?.[claimed - 1] ?? d.thresholds[claimed - 1]) : 0)];
       }),
     );
   return state.stageSpent;
@@ -36,4 +36,5 @@ function consume(state, d) {
 function reset(state, id) {
   if (state.stageSpent) state.stageSpent[id] = 0;
 }
-module.exports = { ensure, validate, current, consume, reset };
+const DEFAULT_REWARDS = Object.freeze([25, 50, 75, 150, 300]);
+module.exports = { DEFAULT_REWARDS, ensure, validate, current, consume, reset };

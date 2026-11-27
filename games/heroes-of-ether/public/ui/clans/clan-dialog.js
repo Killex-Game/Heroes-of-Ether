@@ -968,12 +968,13 @@
         avatar.append(roleIcon);
       }
       if (canJoin) {
-        const join = previousRow?.querySelector(".clan-member-join") || button("Присоединиться", () => {
+        const join = previousRow?.querySelector(".clan-member-join") || button("▶", () => {
           if (!this.game.isLobby() || join.disabled) return;
           join.disabled = true;
           this.dialog.close();
           this.game.joinClanMember?.(p.id);
         }, "sf-button sf-secondary clan-member-join");
+        join.title = "Присоединиться к " + p.name;
         join.setAttribute("aria-label", "Присоединиться к " + p.name);
         row.append(join);
       }

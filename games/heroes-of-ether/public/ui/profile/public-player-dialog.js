@@ -115,6 +115,7 @@
         if (request !== this.request) return;
         title.textContent = window.KillexIdentity.label(data.player);
         this.render(data.player);
+        return data.player;
       } catch (error) {
         if (request === this.request && error.name !== "AbortError")
           this.body.textContent = error.message;

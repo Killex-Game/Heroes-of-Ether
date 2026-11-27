@@ -686,3 +686,5 @@
 }
 
 #clanDialog .clan-member-join { position:relative; z-index:2; flex:0 0 auto; min-width:0; min-height:30px; height:32px; padding:4px 9px; font-size:11px; white-space:nowrap; }
+
+#clanDialog .clan-member-join { width:34px; height:32px; padding:0; text-align:center; font-size:14px; }

@@ -81,6 +81,7 @@ function publicClan(c) {
         id: c.id,
         name: c.name,
         prefix: c.prefix,
+        privacy: c.privacy,
         emblem: c.emblem,
         crest: c.crest || null,
         frame: clanAppearance.selectedFrame(c),

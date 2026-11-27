@@ -44,7 +44,7 @@ test("all potion types count actual acquisitions and brew batches, not recipe vi
    assert.equal(f.state().claimed["alchemy_potion_"+potion.id],1);
  }
  assert.equal(f.state().values.alchemy_brews,16);assert.equal(f.state().claimed.alchemy_brews,2);
- assert.equal(f.p().greatness,start+160+30);
+ assert.equal(f.p().greatness,start+16*25+30);
  f.change(p=>{p.inventory.alchemy_strength+=15});assert.equal(f.state().claimed.alchemy_potion_strength,2);
  f.change(p=>{p.inventory.alchemy_strength-=1});assert.equal(f.state().values.alchemy_potion_strength,20);
  const previous=structuredClone(f.state());f.view();assert.deepEqual(f.state(),previous);

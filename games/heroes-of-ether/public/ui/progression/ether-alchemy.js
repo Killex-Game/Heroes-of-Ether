@@ -29,8 +29,9 @@
         this.shelf.append(b); this.potions.set(p.id, b);
       }
       const center = el("section", "alchemy-center");
-      this.generator = el("div", "alchemy-cauldron"); this.generator.append(img(R.asset("cauldron-v1")));
+      this.generator = el("div", "alchemy-cauldron"); this.generator.append(img(R.asset("cauldron-clear")));
       const steam = el("span", "alchemy-steam"); steam.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 3; i++) steam.append(el("i"));
       const bubbles = el("span", "alchemy-bubbles"); bubbles.setAttribute("aria-hidden", "true");
       for (let i = 0; i < 5; i++) bubbles.append(el("i"));
       this.generator.append(steam, bubbles);
@@ -38,7 +39,7 @@
       center.append(this.generator);
       const right = el("section", "alchemy-right");
       this.book = button("", () => this.showRecipes(), "alchemy-book"); this.book.id = "alchemyBook";
-      this.book.append(img(R.asset("book")), el("span", "", "Сборник рецептов"));
+      this.book.append(img(R.asset("book-flat")), el("span", "", "Сборник рецептов"));
       this.ingredients = el("div", "alchemy-ingredients"); this.ingredientCounts = new Map();
       for (const item of R.ingredients) {
         const cell = el("div", "alchemy-ingredient-cell"), count = el("strong", "", "0"); cell.title = item.name;

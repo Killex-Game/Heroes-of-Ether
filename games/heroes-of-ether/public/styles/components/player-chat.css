@@ -53,7 +53,7 @@
 }
 .chat-form {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 96px;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   margin-top: 8px;
 }
@@ -230,3 +230,6 @@
 }
 .chat-system-result .chat-author { color: var(--text-color, #304c60); }
 .chat-system-result .chat-text { font-weight: 600; }
+
+.player-chat .chat-form>.chat-send { width:42px; min-width:42px; padding:6px; }
+.player-chat .chat-send::before { content:""; display:block; width:21px; height:21px; background:currentColor; clip-path:polygon(2% 42%,98% 4%,75% 96%,48% 72%,40% 93%,38% 63%,77% 25%,31% 56%); }

@@ -50,7 +50,9 @@
       this.input.placeholder = "Написать сообщение…";
       this.input.setAttribute("aria-label", "Сообщение, до 280 символов");
       this.input.autocomplete = "off";
-      this.button = el("button", "sf-button chat-send", "Отправить");
+      this.button = el("button", "sf-button chat-send");
+      this.button.setAttribute("aria-label", "Отправить сообщение");
+      this.button.title = "Отправить сообщение";
       this.button.type = "submit";
       this.form.append(this.input, this.button);
       this.root.append(this.log, this.form);

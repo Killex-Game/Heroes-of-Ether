@@ -84,3 +84,10 @@ test("Чужой клан: все накопленные медали и куб�
   assert.deepEqual(quests.medals, clan.competition.medals);
   assert.deepEqual(quests.trophies, trophies);
 });
+
+test("An outsider cannot inspect a closed clan, while its member can", () => {
+  const f = fixture();
+  f.profiles.data.clans[f.own].privacy = "closed";
+  assert.throws(() => f.clans.preview(f.outsider.token,f.own), /участникам/);
+  assert.equal(f.clans.preview(f.member.token,f.own).clan.id,f.own);
+});
