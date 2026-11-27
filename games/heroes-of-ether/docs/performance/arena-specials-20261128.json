@@ -1,0 +1,71 @@
+{
+  "release": "20261128-arena-specials",
+  "serverSource": "ea685debd6c47983ac8ffd09cb917e38aada7caa",
+  "artSource": "000964117307d0b617be209c9bee0a2e0c5ca0a4",
+  "openedAt": "2026-11-27T20:20:23.273Z",
+  "entryOpen": true,
+  "services": {
+    "gamePid": 1135246,
+    "adminPid": 1163,
+    "databaseHealthy": true
+  },
+  "grant": {
+    "id": "arena-specials-20261128-1000",
+    "at": "2026-11-27T20:03:19.721Z",
+    "humanProfiles": 260,
+    "excludedBotProfiles": 1490,
+    "perPlayer": {
+      "laser": 1000,
+      "nut": 1000,
+      "ice_shield": 1000,
+      "rose": 1000,
+      "magician_card": 1000
+    },
+    "stockComparedWithBackup": true
+  },
+  "persistence": {
+    "profiles": 1750,
+    "clans": 138,
+    "beforeRevision": 7077472,
+    "verifiedRevision": 7077476,
+    "allProfileAndClanFieldsVerified": true,
+    "calendarReplayExact": true,
+    "postgresqlWorldAndAuxiliaryEqual": true,
+    "localAndRemoteBackupSha256": "1d767f1b72becd3d1009d4294cccdf8cb289c78a32f9eb38fe50fdbc4fc8f2f6"
+  },
+  "tests": {
+    "windows": 288,
+    "linux": 288,
+    "maintenanceIntegration": 2,
+    "shieldBrowsers": [
+      "Chromium",
+      "Firefox",
+      "WebKit"
+    ],
+    "maintenanceBannerChromium": [
+      "in-game maintenance notice",
+      "offline fallback"
+    ],
+    "publicHttpHashes": 14
+  },
+  "banner": {
+    "width": 1200,
+    "height": 400,
+    "sourcePixelsPreservedPercent": 94.894375,
+    "modifiedPixels": 24507,
+    "modifiedBoundsInclusive": [
+      830,
+      262,
+      1083,
+      399
+    ],
+    "sha256": "8050202fb9b5287a731c0a89c9103da8761aa95c29d53fb492beef4f6bf66f7a",
+    "publicVerifiedAt": "2026-11-27T20:24:58.842Z"
+  },
+  "checksDuringRollout": [
+    "Initial revision checks predicted a single write per event timestamp. Two replays matched gameplay fields but differed in the journal revision. The final check independently compared the PostgreSQL manifest revision, world hash and digest against the local recovered journal, with all gameplay fields compared against the source replay and authorized grant.",
+    "First maintenance integration command on Windows lacked the existing ws package path. The configured run passed both cases.",
+    "The full-scene banner edit changed perspective. The final published image uses a local correction on the original indexed PNG. A preliminary static update stopped on an incorrect expected prior digest before writing any files. The corrected static update verified every prior and installed hash.",
+    "Owner requested the complete belt, pouch and both legs to be redrawn after the narrow correction. The final image replaces those parts on the original perspective. New image and entry points were checked in Chromium and by HTTPS."
+  ]
+}
