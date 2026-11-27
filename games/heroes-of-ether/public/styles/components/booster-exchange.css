@@ -30,3 +30,13 @@ body #boosterExchangeDialog { width:min(930px,96vw); max-height:92dvh; box-sizin
   .exchange-body { grid-template-columns:1fr; gap:8px; } .exchange-offers { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .exchange-offer { grid-template-columns:24px 1fr; gap:1px 4px; font-size:12px; } .exchange-offer img { width:24px;height:24px; }
 }
+
+.exchange-countdown { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin:8px 2px 0; font-variant-numeric:tabular-nums; font-size:13px; }
+.exchange-countdown[hidden] { display:none; }
+.exchange-countdown img { width:21px; height:21px; object-fit:contain; }
+.exchange-offer { grid-template-columns: auto minmax(0,1fr); }
+.exchange-offer-art { display:flex; align-items:center; grid-row:span 2; }
+.exchange-item-art { position:relative; display:inline-flex; }
+.exchange-item-count { position:absolute; bottom:-2px; right:-2px; border-radius:4px; padding:0 2px; background:#3c3229; color:#fff7dd; font:600 10px/1.2 sans-serif; }
+.exchange-offer-art:has(> :nth-child(2)) img { width:28px; height:28px; }
+@media(max-width:580px) { .exchange-offer-art:has(> :nth-child(2)) img { width:20px; height:20px; } }

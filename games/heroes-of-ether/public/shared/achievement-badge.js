@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   const illustrated = new Set([
-    "fashionista",
+    "exchange_deals", "exchange_secrets", "fashionista",
     "friday_orders",
     "friday_trophy",
     "friday_tokens",

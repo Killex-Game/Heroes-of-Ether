@@ -23,19 +23,36 @@
       close.setAttribute("aria-label","Закрыть обменник"); head.append(title,close);
       this.body = el("div","exchange-body"); this.status = el("p","exchange-status");
       this.status.setAttribute("role","status");
-      dialog.append(head,this.body,this.status); document.body.append(dialog);
+      this.countdown = el("div","exchange-countdown");
+      this.remaining = el("time"); this.remaining.setAttribute("aria-live","off");
+      this.countdown.append(picture("assets/exchange/portrait-v1/time.webp"), this.remaining);
+      this.countdown.hidden = true;
+      dialog.append(head,this.countdown,this.body,this.status); document.body.append(dialog);
       document.getElementById("boosterExchangeButton").onclick = () => this.open();
       dialog.onclose = () => { ++this.visit; clearTimeout(this.timer); };
       document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && dialog.open && !this.busy && Date.now() >= this.refreshAt) this.load();
+        clearTimeout(this.timer);
+        if (!document.hidden && dialog.open && this.data) this.tick();
       });
+    }
+    tick() {
+      clearTimeout(this.timer);
+      if (!this.dialog.open || document.hidden || !this.data) return;
+      const ms = this.deadline - performance.now();
+      const secs = Math.max(0, Math.ceil(ms / 1000));
+      const fields = [Math.floor(secs / 3600), Math.floor(secs / 60) % 60, secs % 60];
+      this.remaining.textContent = "До смены предложений " + fields.map(n => String(n).padStart(2,"0")).join(":");
+      this.remaining.dateTime = "PT" + secs + "S";
+      this.countdown.hidden = false;
+      if (secs === 0) { if (!this.busy && !this.loading) this.load(); return; }
+      this.timer = setTimeout(() => this.tick(), Math.max(30, ms - (secs - 1) * 1000 + 5));
     }
     async open() {
       this.active = null; this.selected.clear(); this.status.textContent = "";
       window.KillexWindows.open(this.dialog); await this.load();
     }
     async load() {
-      const visit = ++this.visit;
+      const visit = ++this.visit; this.loading = true;
       clearTimeout(this.timer);
       try {
         const res = await fetch("/api/exchange",{cache:"no-store",signal:AbortSignal.timeout(10000)});
@@ -50,14 +67,14 @@
         }
         if (this.pending) this.active = this.pending.offerId;
         this.data = data;
-        this.refreshAt = Date.now() + Math.max(100, data.until - data.serverTime + 30);
-        this.timer = setTimeout(() => { if (!this.busy) this.load(); },Math.max(100,this.refreshAt-Date.now()));
+        this.deadline = performance.now() + Math.max(0, data.until - data.serverTime);
+        this.tick();
         this.render();
       } catch (error) {
         if (visit !== this.visit || !this.dialog.open) return;
         this.body.replaceChildren(button("Обновить",()=>this.load()));
-        this.status.textContent = error.message;
-      }
+        this.status.textContent = error.message; this.countdown.hidden = true;
+      } finally { if (visit === this.visit) this.loading = false; }
     }
     render() {
       const data = this.data;
@@ -71,7 +88,15 @@
         tile.className = "sf-tab exchange-offer";
         tile.setAttribute("aria-pressed",String(this.active === item.id));
         const price = item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
-        tile.append(picture(item.icon),el("strong","",item.name),el("small","",price));
+        const art = el("span","exchange-offer-art");
+        const rewards = item.artwork || [{icon:item.icon,count:1}];
+        for (const reward of rewards) {
+          const part = el("span","exchange-item-art");
+          part.append(picture(reward.icon));
+          if (reward.count > 1) part.append(el("span","exchange-item-count","×"+reward.count));
+          art.append(part);
+        }
+        tile.append(art,el("strong","",item.name),el("small","",price));
         offers.append(tile);
       }
       const item = data.offers.find(o => o.id === this.active) || data.offers[0];

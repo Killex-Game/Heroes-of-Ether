@@ -91,7 +91,7 @@
       id.startsWith("alchemy_marriage_") ? `assets/achievements/illustrated-v2/${id.endsWith("levels") ? "loving" : "always_together"}.webp?art=20261123-interface-art` :
       id.startsWith("clan_quest_") ? `assets/achievements/clan-quests-v1/${[64,128,256,512].includes(size)?size:128}/${id}.webp?art=20261124-clan-art` :
       [
-        "fashionista",
+        "exchange_deals", "exchange_secrets", "fashionista",
         "career",
         "king",
         "eaten",

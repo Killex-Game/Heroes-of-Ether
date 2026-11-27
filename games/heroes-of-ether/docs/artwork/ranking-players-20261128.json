@@ -1,0 +1,11 @@
+{
+  "tool": "image_gen",
+  "asset": "public/assets/menu-icons/players-v1.webp",
+  "references": [
+    "public/assets/skins/starter-heroes-v1/512/ether-cartographer.webp",
+    "public/assets/skins/starter-heroes-v1/512/forest-spirit.webp",
+    "public/assets/boosters/event-specials/magician_card.webp",
+    "public/assets/boosters/event-specials/ice_shield.webp"
+  ],
+  "prompt": "Create ONE finished 2D game icon. First two supplied images are the current Heroes of Ether avatars: match the way their artist paints shape, warmth, expression and soft volume. The final two are REAL inventory icons shown at small size in this game: match their extreme clarity, large fields of color, compact proportions, and few readable shapes. Give the icon the amount of information an artist could paint DIRECTLY at 32 by 32 pixels with just a few broad strokes, even though exported at high resolution. Keep the warm appealing soft fantasy drawing, brighter medium values like the portrait faces. One simple motif, two main colors, broad smooth light and shade, one soft highlight; clean alpha transparent with generous clearance. No texture, micro-lines, noise, engraving, writing, speckles, glow, border, metal trim, jewelry, embroidery, scratches, fancy fixtures, or cast shadows. Show ONE asset only, no sheet. An adult arena champion with a large pleasant face FRONT FACING and warm brown skin, wearing a single flat muted blue headband and blue collar. Same human face proportions as reference avatars. Big cropped portrait: face fills nearly all of icon, show just a hint of shoulders. Brown hair reduced to THREE simple swept masses; no individual hair strands. Centered uncomplicated expression, small smile, no accessories, medals or crown. No Disney baby proportions."
+}

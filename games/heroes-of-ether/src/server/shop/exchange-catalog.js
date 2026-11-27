@@ -82,10 +82,14 @@ function offerList(index) {
       name = CHESTS[row[0]].name;
       cost = {amount:row[1]}; reward = {chest:row[0], ...row[2]}; icon = chestArt(row[0]);
     }
-    return {id:index+"-"+slot,name,cost,reward,icon,description:describe(reward)};
+    const artwork = Object.entries(reward).map(([id, count]) => ({
+      icon: id === "chest" ? chestArt(count) : BOOSTERS.get(id).icon,
+      count: id === "chest" ? 1 : count,
+    }));
+    return {id:index+"-"+slot,name,cost,reward,icon,artwork,description:describe(reward)};
   });
 }
-const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:chestArt("high"),
+const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp",
   description:"Один случайный приз", chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
 function rotation(now) {
   const moscow = now + 3 * 3600000, dayNumber = Math.floor(moscow / DAY);

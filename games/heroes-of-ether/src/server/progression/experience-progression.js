@@ -506,6 +506,7 @@ function publicProgress(p, { achievements = true } = {}) {
               claimed: p.progress.claimed[a.id],
             })),
             ...publicExtra(p),
+            ...require("./exchange-achievements").view(p),
           ],
         }
       : {}),

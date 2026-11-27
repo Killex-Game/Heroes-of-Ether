@@ -22,10 +22,16 @@ const {prepareProfile,prepareContext} = require("../helpers/browser-established-
     const d=page.locator("#boosterExchangeDialog");
     await d.locator(".exchange-offer").first().waitFor();
     assert.equal(await d.locator(".exchange-offer").count(),6);
+    const initialClock=await d.locator("time").textContent();
+    assert.match(initialClock,/До смены предложений \d{2}:\d{2}:\d{2}/);
+    await page.waitForFunction(t => document.querySelector("#boosterExchangeDialog time").textContent!==t,initialClock);
+    assert(await d.locator("img").evaluateAll(imgs=>imgs.every(i=>i.complete && i.naturalWidth>0)));
     const first=rotation(Date.now()).offers[0], before=profiles.find(user.token).wallet[first.cost.currency];
     await d.getByRole("button",{name:"Обменять",exact:true}).click();
     await d.locator(".exchange-status").filter({hasText:"Получено"}).waitFor();
     assert.equal(profiles.find(user.token).wallet[first.cost.currency],before-first.cost.amount);
+    const award=page.locator('#achievementNotice[data-achievement-notice="exchange_deals"]');
+    await award.getByRole("button",{name:"Отлично",exact:true}).click();
     await d.locator(".exchange-offer").nth(2).click();
     const offer=rotation(Date.now()).offers[2];
     for(let i=0;i<offer.cost.amount/10;i++) await d.getByRole("button",{name:"Добавить 10 · Крюк",exact:true}).click();

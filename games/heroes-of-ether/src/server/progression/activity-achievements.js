@@ -493,6 +493,8 @@ function validateActivity(p, previous) {
   if (a?.marriageProgressVersion !== undefined && a.marriageProgressVersion !== 1)
     throw Error("Неизвестная версия прогресса брака.");
   (socialCalendarValidation ||= require("./social-calendar").validate)(p);
+  if (!prior || p.exchangeProgress !== previous.exchangeProgress)
+    require("./exchange-achievements").validate(p);
   if (!prior || p.clanQuestAchievements !== previous.clanQuestAchievements)
     require('./clan-quest-achievements').validate(p);
   if (!prior || p.eventAchievements !== previous.eventAchievements)

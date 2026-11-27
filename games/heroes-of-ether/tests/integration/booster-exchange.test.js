@@ -70,3 +70,19 @@ test("Daily chest enters treasury once; guaranteed odds boundaries and VIP exten
     r+=weight;
   }
 });
+
+test("Exchange milestones use lifetime totals, grant fixed greatness once and read untouched profiles",()=>{
+  const f=setup(), tracker=require("../../src/server/progression/exchange-achievements");
+  assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[0,0],[0,0]]);
+  assert.equal(f.p().exchangeProgress,undefined);
+  f.p().account ||= require("../../src/server/accounts/account-benefits").fresh();
+  f.p().account.premiumUntil=monday+3600000;
+  const before=f.p().greatness, receipt=f.input("secret",[{id:"hook",count:800},{id:"freeze",count:200}]);
+  f.run(receipt,0); f.run(receipt,0);
+  assert.equal(f.p().greatness,before+50);
+  assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[1,1],[1,1]]);
+  for(let i=1;i<300;i++) tracker.record(f.p(),i<50);
+  assert.equal(f.p().greatness,before+1200);
+  assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[300,5],[50,5]]);
+  assert.throws(()=>tracker.validate({exchangeProgress:{exchange_deals:1,exchange_secrets:2}}));
+});

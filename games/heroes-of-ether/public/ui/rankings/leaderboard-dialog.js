@@ -194,7 +194,9 @@
         });
         const icon = el("img");
         icon.alt = "";
-        icon.src = `assets/menu-icons/64/nav_${{ players: "hall", clans: "clan", event: "events", records: "achievements" }[id]}.webp`;
+        icon.src = id === "players"
+          ? "assets/menu-icons/players-v1.webp"
+          : `assets/menu-icons/64/nav_${{ clans: "clan", event: "events", records: "achievements" }[id]}.webp`;
         control.prepend(icon);
         control.setAttribute("aria-pressed", String(this.section === id));
         control.dataset.busy = "true";

@@ -85,6 +85,7 @@ function exchange(store, token, input, batch, random = randomInt) {
         credit(p.account,"vipUntil",amount * 3600000);
       } else credit(p.inventory,id,amount);
     }
+    require("../progression/exchange-achievements").record(p, offer.id === "secret");
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
     if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
   },undefined,undefined,batch);
