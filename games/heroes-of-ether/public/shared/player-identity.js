@@ -576,6 +576,7 @@
   "gift-winged-guardianess": 0.1152
 });
   const defaultPortraitFit = Object.freeze({ scale: 0.96, x: 0, y: 0.02 });
+  const roseDoveFit = Object.freeze({ scale: 1.24, x: 0, y: 0.035 });
   const portraitFits = Object.freeze(Object.fromEntries(Object.entries(portraitAnchors)
     .map(([id, fit]) => [id, Object.freeze({
       scale: id === "gift-winged-guardian" ? 1.3 : Math.min(1.08, Math.max(0.94, 0.96 + (fit.scale - 1) * 0.1)),
@@ -725,7 +726,8 @@
     return request.promise;
   };
   const drawSkin = (ctx, image, skin, x, y, diameter, fallbackScale = 1) => {
-    const fit = portraitFits[typeof skin === "string" ? skin : skin?.id] || defaultPortraitFit;
+    const id = typeof skin === "string" ? skin : skin?.id;
+    const fit = id === "rose-dove" ? roseDoveFit : portraitFits[id] || defaultPortraitFit;
     const scale = fit?.scale || fallbackScale;
     const size = diameter * scale;
     ctx.drawImage(

@@ -24,12 +24,16 @@
       this.potions = new Map();
       for (const [index, p] of R.potions.entries()) {
         const b = button("", () => this.showRecipes(p.id), "alchemy-potion"); b.dataset.potion = p.id; b.title = p.name;
-        b.style.setProperty("--column", index % 4); b.style.setProperty("--shelf-bottom", ["27.3%", "44.5%", "61.6%", "80.1%"][Math.floor(index / 4)]);
+        b.style.setProperty("--column", index % 4); b.style.setProperty("--shelf-bottom", ["29%", "46.4%", "63.6%", "82.6%"][Math.floor(index / 4)]);
         b.append(img(p.image), el("span", "alchemy-potion-count", ""));
         this.shelf.append(b); this.potions.set(p.id, b);
       }
       const center = el("section", "alchemy-center");
       this.generator = el("div", "alchemy-cauldron"); this.generator.append(img(R.asset("cauldron-v1")));
+      const steam = el("span", "alchemy-steam"); steam.setAttribute("aria-hidden", "true");
+      const bubbles = el("span", "alchemy-bubbles"); bubbles.setAttribute("aria-hidden", "true");
+      for (let i = 0; i < 5; i++) bubbles.append(el("i"));
+      this.generator.append(steam, bubbles);
       this.glow = el("span", "alchemy-generator-glow"); this.generator.append(this.glow);
       center.append(this.generator);
       const right = el("section", "alchemy-right");
@@ -61,16 +65,22 @@
         card.append(content); this.recipeStrip.append(card); this.recipeCards.set(p.id, card);
       }
       this.recipeStrip.addEventListener("wheel", event => {
-        if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
-          event.preventDefault(); this.recipeStrip.scrollBy({ left: event.deltaY * (event.deltaMode === 1 ? 24 : 1), behavior: "auto" });
-        }
+        if (Math.abs(event.deltaY) <= Math.abs(event.deltaX) || !event.deltaY || event.ctrlKey) return;
+        const copy = event.target.closest(".alchemy-recipe-content");
+        if (copy && (event.deltaY > 0 ? copy.scrollTop + copy.clientHeight < copy.scrollHeight - 1 : copy.scrollTop > 1)) return;
+        event.preventDefault();
+        const now = performance.now();
+        if (now >= (this.nextTurnAt || 0)) this.turn(Math.sign(event.deltaY));
+        this.nextTurnAt = now + 160;
       }, { passive: false });
       this.recipeStrip.addEventListener("keydown", event => {
         if (["ArrowLeft", "ArrowRight", "PageUp", "PageDown"].includes(event.key)) {
           event.preventDefault(); this.turn(["ArrowLeft", "PageUp"].includes(event.key) ? -1 : 1);
         }
       });
-      this.recipePanel.append(recipeHead, this.recipeStrip);
+      this.recipeFrame = el("div", "alchemy-recipe-frame");
+      this.recipeFrame.append(this.recipeStrip);
+      this.recipePanel.append(recipeHead, this.recipeFrame);
       this.result = el("section", "alchemy-result"); this.result.hidden = true; this.result.setAttribute("role", "status");
       this.dialog.append(header, stage, this.notice, this.recipePanel, this.result); document.body.append(this.dialog);
       this.dialog.addEventListener("cancel", event => {
@@ -126,14 +136,19 @@
       if (this.busy) return;
       this.result.hidden = true; this.recipePanel.hidden = false; this.sync();
       this.overlay();
-      const card = this.recipeCards.get(id || this.state()?.equipped || R.potions[0].id);
-      this.recipeStrip.scrollLeft = card.offsetLeft - this.recipeStrip.offsetLeft;
+      const card = this.recipeCards.get(id || this.state()?.equipped) || this.recipeCards.values().next().value;
+      this.nextTurnAt = 0;
+      this.recipeStrip.scrollTo({ left: card.offsetLeft, behavior: "instant" });
       this.recipeStrip.focus({ preventScroll: true });
     }
     overlay() { this.stage.inert = this.header.inert = !this.recipePanel.hidden || !this.result.hidden; this.motion(); }
     closeRecipes() { this.recipePanel.hidden = true; this.overlay(); if (this.dialog.open) this.book.focus({ preventScroll: true }); }
     closeResult() { this.result.hidden = true; this.overlay(); this.book.focus({ preventScroll: true }); }
-    turn(direction) { this.recipeStrip.scrollBy({ left: direction * this.recipeStrip.clientWidth, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    turn(direction) {
+      const width = this.recipeStrip.clientWidth;
+      const page = Math.round(this.recipeStrip.scrollLeft / width) + direction;
+      this.recipeStrip.scrollTo({left: page * width, behavior: this.reducedMotion.matches ? "instant" : "smooth"});
+    }
     motion() {
       const visible = this.dialog.open && this.recipePanel.hidden && this.result.hidden && !document.hidden && this.owner.isLobby();
       this.dialog.dataset.animate = String(visible && !this.motionLimited && !this.reducedMotion.matches);

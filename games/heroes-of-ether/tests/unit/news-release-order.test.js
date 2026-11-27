@@ -22,6 +22,19 @@ test('stored built-in banners use the current art revision; uploaded images are 
  assert.equal(imageSource('assets/events/easter-hunt/banner.png?art=20261122b'),'assets/events/easter-hunt/banner.png?art=20261123-interface-art');
  const upload='/news-media/'+ 'a'.repeat(64)+'.png';assert.equal(imageSource(upload),upload);
 });
+test('alchemy opening has its own art and laboratory action for the active run',()=>{
+ const event={contentPack:'ether-alchemy-v1',runId:'one',startsAt:Date.UTC(2026,10,28),title:'Эфирная алхимия'};
+ const [preview]=layout.sources([],null,event),[active]=layout.sources([],event);
+ assert.equal(preview.id,active.id);
+ assert.equal(preview.action,null);
+ assert.notEqual(preview.image,active.image);
+ assert.equal(active.image,'assets/events/ether-alchemy/v1/opening.webp');
+ assert.equal(active.caption,'Лаборатория открыта');
+ assert.deepEqual(active.action,['В лабораторию','alchemyButton']);
+ const image='/news-media/'+'a'.repeat(64)+'.png';
+ assert.equal(layout.merge([active],[{id:'edited',sourceId:active.id,image}])[0].image,image);
+ assert.equal(layout.sources([],{...event,contentPack:'unknown'})[0].image,layout.banners.event);
+});
 test('news restore accepts current named revisions but rejects extra query parameters and unsafe paths',()=>{
  const {normalize}=require('../../src/server/profiles/game-news');
  const article={title:'Новость',body:'Текст',date:'2026-11-23',category:'news',visible:true};

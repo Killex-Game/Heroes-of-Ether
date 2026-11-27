@@ -47,7 +47,8 @@
   let hiddenSources = [], read = {}, loadedRevision = null, controller, wantedRevision = 0;
   const needsLoad = () => loadedRevision === null || loadedRevision < wantedRevision;
   const readKey = () => window.KillexPlatform.storageKey('.newsRead.v1.' + profile.id);
-  const readStamp = item => String(item.updatedAt || JSON.stringify([item.date,item.title,item.body,item.future]));
+  const readStamp = item => item.runId && item.future && item.updatedAt ? 'preview:'+item.updatedAt :
+    String(item.updatedAt || JSON.stringify([item.date,item.title,item.body,item.future]));
   const newsDot = el('span','menu-notification-dot'); newsDot.hidden = true;
   newsDot.setAttribute('role','img');newsDot.setAttribute('aria-label','Есть непрочитанные новости');
   document.getElementById('newsSection').append(newsDot);
@@ -77,7 +78,8 @@
       if (item.action)
         article.append(button(item.action[0], () => { dialog.close(); document.getElementById(item.action[1])?.click(); }, "sf-button sf-secondary news-event-link"));
       if ((item.sourceId || item.id) === release.id && dialog.open) displayedFor = profile?.id;
-      if (item.runId && dialog.open) document.dispatchEvent(new CustomEvent("killex:news-event-visible", { detail: { runId: item.runId } }));
+      if (item.runId && !item.future && item.runId === profile?.event?.runId && dialog.open && !document.hidden && document.body.dataset.screen === 'lobby')
+        document.dispatchEvent(new CustomEvent("killex:news-event-visible", { detail: { runId: item.runId } }));
     } else article.append(el("p", "news-empty", "В этом разделе пока нет публикаций."));
     article.dataset.articleId = item?.id || "";
     article.scrollTop = preferredId && previousId === item?.id ? scrollTop : 0;
@@ -110,14 +112,14 @@
     if (seen.has(profile?.id)) return true;
     try { return localStorage.getItem(key(profile.id)) === release.id; } catch (_) { return false; }
   }
-  function open(manual = false) {
+  function open(manual = false, eventItem = null) {
     if(!manual && (loadedRevision===null || !articles().some(n=>(n.sourceId||n.id)===release.id)))return;
     if (!profile?.id || dialog.open || document.body.dataset.screen !== "lobby" || window.KillexBoot?.active ||
       window.KillexMaintenance?.blocked || document.querySelector('dialog[data-required="true"]') ||
       (!manual && (document.querySelector('dialog[open]') || !document.getElementById("settingsMenu").hidden || acknowledged()))) return;
-    category = manual ? "news" : "release"; page = 0;
+    category = eventItem?.category || (manual ? "news" : "release"); page = 0;
     window.KillexUITheme?.inherit(dialog, document.body);
-    window.KillexWindows.open(dialog); render(manual ? undefined : release.id);
+    window.KillexWindows.open(dialog); render(eventItem?.id || (manual ? undefined : release.id));
     load();
   }
   function schedule() {
@@ -130,14 +132,20 @@
     if(loadedRevision===null)return false;
     const item=articles().find(n=>n.sourceId==='event:'+runId);
     if(!item)return false;
-    open(true);
-    if (dialog.open) { category = item.category; render("event:" + runId); return true; }
-    return false;
+    open(true, item);
+    return dialog.open && article.dataset.articleId === item.id;
+  }, readAsPreview(runId) {
+    const stamp = read['event:'+runId];
+    // The old stamp stored the scheduled flag as the last JSON array element.
+    return typeof stamp === 'string' && (stamp.startsWith('preview:') || (stamp.startsWith('[') && stamp.endsWith(',true]')));
   } };
   document.addEventListener("killex:profile", event => {
     if (!event.detail?.id) return;
     if (profile?.id !== event.detail.id) { remote = []; hiddenSources=[]; loadedRevision=null; wantedRevision=0; controller?.abort(); displayedFor = null; loadId++; read={}; try{read=JSON.parse(localStorage.getItem(window.KillexPlatform.storageKey(".newsRead.v1."+event.detail.id))||"{}");if(!read||Array.isArray(read)||typeof read!=="object")read={};}catch{} }
-    profile = event.detail; wantedRevision=Math.max(wantedRevision,profile.newsRevision||0); indicators(); if(needsLoad())load(); schedule();
+    const eventChanged = profile?.event?.runId !== event.detail.event?.runId || profile?.scheduledEvent?.runId !== event.detail.scheduledEvent?.runId;
+    profile = event.detail; wantedRevision=Math.max(wantedRevision,profile.newsRevision||0); indicators();
+    if (eventChanged && dialog.open && category === 'event') render(pages[page]?.id);
+    if(needsLoad())load(); schedule();
   });
   document.addEventListener("killex:boot-ready", () => {schedule();if(loadedRevision===null)load();});
   document.addEventListener("killex:news-changed", event => {wantedRevision=Math.max(wantedRevision,event.detail||0);if(needsLoad())load();});

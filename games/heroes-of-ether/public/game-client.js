@@ -1946,7 +1946,7 @@
         heading: Math.atan2(part.dy || 0, part.dx || 0),
         spinMs: age,
       };
-      (part.held || part.boosterId === "fire" || part.boosterId === "pet_fire"
+      (part.held || part.boosterId === "fire" || part.boosterId === "pet_fire" || part.boosterId === "laser"
         ? throughShots
         : groundShots
       ).push(shot);
@@ -1966,7 +1966,7 @@
       },
     };
     // Physical contact is server-authoritative. Larger readable sprite fringes
-    // must not cover a ball; only penetrating fire is drawn above the players.
+    // must not cover a ball. Penetrating fire and the laser are drawn above.
     ctx.save();distort(13);
     projectileView.draw(ctx, { ...projectileOptions, shots: groundShots });
     ctx.restore();

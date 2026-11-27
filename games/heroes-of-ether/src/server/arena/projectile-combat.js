@@ -109,7 +109,8 @@ class Combat {
       rear = { x: -mx / length, y: -my / length };
     }
     // Closest edge to the cursor normally; rear outer edge for a mine.
-    const body = this.arena
+    const laserAim = booster.kind === "laser" ? require("./event-specials").laserAim(player, aimX, aimY, 1, 0) : null;
+    const body = laserAim?.body || this.arena
       .bodies(player)
       .reduce((best, part) =>
         rear
@@ -121,10 +122,10 @@ class Combat {
             ? part
             : best,
       );
-    const dx = rear ? rear.x : aimX - body.x,
-      dy = rear ? rear.y : aimY - body.y;
+    const dx = laserAim?.dx ?? (rear ? rear.x : aimX - body.x),
+      dy = laserAim?.dy ?? (rear ? rear.y : aimY - body.y);
     const distance = Math.hypot(dx, dy);
-    if (!rear && distance < 1) throw new BoosterError("Направь курсор за пределы центра сферы.");
+    if (!rear && !laserAim && distance < 1) throw new BoosterError("Направь курсор за пределы центра сферы.");
     // Ловушки переживают жизнь и переподключение: лимит привязан к профилю.
     // Считаем и летящие ловушки, чтобы несколько запусков не обходили предел.
     const ownerProfileId = player.profileId || player.id;
@@ -157,6 +158,7 @@ class Combat {
       dy: dy / distance,
       launchedAt: now,
       lastAt: now,
+      ...(laserAim ? { aimDX: aimX-player.x, aimDY: aimY-player.y } : {}),
       landsAt: now + (booster.kind === "laser" ? 12000 : booster.flightMs),
       landed: false,
       distanceTravelled: 0,
@@ -410,7 +412,8 @@ class Combat {
       require("./event-specials").rose(target, now);
       return;
     }
-    if (booster.kind !== "cake" && (booster.kind !== "sword" || target.effects.clan_shield > shieldAt) &&
+    const piercesOrdinaryShields = booster.kind === "sword" || booster.kind === "card";
+    if (booster.kind !== "cake" && (!piercesOrdinaryShields || target.effects.clan_shield > shieldAt) &&
         arena.hasEffect(target, "shield", shieldAt)) {
       this.shieldSound(shot, target, part);
       // Гарпун цепляется за щит: тяга принадлежит бросившему игроку.
@@ -1021,6 +1024,8 @@ class Combat {
         landed,
         boundary,
         beamLength,
+        drainDistance,
+        sourcePartId,
         motionVersion = 0,
       }) => {
         const owner = boosterId === "vortex" ? this.alive(ownerId, ownerLife) : null;
@@ -1051,7 +1056,7 @@ class Combat {
             dy,
             landed,
             moving: !landed && !boundary,
-            ...(boosterId === "laser" ? { beamLength: beamLength ?? 0 } : {}),
+            ...(boosterId === "laser" ? { ownerId, partId:sourcePartId, beamLength:beamLength ?? BOOSTERS.get("laser").reach, drainDistance:drainDistance || 0 } : {}),
           },
         ];
       },

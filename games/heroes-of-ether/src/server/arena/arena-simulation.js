@@ -1332,7 +1332,7 @@ class Arena {
           (this.hasEffect(p, "slow", now)
             ? (p.effectStrengths?.freeze ?? BOOSTERS.get("freeze").multiplier)
             : 1) *
-          giftEffects.arena(p, "speed");
+          giftEffects.arena(p, "speed") * (p.laserDrainAt === now ? 0.9 : 1);
       const partCount = this.combat.captureBladeTargets(p);
       if (!this.combat.movePull(p, now)) this.moveParts(p, now, multiplier);
       if (partCount) this.combat.resolveBladeCrossings(p, partCount, now);

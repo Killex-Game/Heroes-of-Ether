@@ -7,27 +7,42 @@ const passives = require("./accessory-passives");
 const alchemy = require("./alchemy-effects");
 const gifts = require("../profiles/gift-effects");
 
+function laserAim(owner, aimX, aimY, fallbackX, fallbackY) {
+  const vx = aimX - owner.x, vy = aimY - owner.y, length = Math.hypot(vx, vy);
+  const axisX = length > .001 ? vx / length : fallbackX;
+  const axisY = length > .001 ? vy / length : fallbackY;
+  let body = owner;
+  if (owner.parts?.length) {
+    body = owner.parts.reduce((front, next) =>
+      (next.x-front.x)*axisX + (next.y-front.y)*axisY + next.radius-front.radius > 0 ? next : front);
+  }
+  const x = aimX - body.x, y = aimY - body.y;
+  if (x*axisX + y*axisY <= 0) return { body, dx:axisX, dy:axisY };
+  const distance = Math.hypot(x, y);
+  return { body, dx:x/distance, dy:y/distance };
+}
 function laser(combat, shot, now) {
   const arena = combat.arena, owner = combat.alive(shot.ownerId, shot.ownerLife);
   if (!owner || owner.isRemnant) return false;
-  const source = arena.bodies(owner).find(b => arena.bodyId(owner, b) === shot.sourcePartId) || arena.mainBody(owner);
-  if (!owner.stopped && owner.lastMoveAt >= shot.launchedAt) {
-    const dx = owner.moveDirection?.x ?? owner.targetX - source.x;
-    const dy = owner.moveDirection?.y ?? owner.targetY - source.y;
-    const length = Math.hypot(dx, dy);
-    if (length > 0.001) { shot.dx = dx / length; shot.dy = dy / length; }
-  }
+  const steering = !owner.stopped && owner.lastMoveAt >= shot.launchedAt;
+  const aimX = steering ? (owner.moveDirection ? owner.x + owner.moveDirection.x : owner.targetX) : owner.x + shot.aimDX;
+  const aimY = steering ? (owner.moveDirection ? owner.y + owner.moveDirection.y : owner.targetY) : owner.y + shot.aimDY;
+  const pose = laserAim(owner, aimX, aimY, shot.dx, shot.dy);
+  const source = pose.body, sourceId = arena.bodyId(owner, source);
+  if (sourceId !== shot.sourcePartId) shot.motionVersion = (shot.motionVersion || 0) + 1;
+  shot.sourcePartId = sourceId;
+  shot.dx = pose.dx; shot.dy = pose.dy;
+  if (steering) { shot.aimDX = aimX-owner.x; shot.aimDY = aimY-owner.y; }
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
-  const reach = Math.min(BOOSTERS.get("laser").reach,
-    shot.dx > 0 ? (arena.world.width - x) / shot.dx : shot.dx < 0 ? -x / shot.dx : Infinity,
-    shot.dy > 0 ? (arena.world.height - y) / shot.dy : shot.dy < 0 ? -y / shot.dy : Infinity);
+  const reach = BOOSTERS.get("laser").reach;
   const contact = combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now);
-  shot.beamLength = reach * (contact?.t ?? 1);
+  shot.beamLength = reach;
+  shot.drainDistance = 0;
   const until = Math.min(now, shot.landsAt), dt = Math.max(0, until - shot.lastAt);
   shot.lastAt = until;
   if (!contact || contact.player.isRemnant || contact.player.protectedUntil > now ||
-      arena.hasEffect(contact.player, "shield", now)) {
+      contact.player.effects.ice_shield > now) {
     shot.lockKey = null;
   } else {
     const { player, part } = contact, key = player.lifeId + ":" + arena.bodyId(player, part);
@@ -37,10 +52,15 @@ function laser(combat, shot, now) {
       shot.remainder = 0;
     }
     const units = shot.remainder + dt * shot.lockMass;
-    const wanted = Math.floor(units / 600000);
-    shot.remainder = units % 600000;
+    // 12 seconds of contact transfers 30% of the mass at first contact.
+    const wanted = Math.floor(units / 40000);
+    shot.remainder = units % 40000;
     const transfer = Math.min(wanted, Math.max(0, part.mass - RULES.MIN_PART_MASS),
       Math.max(0, massLimitForLevel(owner.level) - source.mass));
+    if (dt > 0 && part.mass > RULES.MIN_PART_MASS && source.mass < massLimitForLevel(owner.level)) {
+      shot.drainDistance = Math.min(reach, Math.max(1, (part.x-x)*shot.dx + (part.y-y)*shot.dy));
+      owner.laserDrainAt = player.laserDrainAt = now;
+    }
     if (transfer > 0) {
       part.mass -= transfer;
       part.radius = radiusForMass(part.mass);
@@ -65,7 +85,7 @@ function scatterNut(arena, shot, now) {
       id: "e" + (++arena.etherSequence).toString(36),
       x: Math.max(6, Math.min(arena.world.width - 6, shot.x + Math.cos(angle) * distance)),
       y: Math.max(6, Math.min(arena.world.height - 6, shot.y + Math.sin(angle) * distance)),
-      value: Math.floor(250 / slots) + Number(i < 250 % slots), radius: 6, color: "#ffbd38",
+      value: Math.floor(250 / slots) + Number(i < 250 % slots), radius: 6, color: "#ffbd38", artValue: "nut-cluster",
     }));
   }
   return true;
@@ -132,5 +152,5 @@ function iceAura(arena, owner, now) {
   }
   owner.iceNearby = near;
 }
-module.exports = { laser, scatterNut, rose, deal, iceAura };
+module.exports = { laserAim, laser, scatterNut, rose, deal, iceAura };
 

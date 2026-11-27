@@ -26,6 +26,13 @@
         paint.imageSmoothingQuality = "high";
         paint.drawImage(img, 0, 0, 64, 64);
         for (const value of [1, 2, 3, 5, 10]) this.tiles.set(value, tile);
+        const cluster = document.createElement("canvas");
+        cluster.width = cluster.height = 64;
+        const brush = cluster.getContext("2d", { willReadFrequently: true });
+        for (const [x, y, size] of [[2, 9, 26], [35, 1, 24], [30, 38, 24], [6, 40, 17], [19, 21, 29]]) {
+          brush.drawImage(tile, x, y, size, size);
+        }
+        this.tiles.set("nut-cluster", cluster);
         for (const cell of this.cells.values()) cell.dirty = true;
       };
       img.src = "assets/food/ether-drop-v1.webp?art=20261123-interface-art";
@@ -94,7 +101,7 @@
             this.cells.set(key, cell);
           }
           cell.orbs.set(orb.id, orb);
-          cell.padding = Math.max(cell.padding, Math.ceil((orb.radius || 5.5) * 1.18) + 2);
+          cell.padding = Math.max(cell.padding, Math.ceil((orb.radius || 5.5) * (orb.artValue === "nut-cluster" ? 2.4 : 1.18)) + 2);
           cell.dirty = true;
         }
       }
@@ -222,18 +229,20 @@
     draw(ctx, orb, density = 1, position = orb) {
       const source = this.tiles.get(orb.artValue || orb.value) || this.tiles.get(1);
       if (!source) return false;
-      const radius = orb.radius || 5.5;
+      const cluster = orb.artValue === "nut-cluster";
+      const radius = (orb.radius || 5.5) * (cluster ? 2 : 1);
       // Resample once per screen-independent sprite size, not once per particle.
       // CPU-backed sources retain the no-GPU-readback rendering path.
       const pixels = Math.min(128, Math.max(1, Math.round(radius * 2.36 * density)));
-      let tile = this.scaledTiles.get(pixels);
+      const key = cluster ? -pixels : pixels;
+      let tile = this.scaledTiles.get(key);
       if (!tile) {
         tile = document.createElement("canvas");
         tile.width = tile.height = pixels;
         const paint = tile.getContext("2d", { willReadFrequently: true });
         paint.imageSmoothingQuality = "high";
         paint.drawImage(source, 0, 0, pixels, pixels);
-        this.scaledTiles.set(pixels, tile);
+        this.scaledTiles.set(key, tile);
       }
       ctx.drawImage(
         tile,

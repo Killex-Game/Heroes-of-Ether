@@ -4,8 +4,8 @@
   let profile, scheduled = false;
   const seen = new Set(), displayed = new Set();
   const key = (p, runId) => `event-announcement.v1:${p.id}:${runId}`;
-  function acknowledged(k) {
-    try { return seen.has(k) || localStorage.getItem(k) === "1"; }
+  function acknowledged(k, runId) {
+    try { return seen.has(k) || (localStorage.getItem(k) === "1" && !window.KillexNews?.readAsPreview?.(runId)); }
     catch (_) { return seen.has(k); }
   }
   function schedule() {
@@ -14,14 +14,14 @@
     queueMicrotask(() => {
       scheduled = false;
       const event = profile?.event;
-      if (!event || !profile.id || acknowledged(key(profile, event.runId)) || document.hidden ||
+      if (!event || !profile.id || acknowledged(key(profile, event.runId), event.runId) || document.hidden ||
         document.body.dataset.screen !== "lobby" || window.KillexBoot?.active || window.KillexMaintenance?.blocked ||
         document.querySelector('dialog[open], dialog[data-required="true"]')) return;
       window.KillexNews?.openEvent(event.runId);
     });
   }
   document.addEventListener("killex:news-event-visible", event => {
-    if (profile?.id && event.detail.runId) displayed.add(key(profile, event.detail.runId));
+    if (profile?.id && profile.event?.runId === event.detail.runId) displayed.add(key(profile, event.detail.runId));
   });
   document.addEventListener("close", event => {
     if (event.target.id === "releaseNotesDialog" && !event.target.open) {

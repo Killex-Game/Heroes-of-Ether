@@ -58,10 +58,10 @@ test("Laser conserves mass, switches along the ray, and ends at the original dea
   const {arena,a,b,c}=scene();
   cast(arena,a,"laser",b.x,b.y);
   for(let t=5050;t<=11000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1010,990,1000]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1150,850,1000]);
   arena.handleInput(a.id,{type:"move",x:c.x,y:c.y},11000);
   for(let t=11050;t<=17000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1020,990,990]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1300,850,850]);
   assert.equal(arena.combat.shots.length,0);
 });
 test("Laser locks only the intersected part and respects receiver capacity and protection",() => {
@@ -83,10 +83,64 @@ test("Nut scatters exactly 250 natural mass once and uses the natural pickup cou
   arena.combat.update(8000);
   assert.equal(arena.combat.shots.length,0);
   assert.equal(arena.ether.reduce((s,f)=>s+f.value,0),250);
+  assert.equal(arena.ether.length,10);
+  assert(arena.ether.every(orb => require("../../src/server/arena/food-snapshot").snapshotNatural(orb).artValue === "nut-cluster"));
   for (const f of arena.ether) { f.x=a.x;f.y=a.y; }
   arena.collectEther(8100);
   assert.equal(a.alchemyNatural,250);assert.equal(a.mass,1250);
   arena.combat.update(9000);assert.equal(arena.ether.length,0);
+});
+test("A fixed-length laser pierces ordinary and clan shields; an ice shield stops the transfer", () => {
+  for (const id of ["colorful_shield","golden_shield","sphere","clan_shield","ice_shield"]) {
+    const {arena,a,b}=scene();
+    b.effects[id]=20000;
+    cast(arena,a,"laser",b.x,b.y);
+    arena.combat.update(11000);
+    const shot=arena.combat.shots[0];
+    assert.equal(shot.beamLength,420);
+    assert.equal(shot.drainDistance>0,id!=="ice_shield");
+    arena.combat.update(17000);
+    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1300,700],id);
+  }
+});
+test("A magician card passes regular and ice shields; a clan shield reflects it", () => {
+  for (const id of ["colorful_shield","golden_shield","sphere","ice_shield","clan_shield"]) {
+    const {arena,a,b}=scene(); arena.random=()=>0;
+    b.effects[id]=20000;
+    cast(arena,a,"magician_card",b.x,b.y);
+    const shot=arena.combat.shots[0];
+    const result=arena.combat.impact(shot,b,5050);
+    if(id==="clan_shield"){assert.equal(result,"reflected");assert.equal(b.effects.poison,undefined);}
+    else {assert(b.effects.poison>5050,id);assert(b.effects.mega_poison>5050);assert(b.effects.cake>5050);}
+  }
+});
+test("Laser follows the outermost living part as the player aims, including after merging", () => {
+  const {arena,a,b}=scene(); b.y=2500;
+  a.parts=[{id:"west",x:900,y:1000,mass:500,radius:radiusForMass(500)},
+    {id:"east",x:1100,y:1000,mass:500,radius:radiusForMass(500)}];
+  a.mainPartId="east";arena.syncParts(a);
+  cast(arena,a,"laser",1800,1000);
+  const shot=arena.combat.shots[0];
+  arena.combat.update(5050);
+  assert.equal(shot.sourcePartId,"east");
+  assert.equal(shot.x,a.parts[1].x+a.parts[1].radius);
+  arena.handleInput(a.id,{type:"move",x:100,y:1000},5100);
+  arena.combat.update(5100);
+  assert.equal(shot.sourcePartId,"west");
+  assert.equal(shot.x,a.parts[0].x-a.parts[0].radius);
+  assert.equal(shot.dx,-1);
+  a.parts=null; a.mainPartId="joined";arena.combat.update(5150);
+  assert.equal(shot.sourcePartId,"joined");
+});
+test("Laser slows both participants by ten percent only on draining steps", () => {
+  const {arena,a,b}=scene(), speeds=new Map();
+  arena.moveParts=(p,now,multiplier)=>speeds.set(p.id,multiplier);
+  cast(arena,a,"laser",b.x,b.y);
+  arena.step(5050);
+  assert.deepEqual([speeds.get(a.id),speeds.get(b.id)],[.9,.9]);
+  b.effects.ice_shield=18000;
+  arena.step(5100);
+  assert.deepEqual([speeds.get(a.id),speeds.get(b.id)],[1,1]);
 });
 test("Ice shield chills on approach once; rose follows the hit player and expires on time",() => {
   const {arena,a,b}=scene();b.x=1100;

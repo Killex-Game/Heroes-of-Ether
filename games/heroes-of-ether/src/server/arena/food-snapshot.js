@@ -8,8 +8,8 @@ function snapshotNatural(row){
   if(previous===undefined)return structuredClone(row);
   if(previous && Object.is(previous.x,row.x) && Object.is(previous.y,row.y) &&
       Object.is(previous.id,row.id) && Object.is(previous.value,row.value) &&
-      Object.is(previous.radius,row.radius) && Object.is(previous.color,row.color))return previous;
-  const snapshot=Object.freeze({id:row.id,x:row.x,y:row.y,value:row.value,radius:row.radius,color:row.color});
+      Object.is(previous.radius,row.radius) && Object.is(previous.color,row.color) && previous.artValue===row.artValue)return previous;
+  const snapshot=Object.freeze({id:row.id,x:row.x,y:row.y,value:row.value,radius:row.radius,color:row.color,...(row.artValue!==undefined?{artValue:row.artValue}:{})});
   natural.set(row,snapshot);return snapshot;
 }
 module.exports={createNatural,snapshotNatural};

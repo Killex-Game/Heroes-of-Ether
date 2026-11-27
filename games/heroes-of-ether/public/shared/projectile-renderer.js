@@ -169,6 +169,10 @@
         // Only the drawing position changes. Keep the snapshot immutable
         // without cloning every projectile on every rendered frame.
         let x = shot.x, y = shot.y;
+        if (shot.boosterId === "laser" && shot.partId) {
+          const source = bodyFor(shot.ownerId, shot.partId);
+          if (source) { x = source.x + source.radius * shot.dx; y = source.y + source.radius * shot.dy; }
+        }
         if (shot.followPart) {
           const part = bodyFor(shot.ownerId, shot.partId);
           if (!part) continue;
@@ -204,11 +208,25 @@
           ctx.lineTo(shot.dx * shot.beamLength, shot.dy * shot.beamLength);
           ctx.lineCap = "round";
           ctx.lineWidth = 7;
-          ctx.strokeStyle = "#26dcc99c";
+          ctx.strokeStyle = "#e62238d9";
           ctx.stroke();
           ctx.lineWidth = 2.5;
-          ctx.strokeStyle = "#e2fff4";
+          ctx.strokeStyle = "#ffb5a4";
           ctx.stroke();
+          if (shot.drainDistance > 0) {
+            const length = shot.drainDistance;
+            const count = Math.max(1, Math.ceil(length / 35));
+            const phase = reducedMotion ? .5 : (now % 800) / 800;
+            ctx.fillStyle = "#fff5d4";
+            ctx.beginPath();
+            for (let i = 0; i < count; i++) {
+              const d = length * (i + 1 - phase) / count;
+              const px = shot.dx * d, py = shot.dy * d;
+              ctx.moveTo(px + 2.3, py);
+              ctx.arc(px, py, 2.3, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
           ctx.restore();
           continue;
         }

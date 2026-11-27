@@ -19,6 +19,12 @@ const results=[];
   try{
    const context=await browser.newContext({viewport:{width:1366,height:768}});await req('./tests/helpers/browser-established-profile').prepareContext(context);await context.addCookies([{name:'sferorumiya_session',value:f.user.token,url}]);
    const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.addLocatorHandler(page.locator('#achievementNotice[open]'), async notice => {
+     await notice.getByRole('button',{name:'Отлично'}).click();
+   }, {noWaitAfter:true});
+   await page.addLocatorHandler(page.locator('#releaseNotesDialog[open]'), async paper => {
+     await paper.getByRole('button',{name:'Закрыть новости'}).click();
+   });
    await page.goto(url);await page.waitForFunction(()=>!window.KillexBoot?.active);
    for(let i=0;i<8;i++){await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});await page.waitForTimeout(100)}
    await page.locator('#alchemyButton').click();await page.locator('#alchemyDialog').waitFor({state:'visible'});
