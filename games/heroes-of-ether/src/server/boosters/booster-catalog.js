@@ -23,7 +23,20 @@ const BOOSTER_RULES = Object.freeze({
   HARPOON_SPEED: 612,
   PULL_FOLLOW_THROUGH_MS: 400,
 });
+const eventSpecials = [
+  ["laser", "Лазер", "Удерживай луч на части соперника. За 12 секунд он передаст тебе до 2% её массы."],
+  ["nut", "Орехи", "Бросает один орех. При взрыве он рассыпает природный эфир общей массой 250."],
+  ["ice_shield", "Ледяной щит", "Защищает на 20 секунд и замораживает приблизившихся соперников, замедляя их на 30%."],
+  ["rose", "Роза", "На 40 секунд превращает получателя в белого голубя и даёт +5% к опыту арены и положительным бустерам."],
+  ["magician_card", "Карта фокусника", "При попадании накладывает три разных случайных эффекта длительного действия."],
+].map(([id, name, effect]) => ({ id, name, effect, tier: "event",
+  icon: "assets/boosters/event-specials/" + id + ".webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
+  laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 420 },
+  nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160 },
+  ice_shield: { kind: "shield", target: "self", durationMs: 20000 },
+  rose: { kind: "rose", target: "direction", durationMs: 40000, flightMs: 3600, maxDistance: 648, flightSpeed: 180 },
+  magician_card: { kind: "card", target: "direction", flightMs: 2400, maxDistance: 432, flightSpeed: 180 },
   easter_egg: {
     kind: "easter_growth",
     target: "self",
@@ -174,7 +187,7 @@ for (const id of [
 // Каждый предмет перезаряжается независимо от остальных и срока его эффекта.
 for (const [id, item] of Object.entries(implementations)) {
   item.sharedCooldownMs = 0;
-  item.cooldownMs = id === "easter_egg" ? 10000
+  item.cooldownMs = id === "laser" ? 12000 : id === "easter_egg" ? 10000
     : ["meat", "donut", "candy"].includes(id) ? BOOSTER_RULES.MASS_REPEAT_MS
       : BOOSTER_RULES.COOLDOWN_MS;
 }
@@ -251,6 +264,7 @@ function boosterRarity(item) { return item.tier === "event" ? "rare" : item.tier
 const BOOSTERS = new Map(
   [
     ...catalog.items,
+    ...eventSpecials,
     {
       id: "easter_egg",
       name: "Пасхальное яйцо",

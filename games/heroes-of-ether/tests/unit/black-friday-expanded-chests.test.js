@@ -30,7 +30,7 @@ test("BF: 15 per quality, independent 5% ether and 2/4% VIP; account multipliers
       assert.equal(r.vipMs, coupon ? 3600000 : 0);
       assert.equal(r.bucks, etherRoll === 4 ? 5 * factor : 0);
       const totals = { common: 0, advanced: 0, rare: 0, clan: 0 };
-      for (const [key, value] of Object.entries(r.items)) totals[BOOSTERS.get(key).tier] += value;
+      for (const [key, value] of Object.entries(r.items)) totals[BOOSTERS.get(key).rarity] += value;
       assert.deepEqual(Object.values(totals), [15,15,15,15].map(n => n * factor));
       assert.ok(Object.keys(r.items).length > 4, "draw varies inside each quality");
       const before = structuredClone(f.p()), preview = chests.view(f.p(), null, f.now(), f.store.events)[0];

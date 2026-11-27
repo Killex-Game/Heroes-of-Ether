@@ -1610,12 +1610,19 @@
     }
     return validColors.get(color) ? color : fallback;
   }
+  let roseDoveImage;
   function drawPlayer(player, displayed, part, elapsed) {
     const x = displayed.x,
       y = displayed.y,
       radius = displayed.radius;
     const color = goodColor(player.color, "#b59ee6");
-    const skin = arenaPortraits.get(player.skinId, radius * 2 * camera.scale * pixelRatio);
+    const rose = player.effects?.some(effect => effect.id === "rose" && effect.remainingMs > elapsed);
+    if (rose && !roseDoveImage) {
+      roseDoveImage = new Image();
+      roseDoveImage.src = "assets/skins/event-specials/rose-dove.webp";
+    }
+    const dove = rose && roseDoveImage?.complete && roseDoveImage.naturalWidth;
+    const skin = dove ? roseDoveImage : arenaPortraits.get(player.skinId, radius * 2 * camera.scale * pixelRatio);
     bodyArt.body(ctx, {
       x,
       y,
@@ -1623,8 +1630,8 @@
       scale: camera.scale,
       density: pixelRatio,
       skin,
-      skinId: player.skinId,
-      giftVisual: player.giftVisual,
+      skinId: dove ? "rose-dove" : player.skinId,
+      giftVisual: dove ? null : player.giftVisual,
       color,
       drawSkin: window.KillexIdentity.drawSkin,
     });

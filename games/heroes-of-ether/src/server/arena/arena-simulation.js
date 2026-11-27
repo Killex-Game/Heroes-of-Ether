@@ -250,6 +250,9 @@ class Arena {
     p.questSampleAt = now;
     p.nextMassDecayAt = now + RULES.MASS_DECAY_MS;
     p.effects = {};
+    p.roseStartedAt = p.roseEndsAt = 0;
+    p.iceNearby = null;
+    p.iceScanAt = 0;
     p.instantEffects = {};
     p.damageTicks = [];
     p.poisonFoodRemainder = 0;
@@ -711,17 +714,22 @@ class Arena {
       targetY = p.stopped && p.parts ? main.y : p.targetY;
     // Rotate the original command, never the saved target: sending more input
     // cannot bypass dizziness or compound it into a speed increase.
-    if (!p.stopped && p.effects.stone > now) {
-      const angle = 0.9 + Math.sin((p.effects.stone - now) * 0.004) * 1.1;
-      const dx = targetX - p.x, dy = targetY - p.y;
-      const cos = Math.cos(angle), sin = Math.sin(angle);
-      targetX = p.x + dx * cos - dy * sin;
-      targetY = p.y + dx * sin + dy * cos;
+    const dizzy = !p.stopped && p.effects.stone > now;
+    let cos, sin;
+    if (dizzy) {
+      const phase = (p.effects.stone - now) * 0.004;
+      const angle = Math.PI + 1.52 * Math.sin(phase + 0.45 * Math.sin(phase * 0.7));
+      cos = Math.cos(angle);
+      sin = Math.sin(angle);
     }
     for (const part of this.bodies(p)) {
-      const dx = targetX - part.x,
-        dy = targetY - part.y,
-        distance = Math.hypot(dx, dy);
+      let dx = targetX - part.x, dy = targetY - part.y;
+      const distance = Math.hypot(dx, dy);
+      if (dizzy) {
+        const rotatedX = dx * cos - dy * sin;
+        dy = dx * sin + dy * cos;
+        dx = rotatedX;
+      }
       const speed = ((speedForMass(part.mass) * RULES.TICK_MS) / 1000) * multiplier;
       // Остановка собирает части к центру сразу; задержка слияния сохраняется.
       if ((!p.stopped || p.parts) && distance > 0) {
@@ -827,7 +835,7 @@ class Arena {
     booster = accessoryPassives.critical(p, booster, this.random);
     const alchemyCast = alchemy.prepare(p, booster, now, !accessory);
     booster = booster.flightMs || booster.kind === "vortex"
-      ? alchemyCast.booster : accessoryPassives.outgoing(p, alchemyCast.booster);
+      ? alchemyCast.booster : accessoryPassives.outgoing(p, alchemyCast.booster, now);
     const launch =
       booster.flightMs || booster.kind === "vortex"
         ? this.combat.prepare(p, booster, message, now)
@@ -1211,6 +1219,7 @@ class Arena {
         consumed.add(victim.cellId);
         events.push({
           type: "absorbed",
+          ...(this.players.get(eater.id)?.effects.rose > now ? { roseXp: true } : {}),
           // Authoritative contacts are generated once in this ordered loop.
           // A per-eater-life cursor replaces an unbounded list of victim parts
           // in durable quest receipts. Never derive this cursor from input.
@@ -1292,6 +1301,8 @@ class Arena {
         this.combat.movePull(p, now);
         continue;
       }
+      if (p.effects.ice_shield > now) require("./event-specials").iceAura(this, p, now);
+      else if (p.iceNearby) p.iceNearby = null;
       this.decayMass(p, now);
       if (p.moveDirection) {
         p.stopped = false;

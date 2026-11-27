@@ -7,8 +7,10 @@ const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const COINS = 250, CRYSTALS = 50, BOOSTER_COUNT = 15, ETHER = 5, ETHER_CHANCE = 5;
 const tiers = { common: "обычных", advanced: "улучшенных", rare: "редких", clan: "клановых" };
+const specialIds = new Set(["laser", "nut", "ice_shield", "rose", "magician_card"]);
+const chestTier = id => specialIds.has(id) ? "rare" : BOOSTERS.get(id)?.tier;
 const pools = Object.fromEntries(Object.keys(tiers).map(tier => [tier,
-  [...BOOSTERS.values()].filter(b => b.tier === tier && b.ready).map(b => b.id)]));
+  [...BOOSTERS.values()].filter(b => chestTier(b.id) === tier && b.ready).map(b => b.id)]));
 const vipChance = (p, runId) => p.blackFriday?.runs?.[runId]?.couponAt != null ? 4 : 2;
 function contents(p, runId, at, manager, reward = null) {
   const factor = reward?.multiplier || bonuses.multiplier(p, at);
@@ -102,7 +104,7 @@ function validate(p) {
             !r.items || typeof r.items !== "object" || Array.isArray(r.items))
           throw Error("Повреждён состав сундука Чёрной пятницы.");
         for (const [id, count] of Object.entries(r.items)) {
-          const tier = BOOSTERS.get(id)?.tier;
+          const tier = chestTier(id);
           if (!Object.hasOwn(totals, tier) || !integer(count) || !count || count % r.multiplier)
             throw Error("Повреждены бустеры сундука Чёрной пятницы.");
           totals[tier] += count;

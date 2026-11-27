@@ -14,7 +14,7 @@ test("every catalog booster produces only accepted clan metrics, including event
     {playerId,clanId,at,sequence:1,deltas}),booster.id);
   assert.deepEqual(actions.deltas(session,event,playerId),{},"duplicate: "+booster.id);
   if(booster.tier === "potion")assert.deepEqual(deltas,{boosterUses:1,allBoosterUses:1});
-  if(booster.tier === "event")assert.deepEqual(deltas,{boosterUses:1,allBoosterUses:1,rareUses:1});
+  if(booster.tier === "event")assert.deepEqual(deltas,{boosterUses:1,allBoosterUses:1,rareUses:1,...(booster.kind === "shield" ? {shieldUses:1} : {})});
  }
 });
 test("invalid metrics remain rejected rather than suppressing corrupt progress",()=>{

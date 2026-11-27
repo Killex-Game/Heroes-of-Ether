@@ -2507,6 +2507,11 @@ async function startServer() {
     };
     database.attach(app.profiles, app.chat);
   }
+  // A release-local opt-in is set only for the owner-approved test grant.
+  // The receipt and all inventory deltas commit together before accepting players.
+  if (require("node:fs").existsSync(path.join(root, ".grant-arena-specials-20261128"))) {
+    require("./events/arena-specials-grant").issue(app.profiles);
+  }
   // First arena actions must not wait for cold calculator module loading.
   // A failed optional lane retains the existing authoritative calculation path.
   await app.profiles.arenaPreparer?.warm?.();

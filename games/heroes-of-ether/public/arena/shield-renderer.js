@@ -5,7 +5,7 @@
   else root.KillexShields = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
-  const ids = ["golden_shield", "clan_shield", "colorful_shield"];
+  const ids = ["golden_shield", "clan_shield", "colorful_shield", "ice_shield"];
   const active = (effects, elapsed = 0) =>
     (effects || []).find((e) => ids.includes(e.id) && e.remainingMs > Math.max(0, elapsed))?.id ||
     null;
@@ -32,7 +32,7 @@
       this.images = new Map(
         ids.map((id) => {
           const img = new Image();
-          img.src = `assets/shields/${id}.png`;
+          img.src = id === "ice_shield" ? "assets/shields/ice-rim.webp" : `assets/shields/${id}.png`;
           return [id, img];
         }),
       );
@@ -43,7 +43,7 @@
       if (!img?.complete || !img.naturalWidth) return;
       // radius уже включает внешнюю границу выбранной рамки. Коэффициент
       // компенсирует прозрачные поля пресета; физический радиус не меняется.
-      const rim = radius * (id === "golden_shield" ? 1.29 : 1.24);
+      const rim = radius * (id === "golden_shield" || id === "ice_shield" ? 1.29 : 1.24);
       ctx.drawImage(img, x - rim, y - rim, rim * 2, rim * 2);
     }
   }

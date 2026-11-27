@@ -26,6 +26,9 @@
   };
   const spinning = new Set([
     "cake",
+    "fire_sword",
+    "nut",
+    "rose",
     "freeze",
     "web",
     "mine",
@@ -185,7 +188,7 @@
           y = body.y + shot.dy * (body.radius + shot.length * 0.5);
         }
         const { size, rotation } = appearance(shot, scale, reducedMotion),
-          margin = Math.max(size * 1.5, shot.areaRadius || 0);
+          margin = Math.max(size * 1.5, shot.areaRadius || 0, shot.beamLength || 0);
         if (
           x < left - margin ||
           x > right + margin ||
@@ -195,6 +198,20 @@
           continue;
         ctx.save();
         ctx.translate(x, y);
+        if (shot.boosterId === "laser") {
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(shot.dx * shot.beamLength, shot.dy * shot.beamLength);
+          ctx.lineCap = "round";
+          ctx.lineWidth = 7;
+          ctx.strokeStyle = "#26dcc99c";
+          ctx.stroke();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#e2fff4";
+          ctx.stroke();
+          ctx.restore();
+          continue;
+        }
         if (shot.landed && shot.areaRadius > 0) {
           ctx.beginPath();
           ctx.arc(0, 0, shot.areaRadius, 0, Math.PI * 2);

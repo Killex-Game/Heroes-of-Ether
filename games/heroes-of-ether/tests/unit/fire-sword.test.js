@@ -111,7 +111,7 @@ test("Летящая Секира продолжает путь после по�
 
 test("У границы все направленные бустеры отражаются с сохранением пути и срока", () => {
   for (const item of BOOSTERS.values()) {
-    if (item.target !== "direction") continue;
+    if (item.target !== "direction" || item.kind === "laser") continue;
     const { arena, a, b } = fixture();
     b.y = 2300; a.x = 3940;
     const aimX = item.id === "mine" ? 0 : 4000;

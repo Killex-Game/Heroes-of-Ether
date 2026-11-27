@@ -58,7 +58,7 @@ test("Вихрь с 16 частями сохраняет ближайшую це
 
 test("Все летящие бустеры регистрируют первое касание края, в том числе скользящее", () => {
   for (const booster of BOOSTERS.values()) {
-    if (booster.target !== "direction" || booster.kind === "sword") continue;
+    if (booster.target !== "direction" || ["sword", "laser"].includes(booster.kind)) continue;
     const arena = new Arena({ etherCount: 0, world: { width: 2000, height: 2000 } });
     const a = arena.addPlayer(0, "a"),
       b = arena.addPlayer(0, "b");
@@ -86,7 +86,7 @@ test("Все летящие бустеры регистрируют первое
 
 test("Неогненные попадания передают конечную точку, не пролетают к следующему шару", () => {
   for (const booster of BOOSTERS.values()) {
-    if (booster.target !== "direction" || booster.kind === "sword") continue;
+    if (booster.target !== "direction" || ["sword", "laser"].includes(booster.kind)) continue;
     const arena = new Arena({ etherCount: 0, world: { width: 3000, height: 2000 } });
     const a = arena.addPlayer(0, "a"),
       b = arena.addPlayer(0, "b"),

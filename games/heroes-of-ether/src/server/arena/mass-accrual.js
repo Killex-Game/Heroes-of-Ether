@@ -8,12 +8,12 @@ const roundRatio = (units, denominator) =>
   Math.floor(units / denominator) + (units % denominator > denominator / 2 ? 1 : 0);
 function reset(p, now) {
   p.massAccrual = { at: now, observedMs: 0, sequence: 0,
-    xpUnits: 0, baseXpUnits: 0, killUnits: 0 };
+    roseMs: 0, xpUnits: 0, baseXpUnits: 0, killUnits: 0 };
 }
 function sample(p, now, force = false, playerCount = 1) {
   if (force) {
     if (p.massAccrual) Object.assign(p.massAccrual,
-      { observedMs: 0, xpUnits: 0, baseXpUnits: 0, killUnits: 0 });
+      { observedMs: 0, roseMs: 0, xpUnits: 0, baseXpUnits: 0, killUnits: 0 });
     return null;
   }
   if (p.dead || p.isRemnant || !Number.isFinite(now)) return null;
@@ -23,6 +23,8 @@ function sample(p, now, force = false, playerCount = 1) {
   s.at = now;
   // Долгая пауза не даёт догоняющих наград. Незавершённое активное время сохраняется.
   if (elapsed > 250) return null;
+  if (p.roseEndsAt > now - elapsed) s.roseMs = (s.roseMs || 0) +
+    Math.max(0, Math.min(now, p.roseEndsAt) - Math.max(now - elapsed, p.roseStartedAt));
   s.observedMs += elapsed;
   if (s.observedMs < PAYOUT_INTERVAL_MS) return null;
   s.observedMs -= PAYOUT_INTERVAL_MS;
@@ -31,7 +33,9 @@ function sample(p, now, force = false, playerCount = 1) {
     xpFactor = p.account?.vip ? 3 : 1,
     killFactor = p.account?.premium ? 2 : 1,
     xpEffects = (p.giftModifiers?.xp ?? 1) * (1 + (alchemy.modifiers(p).xp || 0)),
-    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / 1000) * xpEffects);
+    roseFactor = 1 + 0.05 * Math.min(1, (s.roseMs || 0) / PAYOUT_INTERVAL_MS),
+    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / 1000) * xpEffects * roseFactor);
+  s.roseMs = 0;
   return { type: "massAccrual", ruleVersion: 5, playerId: p.id, lifeId: p.lifeId,
     sequence: ++s.sequence, xpUnits: baseXpUnits, baseXpUnits, xpMultiplier: xpFactor,
     killUnits: Math.round((mass * (KILL_DENOMINATOR / 10000) + population * (KILL_DENOMINATOR / 2)) * killFactor) };

@@ -250,6 +250,7 @@ function earnXp(
   accountXpPercent = accounts.benefits(p, at).xpPercent,
   absorption = false,
   accessoryPercent = null,
+  roseXp = false,
 ) {
   // До завершения жизни опыт хранится отдельно и не меняет уровень/рейтинг.
   const s = p.progress;
@@ -264,7 +265,7 @@ function earnXp(
   const potionXp = activePotion && s.session && activePotion.lifeId === s.session.id
     ? require("../../../public/shared/alchemy-rules").combine(activePotion.ids || [activePotion.id],
       Math.max(1, accessories.bonus(accessoryAccess.outfit(p), "potionFactor"))).xp || 0 : 0;
-  const potionPercent = 100 + Math.round(potionXp * 100);
+  const potionPercent = 100 + Math.round(potionXp * 100) + (roseXp ? 5 : 0);
   // Keep six decimal places through all percentage bonuses; multiply the full
   // reward by the status once, then carry only its final fractional remainder.
   const subtotal = amount * repeats * ((bonusOnly ? 0 : 100) + bonusPercent) * giftPercent * potionPercent;
@@ -318,7 +319,7 @@ function finishLife(p, event, at) {
 function arenaXpMax(s) {
   return s.arenaXpTarget != null && s.xp + (s.session?.xp || 0) >= s.arenaXpTarget;
 }
-function awardKills(p, count, xp, at, accountXpPercent, absorption = false, capped = arenaXpMax(p.progress)) {
+function awardKills(p, count, xp, at, accountXpPercent, absorption = false, capped = arenaXpMax(p.progress), roseXp = false) {
   const s = p.progress,
     session = s.session;
   if (capped) return false;
@@ -332,7 +333,7 @@ function awardKills(p, count, xp, at, accountXpPercent, absorption = false, capp
   }
   s.kills = add(s.kills, kills);
   if (session) session.creditedKills = add(session.creditedKills, kills);
-  earnXp(p, xp, count, at, accountXpPercent, absorption);
+  earnXp(p, xp, count, at, accountXpPercent, absorption, null, roseXp);
   return true;
 }
 function applyEvent(p, event, at) {
@@ -377,7 +378,7 @@ function applyEvent(p, event, at) {
       s.absorptionVictims[event.victimProfileId] = add(at, VICTIM_COOLDOWN_MS);
       s.absorptionKills = add(s.absorptionKills, 1);
       const completeBonus = accessories.bonus(accessoryAccess.outfit(p), "completeKillXp");
-      if (completeBonus && s.session) earnXp(p, KILL_XP, 1, at, -100, false, completeBonus);
+      if (completeBonus && s.session) earnXp(p, KILL_XP, 1, at, -100, false, completeBonus, event.roseXp === true);
     }
     if (event.spaceSplit && event.victimDefeated !== false && s.session) {
       const key = event.lifeId;
@@ -396,7 +397,7 @@ function applyEvent(p, event, at) {
     s.absorbedMass = add(s.absorbedMass, event.gain);
     // За поглощение действует лучший аккаунт; бонус экипировки добавляется как прежде.
     const accountXpPercent = (accounts.benefits(p, at).absorptionXpMultiplier - 1) * 100;
-    const credited = awardKills(p, 1, KILL_XP, at, accountXpPercent, true, cappedBeforeContact);
+    const credited = awardKills(p, 1, KILL_XP, at, accountXpPercent, true, cappedBeforeContact, event.roseXp === true);
     // Only a real, credited defeat counts toward this public record; mass
     // rewards and kills shown after the experience cap never inflate it.
     if (credited && s.session) {

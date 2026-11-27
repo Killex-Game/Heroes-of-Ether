@@ -59,8 +59,9 @@ test('shop E stock is a sequential six-use life allocation with replay and same-
  abilities.start(p,owner);assert.deepEqual(abilities.snapshot(p).map(s=>s.count),[0,2]);
  use(2101);use(2201);assert.throws(()=>use(2301),/использован/);
 });
-test('future event abilities are absent until their mechanics exist, ownership remains authoritative',()=>{
- for(const id of ['star_pilot','velvet_trick','forest_hood','silk_peony'])assert.equal(catalog.abilityList(catalog.item(id)).length,0);
+test('event accessory charges match implemented boosters and require ownership',()=>{
+ for(const [id, booster, count] of [['star_pilot','laser',3],['velvet_trick','magician_card',1],['forest_hood','nut',5],['silk_peony','rose',3]])
+   assert.deepEqual(catalog.abilityList(catalog.item(id)).map(x=>[x.boosterId,x.count]),[[booster,count]]);
  for(const item of catalog.items.filter(i=>i.previewOnly))assert.equal(catalog.isOwned({},item.id),false);
  assert.equal(catalog.isOwned({grantedAccessories:['star_pilot']},'star_pilot'),true);
 });

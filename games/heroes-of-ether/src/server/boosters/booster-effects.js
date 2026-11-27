@@ -131,12 +131,14 @@ class BoosterEffects {
   halve(p, now) {
     for (const body of [...this.arena.bodies(p)]) this.split(p, body, 2, now);
   }
-  apply(p, b, now) {
+  apply(p, b, now, sameHand = false) {
     if (b.kind === "poison") {
-      delete p.effects.poison;
-      delete p.effects.mega_poison;
-      p.damageTicks = (p.damageTicks || []).filter((e) => e.kind !== "poison");
-      p.damageTicks.push({
+      if (!sameHand) {
+        delete p.effects.poison;
+        delete p.effects.mega_poison;
+        p.damageTicks = (p.damageTicks || []).filter((e) => e.kind !== "poison");
+      }
+      (p.damageTicks ||= []).push({
         kind: b.kind,
         id: b.id,
         // Multiply the percentage before dividing: 700 * 35% must be 245,

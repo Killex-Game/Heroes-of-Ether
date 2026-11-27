@@ -3,9 +3,10 @@ const catalog = require("../../../public/shared/accessory-catalog");
 const petRules = require("../../../public/shared/pet-rules");
 const gifts = require("../profiles/gift-effects");
 const positiveKinds = new Set(["mass", "speed", "shield", "easter_growth", "cake", "sponge", "vortex"]);
-function outgoing(p, booster) {
+function outgoing(p, booster, now) {
   const positive = positiveKinds.has(booster.kind) || (booster.kind === "pull" && booster.pullTarget === "self");
-  const factor = 1 + catalog.bonus(p.outfit, positive ? "positive" : "attack") / 100;
+  const factor = 1 + catalog.bonus(p.outfit, positive ? "positive" : "attack") / 100 +
+    (positive && p.effects?.rose > now ? 0.05 : 0);
   const result = gifts.adjust(booster, factor);
   if (factor !== 1 && booster.kind === "pull")
     return { ...result, accessoryPullFactor: factor };
@@ -36,6 +37,9 @@ function tick(arena, p, now) {
   p.accessoryHalfMinuteElapsed = (p.accessoryHalfMinuteElapsed || 0) + elapsed;
   if (p.accessoryHalfMinuteElapsed >= 30000) {
     p.accessoryHalfMinuteElapsed -= 30000;
+    if (p.outfit?.bow === "snow_pattern" && !arena.hasEffect(p, "shield", now)) {
+      p.effects.ice_shield = now + 20000;
+    }
     const mass = catalog.bonus(p.outfit, "halfMinuteMass");
     if (mass) require("../pets/arena-pets").gainMassEvenly(arena, p, mass, now);
   }

@@ -146,7 +146,7 @@ function select(snapshot, requested, ownId) {
     // objects for every candidate in every receiver's viewport.
     const itemsWithBounds = { players: [], ether: [], projectiles: [], hazards: [] };
     const add = (list, item, id = item.id) => {
-      const r = Math.max(0, item.radius || 0);
+      const r = Math.max(0, item.radius || item.beamLength || 0);
       list.push(id, item.x - r, item.y - r, item.x + r, item.y + r);
     };
     for (const p of snapshot.players || [])

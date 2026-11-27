@@ -46,7 +46,7 @@ class Combat {
     this.hitBounds = null;
   }
   prepare(player, booster, message, now) {
-    booster = accessoryPassives.outgoing(player, booster);
+    booster = accessoryPassives.outgoing(player, booster, now);
     const outgoing = gifts.arena(player, "outgoing");
     if (booster.kind === "fire") {
       const base = arenaPets.fireFraction(player);
@@ -139,6 +139,9 @@ class Combat {
         409,
       );
     }
+    if (booster.kind === "laser" && this.shots.some(s => s.boosterId === "laser" &&
+        s.ownerId === player.id && s.ownerLife === player.lifeId && s.landsAt > now))
+      throw new BoosterError("Лазер уже действует.", 409);
     const shot = {
       id: randomUUID(),
       boosterId: booster.id,
@@ -154,7 +157,7 @@ class Combat {
       dy: dy / distance,
       launchedAt: now,
       lastAt: now,
-      landsAt: now + booster.flightMs,
+      landsAt: now + (booster.kind === "laser" ? 12000 : booster.flightMs),
       landed: false,
       distanceTravelled: 0,
       maxDistance: booster.maxDistance || Infinity,
@@ -351,6 +354,10 @@ class Combat {
         baseBooster,
         baseBooster.kind === "cake" ? 1 : gifts.arena(target, "incoming"),
       )));
+    if (booster.kind === "nut") {
+      shot.awaitingBurst = true;
+      return require("./event-specials").scatterNut(arena, shot, now) ? undefined : "waiting";
+    }
     if (booster.kind === "knuckles") {
       if (target.protectedUntil > shieldAt || arena.hasEffect(target, "shield", shieldAt)) {
         this.reflectKnuckles(shot, target, part, now);
@@ -398,6 +405,10 @@ class Combat {
         if (BOOSTERS.get(id)?.kind === "shield" && target.effects[id] > shieldAt)
           delete target.effects[id];
       accessoryPassives.shieldBroken(target, now, shot.ownerId);
+    }
+    if (booster.kind === "rose") {
+      require("./event-specials").rose(target, now);
+      return;
     }
     if (booster.kind !== "cake" && (booster.kind !== "sword" || target.effects.clan_shield > shieldAt) &&
         arena.hasEffect(target, "shield", shieldAt)) {
@@ -476,6 +487,10 @@ class Combat {
       }
       return;
     }
+    if (booster.kind === "card") {
+      require("./event-specials").deal(arena, target, now);
+      return;
+    }
     if (booster.kind === "sword") {
       if (arena.boosterEffects.split(target, part, 2, now, false, 0, 0, 0.7, true, shot) && target.id !== shot.ownerId)
         require("./quest-actions").record(arena, this.alive(shot.ownerId, shot.ownerLife), "splitParts", target, null, 2);
@@ -508,7 +523,7 @@ class Combat {
       return;
     }
     if (["poison", "lock", "cake"].includes(booster.kind)) {
-      arena.boosterEffects.apply(target, booster, now, part);
+      arena.boosterEffects.apply(target, booster, now);
       if(booster.kind==='poison' && target.id!==shot.ownerId)
         require('./quest-actions').record(arena,this.alive(shot.ownerId,shot.ownerLife),'clanPoisonHits',target);
       if (booster.id === "poison" && target.id !== shot.ownerId)
@@ -645,6 +660,14 @@ class Combat {
     const keep = [];
     for (const shot of this.shots) {
       const booster = shot.effectBooster || shot.petBooster || BOOSTERS.get(shot.boosterId);
+      if (booster.kind === "laser") {
+        if (require("./event-specials").laser(this, shot, now)) keep.push(shot);
+        continue;
+      }
+      if (booster.kind === "nut" && shot.awaitingBurst) {
+        if (!require("./event-specials").scatterNut(this.arena, shot, now)) keep.push(shot);
+        continue;
+      }
       if (booster.kind === "vortex") {
         const owner = this.alive(shot.ownerId, shot.ownerLife);
         if (!owner) continue;
@@ -701,6 +724,10 @@ class Combat {
       shot.x = ax + (bx - ax) * t;
       shot.y = ay + (by - ay) * t;
       shot.distanceTravelled = (shot.distanceTravelled || 0) + distance * t;
+      if (hazardFirst && booster.kind === "nut") {
+        shot.awaitingBurst = true;
+        return !require("./event-specials").scatterNut(this.arena, shot, now);
+      }
       if (hazardFirst) {
         this.arena.hazards.impact(shot, hazard, now);
         this.recordContact(shot);
@@ -709,6 +736,7 @@ class Combat {
       if (hit) {
         const shieldAt = booster.kind === "push" ? segmentAt + distance * t * 1000 / speed : now;
         const result = this.impact(shot, hit.player, now, hit.part, hit.contacts, shieldAt);
+        if (result === "waiting") return true;
         if (result === "reflected" && now < shot.landsAt && shot.distanceTravelled < (shot.maxDistance ?? Infinity)) return true;
         this.recordContact(shot, hit.player);
         return false;
@@ -734,6 +762,10 @@ class Combat {
       return true;
     }
     if (now < shot.landsAt && shot.distanceTravelled + 1e-7 < limit) return true;
+    if (booster.kind === "nut") {
+      shot.awaitingBurst = true;
+      return !require("./event-specials").scatterNut(this.arena, shot, now);
+    }
     if (booster.pullOnMiss) this.pullToPoint(shot, shot.x, shot.y, now);
     return false;
   }
@@ -988,6 +1020,7 @@ class Combat {
         dy,
         landed,
         boundary,
+        beamLength,
         motionVersion = 0,
       }) => {
         const owner = boosterId === "vortex" ? this.alive(ownerId, ownerLife) : null;
@@ -1018,6 +1051,7 @@ class Combat {
             dy,
             landed,
             moving: !landed && !boundary,
+            ...(boosterId === "laser" ? { beamLength: beamLength ?? 0 } : {}),
           },
         ];
       },

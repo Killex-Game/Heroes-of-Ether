@@ -71,7 +71,8 @@
     viking_hat: [["fire_sword", 3, "Меч"], ["meat", 3, "Мясо"]],
     sombrero_hat: [["sponge", 3, "Губка"]],
     mushroom_hat: [["poison", 3, "Яд"], ["mega_poison", 3, "Мега яд"]],
-    star_pilot: [], velvet_trick: [],
+    star_pilot: [["laser", 3, "Лазер"]], forest_hood: [["nut", 5, "Орехи"]],
+    velvet_trick: [["magician_card", 1, "Карта фокусника"]], silk_peony: [["rose", 3, "Роза"]],
   };
   const abilityList = item => item?.abilities || (item?.ability ? [item.ability] : []);
   const items = Object.freeze([
@@ -438,7 +439,7 @@
         icon: "assets/boosters/png/freeze.png?art=20261123-interface-art",
       },
       description:
-        "Не добавляет второе замедление поверх существующего.",
+        "Каждые 30 секунд даёт Ледяной щит на 20 секунд, если другой щит ещё не действует.",
     }),
     Object.freeze({
       id: "amber_drop",
@@ -547,6 +548,7 @@
       const abilities = Object.freeze(extraAbilities[original.id].map(([boosterId, count, name]) => Object.freeze({
         boosterId, count, name, icon: boosterId === "fire_sword"
           ? "assets/boosters/clan-v2/256/sword.webp"
+          : ["laser", "nut", "magician_card", "rose"].includes(boosterId) ? "assets/boosters/event-specials/" + boosterId + ".webp"
           : "assets/boosters/png/" + boosterId + ".png?art=20261123-interface-art",
       })));
       accessory = {...original, abilities, ability: abilities[0]};
