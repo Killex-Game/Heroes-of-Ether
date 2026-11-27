@@ -1,0 +1,68 @@
+{
+  "release": "20261128-alchemy-lab-arena",
+  "source": "b694cabbe1e3d8e4357b5047c5ae83a95efe299e",
+  "openedAt": "2026-11-27T21:13:01.954Z",
+  "health": {
+    "at": "2026-11-27T21:13:24.590Z",
+    "entryOpen": true,
+    "databaseHealthy": true,
+    "revision": 7095236,
+    "gamePid": 1146166,
+    "adminPid": 1163,
+    "candidateInstalled": true
+  },
+  "arena": {
+    "laserDurationSeconds": 12,
+    "range": 420,
+    "fullContactTransferPercent": 30,
+    "movementSlowPercentDuringTransfer": 10,
+    "source": "outside rim of leading own part in input direction",
+    "ordinaryShieldPiercing": [
+      "laser",
+      "magician card"
+    ],
+    "laserBlock": "ice shield",
+    "cardReflection": "clan shield",
+    "nutMass": 250
+  },
+  "alchemy": [
+    "active opening separated from scheduled preview",
+    "laboratory background",
+    "4 shelves with 4 potion slots",
+    "animated steam and bubbles",
+    "stationary recipe frame, directional pages"
+  ],
+  "preservation": {
+    "before": 7095234,
+    "after": 7095236,
+    "profiles": 1750,
+    "clans": 138,
+    "allOtherFieldsEqual": true,
+    "calendarReplayExact": true,
+    "archiveSha256": "ad38b8414189d5ab1b983ebb1ec5499e5e0908273f8433ec0f4fab9f6ef08e6b",
+    "archiveRestored": true,
+    "postgresqlHealthy": true
+  },
+  "tests": {
+    "linux": {
+      "totalPassed": 104,
+      "totalFailed": 0,
+      "totalSkipped": 0,
+      "allRequiredChecksPassed": true
+    },
+    "windowsFocused": 104,
+    "chromium": [
+      "desktop and mobile opening and recipe pages",
+      "brewing and inventory exchange"
+    ],
+    "httpPublicFiles": 14,
+    "httpLocalFiles": 14
+  },
+  "evidence": {
+    "videoSeconds": 72.704,
+    "rendererCapture": "beam-and-dove.png",
+    "desktop": "lab-1366.png",
+    "landscape": "lab-844.png"
+  },
+  "scope": "Targeted gameplay and client verification. No new server performance or capacity measurement."
+}
