@@ -1,0 +1,85 @@
+{
+  "release": "20261128-achievements-interfaces",
+  "source": "b877fed262f010cc3c6256868794bd5c1f04fee3",
+  "openedAt": "2026-11-27T23:34:02.029Z",
+  "installation": {
+    "files": 2736,
+    "changed": 51,
+    "gamePid": 1154030,
+    "adminPid": 1163,
+    "postgresqlHealthy": true
+  },
+  "preservation": {
+    "revisionBefore": 7202494,
+    "revisionAfter": 7202495,
+    "profiles": 1750,
+    "clans": 138,
+    "calendarReplayExact": true,
+    "allOtherFieldsEqual": true,
+    "postgresqlDigestMatched": true,
+    "archiveSha256": "0fd4e36833b6ec05d4c869712cffd734971c55adc3bf136771f1807159a51b7c",
+    "localRestoreComparedToPostgresql": true
+  },
+  "exchange": {
+    "rotation": "00:00 Europe/Moscow",
+    "weekdayOffers": 35,
+    "currencyPerDay": 2,
+    "barterPerDay": 3,
+    "secretChestCost": 1000,
+    "vipHourChancePercent": 1,
+    "achievements": [
+      "Первая сделка",
+      "Хранитель секретов"
+    ]
+  },
+  "achievements": {
+    "editedSource": "Достижения и награды Героев Эфира.docx",
+    "removed": [
+      "Опора клана",
+      "Мастер поручений"
+    ],
+    "futureStandardGreatness": [
+      25,
+      50,
+      75,
+      150,
+      300
+    ],
+    "premiumMultipliesAchievementRewards": false
+  },
+  "arena": {
+    "laserRange": 210,
+    "laserIntervalMs": 500,
+    "laserTransferPercentOfCurrentPart": 3,
+    "poisonPercent": 15,
+    "megaPoisonPercent": 25
+  },
+  "interface": [
+    "alchemy cauldron, steam and recipe artwork",
+    "open-clan viewing and private gift rules",
+    "gift replies",
+    "treasury cards",
+    "wardrobe inventory shortcut",
+    "rankings search",
+    "chat send and clan join icons",
+    "mobile landscape with rotation guidance",
+    "dedicated player rankings icon"
+  ],
+  "tests": {
+    "linux": {
+      "totalPassed": 211,
+      "totalFailed": 0,
+      "totalSkipped": 0,
+      "allRequiredChecksPassed": true
+    },
+    "windowsFocused": 211,
+    "publicFiles": 32,
+    "localFiles": 32,
+    "browser": [
+      "Chromium, Firefox and WebKit: gift replies, privacy and wardrobe",
+      "Chromium: currency and barter, secret chest, timer and mobile orientation; actual player rankings menu"
+    ],
+    "physicalHandsetTested": false
+  },
+  "document": "deliveries/booster-exchange-20261128/Обменник — предложения на неделю.docx"
+}
