@@ -160,13 +160,38 @@ test("Ice shield chills on approach once; rose follows the hit player and expire
   assert.equal(b.skinId,a.skinId);
 });
 test("Rose grants XP only for observed active time and leaves kills unchanged",() => {
-  const p={effects:{},mass:1000};accrual.reset(p,0);let first,second;
+  const {arena, a:p}=scene();accrual.reset(p,0);let first,second;
   for(let t=50;t<=60000;t+=50){
-    if(t===10000)specials.rose(p,t);
+    if(t===10000)specials.rose(arena,p,t);
     const event=accrual.sample(p,t);if(event){if(!first)first=event;else second=event;}
   }
   assert.equal(first.xpUnits,93000000);assert.equal(second.xpUnits,93000000);
   assert.equal(first.killUnits,second.killUnits);
+});
+test("A rose hit ends cake and egg growth on the recipient at impact", () => {
+  const { arena, a, b } = scene();
+  b.x = 1100;
+  const cake = BOOSTERS.get("cake");
+  for (const player of [a, b]) {
+    arena.boosterEffects.apply(player, cake, 4000);
+    cast(arena, player, "easter_egg", 0, 0, 4000);
+  }
+  b.effects.speed = 21000;
+  cast(arena, a, "rose", b.x, b.y, 6000);
+  arena.combat.update(6500);
+  const mass = b.mass;
+  assert.ok(mass > 1000);
+  assert.equal(b.effects.rose, 46500);
+  assert.equal(b.effects.speed, 21000);
+  for (const id of ["cake", "easter_egg"]) {
+    assert.equal(b.effects[id], undefined);
+    assert.ok(a.effects[id] > 6500);
+  }
+  arena.boosterEffects.tick(b, 11500);
+  assert.equal(b.mass, mass);
+  arena.boosterEffects.apply(b, cake, 12000);
+  arena.boosterEffects.tick(b, 13000);
+  assert.ok(b.mass > mass);
 });
 test("Card can deal poison, mega poison and cake simultaneously, never immediate attacks", () => {
   const {arena,b}=scene();

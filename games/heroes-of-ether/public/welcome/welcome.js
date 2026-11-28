@@ -10,6 +10,7 @@
 
   function decorate(dialog) {
     dialog.dataset.cosmos = "true";
+    document.dispatchEvent(new Event("killex:cosmos-visibility"));
     const scene = element("div", "welcome-cosmos");
     scene.setAttribute("aria-hidden", "true");
     const field = element("canvas", "welcome-stars");
@@ -65,6 +66,7 @@
       encounter.remove();
       [title.textContent, input.placeholder, save.textContent] = originals;
       delete dialog.dataset.cosmos;
+      document.dispatchEvent(new Event("killex:cosmos-visibility"));
     };
   }
 

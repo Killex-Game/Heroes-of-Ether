@@ -409,7 +409,7 @@ class Combat {
       accessoryPassives.shieldBroken(target, now, shot.ownerId);
     }
     if (booster.kind === "rose") {
-      require("./event-specials").rose(target, now);
+      require("./event-specials").rose(arena, target, now);
       return;
     }
     const piercesOrdinaryShields = booster.kind === "sword" || booster.kind === "card";

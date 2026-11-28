@@ -98,7 +98,15 @@ function scatterNut(arena, shot, now) {
   return true;
 }
 
-function rose(p, now) {
+function rose(arena, p, now) {
+  if (p.effects.cake || p.effects.easter_egg) {
+    arena.boosterEffects.tick(p, now);
+    delete p.effects.cake;
+    delete p.effects.easter_egg;
+    p.nextCakeAt = Infinity;
+    p.nextEasterAt = Infinity;
+    p.cakeRemainder = 0;
+  }
   if (!(p.effects.rose >= now)) p.roseStartedAt = now;
   p.effects.rose = now + 40000;
   p.roseEndsAt = p.effects.rose;
@@ -119,7 +127,7 @@ function deal(arena, target, now) {
   }
   for (const id of ids) {
     const b = BOOSTERS.get(id);
-    if (b.kind === "rose") { rose(target, now); continue; }
+    if (b.kind === "rose") { rose(arena, target, now); continue; }
     if (["cake", "lock", "poison"].includes(b.kind)) { arena.boosterEffects.apply(target, b, now, true); continue; }
     if (b.kind === "easter_growth") {
       arena.boosterEffects.tick(target, now);

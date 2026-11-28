@@ -21,7 +21,8 @@ async function check(browser, viewport, legacy) {
   events.apply("fixture", "start", { revision: events.data.revision, requestId: randomUUID(), eventId: manifest.id, startsAt });
   const auth = profiles.open();
   const player = prepareProfile(profiles, auth);
-  player.alchemy = {...player.alchemy, learned: potions.map(p => p.id)};
+  player.alchemy = {...player.alchemy, learned: potions.slice(0, -2).map(p => p.id)};
+  player.inventory[potions.at(-2).boosterId] = 1;
   const runKey = "event-announcement.v1:" + player.id + ":" + events.data.runs[0].id;
   const game = createGameServer({ profiles, events, wallNow: clock, autoTick: false, testBots: { enabled:false } });
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 1000 });
@@ -63,7 +64,13 @@ async function check(browser, viewport, legacy) {
     assert.equal(await page.evaluate(k => localStorage.getItem(k), runKey), "1");
     const lab = page.locator("#alchemyDialog[open]");
     await page.waitForFunction(() => [...document.querySelectorAll(".alchemy-shelf img")].every(img => img.complete && img.naturalWidth));
-    assert.equal(await lab.locator('.alchemy-potion[data-learned="true"]').count(),16);
+    assert.equal(await lab.locator('.alchemy-potion[data-learned="true"]').count(),14);
+    const stocked = lab.locator('.alchemy-potion[data-potion="'+potions.at(-2).id+'"]');
+    const unknown = lab.locator('.alchemy-potion[data-potion="'+potions.at(-1).id+'"]');
+    assert.equal(await stocked.locator("img").evaluate(img => getComputedStyle(img).opacity), "1");
+    assert.match(await stocked.getAttribute("aria-label"), /в запасе 1, рецепт не изучен/);
+    assert.equal(await unknown.locator("img").evaluate(img => getComputedStyle(img).opacity), "0");
+    assert.equal(await unknown.evaluate(el => getComputedStyle(el,"::after").content), '"?"');
     const room = lab.locator(".alchemy-stage");
     if (process.env.KILLEX_TEST_ARTIFACTS) await page.screenshot({path:path.join(process.env.KILLEX_TEST_ARTIFACTS,"lab-"+viewport.width+".png")});
     await room.locator(".alchemy-potion").nth(7).click();

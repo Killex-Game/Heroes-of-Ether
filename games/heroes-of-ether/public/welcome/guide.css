@@ -29,6 +29,8 @@
   max-height:calc(100dvh - 16px); overflow:auto; overscroll-behavior:contain;
 }
 .effi-portrait { width:100%; height:76px; object-fit:contain; align-self:center; }
+.effi-tour-card.effi-currency-card { width:min(464px,calc(100vw - 16px)); }
+.effi-currency-card p { text-wrap:pretty; }
 .effi-tour-card h2, .effi-primer h2 { color:#254c60; font-family:inherit; font-weight:700; font-size:19px; line-height:1.16; margin:0; }
 .effi-tour-card p, .effi-primer p { font-size:14px; line-height:1.4; margin:6px 0 0; }
 .effi-tour-actions { grid-column:1/-1; display:flex; align-items:center; justify-content:flex-end; gap:6px; }

@@ -14,8 +14,8 @@ body:has(#alchemyDialog[open]) #lobby *::after { animation-play-state:paused!imp
 /* Positions are relative to the painted compartments, never width-based vertical padding. */
 .alchemy-potion { position:absolute; left:calc(14% + var(--column) * 18%); bottom:calc(100% - var(--shelf-bottom)); width:18%; height:14.8%; border:0; background:none; padding:0 2px; min-width:0; cursor:pointer; box-shadow:none; border-radius:10px; }
 .alchemy-potion img { display:block; width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 3px 2px #0008); }
-.alchemy-potion[data-learned="false"] img { opacity:0; }
-.alchemy-potion[data-learned="false"]::after { content:'?'; position:absolute; inset:0; display:grid; place-items:center; color:#e2c39b66; font-size:24px; }
+.alchemy-potion[data-learned="false"]:not([data-stocked]) img { opacity:0; }
+.alchemy-potion[data-learned="false"]:not([data-stocked])::after { content:'?'; position:absolute; inset:0; display:grid; place-items:center; color:#e2c39b66; font-size:24px; }
 .alchemy-potion[data-selected="true"] { outline:2px solid #f7ce6b; outline-offset:2px; }
 .alchemy-potion-count { position:absolute; bottom:0; right:0; max-width:100%; box-sizing:border-box; padding:1px 5px; color:#fff2cb; font-size:12px; font-weight:700; background:#2b211bd9; border-radius:8px; }
 .alchemy-potion-count:empty { display:none; }

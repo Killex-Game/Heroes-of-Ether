@@ -167,6 +167,7 @@
     if (layer.parentNode !== host) host.append(layer);
     if (layer.hasAttribute("popover") && !layer.matches(":popover-open")) layer.showPopover();
     layer.dataset.step = String(index);
+    card.classList.toggle("effi-currency-card", target.matches(".lobby-balances"));
     title.textContent = heading; speech.textContent = message;
     pager.textContent = (index + 1) + " / " + steps.length;
     back.hidden = index === 0;

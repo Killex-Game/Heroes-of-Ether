@@ -28,6 +28,15 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     page.setDefaultTimeout(35000);
     page.setDefaultNavigationTimeout(60000);
     page.on("pageerror", e => errors.push(e.message));
+    await page.addInitScript(() => {
+      const play = HTMLMediaElement.prototype.play;
+      window.cosmosAudioAttempts = [];
+      HTMLMediaElement.prototype.play = function () {
+        if (!this.muted && this.volume && document.querySelector('dialog[data-cosmos="true"]'))
+          window.cosmosAudioAttempts.push(this.src);
+        return play.call(this);
+      };
+    });
     const open = () => page.locator("dialog[open]").evaluateAll(els => els.map(el => el.id || el.className));
     const shot = async name => {
       if (process.env.KILLEX_GUIDE_QA_ART)
@@ -57,6 +66,9 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     } else await page.goto(url, {waitUntil:"domcontentloaded"});
     const nickname = page.locator("#personalDialog[open] #profileNickname");
     await nickname.fill("Путник"+viewport.width);
+    await nickname.click();
+    assert.equal(await page.evaluate(() => window.KillexAudio.play("shield")), false);
+    assert.deepEqual(await page.evaluate(() => window.cosmosAudioAttempts), []);
     assert.deepEqual(await open(), ["personalDialog"]);
     await page.locator("#personalDialog [type=submit]").click();
     const layer = page.locator(".effi-tour-layer:popover-open");
@@ -79,6 +91,23 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     for (let i=4; i<steps.length; i++) {
       await at(i); assert.deepEqual(await open(), []);
       const rect = await layer.locator(".effi-tour-card").boundingBox();
+      if (steps[i][0] === ".lobby-balances") {
+        for (const size of (viewport.width === 1366 ? [viewport, {width:390,height:844}] : [viewport])) {
+          await page.setViewportSize(size);
+          const card = layer.locator(".effi-currency-card");
+          await page.waitForFunction(() => {
+            const el = document.querySelector(".effi-currency-card"), target = document.querySelector(".lobby-balances");
+            if (!el || !target) return false;
+            const b = el.getBoundingClientRect(), t = target.getBoundingClientRect();
+            return Math.abs(b.width - Math.min(464, innerWidth - 16)) < 1 &&
+              b.left >= 0 && b.right <= innerWidth && b.top >= 0 && b.bottom <= innerHeight &&
+              (b.top >= t.bottom || b.bottom <= t.top || b.left >= t.right || b.right <= t.left);
+          });
+          assert.ok(await card.evaluate(el => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth));
+          await shot("currencies-"+size.width);
+        }
+        await page.setViewportSize(viewport);
+      }
       assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x+rect.width <= viewport.width+1 && rect.y+rect.height <= viewport.height+1,"Эффи внутри экрана, шаг "+i+" "+JSON.stringify(rect));
       if (i !== steps.length-1) await next.click();
     }
@@ -132,6 +161,9 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     await page.evaluate(() => Object.keys(localStorage).filter(key => key.includes(".effiTour.")).forEach(key => localStorage.removeItem(key)));
     await page.goto(url+"/?preview=stars");
     await page.locator("#welcomeReplay input").fill("Герой");
+    await page.locator("#welcomeReplay input").click();
+    assert.equal(await page.evaluate(() => window.KillexAudio.play("shield")), false);
+    assert.deepEqual(await page.evaluate(() => window.cosmosAudioAttempts), []);
     await page.locator("#welcomeReplay[open] [type=submit]").click();
     await at(0);
     assert.deepEqual(errors,[]);

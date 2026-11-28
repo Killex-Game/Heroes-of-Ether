@@ -83,6 +83,13 @@
   });
   const arenaAudio = new window.KillexAudio.ArenaEvents((id, gain) => gameAudio.play(id, gain));
   let phase = "lobby";
+  function syncSceneAudio() {
+    const cosmos = !!document.querySelector('dialog[data-cosmos="true"]');
+    const sound = preferences.sound && !cosmos;
+    if (gameAudio.enabled !== sound) gameAudio.setEnabled(sound);
+    lobbyMusic.setActive(phase === "lobby" && !cosmos);
+  }
+  document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
   let lifeResult = null,
     lifeClock = null;
   let leaveRequestedSerial = null,
@@ -224,7 +231,7 @@
   }
   function refreshJoinControls() {
     if (phase !== "arena" && phase !== "connecting") window.KillexArenaLandscape.stop();
-    lobbyMusic.setActive(phase === "lobby");
+    syncSceneAudio();
     window.KillexControls.state(
       ui.play,
       window.KillexMaintenance?.blocked ||
@@ -1470,7 +1477,7 @@
   });
 
   // Настройки. Сохраняется показ массы; fullscreen всегда отражает реальное состояние браузера.
-  addEventListener("pageshow", () => lobbyMusic.setActive(phase === "lobby"));
+  addEventListener("pageshow", syncSceneAudio);
   function applyMassPreference() {
     ui.massPanel.hidden = phase !== "arena";
     ui.massToggle.setAttribute("aria-checked", String(preferences.showMass));
@@ -1508,7 +1515,8 @@
       preferences[key] = volume > 0;
       const audio = key === "sound" ? gameAudio : lobbyMusic;
       audio.setVolume(volume / 100);
-      audio.setEnabled(volume > 0);
+      if (key === "music") lobbyMusic.setEnabled(preferences.music);
+      syncSceneAudio();
       applyMassPreference();
       document.dispatchEvent(
         new CustomEvent("killex:audio-preferences", {

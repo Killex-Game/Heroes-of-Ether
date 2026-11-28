@@ -20,7 +20,7 @@
       const close = button("×", () => this.dialog.close(), "booster-close"); close.setAttribute("aria-label", "Вернуться в лобби");
       header.append(this.title, close);
       const stage = el("main", "alchemy-stage"); this.stage = stage; this.header = header;
-      this.shelf = el("section", "alchemy-shelf"); this.shelf.setAttribute("aria-label", "Изученные зелья");
+      this.shelf = el("section", "alchemy-shelf"); this.shelf.setAttribute("aria-label", "Шкаф зелий");
       this.potions = new Map();
       for (const [index, p] of R.potions.entries()) {
         const b = button("", () => this.showRecipes(p.id), "alchemy-potion"); b.dataset.potion = p.id; b.title = p.name;
@@ -110,9 +110,14 @@
       this.title.textContent = "Эфирная алхимия";
       for (const [id, node] of this.ingredientCounts) node.textContent = number(s.ingredients[id]);
       for (const [id, b] of this.potions) {
-        b.dataset.learned = String(s.learned.includes(id)); b.dataset.selected = String(R.equipped(s).includes(id));
-        b.lastElementChild.textContent = s.potions[id] ? number(s.potions[id]) : "";
-        b.setAttribute("aria-label", R.get(id).name + (s.learned.includes(id) ? ", в запасе " + number(s.potions[id]) : ", рецепт не изучен"));
+        const learned = s.learned.includes(id);
+        const stock = s.potions[id] || 0;
+        b.dataset.learned = String(learned);
+        b.toggleAttribute("data-stocked", stock > 0);
+        b.dataset.selected = String(R.equipped(s).includes(id));
+        b.lastElementChild.textContent = stock ? number(stock) : "";
+        const amount = learned || stock ? ", в запасе " + number(stock) : "";
+        b.setAttribute("aria-label", R.get(id).name + amount + (learned ? "" : ", рецепт не изучен"));
       }
       for (const [id, card] of this.recipeCards) {
         const p = R.get(id), enough = p.ingredients.every(i => (s.ingredients[i.id] || 0) >= i.count);
