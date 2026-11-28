@@ -69,7 +69,7 @@
   if (offers) {
     offers.tabIndex = 0;
     offers.setAttribute("role", "button");
-    offers.onclick = () => document.getElementById("eventsSection")?.click();
+    offers.onclick = () => document.dispatchEvent(new Event("killex:open-featured-event"));
     offers.onkeydown = (e) => {
       if (["Enter", " "].includes(e.key)) {
         e.preventDefault();

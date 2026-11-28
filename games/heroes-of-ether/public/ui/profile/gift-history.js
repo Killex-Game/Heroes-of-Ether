@@ -23,7 +23,7 @@
         list.replaceChildren();for(const received of result.history){
           const row=el("div","gift-history-row"), image=el("img");image.src=window.KillexArtRevision.url(gift.info.icon);image.alt="";
           const text=el("div");text.append(el("strong","",received.anonymous?"Анонимно":"От "+received.fromName),
-            el("small","",new Date(received.at).toLocaleString("ru-RU")));row.append(image,text);list.append(row);
+            el("small","",new Date(received.at).toLocaleString("ru-RU")));if (received.message) text.append(el("p","gift-message-received",received.message));row.append(image,text);list.append(row);
         }
         if(!result.history.length)list.append(el("p","","Подарки больше не отображаются в витрине."));
         nextBefore=result.nextBefore;counter.textContent=String(page+1);status.textContent="";

@@ -33,7 +33,7 @@ function overview(social, now) {
   }
   return { gifts: shown, pending, total, notices };
 }
-function page(profile, giftId, before, now) {
+function page(profile, giftId, before, now, recipient = false) {
   const gift = profile.social?.gifts.find(g => g.id === giftId);
   if (!catalog.has(giftId) || !gift) throw new BoosterError("Подарок не найден.", 404);
   if (before !== null && (!/^[1-9]\d{0,15}$/.test(before) || !Number.isSafeInteger(Number(before))))
@@ -44,7 +44,7 @@ function page(profile, giftId, before, now) {
     const row = gift.history[i], seq = ordinal(gift, row, i);
     if (seq >= boundary || !visible(row, now)) continue;
     if (history.length === PAGE_SIZE) { more = true; break; }
-    history.push(publicRow(row)); last = seq;
+    history.push({ ...publicRow(row), ...(recipient && row.message ? {message:row.message} : {}) }); last = seq;
   }
   return { gift: catalog.get(giftId), history, nextBefore: more ? last : null, serverNow: now };
 }

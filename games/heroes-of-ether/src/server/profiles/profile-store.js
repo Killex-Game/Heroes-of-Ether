@@ -1523,7 +1523,7 @@ class ProfileStore {
           )
         )
           throw new BoosterError(
-            "Слот F открывается с 12 уровня, слот H доступен с VIP.",
+            "Слот F открывается с 12 уровня, слот H доступен с Premium.",
             409,
           );
         // Имя меняется только отдельной подтверждённой операцией личных данных.
@@ -1556,13 +1556,13 @@ class ProfileStore {
       input.requestId,
       JSON.stringify(
         ["lite", "manya-coupon"].includes(product.type)
-          ? ["mock-purchase", product.id, input.eventId]
+          ? ["mock-purchase", product.id, input.eventId, ...(product.type === "manya-coupon" && input.destination ? [input.destination] : [])]
           : ["mock-purchase", product.id],
       ),
       (p) => {
         quota.assertAvailable(p, this.now());
         if (product.type === "manya-coupon") {
-          blackFriday.activateCoupon(p, this.events, input.eventId, this.now());
+          blackFriday.activateCoupon(p, this.events, input.eventId, this.now(), input.destination, this.rouletteConfig);
         } else if (product.type === "lite") {
           lite.activate(p, this.rouletteConfig, this.now(), input.eventId);
           require("../events/lucky-week").record(
@@ -1934,8 +1934,8 @@ class ProfileStore {
   chestTransaction(token, requestId, signature, change, opening = false, source = null) {
     return this.transactProfile(token, requestId, signature, (p) => {
       const at = this.now();
-      change(p, at);
-      if (opening)
+      const eligibleForBonus = change(p, at);
+      if (opening && eligibleForBonus !== false)
         require("../progression/chest-bonuses").opened(
           p,
           this.rouletteConfig,
@@ -2008,13 +2008,21 @@ class ProfileStore {
           if (ids.includes(notice.id) && notice.notifiedAt === undefined) notice.notifiedAt = at;
       });
     }
+    if (input.action === "store") {
+      return this.transactProfile(token, input.requestId, JSON.stringify(["store-chest", input.chestId]), p =>
+        require("../progression/treasury-capacity").receive(p, input.chestId, this.now()));
+    }
     if (!["claim", "dismiss", "prepare", "open"].includes(input.action))
       throw new BoosterError("Неизвестное действие сундука.");
     return this.chestTransaction(
       token,
       input.requestId,
       JSON.stringify(["clan-chest", input.action, input.chestId]),
-      (p, at) => clanChests.act(p, input.action, input.chestId, at),
+      (p, at) => {
+        const secret = p.clanChests?.items.some(item => item.id === input.chestId && item.tier === "secret");
+        clanChests.act(p, input.action, input.chestId, at);
+        return !secret;
+      },
       input.action === "open",
       "clan",
     );

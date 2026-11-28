@@ -5,13 +5,33 @@ const {ProfileStore} = require("../../src/server/profiles/profile-store");
 const {rotation, offerList, secretPrizes} = require("../../src/server/shop/exchange-catalog");
 const {exchange, view} = require("../../src/server/shop/booster-exchange");
 const monday = Date.parse("2026-11-29T21:00:00Z");
+test("Full treasury refuses the secret chest without charging, and ordinary instant opening is atomic and retry-safe", () => {
+  const f=setup(), T=require("../../src/server/progression/treasury-capacity");
+  const C=require("../../src/server/clans/clan-chest-rewards");
+  for (let i=0;i<7;i++) T.receive(f.p(),C.grant(f.p(),"low",monday).id,monday);
+  const snapshot=structuredClone(f.p());
+  const secret=f.input("secret",[{id:"freeze",count:600},{id:"hook",count:400}]);
+  assert.throws(()=>f.run(secret),{message:T.FULL});
+  assert.throws(()=>f.run({...secret,destination:"open"}),/только в Сокровищнице/);
+  const ordinary=f.input("0-4",[{id:"hook",count:80}]);
+  assert.throws(()=>f.run(ordinary),{message:T.FULL});
+  assert.deepEqual(f.p(),snapshot);
+  const now={...ordinary,destination:"open"};
+  f.run(now); const after=structuredClone(f.p());
+  assert.equal(T.stored(after),7);
+  assert.equal(after.clanChests.items.length,7);
+  assert(after.wallet.coins>snapshot.wallet.coins);
+  assert.equal(f.run(now).replay,true);
+  assert.deepEqual(f.p(), after);
+});
+
 function setup(){
   let now = monday;
   const store = new ProfileStore({now:()=>now}), u = store.open(), p = () => store.find(u.token);
   Object.assign(p().inventory,{freeze:600,hook:800});p().wallet.coins=500;
   const run = (input,roll=0) => exchange(store,u.token,input,undefined,()=>roll);
   const input = (offerId,items=[])=>({offerId,items,day:rotation(now).day,requestId:randomUUID()});
-  return {store,p,input,run,setTime:n=>now=n};
+  return {store,token:u.token,p,input,run,setTime:n=>now=n};
 }
 test("Seven Moscow days each rotate five distinct offers; the secret chest is always present",()=>{
   const all=[];
@@ -50,12 +70,13 @@ test("Invalid selections, insufficient stock and failed persistence debit nothin
   f.store.save=()=>{throw Error("disk full")};
   const input=f.input("secret",[{id:"freeze",count:600},{id:"hook",count:400}]);
   assert.throws(()=>f.run(input,99),/disk full/);assert.deepEqual(f.p(),snap);
-  f.store.save=save; const result=f.run(input,99);assert.equal(result.reward.vipHours,1);
-  assert.equal(f.p().account.vipUntil,monday+3600000);
+  f.store.save=save; const result=f.run(input);assert.deepEqual(result.reward,{secretChest:1});
+  assert.equal(f.p().clanChests.items[0].stored,true);
+  assert.equal(f.p().account?.vipUntil || 0,0);
   assert.deepEqual(f.run(input,0).reward,result.reward);
   assert.equal(f.p().inventory.hook,400);
 });
-test("Daily chest enters treasury once; guaranteed odds boundaries and VIP extension",()=>{
+test("Daily chest enters treasury once; guaranteed odds boundaries and VIP extension",(t)=>{
   const f=setup(), pick=()=>f.input("0-4",[{id:"freeze",count:80}]);
   f.run(pick());assert.equal(f.p().clanChests.items.length,1);
   assert.equal(f.p().clanChests.items[0].tier,"low");assert.throws(()=>f.run(pick()),/уже получен/);
@@ -64,8 +85,17 @@ test("Daily chest enters treasury once; guaranteed odds boundaries and VIP exten
   for (const [weight,reward] of secretPrizes){
     for(const edge of [r,r+weight-1]){
       f.p().inventory.hook=1000;f.p().account ||= require("../../src/server/accounts/account-benefits").fresh();f.p().account.vipUntil=monday+7200000;
-      const result=f.run(f.input("secret",[{id:"hook",count:1000}]),edge);
-      assert.deepEqual(result.reward,reward);if(reward.vipHours)assert.equal(f.p().account.vipUntil,monday+10800000);
+      const secret=require("../../src/server/shop/secret-chest"), draw=secret.draw;
+      const stub=t.mock.method(secret,"draw",()=>draw(()=>edge));
+      f.run(f.input("secret",[{id:"hook",count:1000}]));
+      const chestId=f.p().clanChests.items.at(-1).id;
+      f.store.clanChestAction(f.token,{action:"prepare",chestId,requestId:randomUUID()});
+      stub.mock.restore();
+      assert.deepEqual(f.p().clanChests.items.at(-1).secretPrize,reward);
+      const request={action:"open",chestId,requestId:randomUUID()};
+      f.store.clanChestAction(f.token,request);
+      assert.equal(f.store.clanChestAction(f.token,request).replay,true);
+      if(reward.vipHours)assert.equal(f.p().account.vipUntil,monday+10800000);
     }
     r+=weight;
   }
@@ -79,10 +109,15 @@ test("Exchange milestones use lifetime totals, grant fixed greatness once and re
   f.p().account.premiumUntil=monday+3600000;
   const before=f.p().greatness, receipt=f.input("secret",[{id:"hook",count:800},{id:"freeze",count:200}]);
   f.run(receipt,0); f.run(receipt,0);
-  assert.equal(f.p().greatness,before+50);
+  assert.equal(f.p().greatness,before+25);
+  const chestId=f.p().clanChests.items.at(-1).id;
+  f.store.clanChestAction(f.token,{action:"prepare",chestId,requestId:randomUUID()});
+  const prize = f.p().clanChests.items.at(-1).secretPrize.greatness || 0;
+  f.store.clanChestAction(f.token,{action:"open",chestId,requestId:randomUUID()});
+  assert.equal(f.p().greatness,before+50+prize);
   assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[1,1],[1,1]]);
   for(let i=1;i<300;i++) tracker.record(f.p(),i<50);
-  assert.equal(f.p().greatness,before+1200);
+  assert.equal(f.p().greatness,before+1200+prize);
   assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[300,5],[50,5]]);
   assert.throws(()=>tracker.validate({exchangeProgress:{exchange_deals:1,exchange_secrets:2}}));
 });

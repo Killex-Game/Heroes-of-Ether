@@ -28,15 +28,16 @@ function contents(p, runId, at, manager, reward = null) {
 function grant(p, runId, at) {
   p.blackFriday ||= { runs: {} };
   const rows = (p.blackFriday.chests ||= []);
-  const c = { id: "friday-" + randomUUID(), runId, at, receivedAt: at, stored: false };
+  const c = { id: "friday-" + randomUUID(), runId, at, receivedAt: at, stored: false, awaitingClaim: true };
   rows.push(c);
   treasury.queue(p, c, at);
   treasury.fill(p, at);
+  return c;
 }
 function act(p, input, at, random) {
   treasury.fill(p, at);
   const c = p.blackFriday?.chests?.find(c => c.id === input.id && c.runId === input.runId);
-  if (!c?.stored) throw new BoosterError("Сундук не найден в Сокровищнице.", 409);
+  if (!c) throw new BoosterError("Сундук не найден в Сокровищнице.", 409);
   // Seal odds, currencies and the random draw before showing any loot.
   // Coupon ownership is tied to the chest's event and survives that event's end.
   if (!c.reward) {
@@ -75,7 +76,7 @@ function act(p, input, at, random) {
 }
 function view(p, config, at, manager) {
   return (p.blackFriday?.chests || []).map(c => ({
-    id: c.id, runId: c.runId, stored: c.stored, expiresAt: c.expiresAt,
+    id: c.id, runId: c.runId, stored: c.stored, awaitingClaim: c.awaitingClaim, statusOverflow: c.statusOverflow, expiresAt: c.expiresAt,
     contents: contents(p, c.runId, at, manager, c.reward),
     reward: c.reward ? bonuses.preview({ items: {}, ...c.reward, id: c.id }, p, config, at, manager, "friday") : null,
   }));

@@ -359,7 +359,14 @@
       if (this.busy) return;
       const s = this.state(),
         key = action + ":" + s.runId + (collectionId ? ":" + collectionId : "");
+      let destination;
+      if (action === "exchange" && !this.requests[key]) {
+        const treasury = this.owner.getProfile()?.clanChests;
+        destination = await window.KillexChestDestination.choose("Пасхальный сундук", {full:treasury && treasury.totalStored >= treasury.capacity});
+        if (!destination || this.busy) return;
+      }
       const request = (this.requests[key] ||= {
+        ...(destination && {destination}),
         action,
         runId: s.runId,
         requestId: window.KillexRequestIds.create(),
@@ -386,8 +393,8 @@
               ? "Все лишние фрагменты этой картины обменены на яйца."
               : action === "ether"
                 ? "Получено 5 эфира."
-                : result.profile.easter.chests.some((c) => !c.stored)
-                  ? "Сундук получен и ожидает свободного места в сокровищнице."
+                : request.destination === "open"
+                  ? "Пасхальный сундук открыт. Награды получены."
                   : "Пасхальный сундук добавлен в сокровищницу.";
       } catch (error) {
         this.message.textContent = error.message + " Можно повторить без двойного списания.";

@@ -31,7 +31,7 @@
     if (b.fireBlock) return `${b.fireBlock}% шанса избежать Огня`;
     if (b.boosterCritical) return `${b.boosterCritical}% шанса удвоить силу бустера`;
     if (b.shieldResistance) return `${b.shieldResistance}% шанса сохранить щит`;
-    if (b.halfMinuteMass) return `+${b.halfMinuteMass} массы каждые 30 с`;
+    if (b.halfMinuteMass) return `+${b.halfMinuteMass} массы каждые 30 с.`;
     if (b.speed) return `+${b.speed}% скорости`;
     if (b.positive) return `+${b.positive}% к положительным бустерам`;
     if (b.negativeReduction) return `Негативные эффекты слабее на ${b.negativeReduction}%`;
@@ -41,7 +41,7 @@
     if (b.freezeReduction) return `Заморозка короче на ${b.freezeReduction}%`;
     if (b.foodRadius) return `+${b.foodRadius}% к радиусу сбора эфира`;
     if (b.decayReduction) return `Потеря массы медленнее на ${b.decayReduction}%`;
-    if (b.feedSpeed) return `После W: +${b.feedSpeed}% скорости на 3 с`;
+    if (b.feedSpeed) return `После W: +${b.feedSpeed}% скорости на 3 с.`;
     if (b.petTime) return `+${b.petTime}% времени питомца`;
     if (b.shieldSpeed) return `При потере щита: +${b.shieldSpeed}% скорости`;
     if (b.killXp) return `+${b.killXp}% опыта за поглощения`;

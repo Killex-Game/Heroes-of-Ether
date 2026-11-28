@@ -20,7 +20,7 @@ test("WAL preserves censored message strikes, one hour chat mute and audit acros
   let chat=attach();
   const requestId=randomUUID(),send=(text,req=randomUUID())=>chat.send(profiles.byId(id),null,"clan",{text,requestId:req});
   const otherBefore=structuredClone(profiles.byId(other.profile.id));
-  assert.equal(send("сука",requestId).message.text,"***");
+  assert.equal(send("сука",requestId).message.text,"****");
   assert.equal(profiles.byId(id).chatModeration.mute,null);
   at+=3000;
   const committed=profiles.data,savedWrite=profiles.writeSnapshot,failedId=randomUUID();
@@ -29,12 +29,12 @@ test("WAL preserves censored message strikes, one hour chat mute and audit acros
   assert.strictEqual(profiles.data,committed);
   assert.equal(Object.values(recover(filePath).data.profiles).find(p=>p.id===id).chatModeration.profanity.count,1);
   profiles.writeSnapshot=savedWrite;
-  assert.equal(send("пизда",failedId).message.text,"***");
+  assert.equal(send("пизда",failedId).message.text,"*****");
   await profiles.close();
   profiles=new ProfileStore({filePath,journal:true,incrementalSettlement:true,now:()=>at});chat=attach();
-  assert.equal(send("сука",requestId).message.text,"***");
+  assert.equal(send("сука",requestId).message.text,"****");
   assert.equal(profiles.byId(id).chatModeration.profanity.count,2);
-  at+=3000;assert.equal(send("сука").message.text,"***");
+  at+=3000;assert.equal(send("сука").message.text,"****");
   const punished=profiles.byId(id);
   assert.equal(punished.chatModeration.mute.until,at+HOUR);
   assert.equal(punished.moderation?.ban,undefined);
@@ -78,12 +78,12 @@ async function until(fn) { for (let i = 0; i < 200; i++) { if (fn()) return; awa
 test("HTTP clan and WebSocket arena share chat mute without disconnecting the player or blocking profile", async t => {
   const f=await fixture(t),{ws,packets}=await f.connect();
   t.after(()=>ws.close());
-  assert.equal((await f.post("сука")).body.message.text,"***");
+  assert.equal((await f.post("сука")).body.message.text,"****");
   f.advance(3000);
   const secondId=randomUUID();ws.send(JSON.stringify({type:"chatSend",requestId:secondId,text:"Текст хуй"}));
   await until(()=>packets.some(p=>p.requestId===secondId));
   assert.equal(f.profiles.byId(f.auth.profile.id).chatModeration.profanity.count,2);
-  f.advance(3000);assert.equal((await f.post("блядь")).body.message.text,"***");
+  f.advance(3000);assert.equal((await f.post("блядь")).body.message.text,"*****");
   const untilAt=f.now()+HOUR;
   const mutedId=randomUUID();ws.send(JSON.stringify({type:"chatSend",requestId:mutedId,text:"Чистое сообщение"}));
   await until(()=>packets.some(p=>p.requestId===mutedId));

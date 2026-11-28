@@ -82,7 +82,7 @@ test("fast varied messages also detect flood, not only duplicate text", () => {
 });
 test("censored messages are delivered once and request replay never adds a strike", () => {
   const f = fixture(), id = randomUUID();
-  assert.equal(f.send("блядь", id).message.text, "***");
+  assert.equal(f.send("блядь", id).message.text, "*****");
   for (let i = 0; i < 10; i++) assert.equal(f.send("блядь", id).duplicate, true);
   assert.equal(f.profile.chatModeration.profanity.count, 1);
   assert.equal(f.chat.history().messages.length, 1);
@@ -95,7 +95,7 @@ test("censored messages are delivered once and request replay never adds a strik
 test("many words are one strike, third message mutes chat, sixth repeats the one hour mute", () => {
   const f = fixture();
   for(let i=1;i<=6;i++) {
-    assert.equal(f.send(i + " сука хуй").message.text, i + " *** ***");
+    assert.equal(f.send(i + " сука хуй").message.text, i + " **** ***");
     assert.equal(f.profile.chatModeration.profanity.count, i);
     assert.equal(f.profile.moderation?.ban, undefined);
     if(i%3===0) {

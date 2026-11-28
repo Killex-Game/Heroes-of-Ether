@@ -104,7 +104,7 @@
   function renderArena(profile) {
     const p = profile?.progress;
     if (!p) return;
-    $("arenaXp").textContent = p.arenaXpMax ? "макс" : number(p.arenaXp || 0);
+    $("arenaXp").textContent = p.arenaXpMax ? "Предел" : number(p.arenaXp || 0);
     $("arenaXp").setAttribute("aria-label", p.arenaXpMax
       ? "Достигнут порог следующего уровня. Чтобы снова получать опыт, выйдите в лобби и нажмите «Играть»."
       : "Опыт будет зачислен после выхода с арены.");

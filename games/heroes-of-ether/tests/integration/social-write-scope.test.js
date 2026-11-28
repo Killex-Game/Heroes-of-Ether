@@ -21,6 +21,7 @@ test("marriage acceptance touches spouses and invitation recipients only, includ
   const store = new ProfileStore({ now: () => at, incrementalSettlement: true });
   const people = Array.from({ length: 5 }, () => store.open()), [a,b,c,d,idle] = people;
   for (const [i, who] of people.entries()) store.transact(who.token, randomUUID(), "fixture", p => {
+    p.wallet.coins = 3000;
     p.personal = { ...p.personal, gender: ["male","female","female","male","male"][i] };
   });
   const invite = (from,to) => store.socialAction(from.token, { action:"invite",targetId:to.profile.id,name:store.find(to.token).name,requestId:randomUUID() });

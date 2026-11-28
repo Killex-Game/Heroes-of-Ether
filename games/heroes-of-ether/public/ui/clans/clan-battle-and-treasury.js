@@ -421,9 +421,9 @@
           : item?.reward || inventory?.items.find((c) => c.id === last?.chestId)?.reward,
       );
       if (item) {
-        const claim = button(item.receivedAt === null ? "Получить" : "В Сокровищницу", () => {
+        const claim = button("В сокровищницу", () => {
           if (item.receivedAt === null) {
-            this.owner.claimBattleChest(item.id);
+            document.dispatchEvent(new CustomEvent("killex:receive-chest", {detail:item.id}));
             return;
           }
           this.owner.dialog?.close();
@@ -640,7 +640,7 @@
         return;
       }
       // Локальная отметка закрывает обновление страницы между показом и ответом сервера.
-      const pending = profile.quests?.pending || [];
+      const pending = [];
       const groups = { quest: pending, clan: profile.clanChests?.notices || [] };
       const remembered = {};
       for (const [kind, rewards] of Object.entries(groups)) {
@@ -657,7 +657,7 @@
             this.seen.add(`${profile.id}:${kind}:${reward.id}`);
       }
       const notices = [
-          ...(profile.clanChests?.notices || []).map((n) => ({
+          ...(profile.clanChests?.notices || []).filter(n => n.result || n.statusOverflow).map((n) => ({
             ...n,
             noticeKey: `${profile.id}:clan:${n.id}`,
           })),
@@ -989,7 +989,7 @@
         card.dataset.reward = item.tier;
         attachChestHint(card, item.tier, this.owner.profile, item.reward);
         card.append(
-          art(window.KillexProgressionArt.clanChest(item.tier), "clan-prize-art"),
+          art(item.icon || window.KillexProgressionArt.clanChest(item.tier), "clan-prize-art"),
           el("strong", "", item.name),
           el("small", "", "В Сокровищнице"),
           el("small", "", "Без срока открытия"),
@@ -1024,14 +1024,13 @@
       if (waiting) {
         const queue = el("section", "treasury-waiting");
         queue.append(
-          el("h4", "", "Вне Сокровищницы: " + waiting),
+          el("h4", "", "К получению: " + waiting),
           el(
             "p",
             "",
-            "Титульные сундуки ждут бессрочно и занимают освободившиеся места автоматически. Остальные сундуки вне Сокровищницы сгорают: без статусов через 3 ч, с VIP или Premium через 24 ч, с обоими через 48 ч.",
+            "Выбери сундук, чтобы открыть его или положить в сокровищницу. Секретный сундук открывается в сокровищнице.",
           ),
         );
-        const groups = new Map();
         const rows = [
           ...queuedTitles.map(c => ({id:c.id,kind:"title",name:c.chestName,
             prepared:profile.honors.pending?.id===c.id,
@@ -1039,7 +1038,7 @@
           ...friday
             .filter((c) => !c.stored)
             .map((c) => ({
-              name: "Сундук Чёрной пятницы",
+              id:c.id, name: "Сундук Чёрной пятницы",
               art: "assets/events/black-friday/chest.webp?art=20261123-interface-art",
               until: c.expiresAt,
             })),
@@ -1048,7 +1047,7 @@
             unreceived: c.receivedAt === null,
             kind: "clan",
             name: c.name,
-            art: window.KillexProgressionArt.clanChest(c.tier),
+            art: c.icon || window.KillexProgressionArt.clanChest(c.tier),
             until: c.expiresAt,
           })),
           ...pending
@@ -1064,27 +1063,20 @@
           ...easter
             .filter((c) => !c.stored)
             .map((c) => ({
-              name: "Пасхальный сундук",
+              id:c.id, name: "Пасхальный сундук",
               art: "assets/events/easter-hunt/chest.webp?art=20261123-interface-art",
               until: c.expiresAt,
             })),
         ];
         for (const item of rows) {
-          const key = item.unreceived ? item.id : item.name + ":" + (item.until || "safe");
-          if (groups.has(key)) groups.get(key).count++;
-          else groups.set(key, { ...item, count: 1 });
-        }
-        for (const item of groups.values()) {
           const row = el("div", "treasury-waiting-row");
           row.append(
             art(item.art, ""),
-            el("strong", "", item.name + " ×" + item.count),
+            el("strong", "", item.name),
             el("span", "", item.until ? "Сгорит " + date(item.until) : "Без срока ожидания"),
           );
-          if (item.unreceived) {
-            const receive = button("Получить", () =>
-              item.kind === "clan" ? this.act("claim", item.id) : this.receiveQuest(item.id),
-            );
+          {
+            const receive = button("Получить", () => this.owner.chests.receive(item.id));
             window.KillexControls.state(
               receive,
               this.busy || this.owner.purchasesBlocked(),
@@ -1092,7 +1084,6 @@
             );
             row.append(receive);
           }
-          if (item.prepared) row.append(button("Забрать награду", () => this.owner.chests.open(item.id)));
           queue.append(row);
         }
         this.root.append(queue);
@@ -1127,7 +1118,7 @@
       clearTimeout(this.noticeExpiryTimer);
       const now = window.KillexAppearance?.now?.() ?? Date.now(),
         active = (this.owner.profile?.clanChests?.notices || []).filter(
-          (n) => n.at + rules.DAY > now,
+          (n) => n.statusOverflow && n.at + rules.DAY > now,
         ),
         notices = el("details", "clan-reward-notices"),
         previous = this.root.querySelector(".clan-reward-notices");

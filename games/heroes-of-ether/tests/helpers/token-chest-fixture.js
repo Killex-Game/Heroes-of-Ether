@@ -14,7 +14,7 @@ module.exports = function tokenChests(options = {}) {
       f.p().blackFriday ||= { runs: {} };
       f.p().blackFriday.runs[f.run.id] ||= { tokens: 0, completedOrders: 0,
         days: {}, purchases: {}, finalAt: null };
-      F.grant(f.p(), f.run.id, f.now());
+      require("../../src/server/progression/treasury-capacity").receive(f.p(),F.grant(f.p(), f.run.id, f.now()).id,f.now());
       id = f.p().blackFriday.chests.at(-1).id;
     } else if (kind === "clan") id = C.grant(f.p(), tier, f.now()).id;
     else {

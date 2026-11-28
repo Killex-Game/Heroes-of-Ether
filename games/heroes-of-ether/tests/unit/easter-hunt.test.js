@@ -262,6 +262,7 @@ const action = (f, action, more = {}) =>
     ...more,
   });
 function openFragment(f, index) {
+  if (!f.get().easter.chests.some(c => c.stored)) action(f, "exchange");
   const chest = f.get().easter.chests.find((c) => c.stored);
   chest.reward.fragmentId = index;
   return f.store.transact(f.auth.token, randomUUID(), "test-open-" + chest.id, (p) =>
@@ -273,7 +274,6 @@ test("четыре изображения: награда только за 48 �
   const filePath = path.join(temporary(t, "easter-album"), "profiles.json"),
     f = fixture(filePath);
   collect(f, 1920);
-  for (let i = 0; i < 48; i++) action(f, "exchange");
   for (let i = 0; i < 47; i++) openFragment(f, i);
   assert.equal(f.get().easter.trophies.length, 0);
   assert.equal(E.album(f.get()).length, 3);
@@ -406,10 +406,9 @@ test("семь достижений: новые пороги, все степе�
   assert.equal(s.claimed.easter_hunter, 5);
   assert.equal(s.claimed.easter_colors, 5);
   assert.equal(s.claimed.easter_trail, 1);
-  for (let i = 0; i < 48; i++) action(f, "exchange");
-  assert.equal(f.get().easter.runs[f.run()].claimed.easter_find, 5);
   assert.equal(f.get().easter.runs[f.run()].fragments, 0);
   for (let i = 0; i < 48; i++) openFragment(f, i);
+  assert.equal(f.get().easter.runs[f.run()].claimed.easter_find, 5);
   assert.equal(f.get().easter.runs[f.run()].fragments, 48);
   for (let i = 0; i < 15; i++) {
     if (i === 10) f.set(AT + 86400000);
@@ -430,7 +429,7 @@ test("семь достижений: новые пороги, все степе�
   const result = f.get().easter.runs[f.run()];
   for (const d of E.achievements) assert.equal(result.claimed[d.id], d.thresholds.length, d.id);
   // The second calendar day also pays the daily greatness prize and its first top achievement.
-  assert.equal(f.get().greatness, 3540 + 3 + 10);
+  assert.equal(f.get().greatness, 3540 + 3 + 25);
   assert.equal(f.get().easter.trophies.length, 1);
   assert.equal(f.get().wallet.bucks, 75);
   E.validate(f.get());
@@ -564,11 +563,12 @@ test("обмен и открытие атомарны, не повторяютс
 test("общая вместимость, очередь и сохранение после окончания; новый запуск без старого прогресса", () => {
   const f = fixture();
   collect(f, 2400);
-  for (let i = 0; i < 60; i++) action(f, "exchange");
   for (let i = 0; i < 48; i++) openFragment(f, i);
+  for(let i=0;i<7;i++) action(f,"exchange");
+  assert.throws(()=>action(f,"exchange"), {message:T.FULL});
   assert.equal(T.stored(f.get(), f.now()), 7);
-  assert.equal(f.get().easter.chests.filter((c) => !c.stored).length, 6);
-  assert.equal(Object.values(f.get().honors.storage).filter(c=>c.stored).length,1);
+  assert.equal(f.get().easter.chests.filter((c) => !c.stored).length, 0);
+  assert.equal(Object.values(f.get().honors.storage || {}).filter(c=>c.stored).length,0);
   assert.ok(f.store.view(f.get()).wardrobe.owned.includes("rabbit_ears"));
   const old = f.run();
   f.set(f.events.active().endsAt);
@@ -593,8 +593,8 @@ test("общая вместимость, очередь и сохранение 
   assert.equal(T.stored(f.get(), f.now()), 6);
   assert.equal(
     f.get().easter.chests.length,
-    5,
-    "очередь сгорела; хранимые сундуки пережили окончание события",
+    6,
+    "хранимые сундуки пережили окончание события",
   );
   assert.equal(f.get().greatness, greatness + 5);
   assert.equal(f.get().inventory.easter_egg, 147);
@@ -639,7 +639,6 @@ test("пасхальный комплект нельзя получить под
   assert.throws(() => f.store.setAccessory(f.auth.token, bow), /Сначала собери/);
   assert.throws(() => f.store.buy(f.auth.token, "easter_egg", randomUUID()), /за событие/);
   collect(f, 1920);
-  for (let i = 0; i < 48; i++) action(f, "exchange");
   for (let i = 0; i < 48; i++) openFragment(f, i);
   f.set(f.events.active().endsAt);
   f.store.setAccessory(f.auth.token, input);
@@ -855,10 +854,10 @@ test("счётчик жизни отделён от запаса, сбрасыв
 test("Золотая коллекция: по 250 за каждую картину в любом порядке, четыре новые степени", () => {
   const f = fixture();
   collect(f, 1920);
-  for (let i = 0; i < 48; i++) action(f, "exchange");
   let degree = 0;
   for (const collection of [2, 0, 3, 1]) {
     for (let part = 0; part < 12; part++) {
+      action(f, "exchange");
       const before = f.get().greatness;
       openFragment(f, collection * 12 + part);
       assert.equal(f.get().greatness - before, part === 11 ? 255 : 5);
@@ -899,7 +898,6 @@ test("обмен лишнего фрагмента: только готовая 
   const filePath = path.join(temporary(t, "fragment-exchange"), "profiles.json"),
     f = fixture(filePath);
   collect(f, 600);
-  for (let i = 0; i < 15; i++) action(f, "exchange");
   for (let i = 0; i < 11; i++) openFragment(f, i);
   openFragment(f, 0);
   const input = {
@@ -986,7 +984,6 @@ test("все повторы одной картины: сохранение ор
   const filePath = path.join(temporary(t, "all-fragments"), "profiles.json"),
     f = fixture(filePath);
   collect(f, 1000);
-  for (let i = 0; i < 25; i++) action(f, "exchange");
   for (let i = 0; i < 24; i++) openFragment(f, i);
   openFragment(f, 0);
   const s = f.get().easter.runs[f.run()];

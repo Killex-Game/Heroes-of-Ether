@@ -92,13 +92,13 @@ class OwnerService {
     };
   }
   transactions(targetId, page = 1, filter = "all") {
-    if (!["all", "coins", "crystals", "bucks", "account", "payment"].includes(filter))
+    if (!["all", "coins", "crystals", "bucks", "account", "payment", "gift"].includes(filter))
       fail("Неизвестный фильтр транзакций.");
     if (targetId === "all") return this.globalTransactions.read(page, filter);
     this.profiles.refreshCompetition();
     const p = this.profiles.byId(targetId);
     if (!p) throw new BoosterError("Игрок не найден.", 404);
-    if (!["all", "coins", "crystals", "bucks", "account", "payment"].includes(filter))
+    if (!["all", "coins", "crystals", "bucks", "account", "payment", "gift"].includes(filter))
       fail("Неизвестный фильтр транзакций.");
     return require("../profiles/transaction-history").page(p, page, filter, 10);
   }

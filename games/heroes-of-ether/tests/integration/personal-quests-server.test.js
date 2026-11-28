@@ -71,7 +71,7 @@ test("quest HTTP authority, actual arena food, disconnect, reward replay and pro
   socket.close();
   await closed;
   assert.equal(get().quests.pending.find((r) => r.id === questId).stored, false);
-  assert.equal((await post({ action: "claim", questId, requestId: randomUUID() })).status, 409);
+  assert.equal((await post({ action: "prepare", questId, requestId: randomUUID() })).status, 200);
   const receive = { action: "receive", questId, requestId: randomUUID() };
   assert.equal((await post(receive)).status, 200);
   assert.equal((await (await post(receive)).json()).replay, true);

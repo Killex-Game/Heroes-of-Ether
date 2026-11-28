@@ -50,7 +50,7 @@ function validate(p) {
       !validBalance(e.before) ||
       !validBalance(e.after) ||
       !equal(e.before, balance) ||
-      (equal(e.before, e.after) && !e.payment)
+      (equal(e.before, e.after) && !e.payment && !e.gift)
     )
       invalid();
     if (
@@ -74,7 +74,7 @@ function append(p, before, after, at, context) {
     const last = p.transactions?.entries.at(-1);
     // Coupons and event subscriptions may change neither wallet nor status.
     // Currency purchases already captured inside their transaction must not be recorded twice.
-    if (!context.payment || (context.requestId && last?.payment && last.requestId === context.requestId)) return;
+    if ((!context.payment && !context.gift) || (context.requestId && last?.payment && last.requestId === context.requestId)) return;
   }
   if (!validBalance(before) || !validBalance(after)) throw Error("Недопустимый баланс транзакции.");
   if (context.reward !== undefined && !validReward(context.reward)) throw Error("Недопустимая награда транзакции.");
@@ -86,6 +86,7 @@ function append(p, before, after, at, context) {
     ...(context.requestId ? { requestId: context.requestId } : {}),
     ...(context.actorId ? { actorId: context.actorId } : {}),
     ...(context.detail ? { detail: context.detail } : {}),
+    ...(context.gift ? { gift: { ...context.gift } } : {}),
     ...(context.payment ? { payment: { ...context.payment } } : {}),
     ...(context.reward ? { reward: { ...context.reward } } : {}),
     before: { ...before },
@@ -214,6 +215,7 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
     return { ...base, kind: "reward", label: "Открытие сундука за титул", detail: action };
   if (kind === "clan-chest")
     return { ...base, kind: "reward", label: "Открытие кланового сундука", detail: parts[2] };
+  if (kind === "social" && action === "invite") return { ...base, kind: "social", label: "Приглашение в брак" };
   if (kind === "social" && action === "gift") {
     const gift = require("./player-social").gifts.find((g) => g.id === parts[5]);
     return {
@@ -244,7 +246,7 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
   return { ...base, ...system };
 }
 function matches(e, filter) {
-  return filter === "all" || (fields.includes(filter) && e.before[filter] !== e.after[filter]) ||
+  return filter === "all" || (filter === "gift" && (!!e.gift || e.label.startsWith("Подарок: "))) || (fields.includes(filter) && e.before[filter] !== e.after[filter]) ||
     (filter === "account" && (["vipUntil", "premiumUntil"].some(key => e.before[key] !== e.after[key]) ||
       e.payment?.productId === "account:lite")) || (filter === "payment" && !!e.payment);
 }
@@ -256,15 +258,7 @@ function publicEntry(entry) {
 }
 function page(p, number = 1, filter = "all", size = 20) {
   const log = p.transactions;
-  const found = (log?.entries || []).filter(
-    (e) =>
-      filter === "all" ||
-      (fields.includes(filter) && e.before[filter] !== e.after[filter]) ||
-      (filter === "account" &&
-        (["vipUntil", "premiumUntil"].some((key) => e.before[key] !== e.after[key]) ||
-          e.payment?.productId === "account:lite")) ||
-      (filter === "payment" && e.payment),
-  );
+  const found = (log?.entries || []).filter(e => matches(e, filter));
   const pages = Math.max(1, Math.ceil(found.length / size));
   number = Math.min(pages, Math.max(1, Math.floor(Number(number) || 1)));
   return {

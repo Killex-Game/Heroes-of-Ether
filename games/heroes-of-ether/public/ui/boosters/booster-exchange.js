@@ -147,7 +147,7 @@
         }
         details.append(grid);
       }
-      if (item.reward?.chest) details.append(el("small","exchange-help","Один раз в день. Сундук поступит в Сокровищницу."));
+      if (item.reward?.chest) details.append(el("small","exchange-help","Один раз в день. Можно сохранить сундук или открыть сразу."));
       details.append(cost,confirm);
       if (this.pending) {
         confirm.textContent = "Повторить запрос"; confirm.onclick = () => this.trade(item); confirm.disabled = this.busy;
@@ -156,8 +156,13 @@
     }
     async trade(item) {
       if (this.busy) return;
+      let destination;
+      if (!this.pending && (item.id === "secret" || item.reward?.chest)) {
+        destination = await window.KillexChestDestination.choose(item.name, {secret:item.id === "secret", full:this.data.full});
+        if (!destination || !this.dialog.open || this.busy) return;
+      }
       this.busy = true;
-      const input = this.pending ||= {requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,
+      const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,
         items:[...this.selected].map(([id,count])=>({id,count}))};
       try { sessionStorage.setItem(this.storageKey,JSON.stringify(input)); } catch {}
       this.render(); this.status.textContent = "";

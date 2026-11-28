@@ -43,7 +43,7 @@
   $("giftPlayerAvatar").onclick = () => { if (adminRole === "owner") playerEditor.open("avatarGift"); };
   const transactionHome = $("transactionsPanel").parentElement;
   const securityUI = new window.KillexAdminSecurity({ api, fail, onAuth: enter, onChallenge: value => { csrf = value; }, onBack: lock });
-  const journal = new window.KillexTransactionJournal({ api, fail });
+  const journal = new window.KillexTransactionJournal({ api, fail, selectPlayer: id => { dashboard.navigate("players"); choose(id).catch(fail); } });
   const journalPanels = new window.KillexJournalPanels({api});
   const events = new window.KillexEventManager({ api });
   const clanSeasons = new window.KillexClanSeasons({api});

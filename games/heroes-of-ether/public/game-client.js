@@ -1064,7 +1064,7 @@
     );
     $("arenaKills").parentElement.setAttribute(
       "aria-label",
-      "Киллы за вход на арену: после «макс» счётчик растёт только визуально. Зачтено: " +
+      "Киллы за вход на арену: после достижения предела новые киллы не учитываются. Зачтено: " +
         formatMass(lifeResult?.kills ?? boosterUI?.profile?.progress?.arenaCreditedKills ?? 0),
     );
     updateLifeClock();

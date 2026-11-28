@@ -76,7 +76,8 @@ function censorProfanity(text) {
   for (let [from, to] of spans) {
     if (from < cursor) continue;
     while (to < text.length && /[\p{M}\p{Cf}]/u.test(text[to])) to++;
-    result += text.slice(cursor, from) + "***";
+    const masked = text.slice(from, to).match(/[\p{L}\p{N}]/gu) || [];
+    result += text.slice(cursor, from) + "*".repeat(masked.length);
     cursor = to;
   }
   return result + text.slice(cursor);

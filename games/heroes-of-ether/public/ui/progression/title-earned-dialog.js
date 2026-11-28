@@ -27,7 +27,10 @@
   art.width = art.height = 160;
   status.setAttribute("role", "status");
   share.type = done.type = "button";
-  actions.append(share, done);
+  const receive = el("button", "sf-button", "Получить сундук");
+  receive.type = "button";
+  receive.onclick = () => { const id = dialog.dataset.titleId; dialog.close(); document.dispatchEvent(new CustomEvent("killex:receive-chest", {detail:id})); };
+  actions.append(share, receive, done);
   const stage = el("div", "title-earned-stage"), medal = el("div", "title-earned-medal"), prizes = el("div", "title-earned-prizes");
   medal.append(art, name); stage.append(medal, prizes);
   dialog.append(header, stage, reward, status, actions);
@@ -89,6 +92,8 @@
       );
       if (next) {
         dialog.dataset.titleId = next.id;
+        const chest = profile.honors.tiers.find(row => row.id === next.id);
+        receive.hidden = !chest || chest.state !== "closed" || !!chest.reason || chest.stored;
         art.src = window.KillexProgressionArt.rank(next.id, 256);
         art.alt = next.name;
         name.textContent = next.name;

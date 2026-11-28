@@ -342,7 +342,7 @@
         );
         for (const o of s.shop) {
           const card = el("article", "manya-prize"),
-            buy = button("", () => this.act("buy", o.id));
+            buy = button("", () => this.act("buy", o.id, !!o.chest));
           buy.append(document.createTextNode(o.tokens + " "), token());
           buy.setAttribute("aria-label", o.name + " за " + o.tokens + " жетонов");
           window.KillexControls.state(
@@ -474,11 +474,18 @@
       this.notice.hidden = false;
       this.noticeTimer = setTimeout(() => this.clearNotice(), error ? 4500 : 1800);
     }
-    async act(action, id) {
+    async act(action, id, chestOffer = false) {
       if (this.busy || !this.owner.isLobby()) return;
       const s = this.data();
       if (!s?.active) return;
       const key = JSON.stringify([s.runId, s.day, action, id || null]);
+      this.destinations ||= new Map();
+      if ((action === "chest-ether" || chestOffer) && !this.destinations.has(key)) {
+        const treasury = this.owner.getProfile()?.clanChests;
+        const choice = await window.KillexChestDestination.choose("Сундук Чёрной пятницы", {full:treasury && treasury.totalStored >= treasury.capacity});
+        if (!choice || this.busy) return;
+        this.destinations.set(key, choice);
+      }
       if (!this.requests.has(key)) this.requests.set(key, window.KillexRequestIds.create());
       this.busy = key;
       this.clearNotice();
@@ -493,15 +500,17 @@
             action,
             id,
             requestId: this.requests.get(key),
+            ...(this.destinations.has(key) && {destination:this.destinations.get(key)}),
           }),
           signal: AbortSignal.timeout(8000),
         });
         const result = await response.json();
         if (!response.ok) {
-          if (response.status < 500) this.requests.delete(key);
+          if (response.status < 500) { this.requests.delete(key); this.destinations.delete(key); }
           throw Error(result.error || "Не удалось выполнить действие.");
         }
         this.requests.delete(key);
+        this.destinations.delete(key);
         this.owner.updateProfile(result.profile);
         if (result.reward)
           this.owner.showBoosterReward(

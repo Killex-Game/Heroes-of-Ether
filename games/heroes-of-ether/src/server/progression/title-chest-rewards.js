@@ -238,6 +238,10 @@ function awardTitles(p, at = Date.now()) {
     // Титул открывает сундук, медаль и рамку; величие повторно не выдаётся.
     if (!Object.hasOwn(p.honors.medals, title.id)) p.honors.medals[title.id] = at;
     p.honors.chests[title.id] = previous || "closed";
+    if (!previous && !title.reason) {
+      p.honors.storage = { ...p.honors.storage, [title.id]: { id:"title-"+title.id, titleId:title.id,
+        earnedAt:at, receivedAt:at, stored:false, waitingSince:at, expiresAt:null, awaitingClaim:true } };
+    }
     if (previous) {
       delete p.honors.deferredChests[title.id];
       if (!Object.keys(p.honors.deferredChests).length) delete p.honors.deferredChests;
@@ -414,6 +418,7 @@ function publicHonors(p) {
         ...t,
         state: p.honors.chests[t.id] || "unearned",
         stored: p.honors.storage?.[t.id]?.stored === true,
+        awaitingClaim: p.honors.storage?.[t.id]?.awaitingClaim === true,
         coins: reward.coins,
         crystals: reward.crystals,
         bucks: reward.bucks,
@@ -479,8 +484,6 @@ function prepareChest(p, id, at = Date.now()) {
     return;
   }
   require("./treasury-capacity").fill(p, at);
-  if (!p.honors.storage?.[id]?.stored)
-    throw new BoosterError("Освободи место в Сокровищнице. Титульный сундук ждёт бессрочно.", 409);
   p.honors.pending = chestReward(title, 1, randomItems(title));
 }
 function openChest(p, id, at = Date.now()) {

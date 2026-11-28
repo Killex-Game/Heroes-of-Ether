@@ -6,15 +6,15 @@ const bonuses=require('../../src/server/progression/chest-bonuses'),pets=require
 const now=Date.UTC(2026,10,24),day=86400000;
 test('Approved four-status matrix, separate greatness/currency factors and exact expiry',()=>{
  for(const [vip,premium,start,xp,absorption,greatness,chest,turbo,count] of [
-  [false,false,20,0,1,1,1,0,5],[true,false,50,200,3,1,2,120000,6],
-  [false,true,100,0,1,2,1,0,5],[true,true,150,200,3,2,2,120000,6]]){
+  [false,false,20,0,1,1,1,0,5],[true,false,50,200,3,1,2,120000,5],
+  [false,true,100,0,1,2,1,0,6],[true,true,150,200,3,2,2,120000,6]]){
   const p={account:{vipUntil:vip?now+day:0,premiumUntil:premium?now+day:0}},b=accounts.benefits(p,now);
   assert.deepEqual([b.startMass,b.xpPercent,b.absorptionXpMultiplier,b.greatnessMultiplier,b.chestMultiplier,b.turboMs,slots.count(b)], [start,xp,absorption,greatness,chest,turbo,count]);
   assert.deepEqual(bonuses.scale({coins:10,greatness:5,items:{candy:2}},chest,greatness),{coins:10*chest,greatness:5*greatness,items:{candy:2*chest}});
   assert.equal(accounts.benefits(p,now+day).vip,false);assert.equal(accounts.benefits(p,now+day).premium,false);
  }
  assert.deepEqual(products.accountLoginRewards,{vip:{coins:50,crystals:10,bucks:5},premium:{coins:100,crystals:25,bucks:10}});
- assert.equal(slots.unlocked(3,{},11),false);assert.equal(slots.unlocked(4,{},1),true);assert.equal(slots.unlocked(5,{premium:true},50),false);assert.equal(slots.unlocked(5,{vip:true},50),true);
+ assert.equal(slots.unlocked(3,{},11),false);assert.equal(slots.unlocked(4,{},1),true);assert.equal(slots.unlocked(5,{premium:true},50),true);assert.equal(slots.unlocked(5,{vip:true},50),false);
 });
 test('Server purchase duration follows catalog; retries do not extend twice',()=>{
  for(const [kind,days,votes] of [['vip',7,14],['premium',14,30]]){

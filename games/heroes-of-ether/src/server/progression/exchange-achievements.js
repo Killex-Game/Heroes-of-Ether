@@ -5,7 +5,7 @@ const definitions = [
   { id: "exchange_deals", name: "Первая сделка", unit: "обменов",
     thresholds: [1, 10, 50, 150, 300], description: "Совершать обмены в Обменнике." },
   { id: "exchange_secrets", name: "Хранитель секретов", unit: "сундуков",
-    thresholds: [1, 3, 10, 25, 50], description: "Открывать секретные сундуки в Обменнике." },
+    thresholds: [1, 3, 10, 25, 50], description: "Открывать секретные сундуки в Сокровищнице." },
 ];
 function validate(p) {
   if (p.exchangeProgress === undefined) return;
@@ -13,10 +13,10 @@ function validate(p) {
   if (!counters || definitions.some(d => !Number.isSafeInteger(counters[d.id]) || counters[d.id] < 0) ||
       counters.exchange_secrets > counters.exchange_deals) throw Error("Повреждены счётчики обменника.");
 }
-function record(p, secret) {
+function record(p, secret, onlySecret = false) {
   const counters = p.exchangeProgress ||= { exchange_deals: 0, exchange_secrets: 0 };
   for (const d of definitions) {
-    if (d.id === "exchange_secrets" && !secret) continue;
+    if ((d.id === "exchange_secrets" && !secret) || (d.id === "exchange_deals" && onlySecret)) continue;
     const value = ++counters[d.id];
     const crossed = d.thresholds.indexOf(value);
     if (crossed !== -1) p.greatness += DEFAULT_REWARDS[crossed];
@@ -31,5 +31,5 @@ function view(p) {
       value, rewards: DEFAULT_REWARDS, claimed: d.thresholds.filter(n => value >= n).length };
   });
 }
-module.exports = { record, view, validate };
+module.exports = { record, opened: p => record(p, true, true), view, validate };
 

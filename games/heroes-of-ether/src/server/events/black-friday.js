@@ -348,14 +348,14 @@ function rewardChest(p, manager, at, source) {
   credit(s, book.ensure(p, s, day(at), Math.max(run.startsAt, day(at) * DAY - MSK), at), 3);
   award(p, s);
 }
-function activateCoupon(p, manager, eventId, at) {
+function activateCoupon(p, manager, eventId, at, destination = "store", config) {
   const run = runAt(manager, at);
   if (!run || run.id !== eventId) throw new BoosterError("Предложение купона завершилось.", 409);
   const s = state(p, run);
   if (s.couponAt != null) throw new BoosterError("Купон уже куплен для этого события.", 409);
   s.couponAt = at;
   credit(s, book.ensure(p, s, day(at), Math.max(run.startsAt, day(at) * DAY - MSK), at), 500, false);
-  chests.grant(p, run.id, at);
+  receivePurchase(p, run, {events:manager, rouletteConfig:config}, {destination}, at, randomInt);
   award(p, s);
 }
 function rewardCurrencyPack(p, run, votes, at) {
@@ -518,6 +518,19 @@ function view(p, manager, at) {
     })),
   };
 }
+function receivePurchase(p, run, store, input, at, random) {
+  const chest = chests.grant(p, run.id, at);
+  if (input.destination !== "open") {
+    require("../progression/treasury-capacity").receive(p, chest.id, at);
+    return;
+  }
+  chests.act(p, {id:chest.id, runId:run.id, action:"prepare"}, at, random);
+  chests.act(p, {id:chest.id, runId:run.id, action:"open"}, at, random);
+  require("../accounts/lite-account").chestOpened(p, store.rouletteConfig, at);
+  rewardChest(p, store.events, at, "friday");
+  const s = state(p, run);
+  s.openedChests = add(s.openedChests || 0, 1);
+}
 function mutate(store, token, input, random = randomInt) {
   if (
     !input ||
@@ -531,7 +544,7 @@ function mutate(store, token, input, random = randomInt) {
   const result = store.transactProfile(
     token,
     input.requestId,
-    JSON.stringify(["black-friday", input.runId, input.day, input.action, input.id || null]),
+    JSON.stringify(["black-friday", input.runId, input.day, input.action, input.id || null, ...(input.destination ? [input.destination] : [])]),
     (p) => {
       const at = store.now(),
         run = runAt(store.events, at);
@@ -573,7 +586,7 @@ function mutate(store, token, input, random = randomInt) {
           throw new BoosterError("Не хватает жетонов или достигнут лимит покупки.", 409);
         s.tokens -= o.tokens;
         s.purchases[o.id] = add(s.purchases[o.id] || 0, 1);
-        if (o.chest) chests.grant(p, run.id, at);
+        if (o.chest) receivePurchase(p, run, store, input, at, random);
         if (o.currency) {
           const transactions = require("../profiles/transaction-history");
           const before = transactions.snapshot(p);
@@ -618,7 +631,7 @@ function mutate(store, token, input, random = randomInt) {
         p.wallet.bucks -= 100;
         require("../progression/activity-achievements").spend(p, "bucks", 100, at);
         s.purchases.chestEther = add(s.purchases.chestEther || 0, 1);
-        chests.grant(p, run.id, at);
+        receivePurchase(p, run, store, input, at, random);
       } else {
         if (s.finalAt !== null || s.completedOrders < 50)
           throw new BoosterError("Выполни 50 заказов. Итоговая награда выдаётся один раз.", 409);

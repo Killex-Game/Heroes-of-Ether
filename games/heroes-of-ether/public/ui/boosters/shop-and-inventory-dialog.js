@@ -1161,7 +1161,7 @@
             if (locked) {
               const unlock = window.KillexLoadout.unlockLabel(i);
               control.append(
-                make("span", "loadout-lock", i === 3 ? "12 ур." : "VIP"),
+                make("span", "loadout-lock", i === 3 ? "12 ур." : "Premium"),
               );
               const reason = i === 3 ? "Этот слот доступен с 12 уровня." : "Нужен активный " + unlock;
               control.setAttribute("aria-label", key.textContent + ". " + reason);
@@ -1410,7 +1410,7 @@
       const text = (me?.effects || [])
         .map(
           (effect) =>
-            `${this.item(effect.id)?.name || effect.id}: ${Math.ceil(effect.remainingMs / 1000)} с`,
+            `${this.item(effect.id)?.name || effect.id}: ${Math.ceil(effect.remainingMs / 1000)} с.`,
         )
         .join(", ");
       if (this.effects.textContent !== text) this.effects.textContent = text;
@@ -1562,7 +1562,7 @@
       setAttribute(
         this.turboButton,
         "aria-label",
-        `Турбо: ${this.turboMode.textContent}, осталось ${Math.ceil(ms / 1000)} с`,
+        `Турбо: ${this.turboMode.textContent}, осталось ${Math.ceil(ms / 1000)} с.`,
       );
     }
   }

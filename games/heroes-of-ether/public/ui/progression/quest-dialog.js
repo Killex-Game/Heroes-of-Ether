@@ -224,7 +224,7 @@
                     : "В сокровищницу",
             () => {
               if (pending?.receivedAt === null) {
-                this.begin({ action: "receive", questId: row.id });
+                document.dispatchEvent(new CustomEvent("killex:receive-chest", {detail:row.id}));
                 return;
               }
               this.dialog.close();

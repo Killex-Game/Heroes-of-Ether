@@ -358,12 +358,9 @@ function act(p, input, at) {
     if (!base) throw new BoosterError("Награда уже получена или задание ещё не выполнено.", 409);
     if (input.action === "receive") {
       if (base.stored !== false) return;
-      base.receivedAt ??= at;
-      treasury.fill(p, at);
+      treasury.receive(p, base.id, at);
       return;
     }
-    if (base.stored === false)
-      throw new BoosterError("Освободи место: открой сундук в Сокровищнице.", 409);
     if (base.multiplier === undefined) {
       base.multiplier = bonuses.multiplier(p, at);
       base.greatnessMultiplier = bonuses.greatnessMultiplier(p, at);

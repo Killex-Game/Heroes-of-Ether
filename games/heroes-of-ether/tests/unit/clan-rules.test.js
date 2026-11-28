@@ -54,7 +54,7 @@ test("Создание и вступление с 12 уровня: отказ н
   act(b, "leave", { clanId });
   assert.equal(p(b).wallet.coins, 2950);
 });
-test("Заявка резервирует 50 монет: отмена и отказ возвращают ровно один раз; принятие сохраняет оплату", () => {
+test("Заявка резервирует 50 монет: отмена возвращает, отказ удерживает плату; принятие сохраняет оплату", () => {
   const { user, p, act, create, store } = setup(),
     a = user(),
     b = user(),
@@ -71,11 +71,11 @@ test("Заявка резервирует 50 монет: отмена и отк�
   const reject = randomUUID();
   act(a, "reject", { clanId, memberId: b.profile.id }, reject);
   act(a, "reject", { clanId, memberId: b.profile.id }, reject);
-  assert.equal(p(b).wallet.coins, 3000);
+  assert.equal(p(b).wallet.coins, 2950);
   assert.deepEqual(store.data.clans[clanId].applicationFees, {});
   act(b, "apply", { clanId });
   act(a, "accept", { clanId, memberId: b.profile.id });
-  assert.equal(p(b).wallet.coins, 2950);
+  assert.equal(p(b).wallet.coins, 2900);
 });
 test("Вступление в другой клан, создание и роспуск возвращают оплату отменённых заявок", () => {
   const { user, p, act, create, store } = setup(),

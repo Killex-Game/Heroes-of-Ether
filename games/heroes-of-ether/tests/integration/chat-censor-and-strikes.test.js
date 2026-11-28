@@ -10,9 +10,9 @@ const { recover } = require("../../src/server/profiles/profile-journal");
 const { temporary } = require("../temp");
 
 test("Censor only offending Unicode spans and retain ordinary words and punctuation", () => {
-  assert.equal(censorProfanity("Привет, ХУЙ! Страхуй меня, х.у.й и су\u200bка."), "Привет, ***! Страхуй меня, *** и ***.");
-  assert.equal(censorProfanity("х*й, бл**дь, с*ка и корабля"), "***, ***, *** и корабля");
-  assert.equal(censorProfanity("🙂 fuck\u0301!"), "🙂 ***!");
+  assert.equal(censorProfanity("Привет, ХУЙ! Страхуй меня, х.у.й и су\u200bка."), "Привет, ***! Страхуй меня, *** и ****.");
+  assert.equal(censorProfanity("х*й, бл**дь, с*ка и корабля"), "**, ****, *** и корабля");
+  assert.equal(censorProfanity("🙂 fuck\u0301!"), "🙂 ****!");
 });
 test("One strike per message, third is delivered censored and mutes chat only for one hour", async t => {
   const dir = temporary(t, "chat-censor"), file = path.join(dir, "profiles.json");
@@ -26,7 +26,7 @@ test("One strike per message, third is delivered censored and mutes chat only fo
   for (let count = 1; count <= 6; count++) {
     const requestId = randomUUID();
     const response = await send("Пример " + count + " хуй сука блядь", requestId);
-    assert.equal(response.message.text, "Пример " + count + " *** *** ***");
+    assert.equal(response.message.text, "Пример " + count + " *** **** *****");
     assert.equal(profiles.byId(id).chatModeration.profanity.count, count);
     assert.equal(profiles.byId(id).moderation?.ban, undefined);
     assert.equal((await send("Пример " + count + " хуй сука блядь", requestId)).duplicate, true);

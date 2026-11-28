@@ -1,12 +1,8 @@
-#lobby #boosterExchangeButton { display:inline-flex; align-items:center; justify-content:center; align-self:start; gap:7px; min-height:44px; padding:4px 10px; }
-#boosterExchangeButton img { width:31px; height:31px; object-fit:contain; }
-@media(min-width:1151px) {
-  #lobby .lobby-wallet-tools:has(#boosterExchangeButton) { width:min(100%,750px); max-width:none; grid-template-columns:minmax(146px,212px) repeat(2,minmax(108px,164px)) minmax(106px,148px); }
-}
-body #boosterExchangeDialog { width:min(930px,96vw); max-height:92dvh; box-sizing:border-box; border:2px solid #bd995e; border-image:none; border-radius:16px; padding:12px; overflow:auto; background:var(--ui-c-fff6e4,#fff6e4); }
+body #boosterExchangeDialog { width:min(1160px,96vw); height:min(720px,92dvh); max-height:92dvh; box-sizing:border-box; border:2px solid #bd995e; border-image:none; border-radius:16px; padding:12px; overflow:auto; background:var(--ui-c-fff6e4,#fff6e4); }
 #boosterExchangeDialog .booster-heading { display:flex; align-items:center; justify-content:space-between; min-height:42px; margin:0; padding:5px 10px; border-radius:9px; background:var(--sf-primary-bg,linear-gradient(#386278,#24485b)); color:#fff; }
 #boosterExchangeDialog h2, #boosterExchangeDialog h3 { margin:0; }
-.exchange-body { display:grid; grid-template-columns:minmax(165px, .8fr) minmax(0,2fr); gap:14px; margin-block:12px; align-items:start; }
+body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflow:hidden; }
+.exchange-body { flex:1; min-height:0; overflow:auto; display:grid; grid-template-columns:clamp(165px,22%,245px) minmax(0,1fr); gap:14px; margin-block:12px; align-items:start; }
 .exchange-offers, .exchange-detail { display:grid; gap:7px; min-width:0; }
 .exchange-offer { display:grid; grid-template-columns:38px 1fr; align-items:center; gap:1px 9px; padding:6px 8px; min-height:48px; text-align:left; }
 .exchange-offer img { grid-row:span 2; width:36px; height:36px; object-fit:contain; }
@@ -15,14 +11,26 @@ body #boosterExchangeDialog { width:min(930px,96vw); max-height:92dvh; box-sizin
 .exchange-detail { border:1px solid #b79964; border-radius:12px; padding:15px; background:#fff7df; color:#3b342e; }
 .exchange-detail p,.exchange-status { margin:2px 0; }
 .exchange-cost { font-weight:700; }
-.exchange-stock { max-height:40dvh; overflow:auto; overscroll-behavior:contain; }
-.exchange-stock-row { display:grid; grid-template-columns:30px 1fr 32px 34px 32px; gap:5px; align-items:center; padding:4px 0; border-bottom:1px solid #d8c8a5; }
+.exchange-stock { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; max-height:40dvh; overflow:auto; overscroll-behavior:contain; }
+.exchange-stock-row { display:grid; grid-template-columns:32px minmax(24px,1fr) 32px; gap:4px; align-items:center; padding:6px; border:1px solid #d8c8a5; border-radius:8px; }
+.exchange-stock-row > div { grid-column:span 2; font-size:13px; line-height:1.2; overflow-wrap:anywhere; }
+@media(max-width:580px) { .exchange-stock { grid-template-columns:repeat(2,minmax(0,1fr)); } .exchange-stock-row small { font-size:11px; } }
 .exchange-stock-row img { width:28px; height:28px; object-fit:contain; }
 .exchange-stock-row small { display:block; color:#695e50; }
 .exchange-stock-row output { text-align:center; font-variant-numeric:tabular-nums; }
 .exchange-stock-row button { min-height:32px; padding:0; }
 .exchange-detail summary { cursor:pointer; }
 .exchange-chance { font-size:13px; margin:3px 0; }
+.chest-destination { position:fixed; inset:0; margin:auto; width:min(425px,94vw); max-height:90dvh; box-sizing:border-box; border:2px solid #bd995e; border-radius:14px; padding:24px; background:var(--ui-c-fff6e4,#fff6e4); color:var(--ui-c-293e49,#293e49); text-align:center; }
+.chest-destination h2 { padding:0 18px; font-size:20px; }
+.chest-destination p:empty { display:none; }
+.chest-destination [hidden] { display:none!important; }
+.gift-message { box-sizing:border-box; width:100%; max-width:100%; padding:8px; font:inherit; resize:vertical; }
+.gift-message-received { overflow-wrap:anywhere; white-space:pre-wrap; }
+@media (min-width:1101px) and (pointer:fine) {
+  #lobby .lobby-wallet-tools :is(.lobby-wallet-actions,.lobby-event-actions) { display:grid; grid-auto-rows:44px; align-content:start; gap:6px; padding-block:0; margin-block:0; }
+  #lobby .lobby-wallet-tools :is(.lobby-wallet-actions,.lobby-event-actions)>button:not([hidden]) { box-sizing:border-box; align-self:stretch; height:44px; min-height:44px; max-height:44px; margin:0; }
+}
 .exchange-status:empty { display:none; }
 .arena-rotate-dialog { border:2px solid #bf9857; border-radius:16px; padding:22px; background:#fff3d6; color:#293e49; text-align:center; }
 .arena-rotate-dialog h2 { font-size:20px; }

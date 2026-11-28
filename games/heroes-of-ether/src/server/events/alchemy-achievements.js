@@ -5,11 +5,11 @@ const { findRunAt } = require("./event-run-lookup");
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const object = n => n && typeof n === "object" && !Array.isArray(n);
 const add = (a,b) => { if (!integer(a) || !integer(b) || !integer(a+b)) throw Error("Неверный счёт алхимии."); return a+b; };
-const entry = (id,name,unit,thresholds,description,rewards = [10,20,40,80,150]) => ({ id,name,unit,thresholds,description,
-  rewards,category:"event",exception:false,cumulative:false,available:true,fixedReward:true });
+const entry = (id,name,unit,thresholds,description) => ({ id,name,unit,thresholds,description,
+  rewards:stages.DEFAULT_REWARDS,category:"event",exception:false,cumulative:false,available:true,fixedReward:true });
 const definitions = [
   entry("alchemy_ingredients","Дары арены","ингредиентов",[50,150,400,1000,2500],"Собирать ингредиенты на арене."),
-  ...rules.potions.map(p => entry("alchemy_potion_"+p.id,"Алхимик: "+p.name,"зелий",[5,15,40,100,250],"Получать "+p.name.toLocaleLowerCase("ru-RU")+" во время события.",stages.DEFAULT_REWARDS)),
+  ...rules.potions.map(p => entry("alchemy_potion_"+p.id,"Алхимик: "+p.name,"зелий",[5,15,40,100,250],"Получать "+p.name.toLocaleLowerCase("ru-RU")+" во время события.")),
   entry("alchemy_brews","Котёл мастера","варок",[1,5,15,40,100],"Успешно варить партии зелий."),
   entry("alchemy_marriage_levels","Растём вместе","уровней",[1,3,10,25,50],"Получать личные уровни, заработав нужный опыт на одной арене с супругом."),
   entry("alchemy_marriage_games","Верные спутники","заходов",[1,5,15,40,100],"Завершать заходы на арену, проведя на ней с супругом не менее 60 секунд во время события."),

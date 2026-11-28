@@ -77,7 +77,7 @@ function view(store, p, privateView = false) {
       const sender = store.byId(h.fromId);
       identities.set(h.fromId, { id: h.fromId, ...(sender ? store.identity(sender) : { name: h.fromName }) });
     }
-    return { id: h.id, at: h.at, gift,
+    return { id: h.id, at: h.at, gift, ...(h.message && { message: h.message }),
       ...(h.anonymous ? { anonymous: true } : { from: identities.get(h.fromId) }) };
   };
   return {
@@ -151,6 +151,12 @@ function mutate(store, token, input) {
       input.through.length > gifts.length || new Set(input.through.map(g => g?.giftId)).size !== input.through.length ||
       input.through.some(g => !g || !gifts.some(item => item.id === g.giftId) ||
         !Number.isSafeInteger(g.through) || g.through < 1))) fail("Неверное уведомление о подарках.");
+  let message = "";
+  if (input.action === "gift" && input.message !== undefined) {
+    if (typeof input.message !== "string" || Array.from(input.message).length > 120)
+      fail("Сообщение к подарку должно быть не длиннее 120 символов.");
+    message = input.message.trim();
+  }
   const signature = JSON.stringify([
     "social",
     input.action,
@@ -161,6 +167,7 @@ function mutate(store, token, input) {
     input.confirmed,
     // Keep the existing signature for named gifts and old retries.
     ...(input.action === "gift" && input.anonymous === true ? [true] : []),
+    ...(message ? [require("node:crypto").createHash("sha256").update(message).digest("hex")] : []),
     ...(input.action === "divorce" ? [input.marriageAt] : []),
     ...(input.action === "gift-read" || Object.hasOwn(NOTICE_ACTIONS, input.action) ? [input.noticeId] : []),
     ...(input.action === "gifts-seen" ? [input.through.map(g => [g.giftId, g.through])] : []),
@@ -221,6 +228,9 @@ function mutate(store, token, input) {
       if (state.inviteReadyAt > at) fail("Следующее приглашение можно отправить через 30 секунд.");
       if (recipient.invitations.length >= 10)
         fail("У игрока слишком много приглашений. Попробуй позже.");
+      if (sender.wallet.coins < 1000) fail("Для приглашения в брак нужно 1 000 монет.");
+      sender.wallet.coins -= 1000;
+      require("../progression/activity-achievements").spend(sender, "coins", 1000, at);
       recipient.invitations.push({
         id: randomUUID(),
         fromId: sender.id,
@@ -279,7 +289,14 @@ function mutate(store, token, input) {
         list.push(entry);
       }
       if (!Number.isSafeInteger(entry.count + 1)) fail("Достигнут предел подарков.");
+      const transactions = require("./transaction-history");
+      const before = transactions.snapshot(sender);
       sender.wallet[gift.currency] -= gift.price;
+      transactions.record(sender, before, at, {
+        kind: "gift", label: "Подарок: " + gift.name, actorId: sender.id, requestId: input.requestId,
+        gift: { giftId: gift.id, senderName: sender.name, targetId: target.id, targetName: target.name,
+          anonymous: input.anonymous === true, message },
+      });
       require("../progression/activity-achievements").spend(sender, gift.currency, gift.price, at);
       if (gift.stat || gift.bundlePercent) {
         const effects = (data(target).giftEffects ||= {});
@@ -289,7 +306,7 @@ function mutate(store, token, input) {
       }
       for (let i = 0; i < entry.history.length; i++) entry.history[i].ordinal ??= entry.count - i;
       entry.count++;
-      entry.history.unshift({ id: randomUUID(), ordinal: entry.count, fromId: sender.id, fromName: sender.name, at,
+      entry.history.unshift({ id: randomUUID(), ordinal: entry.count, ...(message && { message: require("../chat/profanity").censorProfanity(message) }), fromId: sender.id, fromName: sender.name, at,
         ...(input.anonymous === true ? { anonymous: true } : {}) });
       // Храним все ещё видимые подарки, даже если за 48 часов получено больше двадцати.
       // Последние 20 записей остаются историей после исчезновения из витрины.

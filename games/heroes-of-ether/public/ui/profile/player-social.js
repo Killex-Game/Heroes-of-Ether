@@ -186,6 +186,10 @@
         }
         box.body.append(list);
       }
+      for (const gift of state.giftNotices || []) {
+        if (gift.message && groups.some(g => g.gift.id === gift.gift?.id))
+          box.body.append(el("blockquote", "gift-message-received", (total > 1 ? gift.gift.name + " · " : "") + gift.message));
+      }
       const senders = new Map();
       for (const n of state.giftNotices || [])
         if (!n.anonymous && n.from?.id && groups.some(g => g.gift.id === n.gift?.id))
@@ -207,6 +211,7 @@
     box.dialog.classList.add("gift-received-dialog");
     presentation(box, notice.anonymous ? null : notice.from,
       notice.anonymous ? "Кто-то решил порадовать тебя и оставил своё имя в тайне." : "Этот игрок дарит тебе подарок!", notice.gift);
+    if (notice.message) box.body.append(el("blockquote", "gift-message-received", notice.message));
     acknowledgedNotice(box, "gift-read", notice.id, "Спасибо!", notice.anonymous ? null : notice.from);
     box.dialog.addEventListener("close", () => {
       giftBox = null;
@@ -328,10 +333,10 @@
     box.dialog.classList.add("marriage-offer-dialog");
     box.dialog.dataset.marriageState = "proposal";
     presentation(box, player, "Предложить этому игроку заключить брак?");
-    const send = button("Отправить приглашение", null);
+    const send = button("Пригласить за 1 000 монет", null);
     send.type = "submit";
     form.append(
-      el("p", "", "Брак заключается после согласия второго игрока."),
+      el("p", "", "Приглашение стоит 1 000 монет и действует 7 дней. При отказе или истечении срока монеты не возвращаются."),
       send,
     );
     form.onsubmit = (event) => {
@@ -447,6 +452,14 @@
           anonymous = el("input");
         anonymous.type = "checkbox";
         privacy.append(anonymous, el("span", "", "Подарить анонимно"));
+        const message = el("textarea", "gift-message");
+        message.setAttribute("aria-label", "Сообщение к подарку");
+        message.placeholder = "Сообщение к подарку · до 120 символов";
+        message.rows = 2;
+        message.oninput = () => {
+          const letters = Array.from(message.value);
+          if (letters.length > 120) message.value = letters.slice(0, 120).join("");
+        };
         confirmation.append(
           gift,
           el(
@@ -455,7 +468,7 @@
             item.description + (item.durationMs ? ` Действует ${item.durationMs / 60000} мин.` : ""),
           ),
           el("p", "", "Получатель: " + player.name),
-          cost,
+          cost, message,
           ...(item.category === "debuff" ? [] : [privacy]),
           actions,
         );
@@ -470,6 +483,7 @@
                 giftId: item.id,
                 confirmed: true,
                 anonymous: anonymous.checked,
+                message: message.value,
               },
               send,
               box,

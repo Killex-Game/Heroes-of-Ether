@@ -1,4 +1,4 @@
-/* Редактор ника, пола и ссылки VK. */
+/* Редактор ника и пола. */
 "use strict";
 (() => {
   const el = (tag, cls, text) => {
@@ -40,13 +40,6 @@
       this.name.autocomplete = "off";
       const nameLabel = el("label", "", "Ник");
       nameLabel.htmlFor = this.name.id;
-      this.vk = el("input");
-      this.vk.id = "profileVk";
-      this.vk.type = "url";
-      this.vk.maxLength = 200;
-      this.vk.placeholder = "https://vk.com/имя";
-      const vkLabel = el("label", "", "Ссылка VK - видна другим игрокам");
-      vkLabel.htmlFor = this.vk.id;
       this.gender = "unspecified";
       this.genderButtons = new Map();
       const genderLabel = el("span", "personal-field-label", "Пол");
@@ -87,8 +80,6 @@
         this.name,
         genderLabel,
         genderGroup,
-        vkLabel,
-        this.vk,
         this.price,
         this.status,
         this.save,
@@ -177,7 +168,6 @@
         this.owner.inArena(),
       );
       window.KillexControls.state(this.name, !!this.pending, false);
-      window.KillexControls.state(this.vk, !!this.pending, false);
       for (const [value, control] of this.genderButtons) {
         window.KillexControls.state(
           control,
@@ -194,7 +184,6 @@
       this.name.value = profile.name;
       this.gender = profile.personal?.gender || "unspecified";
       this.status.textContent = "";
-      this.vk.value = profile.personal?.vkUrl || "";
       window.KillexWindows.open(this.dialog);
       this.refresh();
       this.owner.loadProfile();
@@ -221,7 +210,6 @@
       const operation = {
         name: this.name.value,
         gender: this.gender,
-        vkUrl: this.vk.value.trim(),
         expectedName: this.expectedName,
         confirmed,
         requestId: window.KillexRequestIds.create(),

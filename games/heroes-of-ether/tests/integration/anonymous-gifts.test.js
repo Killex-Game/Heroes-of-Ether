@@ -5,6 +5,28 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { temporary } = require("../temp"),
   social = require("../../src/server/profiles/player-social");
 
+test("Gift notes mask each letter for the recipient and preserve the named sender and original only in the owner journal", () => {
+  const f = setup(), message = "ебало сука", request = f.input({anonymous:true, message});
+  f.store.socialAction(f.a.token, request);
+  assert.equal(f.store.socialAction(f.a.token, request).replay, true);
+  const p = f.store.find(f.b.token), notice = social.view(f.store, p, true).giftNotices[0];
+  assert.equal(notice.message, "***** ****");
+  assert.equal(notice.from, undefined);
+  const history = require("../../src/server/profiles/gift-history");
+  assert.equal(history.page(p, "clover", null, f.at, true).history[0].message, notice.message);
+  assert.equal(history.page(p, "clover", null, f.at).history[0].message, undefined);
+  const entries = f.store.find(f.a.token).transactions.entries.filter(e=>e.gift);
+  assert.equal(entries.length,1);
+  assert.equal(entries[0].gift.message, message);
+  assert.equal(entries[0].gift.targetId, p.id);
+  assert.equal(entries[0].actorId, f.a.profile.id);
+  assert.equal(entries[0].gift.anonymous,true);
+  assert.equal(JSON.stringify(f.store.publicPlayer(p.id)).includes(message), false);
+  assert.throws(()=>f.store.socialAction(f.a.token, {...request, message:"другой текст"}));
+  assert.throws(()=>f.store.socialAction(f.a.token, f.input({message:"я".repeat(121)})), /120/);
+  f.store.socialAction(f.a.token, f.input({message:"я".repeat(120)}));
+});
+
 function setup(options = {}) {
   const at = 100000, store = new ProfileStore({ ...options, now: () => at }),
     a = store.open(), b = store.open();

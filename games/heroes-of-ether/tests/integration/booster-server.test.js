@@ -116,7 +116,8 @@ test("Дополнительный слот проверяет срок акка
   for (const id of ids) saved.inventory[id] = 3;
   app.profiles.activateAccount(token, { kind: "vip", requestId: randomUUID() });
   app.profiles.activateAccount(token, { kind: "premium", requestId: randomUUID() });
-  app.profiles.find(token).account.premiumUntil = accountNow + 8 * 86400000;
+  app.profiles.find(token).account.premiumUntil = accountNow + 7 * 86400000;
+  app.profiles.find(token).account.vipUntil = accountNow + 8 * 86400000;
   app.profiles.setLoadout(token, {
     name: "Игрок",
     skinId: "moon-dragon",
@@ -137,7 +138,7 @@ test("Дополнительный слот проверяет срок акка
   result = await use(c.ws, { boosterId: "candy", spawnSerial: p.spawnSerial });
   assert.equal(result.ok, true);
   result = await use(c.ws, { boosterId: "speed", spawnSerial: p.spawnSerial });
-  assert.equal(result.ok, true, "пятый слот доступен с Premium");
+  assert.equal(result.ok, true, "пятый слот доступен с VIP");
   const speedStock = app.profiles.find(token).inventory.speed;
   advance(86400000);
   accountNow += 86400000;

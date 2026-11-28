@@ -54,6 +54,7 @@ test("new league grants and chest expiry are isolated even if a subsequent disk 
   const waiting = chests.grant(original, "low", AT - 2 * 86400000);
   // Only an outside chest expires; stored chests are now safe indefinitely.
   waiting.stored = false;
+  waiting.statusOverflow = true;
   waiting.expiresAt = AT;
   store.data.clans[clanId].competition.league = 1;
   const previous = freeze(store.data),

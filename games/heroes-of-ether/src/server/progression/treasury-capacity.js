@@ -1,5 +1,6 @@
 "use strict";
 const { randomUUID } = require("node:crypto");
+const { BoosterError } = require("../boosters/booster-catalog");
 const accounts = require("../accounts/account-benefits");
 const HOUR = 3600000;
 const integer = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -28,6 +29,27 @@ function earnedAt(c) {
 }
 function stored(p) {
   return entries(p).filter(isStored).length;
+}
+const FULL = "Сокровищница заполнена, сундук не влазит!";
+function receive(p, id, at) {
+  if (typeof id !== "string" || !id || id.length > 100) throw new BoosterError("Выбери сундук.");
+  fill(p, at);
+  const all = entries(p);
+  const entry = all.find(({ chest }) => chest.id === id || chest.titleId === id);
+  if (!entry || expired(entry.chest, at)) throw new BoosterError("Сундук больше недоступен.", 409);
+  if (isStored(entry)) return;
+  if (all.filter(isStored).length >= capacity(p, at)) throw new BoosterError(FULL, 409);
+  const chest = entry.chest;
+  chest.stored = true;
+  chest.receivedAt ??= at;
+  chest.storedAt = at;
+  chest.storageOrder = 1 + all.reduce((max, {chest}) => Math.max(max, chest.storageOrder || 0), 0);
+  chest.expiresAt = null;
+  delete chest.awaitingClaim;
+  if (p.clanChests?.battleReward?.chestId === id) {
+    p.clanChests.battleReward.status = "stored";
+    p.clanChests.battleReward.expiresAt = null;
+  }
 }
 // Receiving/reloading cannot reset this origin. A later exit from storage can.
 function queue(p, chest, at) {
@@ -126,10 +148,10 @@ function fill(p, at) {
     const ids = new Set(burned.map(({ chest }) => chest.id));
     if (p.clanChests) p.clanChests.items = p.clanChests.items.filter((c) => !ids.has(c.id));
     if (p.quests) {
-      for (const row of p.quests.items) {
-        const lost = burned.find(({ chest, kind }) => kind === "quest" && chest.id === row.id);
-        if (lost) row.expiredAt = lost.chest.expiresAt;
-      }
+      p.quests.items = p.quests.items.map(row => {
+        const lost = burned.find(({chest, kind}) => kind === "quest" && chest.id === row.id);
+        return lost ? {...row, expiredAt:lost.chest.expiresAt} : row;
+      });
       p.quests.pending = p.quests.pending.filter((c) => !ids.has(c.id));
     }
     if (p.easter) p.easter.chests = p.easter.chests.filter((c) => !ids.has(c.id));
@@ -141,12 +163,14 @@ function fill(p, at) {
         ({ chest }) => chest.id === clan.battleReward.chestId,
       ).chest.expiresAt;
     }
-    clan.notices.push({
+    const expiredOverflow = burned.filter(({chest}) => chest.statusOverflow).length;
+    if (expiredOverflow) clan.notices = [...clan.notices, {
       id: randomUUID(),
       at,
+      statusOverflow:true,
       kind: "expired",
-      text: "Истёк срок ожидания вне Сокровищницы. Сгорело сундуков: " + burned.length + ".",
-    });
+      text: "Истёк срок ожидания вне Сокровищницы. Сгорело сундуков: " + expiredOverflow + ".",
+    }];
     clan.notices = clan.notices.slice(-40);
     all = all.filter(({ chest }) => !ids.has(chest.id));
     changed = true;
@@ -154,15 +178,21 @@ function fill(p, at) {
   const inside = all.filter(isStored).sort((a, b) => b.chest.storageOrder - a.chest.storageOrder);
   let available = capacity(p, at) - inside.length;
   // Capacity loss evicts newest arrivals, without requiring another claim.
+  if (available < 0) {
+    const clan = (p.clanChests ||= {items:[],notices:[]});
+    clan.notices = [...clan.notices, {id:randomUUID(), at, kind:"overflow", statusOverflow:true,
+      text:"После окончания статуса за пределами сокровищницы оказалось сундуков: " + (-available) + "."}].slice(-40);
+  }
   for (let i = 0; available < 0; i++, available++) {
     const c = inside[i].chest;
     queue(p, c, at);
+    c.statusOverflow = true;
     c.receivedAt ??= at;
     changed = true;
   }
   const waiting = all
     .filter(
-      (entry) => !isStored(entry) && entry.chest.receivedAt !== null &&
+      (entry) => !isStored(entry) && !entry.chest.awaitingClaim && entry.chest.receivedAt !== null &&
         (entry.kind === "title" || entry.chest.expiresAt > at),
     )
     .sort(
@@ -209,12 +239,12 @@ function needsFill(p, at) {
       } else {
         if (source === 4) {
           if (c.waitingSince === undefined || c.expiresAt !== null || c.waitingHours !== undefined) return true;
-          receivedWaiting = true;
+          if (!c.awaitingClaim) receivedWaiting = true;
           continue;
         }
         if (c.waitingSince === undefined || c.waitingHours !== hours ||
             c.expiresAt !== c.waitingSince + hours * HOUR || expired(c, at)) return true;
-        if (c.receivedAt !== null && c.expiresAt > at) receivedWaiting = true;
+        if (!c.awaitingClaim && c.receivedAt !== null && c.expiresAt > at) receivedWaiting = true;
       }
     }
   }
@@ -234,4 +264,4 @@ function fillDetached(p, at) {
   if (p.clanChests?.battleReward) p.clanChests.battleReward = {...p.clanChests.battleReward};
   return fill(p, at);
 }
-module.exports = { capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, validStorage };
+module.exports = { receive, FULL, capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, validStorage };

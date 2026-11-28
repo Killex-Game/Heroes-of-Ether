@@ -24,7 +24,7 @@
   });
   const potions = [
     recipe("strength", "силы", "#df4b35", { mushroom: 3, leaf: 3, berries: 5 },
-      "Раз в 10 с усиливает следующий бустер вдвое.", { pulseMs: 10000 }),
+      "Раз в 10 с. усиливает следующий бустер вдвое.", { pulseMs: 10000 }),
     recipe("swiftness", "проворства", "#5fbda5", { leaf: 4, dew: 3, berries: 2 },
       "+8% к скорости движения.", { speed: 0.08 }),
     recipe("satiety", "сытости", "#d7a541", { mushroom: 5, berries: 3, amber: 2 },
@@ -54,7 +54,7 @@
     recipe("prosperity", "изобилия", "#e9bd48", { mushroom: 8, leaf: 8, berries: 8, amber: 5, pearl: 3 },
       "+25% массы от природного эфира и +25% опыта на арене.", { food: 0.25, xp: 0.25 }),
     recipe("archmage", "архимага", "#36bed1", { dew: 8, amber: 6, coal: 5, sand: 5, feather: 4 },
-      "Раз в 8 с усиливает бустер вдвое. Положительные эффекты на 20% дольше.", { pulseMs: 8000, positiveDuration: 0.2 }),
+      "Раз в 8 с. усиливает бустер вдвое. Положительные эффекты на 20% дольше.", { pulseMs: 8000, positiveDuration: 0.2 }),
   ];
   const ingredientMap = new Map(ingredients.map(i => [i.id, i]));
   const potionMap = new Map(potions.flatMap(p => [[p.id, p], [p.boosterId, p]]));

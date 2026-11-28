@@ -40,7 +40,7 @@ test("Четвёртая ячейка закрыта до 12, бонусные V
           i < 3 ||
           (i === 3 && level >= 12) ||
           i === 4 ||
-          (i === 5 && account.vip),
+          (i === 5 && account.premium),
       ).map(Boolean);
       assert.deepEqual(
         Array.from({ length: 6 }, (_, i) => slots.unlocked(i, account, level)),

@@ -17,7 +17,8 @@
     return el;
   }
   class TransactionJournal {
-    constructor({ api, fail }) {
+    constructor({ api, fail, selectPlayer }) {
+      this.selectPlayer = selectPlayer;
       this.api = api;
       this.fail = fail;
       this.serial = 0;
@@ -95,6 +96,15 @@
           heading.append(node("strong", e.label), node("time", date(e.at)));
           entry.append(heading);
           if (player.id === "all") entry.append(node("p", "Игрок: " + e.playerName + (e.testBot ? " (тестовый бот)" : "")));
+          if (e.gift) {
+            const sender = node("button", e.gift.senderName);
+            sender.type = "button";
+            sender.onclick = () => this.selectPlayer(e.actorId);
+            const line = node("p", "Отправитель ");
+            line.append(sender, document.createTextNode(" → " + e.gift.targetName + (e.gift.anonymous ? " · анонимно" : "")));
+            entry.append(line);
+            if (e.gift.message) entry.append(node("blockquote", e.gift.message));
+          }
           if (e.detail) entry.append(node("p", e.detail, "muted identifier"));
           if (e.payment)
             entry.append(

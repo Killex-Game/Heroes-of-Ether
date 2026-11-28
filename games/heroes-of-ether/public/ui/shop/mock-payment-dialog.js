@@ -95,8 +95,10 @@
       if (product.type === "currency")
         this.storageKey += "." + (this.currencyPromoRunId || "regular");
       this.requestId = null;
+      this.chestDestination = null;
       try {
         this.requestId = sessionStorage.getItem(this.storageKey);
+        if (this.requestId) this.chestDestination = sessionStorage.getItem(this.storageKey + ".destination");
       } catch (_) {}
       this.title.textContent = "Подтверждение покупки";
       this.dialog.dataset.state = "confirmation";
@@ -151,9 +153,15 @@
       this.status.textContent = "";
       // The existing action label stays stable while the button is disabled.
       try {
+        if (this.product.type === "manya-coupon" && !this.requestId) {
+          const treasury = this.owner.getProfile().clanChests;
+          this.chestDestination = await window.KillexChestDestination.choose("Сундук Чёрной пятницы", {full:treasury.totalStored >= treasury.capacity});
+          if (!this.chestDestination) return;
+        }
         this.requestId ||= window.KillexRequestIds.create();
         // Повтор после потери ответа или перезагрузки использует тот же номер.
         try {
+          if (this.chestDestination) sessionStorage.setItem(this.storageKey + ".destination", this.chestDestination);
           sessionStorage.setItem(this.storageKey, this.requestId);
         } catch (_) {}
         const response = await fetch("/api/mock-payments/confirm", {
@@ -165,6 +173,7 @@
             confirmed: true,
             ...(this.product.weekendId ? { promotionRevision: this.product.promotionRevision || 0 } : {}),
             ...(this.eventId ? { eventId: this.eventId } : {}),
+            ...(this.chestDestination ? {destination:this.chestDestination} : {}),
             ...(this.product.type === "currency"
               ? { currencyPromoRunId: this.currencyPromoRunId }
               : {}),
@@ -182,7 +191,14 @@
           try { sessionStorage.removeItem(this.storageKey); } catch (_) {}
           return;
         }
-        if (!response.ok) throw Error(data.error || "Сервер не подтвердил операцию.");
+        if (!response.ok) {
+          if (data.error === window.KillexChestDestination?.fullMessage) {
+            this.requestId = null;
+            this.chestDestination = null;
+            try { sessionStorage.removeItem(this.storageKey); } catch (_) {}
+          }
+          throw Error(data.error || "Сервер не подтвердил операцию.");
+        }
         if (data.payment?.status !== "confirmed" || data.payment.requestId !== this.requestId)
           throw Error("Не удалось проверить подтверждение сервера.");
         this.owner.updateProfile(data.profile);
@@ -194,7 +210,7 @@
         this.title.textContent = "Покупка подтверждена";
         this.status.textContent =
           this.product.type === "manya-coupon"
-            ? "Купон активирован. 500 жетонов зачислены, сундук добавлен в Сокровищницу или её очередь."
+            ? "Купон активирован. 500 жетонов зачислены. " + (this.chestDestination === "open" ? "Сундук открыт." : "Сундук в сокровищнице.")
             : this.product.type === "lite"
               ? "Lite активирован. 50 билетов уже зачислены. Покупка билетов и быстрая прокрутка доступны в колесе удачи."
               : this.product.type === "promotion"

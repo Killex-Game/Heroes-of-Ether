@@ -30,6 +30,7 @@
       no.onclick = () => this.confirm.close();
       actions.append(yes, no);
       this.confirm.append(this.confirmIcon, this.confirmText, actions, this.confirm.message);
+      document.addEventListener("killex:receive-chest", event => this.receive(event.detail));
       this.yes = yes;
       this.no = no;
       this.reward = this.makeDialog("chestRewardDialog", "Награда сундука");
@@ -204,7 +205,7 @@
       if (id?.startsWith("clan-")) {
         const chest = this.owner.profile?.clanChests?.items.find((c) => c.id === id);
         return chest
-          ? { ...chest, icon: window.KillexProgressionArt.clanChest(chest.tier) }
+          ? { ...chest, icon: chest.icon || window.KillexProgressionArt.clanChest(chest.tier) }
           : undefined;
       }
       return this.owner.profile?.honors?.tiers.find((t) => t.id === id);
@@ -216,6 +217,33 @@
       return this.selected?.startsWith("clan-")
         ? this.title(this.selected)?.reward
         : this.owner.profile?.honors?.pending;
+    }
+    async receive(id) {
+      if (this.busy || this.owner.purchasesBlocked()) return;
+      const chest = this.title(id);
+      if (!chest) return;
+      const treasury = this.owner.profile.clanChests;
+      const destination = await window.KillexChestDestination.choose(chest.chestName || chest.name, {
+        full:treasury.totalStored >= treasury.capacity, secret:chest.tier === "secret"
+      });
+      if (destination === "open") {
+        this.open(id);
+        this.confirmOpening();
+      } else if (destination === "store") {
+        const key = "store:" + id;
+        const requestId = this.requests[key] ||= window.KillexRequestIds.create();
+        this.busy = true;
+        try {
+          const response = await fetch("/api/clan-chests/action", {method:"POST", headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({action:"store", chestId:id, requestId}), signal:AbortSignal.timeout(10000)});
+          const data = await response.json();
+          if (!response.ok) throw Error(data.error);
+          delete this.requests[key];
+          this.owner.updateProfile(data.profile);
+        } catch (error) {
+          this.owner.status(error.message, true);
+        } finally { this.busy = false; }
+      }
     }
     open(id) {
       if (this.busy || this.owner.purchasesBlocked()) return;
@@ -262,7 +290,7 @@
         : title.source === "quest"
           ? `За задание «${title.name}»`
           : r.id.startsWith("clan-")
-            ? "Награда клановой битвы"
+            ? (title.tier === "secret" ? "Обменник" : "Награда клановой битвы")
             : `${title.name} - награда титула`;
       this.rewardTitle.textContent = received
         ? offer.receiptTitle || "Полученные бустеры"

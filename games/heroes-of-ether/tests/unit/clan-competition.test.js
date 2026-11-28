@@ -592,11 +592,11 @@ test("Сундуки: предел 7/10/12, ожидание места, 3 ча�
     at = f.now();
   for (let i = 0; i < 8; i++) {
     const c = chests.grant(p, "low", at);
-    chests.act(p, "claim", c.id, at);
+    if (i < 7) chests.act(p, "claim", c.id, at);
   }
   assert.equal(chests.view(p, at).stored, 7);
   assert.equal(p.clanChests.items[7].stored, false);
-  chests.act(p, "claim", p.clanChests.items[7].id, at);
+  assert.throws(()=>chests.act(p, "claim", p.clanChests.items[7].id, at), /Сокровищница заполнена/);
   assert.equal(p.clanChests.items[7].stored, false);
   p.account = { vipUntil: at + rules.DAY, premiumUntil: 0, dailyDay: "", dailyAmount: 0 };
   assert.equal(chests.capacity(p, at), 10);
@@ -609,7 +609,7 @@ test("Сундуки: предел 7/10/12, ожидание места, 3 ча�
   assert.equal(chests.expire(p, at + 3 * 3600000), true);
   assert.equal(p.clanChests.items.length, 7);
   assert.ok(p.clanChests.items.every((c) => c.stored && c.expiresAt === null));
-  assert.match(p.clanChests.notices.at(-1).text, /[Сс]горел/);
+  assert.equal(p.clanChests.notices.some(n=>n.kind==="expired"),false);
   chests.validate(p);
 });
 test("Каждая степень сундука: точные доли, случайные диапазоны, фиксирование награды и однократная выдача", () => {
@@ -737,7 +737,7 @@ test("Долгий простой: очередь сгорает от даты �
   f.kill(u);
   f.set("2026-10-23T05:00:00Z");
   assert.equal(f.p(u).clanChests.items.length, 7);
-  assert.ok(f.p(u).clanChests.notices.some((n) => n.kind === "expired"));
+  assert.equal(f.p(u).clanChests.notices.some((n) => n.kind === "expired"),false);
   assert.equal(chests.view(f.p(u), f.now()).battleReward.status, "expired");
   const id = f.p(u).clanChests.items[0].id;
   f.store.clanChestAction(u.token, { action: "prepare", chestId: id, requestId: randomUUID() });
@@ -850,7 +850,7 @@ test("Снижение вместимости отправляет послед�
   p.account = { ...accounts.fresh(), vipUntil: at + rules.DAY, premiumUntil: at + rules.DAY };
   for (let i = 0; i < 13; i++) {
     const c = chests.grant(p, "low", at);
-    chests.act(p, "claim", c.id, at);
+    if (i<12) chests.act(p, "claim", c.id, at);
   }
   assert.equal(chests.view(p, at).stored, 12);
   const ids = p.clanChests.items.map((x) => x.id);
@@ -868,7 +868,7 @@ test("Снижение вместимости отправляет послед�
     restored.clanChests.items.map((x) => x.id),
     ids,
   );
-  chests.act(restored, "claim", ids[12], at);
+  assert.throws(()=>chests.act(restored, "claim", ids[12], at), /Сокровищница заполнена/);
   assert.equal(restored.clanChests.items[12].stored, false);
   for (const id of ids.slice(0, 6)) {
     disk.clanChestAction(u.token, { action: "prepare", chestId: id, requestId: randomUUID() });

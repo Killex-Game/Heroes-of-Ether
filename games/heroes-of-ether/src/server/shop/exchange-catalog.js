@@ -66,7 +66,7 @@ const labels = {coins:"монет", crystals:"кристаллов", greatness:"
 const chestArt = tier => "assets/chests/prism-unified-v4/128/clan-" + tier + ".webp";
 function describe(reward) {
   return Object.entries(reward).map(([id, n]) =>
-    id === "chest" ? CHESTS[n].name : labels[id] ? n + " " + labels[id] : BOOSTERS.get(id).name + " ×" + n
+    id === "secretChest" ? "Секретный сундук" : id === "chest" ? CHESTS[n].name : labels[id] ? n + " " + labels[id] : BOOSTERS.get(id).name + " ×" + n
   ).join(", ");
 }
 function offerList(index) {

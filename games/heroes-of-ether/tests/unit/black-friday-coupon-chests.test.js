@@ -56,16 +56,20 @@ test("each booster prize allows 25 exchanges; currency unlimited; VIP unlock and
 });
 test("50 token chests plus unlimited ether chests, shared capacity, eviction and expiring queue", () => {
   const f = fixture(); seed(f); f.p().wallet.bucks = 1000;
-  for (let i = 0; i < 50; i++) f.act("buy", "chest");
+  for (let i = 0; i < 7; i++) f.act("buy", "chest");
+  assert.throws(() => f.act("buy","chest"), {message:treasury.FULL});
+  for (let i = 7; i < 50; i++) B.mutate(f.store,f.user.token,{...f.input("buy","chest"),destination:"open"},()=>99);
   assert.throws(() => f.act("buy", "chest"), /лимит/);
-  for (let i = 0; i < 10; i++) f.act("chest-ether");
-  assert.equal(f.p().blackFriday.chests.length, 60);
+  for (let i = 0; i < 10; i++) B.mutate(f.store,f.user.token,{...f.input("chest-ether"),destination:"open"},()=>99);
+  assert.equal(f.p().blackFriday.chests.length, 7);
   assert.equal(f.p().wallet.bucks, 0);
   assert.equal(f.p().activity.values.spendthrift_ii, 1000);
   assert.equal(treasury.stored(f.p()), 7);
   assert.ok(f.p().blackFriday.chests.filter(c => !c.stored).every(c => c.expiresAt === f.now() + 3 * HOUR));
   f.p().account = { ...require("../../src/server/accounts/account-benefits").fresh(), premiumUntil: f.now() + HOUR };
   treasury.fill(f.p(), f.now());
+  f.p().wallet.bucks = 500;
+  for (let i=0;i<5;i++) f.act("chest-ether");
   assert.equal(treasury.stored(f.p()), 12);
   const evicted = f.p().blackFriday.chests.filter(c => c.stored).slice(-5).map(c => c.id);
   f.time(f.now() + HOUR);
@@ -114,6 +118,7 @@ test("chest draw uses exact 2%/4% boundary, seals once, currency multiplier and 
 test("prepared chest survives event end; failed opening save retains sealed loot and balances", () => {
   const f = fixture(); seed(f); coupon(f);
   const id = f.p().blackFriday.chests[0].id;
+  treasury.receive(f.p(), id, f.now());
   f.act("prepare", id);
   const before = structuredClone(f.p()), save = f.store.save, open = f.input("open", id);
   f.store.save = () => { throw Error("disk failure"); };

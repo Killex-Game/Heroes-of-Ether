@@ -248,7 +248,7 @@ function act(p, manager, input, at, random = randomInt) {
   treasury.fill(p, at);
   if (["prepare", "open"].includes(input.action)) {
     const chest = p.easter?.chests.find((c) => c.id === input.chestId);
-    if (!chest || !chest.stored) throw new BoosterError("Сундук не найден в Сокровищнице.", 409);
+    if (!chest) throw new BoosterError("Сундук не найден в Сокровищнице.", 409);
     // Seal once, at opening. Reloads, repeated prepare requests and lost replies
     // must reveal the same fragment, including duplicates.
     if (!chest.prepared && chest.reward.version !== 3) {
@@ -317,13 +317,18 @@ function act(p, manager, input, at, random = randomInt) {
     s.chests = add(s.chests, 1);
     p.easter.chests.push({
       id: "easter-" + randomUUID(),
+      awaitingClaim: true,
       runId: run.id,
       at,
       stored: false,
       reward: { version: 3, boosterCount: 3, coins: 100 + random(51), crystals: 10 + random(11) },
     });
-    treasury.queue(p, p.easter.chests[p.easter.chests.length - 1], at);
-    treasury.fill(p, at);
+    const chest = p.easter.chests.at(-1);
+    treasury.queue(p, chest, at);
+    if (input.destination === "open") {
+      act(p, manager, {action:"prepare", chestId:chest.id}, at, random);
+      act(p, manager, {action:"open", chestId:chest.id}, at, random);
+    } else treasury.receive(p, chest.id, at);
   } else if (["fragments", "fragments-all"].includes(input.action)) {
     const index = rules.collections.findIndex((c) => c.id === input.collectionId);
     if (index < 0) throw new BoosterError("Неизвестная коллекция.");
@@ -406,9 +411,10 @@ function mutate(store, token, input) {
       input.runId || null,
       input.chestId || null,
       ...(["fragments", "fragments-all"].includes(input.action) ? [input.collectionId] : []),
+      ...(input.destination ? [input.destination] : []),
     ]),
     (p, at) => act(p, store.events, input, at),
-    input.action === "open",
+    input.action === "open" || (input.action === "exchange" && input.destination === "open"),
   );
 }
 function arenaView(p, manager, at) {

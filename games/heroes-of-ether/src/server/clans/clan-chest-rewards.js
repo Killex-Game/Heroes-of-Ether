@@ -16,6 +16,8 @@ const history = require("../profiles/transaction-history");
 const treasury = require("../progression/treasury-capacity");
 const bonuses = require("../progression/chest-bonuses");
 const { capacity } = treasury;
+const secretChest = require("../shop/secret-chest");
+const chestTypes = { ...CHESTS, secret: { name:"Секретный сундук", icon:"assets/exchange/portrait-v1/secret.webp" } };
 function add(a, b) {
   if (!integer(a) || !integer(b) || !integer(a + b))
     throw new BoosterError("Награда превышает допустимый баланс.", 409);
@@ -76,15 +78,6 @@ function grant(p, tier, at, { clanId = null } = {}) {
   treasury.queue(p, item, at);
   if (clanId) item.sourceClanId = clanId;
   c.items.push(item);
-  notice(
-    p,
-    CHESTS[tier].name +
-      (stored
-        ? " уже в Сокровищнице. Хранится без срока открытия."
-        : " доступен. Нажми «Получить». Срок вне Сокровищницы: " + item.waitingHours + " ч."),
-    at,
-  );
-  c.notices[c.notices.length - 1].chestId = item.id;
   return item;
 }
 function award(p, reward, at, { multiply = true, label = "", result = null } = {}) {
@@ -110,7 +103,7 @@ function chestNotice(n) {
 function noticeChest(n, items) {
   return items.find((c) => n.chestId
     ? c.id === n.chestId
-    : c.earnedAt === n.at && n.text.startsWith(CHESTS[c.tier].name));
+    : c.earnedAt === n.at && n.text.startsWith(chestTypes[c.tier].name));
 }
 function noticeText(n, items) {
   let text = require("../profiles/legacy-currency-text").currencyText(n.text);
@@ -155,8 +148,9 @@ function view(p, at, config, manager) {
       .map((x) => ({
         ...structuredClone(x),
         expiresAt: x.stored ? null : x.expiresAt,
-        ...CHESTS[x.tier],
-        chestName: CHESTS[x.tier].name,
+        ...chestTypes[x.tier],
+        chestName: chestTypes[x.tier].name,
+        ...(x.secretPrize && { reward: secretChest.preview(x.id, x.secretPrize) }),
         ...(x.reward ? { reward: bonuses.preview(currentReward(x), p, config, at, manager, "clan") } : {}),
       })),
   };
@@ -173,11 +167,27 @@ function act(p, action, id, at) {
     throw new BoosterError("Сундук уже открыт или срок хранения закончился.", 409);
   if (action === "claim") {
     if (item.stored) return;
-    item.receivedAt ??= at;
-    treasury.fill(p, at);
+    treasury.receive(p, item.id, at);
     return;
   }
-  if (!item.stored) throw new BoosterError("Сначала забери сундук в инвентарь.", 409);
+  if (item.tier === "secret" && !item.stored) throw new BoosterError(treasury.FULL, 409);
+  if (item.tier === "secret") {
+    if (action === "prepare") { item.secretPrize ||= secretChest.draw(); return; }
+    if (action !== "open" || !item.secretPrize) throw new BoosterError("Сначала открой секретный сундук.", 409);
+    const reward = secretChest.preview(id, item.secretPrize);
+    for (const key of ["coins", "crystals"]) p.wallet[key] = add(p.wallet[key], reward[key]);
+    p.greatness = add(p.greatness, reward.greatness);
+    for (const [key, count] of Object.entries(reward.items)) p.inventory[key] = add(p.inventory[key] || 0, count);
+    if (reward.vipMs) {
+      p.account ||= accounts.fresh();
+      p.account.vipUntil = add(Math.max(at, p.account.vipUntil || 0), reward.vipMs);
+    }
+    c.items = c.items.filter(chest => chest.id !== id);
+    require("../progression/exchange-achievements").opened(p);
+    treasury.fill(p, at);
+    awardTitles(p, at);
+    return;
+  }
   if (item.reward && ["prepare", "open"].includes(action)) item.reward = currentReward(item);
   if (action === "prepare") {
     if (item.reward) return;
@@ -287,7 +297,7 @@ function validate(p) {
   for (const x of c.items) {
     if (
       !/^clan-[a-f0-9-]{36}$/.test(x.id) ||
-      !CHESTS[x.tier] ||
+      !Object.hasOwn(chestTypes, x.tier) ||
       !integer(x.earnedAt) ||
       !treasury.validStorage(x) ||
       !(integer(x.expiresAt) || (x.stored && x.expiresAt === null)) ||
@@ -295,6 +305,7 @@ function validate(p) {
       (x.receivedAt !== undefined && x.receivedAt !== null && !integer(x.receivedAt))
     )
       broken();
+    if (x.tier === "secret" && (x.reward || (x.secretPrize !== undefined && !secretChest.valid(x.secretPrize)))) broken();
     if (x.sourceClanId !== undefined && typeof x.sourceClanId !== "string") broken();
     if (x.reward) {
       const r = x.reward,

@@ -1,5 +1,5 @@
 "use strict";
-const {createHash, randomInt} = require("node:crypto");
+const {createHash} = require("node:crypto");
 const {BOOSTERS, BoosterError} = require("../boosters/booster-catalog");
 const ledger = require("../profiles/operation-receipts");
 const activity = require("../progression/activity-achievements");
@@ -15,7 +15,7 @@ function view(player, at) {
     const available = id === "easter_egg" ? easter.count(player, at) : count;
     if (eligible(item) && available >= 10) items.push({id, name:item.name, icon:item.icon, count:available});
   }
-  return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, chestDay:player.exchangeChestDay || null};
+  return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
 function selection(input) {
   if (!Array.isArray(input) || input.length > 100) fail("Выбери не более 100 видов бустеров.");
@@ -28,26 +28,19 @@ function selection(input) {
   }
   return [...counts].sort(([a],[b]) => a.localeCompare(b));
 }
-function roll(random) {
-  let point = random(100);
-  for (const [weight, reward] of catalog.secretPrizes) {
-    if (point < weight) return reward;
-    point -= weight;
-  }
-  throw Error("Invalid secret chest weights");
-}
 function credit(object, key, amount) {
   const value = (object[key] || 0) + amount;
   if (!Number.isSafeInteger(value)) fail("Баланс переполнен.",409);
   object[key] = value;
 }
-function exchange(store, token, input, batch, random = randomInt) {
+function exchange(store, token, input, batch) {
   const now = store.now(), player = store.find(token, batch?.next);
   if (!player) fail("Сначала войди в игру.",401);
   if (typeof input.requestId !== "string" || !/^[a-zA-Z0-9_-]{16,80}$/.test(input.requestId))
     fail("Неверный номер операции.");
   const rows = selection(input.items);
-  const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows])).digest("hex");
+  if (input.destination !== undefined && !["store","open"].includes(input.destination)) fail("Неверный способ получения.");
+  const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : [])])).digest("hex");
   const receipt = ledger.read(player,input.requestId);
   if (receipt !== ledger.MISSING) {
     let old;
@@ -61,7 +54,7 @@ function exchange(store, token, input, batch, random = randomInt) {
   if (!offer) fail("Этого предложения сегодня нет.",409);
   const cost = offer.cost, total = rows.reduce((sum,[,n])=>sum+n,0);
   if (total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
-  const reward = offer.id === "secret" ? roll(random) : offer.reward;
+  const reward = offer.id === "secret" ? {secretChest:1} : offer.reward;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
   const result = store.transactProfile(token,input.requestId,signature,p => {
     if (reward.chest && p.exchangeChestDay === rotation.day) fail("Сегодня этот сундук уже получен.",409);
@@ -76,7 +69,16 @@ function exchange(store, token, input, batch, random = randomInt) {
       p.inventory[id] -= n;
     }
     for (const [id,amount] of Object.entries(reward)) {
-      if (id === "chest") { chests.grant(p,amount,now); p.exchangeChestDay = rotation.day; }
+      if (id === "chest" || id === "secretChest") {
+        if (id === "secretChest" && input.destination === "open") fail("Секретный сундук открывается только в Сокровищнице.");
+        const chest = chests.grant(p, id === "secretChest" ? "secret" : amount, now);
+        if (input.destination === "open") {
+          chests.act(p, "prepare", chest.id, now);
+          chests.act(p, "open", chest.id, now);
+          require("../progression/chest-bonuses").opened(p, store.rouletteConfig, now, store.events, "clan");
+        } else require("../progression/treasury-capacity").receive(p, chest.id, now);
+        if (id === "chest") p.exchangeChestDay = rotation.day;
+      }
       else if (id === "coins" || id === "crystals") credit(p.wallet,id,amount);
       else if (id === "greatness") credit(p,id,amount);
       else if (id === "vipHours") {
@@ -85,7 +87,7 @@ function exchange(store, token, input, batch, random = randomInt) {
         credit(p.account,"vipUntil",amount * 3600000);
       } else credit(p.inventory,id,amount);
     }
-    require("../progression/exchange-achievements").record(p, offer.id === "secret");
+    require("../progression/exchange-achievements").record(p, false);
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
     if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
   },undefined,undefined,batch);

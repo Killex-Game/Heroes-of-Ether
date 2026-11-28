@@ -47,6 +47,13 @@ test("capacity loss moves the newest title chest outside without adding an expir
   assert.equal(p.honors.storage.novice.expiresAt,null);
   assert.equal(T.expired(p.honors.storage.novice,AT+365*DAY),false);
 });
+// Reconstruct a chest queued by the previous release.
+function legacyReceived(p, tier, at) {
+  const c = C.grant(p, tier, at);
+  c.receivedAt = at;
+  T.fill(p, at);
+  return c;
+}
 function queueProfile(vip = false, premium = false) {
   return {
     account: { vipUntil: vip ? AT + 4 * DAY : 0, premiumUntil: premium ? AT + 4 * DAY : 0 },
@@ -81,7 +88,7 @@ test("каждый вид очереди: 3/24/24/48 часов, включая 
     assert.equal(T.needsFill(p, AT + hours * HOUR), true);
     T.fill(p, AT + hours * HOUR);
     assert.equal(p.clanChests.items.length + p.quests.pending.length + p.easter.chests.length, 0);
-    assert.equal(p.clanChests.notices.length, 1);
+    assert.equal(p.clanChests.notices.length, 0);
     assert.equal(
       T.fill(p, AT + hours * HOUR + 1),
       false,
@@ -203,8 +210,8 @@ test("клановая очередь автоматически занимае�
     auth = store.open();
   const get = () => store.find(auth.token);
   for (let i = 0; i < 7; i++) quest(get());
-  const first = grantReceived(get(), "high", AT + 1),
-    second = grantReceived(get(), "medium", AT + 2);
+  const first = legacyReceived(get(), "high", AT + 1),
+    second = legacyReceived(get(), "medium", AT + 2);
   const request = { action: "claim", questId: get().quests.pending[0].id, requestId: randomUUID() };
   store.save(store.data, AT);
   at += HOUR;
@@ -275,7 +282,7 @@ test("старый срок хранимого сундука снимается
 test("рост вместимости заполняет очередь, снижение возвращает последние наружу, просроченные не спасаются", () => {
   const store = new ProfileStore({ now: () => AT }),
     p = store.find(store.open().token);
-  for (let i = 0; i < 10; i++) grantReceived(p, "low", AT);
+  for (let i = 0; i < 10; i++) legacyReceived(p, "low", AT);
   const expired = p.clanChests.items[9];
   expired.waitingSince = AT - DAY;
   expired.waitingHours = 24;
@@ -312,10 +319,10 @@ test("общий лимит 7/10/12 учитывает оба типа, полу
     assert.equal(C.view(p, AT).totalStored, 3);
     assert.equal(T.capacity(p, AT), capacity);
     while (T.stored(p, AT) < capacity) quest(p);
-    const blocked = grantReceived(p, "low", AT);
+    const blocked = C.grant(p, "low", AT);
     assert.equal(blocked.stored, false);
-    C.act(p, "claim", blocked.id, AT);
-    assert.equal(blocked.receivedAt, AT);
+    assert.throws(() => C.act(p, "claim", blocked.id, AT), {message:T.FULL});
+    assert.equal(blocked.receivedAt, null);
     assert.equal(T.stored(p, AT), capacity);
   }
 });
@@ -336,15 +343,12 @@ test("выполнение при полном хранилище сохраня
     [{ profileId: get().id, type: "massPeak", mass: 50000 }],
     AT,
   );
-  store.questAction(auth.token, { action: "receive", questId: row.id, requestId: randomUUID() });
+  const deposit = { action: "receive", questId: row.id, requestId: randomUUID() };
+  assert.throws(() => store.questAction(auth.token, deposit), {message:T.FULL});
   const reward = structuredClone(get().quests.pending.find((r) => r.id === row.id));
   assert.equal(reward.stored, false);
   assert.equal(T.stored(get(), AT), 7);
-  assert.throws(
-    () =>
-      store.questAction(auth.token, { action: "claim", questId: row.id, requestId: randomUUID() }),
-    /Сначала получи|Освободи место/,
-  );
+  assert.equal(reward.receivedAt, null);
   const chestId = get().clanChests.items[0].id;
   store.clanChestAction(auth.token, { action: "prepare", chestId, requestId: randomUUID() });
   const before = structuredClone(get()),
@@ -357,9 +361,11 @@ test("выполнение при полном хранилище сохраня
   assert.deepEqual(get(), before);
   store.save = save;
   store.clanChestAction(auth.token, request);
+  assert.equal(T.stored(get()),6);
+  store.questAction(auth.token, deposit);
   assert.deepEqual(
     get().quests.pending.find((r) => r.id === row.id),
-    { ...reward, stored: true, expiresAt: null, storedAt: AT, storageOrder: 8 },
+    { ...reward, stored: true, receivedAt: AT, expiresAt: null, storedAt: AT, storageOrder: 8 },
   );
   assert.equal(T.stored(get(), AT), 7);
   assert.equal(store.clanChestAction(auth.token, request).replay, true);

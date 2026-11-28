@@ -87,6 +87,14 @@
       this.dialog.append(atmosphere, header, this.stage);
       document.body.append(this.dialog);
       this.trigger.onclick = () => this.open();
+      document.addEventListener("killex:open-featured-event", () => {
+        this.update();
+        const index = { "core-v1": 0, "lucky-week-v1": 0, "black-friday-v1": 1,
+          "easter-hunt-v1": 2, "ether-alchemy-v1": 3 }[this.profile?.event?.contentPack];
+        const card = this.cards[index];
+        if (card && !card.disabled) card.click();
+        else this.open();
+      });
       this.dialog.addEventListener("close", () => {
         this.syncMotion();
         this.clock?.();

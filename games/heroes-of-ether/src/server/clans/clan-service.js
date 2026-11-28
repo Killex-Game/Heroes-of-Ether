@@ -740,7 +740,7 @@ class ClanService {
           activity.spend(target, "coins", own.applicationFees[target.id], this.profiles.now());
           removeApplication(own, target.id, false);
           clearApplications(target.id);
-        } else removeApplication(own, target.id, true);
+        } else removeApplication(own, target.id, false);
       } else if (action === "leave") {
         if (!own || own.id !== input.clanId) fail("Ты не состоишь в этом клане.");
         if (own.ownerId === p.id) fail("Сначала передай главу участнику или распусти клан.");

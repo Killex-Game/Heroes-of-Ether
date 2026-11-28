@@ -917,11 +917,12 @@ function createGameServer({
           return reply(200, profiles.socialState(token));
         }
         if (apiUrl.pathname === "/api/social/gifts" && req.method === "GET") {
-          requireLobby(sessionToken(req), { allowArena: true });
+          const viewer = sessionToken(req);
+          requireLobby(viewer, { allowArena: true });
           const player = profiles.byId(apiUrl.searchParams.get("playerId"));
           if (!player) throw new BoosterError("Игрок не найден.", 404);
           return reply(200, require("./profiles/gift-history").page(player,
-            apiUrl.searchParams.get("giftId"), apiUrl.searchParams.get("before"), profiles.now()));
+            apiUrl.searchParams.get("giftId"), apiUrl.searchParams.get("before"), profiles.now(), profiles.find(viewer)?.id === player.id));
         }
         if (apiUrl.pathname === "/api/news" && req.method === "GET") {
           requireLobby(sessionToken(req));

@@ -125,6 +125,19 @@ test("Отклонённое предложение: отправитель по
   assert.deepEqual(social.view(restored, restored.find(a.token), true).marriageDeclinedNotices, []);
   assert.throws(() => action(b, { ...input, requestId: randomUUID() }), /обработано или истекло/);
 });
+test("Marriage invitation costs exactly 1000 on successful send, decline and expiry retain the charge", () => {
+  const f=fixture(), {store,a,b,action}=f;
+  const coins=()=>store.find(a.token).wallet.coins;
+  const invite={action:"invite", targetId:b.profile.id, name:"Луна", requestId:randomUUID()};
+  store.find(a.token).wallet.coins=999;
+  assert.throws(()=>action(a,invite),/1 000/);
+  store.find(a.token).wallet.coins=2000;
+  action(a,invite); action(a,invite); assert.equal(coins(),1000);
+  action(b,{action:"decline",invitationId:store.find(b.token).social.invitations[0].id}); assert.equal(coins(),1000);
+  f.advance(31000); action(a,{...invite,requestId:randomUUID()});
+  f.advance(7*86400000); store.view(store.find(a.token)); assert.equal(coins(),0);
+});
+
 function fixture(filePath = null) {
   let now = Date.UTC(2026, 9, 22);
   const store = new ProfileStore({ filePath, now: () => now });
