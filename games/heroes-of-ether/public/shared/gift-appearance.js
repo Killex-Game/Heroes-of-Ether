@@ -23,7 +23,27 @@
   }
   const records = new WeakMap(), watched = new Set(); let timer;
   function refresh(host, record) {
-    const id=selected(record.ends);
+    const now = Date.now();
+    const id = selected(record.ends, now);
+    if (record.lobby) {
+      if (id) {
+        if (!record.clock) {
+          record.clock = document.createElement("time");
+          record.clock.className = "lobby-avatar-countdown";
+          host.append(record.clock);
+        }
+        const seconds = Math.ceil((record.ends[id] - now) / 1000);
+        const text = root.KillexIdentity.formatDuration(seconds);
+        if (record.clock.textContent !== text) {
+          record.clock.textContent = text;
+          record.clock.dateTime = "PT" + seconds + "S";
+          record.clock.setAttribute("aria-label", "До смены облика " + text);
+        }
+      } else if (record.clock) {
+        record.clock.remove();
+        record.clock = null;
+      }
+    }
     if (host.dataset.giftVisual === id) return !!id;
     host.dataset.giftVisual=id;
     let overlay=host.querySelector(":scope > .gift-avatar-overlay");
@@ -40,8 +60,11 @@
   function bind(host, profile) {
     if (!host) return;
     let record=records.get(host);
-    if(!record){record={ref:new WeakRef(host)};records.set(host,record);}
-    record.ends=profile?.giftAppearance;
+    if(!record){record={ref:new WeakRef(host), lobby:!!host.querySelector("#lobbySkin")};records.set(host,record);}
+    const effects = profile?.social?.effects;
+    record.ends = Array.isArray(effects)
+      ? Object.fromEntries(effects.filter(effect => Object.hasOwn(paths, effect.id)).map(effect => [effect.id, effect.until]))
+      : profile?.giftAppearance;
     if(refresh(host,record)){watched.add(record.ref);schedule();}else watched.delete(record.ref);
   }
   if(root.document) {

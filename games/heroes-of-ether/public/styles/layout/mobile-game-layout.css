@@ -65,7 +65,7 @@
   #lobby .lobby-wallet-actions, #lobby .lobby-event-actions { display: contents; }
   #lobby .lobby-shortcuts {
     display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-    gap: 5px; width: 100%; min-width: 0;
+    grid-auto-rows: 44px; align-items: stretch; gap: 5px; width: 100%; min-width: 0;
   }
   @container lobby-wallet (max-width: 350px) {
     #lobby .lobby-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -77,6 +77,22 @@
     width: 100%; min-width: 0; max-width: none; height: 44px; min-height: 44px;
     padding: 2px 4px; margin: 0; gap: 0 3px;
     font-size: 11px; line-height: 1.12; white-space: normal;
+    border: 1px solid var(--prism-edge) !important; border-radius: 12px;
+    box-shadow: inset 0 1px 1px #ffffff80, inset 0 -2px 0 #19334833 !important;
+  }
+  /* Paint the rim on the button so every face ends at the edge of the same grid track. */
+  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #blackFridayButton) {
+    background: linear-gradient(145deg, var(--prism-face-top), var(--prism-face-bottom)) !important;
+  }
+  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #blackFridayButton)::before {
+    content: none;
+  }
+  #lobby .lobby-wallet-tools #rouletteButton:has(#rouletteTicketBadge:not([hidden])) {
+    grid-template-rows: 21px 12px;
+  }
+  #lobby .lobby-wallet-tools #rouletteTicketBadge:not([hidden]) {
+    position: static; grid-area: 2 / 1 / 3 / -1; justify-self: center;
+    min-width: 18px; padding: 0 4px; line-height: 10px; font-size: 9px;
   }
   #lobby .lobby-shortcuts :is(#promotionsButton, #rouletteButton, #blackFridayButton, #alchemyButton) > img,
   #lobby .lobby-shortcuts #rouletteButton .roulette-lock {
@@ -115,6 +131,13 @@
   #lobby .progress-summary { justify-content: space-between; font-size: 11px; gap: 4px; }
   #lobby .progress-greatness { position: static; grid-area: 1/2; padding: 4px 9px; }
   #lobby .progress-greatness > span { font-size: 9px; }
+  #lobby .player-progress:has(.progress-status-row) { grid-template: auto auto / minmax(0, 1fr); gap: 3px; }
+  #lobby .progress-status-row { position: static; grid-area: 2 / 1; height: 24px; gap: 4px; }
+  #lobby .progress-status-row .progress-greatness { display: flex; align-items: center; gap: 3px; padding: 1px 4px; height: 24px; }
+  #lobby .progress-status-row .lobby-gift-effects { flex: 1; }
+  #lobby .progress-status-row .lobby-gift-chip { flex: 0 1 24px; min-width: 15px; height: 24px; padding: 1px; justify-content: center; }
+  #lobby .progress-status-row .lobby-gift-chip img { width: 100%; max-width: 20px; height: 20px; }
+  #lobby .progress-status-row .lobby-gift-chip span { display: none; }
   #lobby #progressGreatness { font-size: 13px; }
   #lobby .skin-stage { grid-area: skin; height: auto; min-height: 100px; grid-template-columns: 44px minmax(0, 96px) 44px; justify-content: center; gap: 4px; container-type: normal; padding: 0; }
   #lobby .skin-art { width: min(100%, 82px); height: auto; aspect-ratio: 1; transform: none; justify-self: center; }

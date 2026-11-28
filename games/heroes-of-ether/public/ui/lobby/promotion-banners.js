@@ -126,6 +126,24 @@
   }
   const account = document.getElementById("accountButton"),
     icons = document.createElement("span");
+  // A preview opened before the layout update can still serve the previous lobby markup.
+  const actions = account.parentElement;
+  if (!actions.closest(".lobby-shortcuts")) {
+    const events = actions.nextElementSibling;
+    if (events?.classList.contains("lobby-event-actions")) {
+      const shortcuts = document.createElement("div");
+      shortcuts.className = "lobby-shortcuts";
+      actions.before(shortcuts);
+      shortcuts.append(actions, events);
+    }
+  }
+  const offer = document.getElementById("promotionsButton");
+  if (!offer.querySelector(".promotion-button-title")) {
+    const caption = document.createElement("span");
+    caption.className = "promotion-button-title";
+    offer.prepend(caption);
+    caption.append(offer.querySelector("img"), offer.querySelector("strong"));
+  }
   icons.className = "account-button-icons";
   for (const tier of ["vip", "premium"]) {
     const img = new Image();

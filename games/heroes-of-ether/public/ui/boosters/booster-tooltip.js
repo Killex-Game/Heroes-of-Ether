@@ -62,7 +62,7 @@
         const clock = document.createElement("p");
         clock.className = "tooltip-effect-countdown";
         const update = () => {
-          const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+          const seconds = Math.max(0, Math.ceil((Number(node.dataset.tooltipUntil) - Date.now()) / 1000));
           clock.textContent = "Осталось: " + [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60]
             .map(n => String(n).padStart(2, "0")).join(":");
         };

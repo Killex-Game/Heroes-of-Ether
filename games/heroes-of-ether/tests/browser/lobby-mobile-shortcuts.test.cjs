@@ -56,8 +56,11 @@ test("Mobile lobby shortcuts fit with different event schedules and a full count
         badge.hidden = n !== 5;
         return {
           buttons: [...row.querySelectorAll("button:not([hidden])")].map(el => ({
-            id: el.id, box: rect(el), children: [...el.children]
-              .filter(c => c !== badge && !c.hidden && getComputedStyle(c).display !== "none" && getComputedStyle(c).visibility !== "hidden")
+            id: el.id, box: rect(el), border: getComputedStyle(el).borderTopWidth,
+            radius: getComputedStyle(el).borderRadius, shadow: getComputedStyle(el).boxShadow,
+            face: getComputedStyle(el).backgroundImage, before:getComputedStyle(el,"::before").content,
+            children: [...el.children]
+              .filter(c => !c.hidden && getComputedStyle(c).display !== "none" && getComputedStyle(c).visibility !== "hidden")
               .map(rect)
           })),
           caption: rect(promo.querySelector("strong")), timer: rect(timer),
@@ -65,8 +68,14 @@ test("Mobile lobby shortcuts fit with different event schedules and a full count
       }, count);
       const {buttons, caption, timer} = measurements;
       assert.equal(buttons.length, count);
-      for (const {id, box, children} of buttons) {
+      for (const {id, box, children, border, radius, shadow, face, before} of buttons) {
         assert.ok(Math.abs(box.width - buttons[0].box.width) <= 1 && box.height === 44, id+" at "+width);
+        assert.equal(border, "1px", id);
+        assert.equal(radius, buttons[0].radius, id);
+        assert.ok(shadow.includes("inset") && shadow === buttons[0].shadow, id);
+        assert.notEqual(face, "none", id);
+        assert.ok(["none","normal"].includes(before), id);
+        if (Math.abs(box.y - buttons[0].box.y) < 44) assert.equal(box.y, buttons[0].box.y, id);
         for (const c of children) assert.ok(c.left >= box.left-1 && c.right <= box.right+1 &&
           c.top >= box.top-1 && c.bottom <= box.bottom+1, id+" overflow at "+width+" with "+count+" buttons");
       }

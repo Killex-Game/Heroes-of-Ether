@@ -91,7 +91,53 @@
   height: 42px;
   min-width: 150px;
 }
+#lobby .progress-status-row {
+  display: flex;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  pointer-events: none;
+}
+#lobby .progress-status-row .progress-greatness {
+  position: static;
+  flex: none;
+  pointer-events: auto;
+}
+.lobby-gift-effects {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.lobby-gift-effects::-webkit-scrollbar { display: none; }
+.lobby-gift-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 26px;
+  margin: 0;
+  padding: 2px 3px;
+  border: 1px solid #bd965a;
+  border-radius: 7px;
+  background: var(--ui-c-fff3d9, #fff3d9);
+  color: var(--ui-c-59316c, #59316c);
+  font-family: inherit;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+}
+.lobby-gift-chip img { display: block; width: 20px; height: 20px; object-fit: contain; }
+.lobby-gift-chip span { font-size: 11px; white-space: nowrap; }
+.lobby-gift-chip:focus-visible { outline: 2px solid #34648a; outline-offset: -2px; }
+.lobby-gift-effects:has(> :nth-child(4)) .lobby-gift-chip span { display: none; }
 @media (min-width: 961px) {
+  #lobby .progress-status-row { position: absolute; top: calc(100% + 12px); inset-inline: 0; grid-area: auto; }
   #lobby .player-progress {
     position: relative;
     z-index: 2;

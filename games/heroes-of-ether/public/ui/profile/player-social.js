@@ -19,6 +19,49 @@
     loading = null;
   const seen = new Set(),
     currency = { coins: "монет", crystals: "кристаллов", bucks: "эфира" };
+  const greatness = document.querySelector("#lobby .progress-greatness");
+  const effectRail = el("div", "lobby-gift-effects");
+  effectRail.setAttribute("role", "group");
+  effectRail.setAttribute("aria-label", "Активные подарки");
+  if (greatness) {
+    const row = el("div", "progress-status-row");
+    greatness.before(row);
+    row.append(greatness, effectRail);
+  }
+  const effectButtons = new Map();
+  let nextExpiry = 0, expiryTimer;
+  function renderGiftEffects() {
+    const now = Date.now();
+    const effects = (own?.social?.effects || []).filter(effect => effect.until > now);
+    const active = new Set(effects.map(effect => effect.id));
+    for (const [id, node] of effectButtons) {
+      if (active.has(id)) continue;
+      node.remove();
+      effectButtons.delete(id);
+    }
+    effects.forEach((effect, index) => {
+      let node = effectButtons.get(effect.id);
+      if (!node) {
+        node = button("", () => node.focus({ preventScroll: true }), "lobby-gift-chip");
+        node.setAttribute("aria-label", effect.name);
+        const img = el("img");
+        img.alt = "";
+        img.src = window.KillexArtRevision.url(effect.icon);
+        node.append(img, el("span", "", effect.name));
+        effectButtons.set(effect.id, node);
+      }
+      if (effectRail.children[index] !== node)
+        effectRail.insertBefore(node, effectRail.children[index] || null);
+      window.KillexBoosterTooltip.attach(node, {name:effect.name, usage:effect.description, until:effect.until});
+    });
+    const expires = effects.length ? Math.min(...effects.map(effect => effect.until)) : 0;
+    if (expires !== nextExpiry) {
+      clearTimeout(expiryTimer);
+      nextExpiry = expires;
+      if (expires) expiryTimer = setTimeout(renderGiftEffects, Math.max(1, expires - now));
+    }
+  }
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) renderGiftEffects(); });
   const giftPrice = (item) => {
     const price = el("span", "social-gift-price", Number(item.price).toLocaleString("ru-RU")),
       icon = el("img");
@@ -520,6 +563,7 @@
     if (own?.id !== event.detail?.id) { seen.clear(); shownGifts.clear(); giftAck = null; }
     own = event.detail;
     if (own.social) state = own.social;
+    renderGiftEffects();
     showNotices();
     load();
   });

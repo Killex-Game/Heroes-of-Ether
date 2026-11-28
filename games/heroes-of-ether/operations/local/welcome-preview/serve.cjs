@@ -11,7 +11,7 @@ const game = createGameServer({arenaPolicy:require("../../../config/arena-rooms.
 const server = game.httpServer;
 const publicRoot = path.resolve(__dirname,"../../../public");
 const routes = new Map([["/welcome/replay.js","text/javascript"]]);
-const page = fs.readFileSync(path.join(publicRoot,"index.html"),"utf8").replace("<html ", "<html data-welcome-preview ").replace("</head>",
+const page = () => fs.readFileSync(path.join(publicRoot,"index.html"),"utf8").replace("<html ", "<html data-welcome-preview ").replace("</head>",
   '<script defer src="/welcome/replay.js"></script></head>');
 const localCookie = "killex_welcome_preview_session";
 function isolate(req) {
@@ -34,7 +34,7 @@ server.on("request",(req,res)=>{
   if(req.method==="GET" && (pathname==="/" || pathname==="/index.html" || routes.has(pathname))){
     res.setHeader("Cache-Control","no-store");
     res.setHeader("Content-Type",routes.get(pathname) || "text/html; charset=utf-8");
-    return res.end(routes.has(pathname)?fs.readFileSync(path.join(__dirname,path.basename(pathname))):page);
+    return res.end(routes.has(pathname)?fs.readFileSync(path.join(__dirname,path.basename(pathname))):page());
   }
   for(const listener of original) listener.call(server,req,res);
 });

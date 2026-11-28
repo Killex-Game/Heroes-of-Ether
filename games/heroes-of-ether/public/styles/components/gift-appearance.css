@@ -6,3 +6,18 @@
 }
 :is([data-gift-visual="curse"], [data-gift-visual="hex"], [data-gift-visual="infection"]) > img.gift-avatar-overlay { background: #30233c; }
 :is([data-gift-visual="curse"], [data-gift-visual="hex"], [data-gift-visual="infection"]) > img:not(.gift-avatar-overlay) { visibility: hidden; }
+.avatar-disc > .lobby-avatar-countdown {
+  position: absolute;
+  left: 50%;
+  bottom: 17%;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 2px 5px;
+  border: 1px solid #e3c89a;
+  border-radius: 12px;
+  color: #fff8e5;
+  background: #211930e8;
+  font: 600 clamp(10px, 1vw, 14px)/1.1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
