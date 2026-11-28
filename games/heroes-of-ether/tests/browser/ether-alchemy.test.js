@@ -70,7 +70,10 @@ const results=[];
    await page.locator('#etherGeneratorDialog').waitFor({state:'visible'});
    assert.equal(await page.locator('#etherGeneratorDialog .alchemy-shelf, #etherGeneratorDialog #alchemyBook, #etherGeneratorDialog .alchemy-ingredients').count(),0);
    for(const [width,height] of [[1366,768],[390,844]]) {
-    await page.setViewportSize({width,height});await page.locator('.ether-generator-art').evaluate(n=>n.decode());
+    await page.setViewportSize({width,height});await page.locator('.ether-generator-art').evaluate(async art=>{
+     for(const part of art.querySelectorAll("image")) { const image=new Image(); image.src=part.href.baseVal; await image.decode(); }
+     if(!art.querySelector(".generator-moving-orb").getAnimations().length) throw Error("Generator orb is still");
+    });
     await page.screenshot({path:path.join(output,engine+'-generator-'+width+'.png')});
     const box=await page.locator('#etherGeneratorDialog').evaluate(n=>({w:n.clientWidth,sw:n.scrollWidth,h:n.getBoundingClientRect().height,tail:n.getBoundingClientRect().bottom-n.querySelector('main').getBoundingClientRect().bottom}));
     assert(box.sw<=box.w+1&&box.h<=height&&box.tail<=26,JSON.stringify(box));
