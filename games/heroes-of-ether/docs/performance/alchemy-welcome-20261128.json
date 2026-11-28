@@ -1,0 +1,83 @@
+{
+  "release": "20261128-alchemy-welcome",
+  "source": "87cd5cd9e7de0c2ba346b0ef870f4d428df1b3cf",
+  "health": {
+    "at": "2026-11-28T02:26:25.301Z",
+    "entryOpen": true,
+    "databaseHealthy": true,
+    "revision": 7219169,
+    "gamePid": 1172621,
+    "adminPid": 1163,
+    "candidateInstalled": true
+  },
+  "publicVerification": {
+    "httpsFilesVerified": 12,
+    "admin": true,
+    "game": true,
+    "entryOpen": true,
+    "onboardingLocalOnly": true
+  },
+  "backup": {
+    "archiveSha256": "5d87e77ebb6fd5d2bc2df34ac7a2b7f3b98eccd010c9c0213a354dbea86d85e1",
+    "revision": 7219168,
+    "profiles": 1752,
+    "clans": 138,
+    "postgresqlArchiveVerified": true
+  },
+  "linux": {
+    "totalPassed": 318,
+    "totalFailed": 0,
+    "totalSkipped": 0,
+    "allRequiredChecksPassed": true
+  },
+  "runtimeFiles": 19,
+  "arenaBoosterCatalog": {
+    "ready": 51,
+    "potions": 16,
+    "successfulUsesOnly": true,
+    "exchangeExcluded": true
+  },
+  "exchangeScroll": {
+    "fixedOutsideGrid": true,
+    "viewports": [
+      "1440x900",
+      "844x390",
+      "390x700"
+    ],
+    "inputs": [
+      "wheel",
+      "touch"
+    ]
+  },
+  "generator": {
+    "separateResultDialog": true,
+    "animatedOrbPixelsVerified": true
+  },
+  "delivery": {
+    "twoAccountReplyAndReload": [
+      "Chromium",
+      "Firefox",
+      "WebKit"
+    ],
+    "initialFirefoxRun": "One timeout opening picker; independent rerun completed. Historical reciprocal operation could not be confirmed."
+  },
+  "alchemyRanking": {
+    "metric": "bottlesBrewed",
+    "day": "Europe/Moscow",
+    "historicalDaysBackfilled": false
+  },
+  "welcome": {
+    "environment": "localhost:3105 only",
+    "checks": [
+      "name required",
+      "persistent name",
+      "isolated cookie",
+      "painted stars animate",
+      "procedural stars animate"
+    ]
+  },
+  "testNotes": [
+    "Legacy all-casts fixture expected an achievement at 100; updated fixture to the deployed first threshold of 1000, checked all 51 catalog entries.",
+    "Initial generator browser check used HTMLImageElement.decode on the new SVG. Updated the check to decode both raster layers and verify rotation."
+  ]
+}
