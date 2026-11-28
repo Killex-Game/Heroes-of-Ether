@@ -8,12 +8,12 @@ function redeem(f,amount){
  f.store.data.promoCodes={version:1,revision:0,items:[{...row,id:randomUUID(),redeemed:0,createdAt:at,updatedAt:at}]};
  return promo.redeem(f.store,f.token,{code:row.code,requestId:randomUUID()});
 }
-test("Сундук по промокоду без клана: открытие убирает уведомление, повтор и перезапуск не повторяют награду",t=>{
+test("Сундук по промокоду без клана: новая выдача проходит без уведомления, повтор и перезапуск не повторяют награду",t=>{
  const file=path.join(temporary(t,"clan-chest-notices"),"profiles.json"),f=setup(file);
  redeem(f,1);
  assert.equal(f.player().clanId,null);
  const id=f.player().clanChests.items[0].id,act=(action,requestId=randomUUID())=>f.store.clanChestAction(f.token,{action,chestId:id,requestId});
- assert.equal(f.store.view(f.player()).clanChests.notices.length,1);
+ assert.deepEqual(f.store.view(f.player()).clanChests.notices,[]);
  act("claim");act("prepare");
  const before=structuredClone(f.player()),rename=fs.renameSync;
  const failure=t.mock.method(fs,"renameSync",(from,to)=>{if(to===file)throw Error("test disk full");return rename(from,to)});
@@ -25,7 +25,8 @@ test("Сундук по промокоду без клана: открытие �
 });
 test("Старые уведомления без сундука скрыты во всех проекциях; другие награды и доступные сундуки остаются",()=>{
  const f=setup();redeem(f,2);const p=f.player();
- const [first,second]=p.clanChests.items;const missing=p.clanChests.notices.find(n=>n.chestId===first.id);
+ const [first,second]=p.clanChests.items;for(const item of [first,second]) { chests.notice(p,"Клановый сундук высшей степени",at);p.clanChests.notices.at(-1).chestId=item.id; }
+ const missing=p.clanChests.notices[0];
  p.clanChests.items=p.clanChests.items.filter(i=>i.id!==first.id);
  chests.notice(p,"Награда за неделю: Бронзовая",at);chests.notice(p,"Кубок за 2 сезон Бронзовая 2026",at);chests.notice(p,"Клановый сундук высшей степени: срок истёк",at,"expired");
  const original=structuredClone(p),view=chests.view(p,at);
@@ -33,7 +34,7 @@ test("Старые уведомления без сундука скрыты в�
  assert.equal(f.store.view(p).clanChests.notices.some(n=>n.id===missing.id),false);
 });
 test("Уведомления старого формата без chestId и истёкшие сундуки не дают ложной доступности",()=>{
- const f=setup(),p=f.player();chests.grant(p,"low",at);const item=p.clanChests.items[0],notice=p.clanChests.notices[0];delete notice.chestId;
+ const f=setup(),p=f.player();chests.grant(p,"low",at);const item=p.clanChests.items[0];chests.notice(p,chests.view(p,at).items[0].chestName,at);
  assert.equal(chests.view(p,at).notices.length,1);
  item.expiresAt=at;assert.equal(chests.view(p,at).notices.length,0);
  item.stored=true;assert.equal(chests.view(p,at).notices.length,1,"stored chest has no expiration");

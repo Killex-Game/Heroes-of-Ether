@@ -1,0 +1,81 @@
+{
+  "release": "20261128-treasury-gifts",
+  "runtimeSource": "669a07c54c4a75857a5f9de55a021ca980cd58a8",
+  "previousRuntimeSource": "b877fed",
+  "openedUTC": "2026-11-28T01:39:16.141000+00:00",
+  "health": {
+    "at": "2026-11-28T01:39:44.223Z",
+    "entryOpen": true,
+    "databaseHealthy": true,
+    "revision": 7218382,
+    "gamePid": 1167269,
+    "adminPid": 1163,
+    "candidateInstalled": true
+  },
+  "publicHTTP": {
+    "publicFilesVerified": 35,
+    "gameAndAdminTLSVerified": true,
+    "maintenance": false
+  },
+  "verifiedRuntimeFiles": 2738,
+  "changedRuntimeFiles": 55,
+  "data": {
+    "profiles": 1750,
+    "clans": 138,
+    "revisionBefore": 7218381,
+    "revisionAfterRestart": 7218382,
+    "calendarReplayExact": true,
+    "allOtherFieldsEqual": true,
+    "postgresqlVerified": true,
+    "backupSha256": "73631b6f9dabbd026f4d5533498753e8e044fda245673a35b6851504364b2254"
+  },
+  "operations": {
+    "warningSeconds": 45,
+    "humansInArenaAtMaintenance": 0,
+    "gameStoppedCleanly": true,
+    "tlsIncident": "Nginx continued to serve the expired certificate after renewal and an unsuccessful deploy hook. Reloaded Nginx after config test and installed a periodic served-versus-renewed certificate check."
+  },
+  "checks": {
+    "linux": {
+      "totalPassed": 306,
+      "totalFailed": 0,
+      "totalSkipped": 0,
+      "allRequiredChecksPassed": true
+    },
+    "windowsBroadInitial": {
+      "total": 2623,
+      "passed": 2573,
+      "failed": 42,
+      "skipped": 8
+    },
+    "windowsFollowup": {
+      "previousSourceAlsoFailed": 35,
+      "newChestNoticeCasesUsingUpdatedFixtures": 7,
+      "noticeSuitePass": 8,
+      "noticeSuiteFail": 0
+    },
+    "browser": {
+      "testedWidths": [
+        1440,
+        844,
+        390
+      ],
+      "mobileExchange": true,
+      "activeAlchemyBannerOpensCauldron": true
+    }
+  },
+  "exchangeDocument": {
+    "relativeFile": "deliveries/booster-exchange-20261128/Обменник — 35 предложений и секретный сундук.docx",
+    "sha256": "3db5194088070aa95f4a342482cdd504d70b20bee1c9d0c420cd2f3865906444",
+    "weeklyOffers": 35,
+    "pages": 4
+  },
+  "userFacingChanges": [
+    "Chest destination and free-space checks, status-expiry overflow and notices",
+    "Secret treasury chest with fixed draw and replay protection",
+    "Marriage invitation costs 1000 coins, declined clan applications retain 50-coin fee",
+    "Gift notes up to 120 characters, per-letter filtering and owner-only moderation history",
+    "Premium-only H slot, alchemy rewards, corrected prince gaze, profile and lobby updates",
+    "Exchange layout, event banner opens active activity, arena limit label and recipe seconds"
+  ]
+}

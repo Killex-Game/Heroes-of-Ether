@@ -19,6 +19,7 @@ test("Profile API removes notices at 24 hours and accepts a stale Read action wi
     premiumUntil: now + 3 * 86400000,
   };
   chests.grant(get(), "high", now, { claimRequired: true });
+  chests.notice(get(), "Итоги клана", profiles.now());
   const before = structuredClone(get().clanChests),
     app = createGameServer({ profiles, autoTick: false, testBots: { enabled: false } });
   app.wallNow = () => now;
@@ -54,6 +55,7 @@ test("Clan display acknowledgements require the owner's session and retain chest
     auth = profiles.open(),
     get = () => profiles.find(auth.token);
   chests.grant(get(), "high", profiles.now(), { claimRequired: true });
+  chests.notice(get(), "Итоги клана", profiles.now());
   const before = structuredClone(get().clanChests);
   const app = createGameServer({ profiles, autoTick: false, testBots: { enabled: false } });
   app.httpServer.listen(0, "127.0.0.1");

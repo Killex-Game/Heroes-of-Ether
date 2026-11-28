@@ -20,6 +20,7 @@ test("Clan notices expire at 24 hours from arrival, independently of display and
     premiumUntil: AT + 3 * DAY,
   };
   chests.grant(p, "high", AT, { claimRequired: true });
+  chests.notice(p, "Итоги клана", AT);
   chests.notice(p, "Показанная награда", AT);
   p.clanChests.notices[1].notifiedAt = AT + DAY - 1;
   chests.notice(p, "Новая награда", AT + 1000);
@@ -61,6 +62,7 @@ test("Automatic notice cleanup survives reload and rolls back on disk failure wi
     premiumUntil: AT + 3 * DAY,
   };
   chests.grant(get(), "high", AT, { claimRequired: true });
+  chests.notice(get(), "Итоги клана", AT);
   store.save(store.data, now);
   const before = structuredClone(store.data),
     reward = structuredClone(get().clanChests.items);
@@ -132,5 +134,5 @@ test("Clan notice first-display receipts persist independently of rewards, with 
     requestId: randomUUID(),
   });
   assert.equal(reload.find(auth.token).clanChests.items[0].stored, true);
-  assert.deepEqual(reload.find(auth.token).clanChests.notices.slice(0, 2), expected.notices);
+  assert.deepEqual(reload.find(auth.token).clanChests.notices.slice(0, expected.notices.length), expected.notices);
 });
