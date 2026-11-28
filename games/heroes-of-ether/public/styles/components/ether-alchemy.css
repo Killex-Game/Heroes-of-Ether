@@ -58,7 +58,7 @@ body:has(#alchemyDialog[open]) #lobby *::after { animation-play-state:paused!imp
 .alchemy-effect { flex-shrink:0; text-align:center; margin:0 0 4px; font-size:15px; line-height:1.4; }
 .alchemy-recipe-items { flex-shrink:0; width:100%; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px 12px; margin:3px 0; }
 .alchemy-recipe-cost { display:grid; grid-template-columns:34px 1fr auto; align-items:center; gap:4px; font-size:12px; line-height:1.2; }
-.alchemy-recipe-cost .alchemy-ingredient-art { width:34px; }
+.alchemy-recipe-ingredient { width:100%; max-width:34px; height:auto; object-fit:contain; }
 .alchemy-recipe-cost[data-enough="false"] strong { color:#a33e26; }
 .alchemy-recipe-content>button:last-child { margin-bottom:auto; }
 .alchemy-recipe-content>button { flex-shrink:0; width:100%; }

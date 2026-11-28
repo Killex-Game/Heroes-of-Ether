@@ -58,7 +58,10 @@
         const content = el("div", "alchemy-recipe-content"), items = el("div", "alchemy-recipe-items");
         for (const cost of p.ingredients) {
           const row = el("div", "alchemy-recipe-cost"); row.dataset.ingredient = cost.id;
-          row.append(window.KillexAlchemyArt.element(cost.id), el("span", "", R.ingredient(cost.id).name), el("strong", "", "× " + cost.count)); items.append(row);
+          const ingredient = R.ingredient(cost.id);
+          const icon = img(ingredient.image, "alchemy-recipe-ingredient");
+          icon.width = icon.height = 34;
+          row.append(icon, el("span", "", ingredient.name), el("strong", "", "× " + cost.count)); items.append(row);
         }
         const brew = button("Сварить × " + p.yield, () => this.act("brew", p.id)); brew.dataset.action = "brew";
         const equip = button("В слот Z", () => this.act("equip", p.id), "sf-button sf-tertiary"); equip.dataset.action = "equip";
@@ -187,7 +190,7 @@
       if (!visible()) return;
       const target = this.generator.getBoundingClientRect(), root = this.dialog.getBoundingClientRect();
       const promises = origins.map(({ id, rect }, i) => {
-        const node = window.KillexAlchemyArt.element(id); node.classList.add("alchemy-flight");
+        const node = img(R.ingredient(id).image, "alchemy-flight");
         Object.assign(node.style, { left: rect.left - root.left + this.dialog.scrollLeft - this.dialog.clientLeft + "px", top: rect.top - root.top + this.dialog.scrollTop - this.dialog.clientTop + "px", width: rect.width + "px", height: rect.height + "px" });
         this.dialog.append(node); this.flights.add(node);
         return this.play(node, [{ transform: "translate(0,0) scale(1)", opacity: 1 },
@@ -213,7 +216,7 @@
       const visit = this.visit;
       const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 12000);
       const card = this.recipeCards.get(potionId);
-      const origins = action === "brew" ? [...card.querySelectorAll(".alchemy-ingredient-art")].map(n => ({ id: n.dataset.ingredient, rect: n.getBoundingClientRect() })) : [];
+      const origins = action === "brew" ? [...card.querySelectorAll(".alchemy-recipe-cost")].map(row => ({ id: row.dataset.ingredient, rect: row.firstElementChild.getBoundingClientRect() })) : [];
       this.busy = true; this.notice.textContent = ""; this.sync();
       try {
         const response = await fetch("/api/alchemy/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, requestId }), signal: controller.signal });

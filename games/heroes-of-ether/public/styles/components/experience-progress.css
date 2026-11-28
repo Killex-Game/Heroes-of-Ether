@@ -144,11 +144,24 @@
 #lifeEventItems[hidden] {
   display: none;
 }
+.life-result-stats:has(#lifeEventItems[data-alchemy]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.life-result-stats:has(#lifeEventItems[data-alchemy]) > :nth-child(-n+2) {
+  grid-column: span 2;
+}
+#lifeEventItems[data-alchemy] {
+  grid-column: span 3;
+  min-width: 0;
+}
 #lifeEventCounts {
   display: flex;
   gap: 8px;
   flex-wrap: wrap;
   font-size: 15px;
+}
+#lifeEventItems[data-alchemy] #lifeEventCounts {
+  gap: 4px;
 }
 #lifeEventCounts span {
   display: inline-flex;

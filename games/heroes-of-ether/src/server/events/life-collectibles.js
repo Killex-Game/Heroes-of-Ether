@@ -1,5 +1,6 @@
 "use strict";
 // Each event supplies its own life counters; the result dialog consumes one common format.
+const alchemy = require("../../../public/shared/alchemy-rules");
 const sources = [
   (p, lifeId) =>
     Object.entries(p.easter?.runs || {})
@@ -14,6 +15,16 @@ const sources = [
           count: s.life.eggs[i],
         })),
       ),
+  (p, lifeId) => {
+    const session = p.progress?.session;
+    if (session?.id !== lifeId || !session.alchemyRun) return [];
+    const runs = [...(session.alchemyPreviousRuns || []), [session.alchemyRun, session.alchemyIngredients]];
+    return alchemy.ingredients.flatMap(({ id, name, image }) =>
+      runs.filter(([, counts]) => counts[id] > 0).map(([runId, counts]) => ({
+        runId, eventId: alchemy.manifest.id, itemId: id, name, image, count: counts[id],
+      })),
+    );
+  },
 ];
 const forLife = (p, lifeId) => sources.flatMap((source) => source(p, lifeId));
 function validate(items) {

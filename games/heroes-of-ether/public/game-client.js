@@ -392,9 +392,30 @@
     $("lifeEarned").textContent = `+${lifeResult.earnedXp.toLocaleString("ru-RU")}`;
     $("lifeKills").textContent = formatMass(lifeResult.kills || 0);
     const collected = lifeResult.eventItems || [];
-    $("lifeEventItems").hidden = !collected.length;
+    const ingredients = new Map();
+    const rows = [];
+    let ingredientCount = 0;
+    for (const item of collected) {
+      if (item.eventId !== "ether-alchemy") {
+        rows.push(item);
+        continue;
+      }
+      ingredientCount += item.count;
+      const entry = ingredients.get(item.itemId);
+      if (entry) entry.count += item.count;
+      else {
+        const row = { ...item };
+        ingredients.set(item.itemId, row);
+        rows.push(row);
+      }
+    }
+    const eventItems = $("lifeEventItems");
+    eventItems.hidden = !rows.length;
+    eventItems.toggleAttribute("data-alchemy", ingredients.size > 0);
+    eventItems.querySelector("dt").textContent = ingredients.size && ingredients.size === rows.length
+      ? `Собрано ингредиентов: ${ingredientCount.toLocaleString("ru-RU")}` : "Собрано";
     $("lifeEventCounts").replaceChildren(
-      ...collected.map((item) => {
+      ...rows.map((item) => {
         const row = document.createElement("span"),
           icon = document.createElement("img"),
           amount = document.createElement("b");

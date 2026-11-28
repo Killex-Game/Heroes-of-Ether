@@ -23,6 +23,36 @@ test("brew and exchange roll back on save failure, survive restart and replay ex
  }
  assert.equal(f.p().alchemy.natural,50000);assert.equal(f.p().inventory.alchemy_strength,7);
 });
+test("arena results report credited ingredients from this life, including a change of event run", t => {
+  const f = setup(t);
+  let at = f.at;
+  const progress = (type, lifeId, fields = {}) => f.store.applyArenaProgress(randomUUID(),
+    [{ type, profileId: f.p().id, lifeId, ...fields }], at);
+  const firstRun = f.events.active().id;
+  progress("lifeStarted", "visit");
+  const pickup = { runId: firstRun, natural: 9, ingredients: { mushroom: 3, leaf: 1, dew: 0 } };
+  progress("alchemyGather", "visit", pickup);
+  progress("alchemyGather", "visit", pickup);
+  const command = (action, fields) => f.events.apply("test", action,
+    { revision: f.events.data.revision, requestId: randomUUID(), ...fields });
+  command("stop", { runId: firstRun });
+  command("start", { eventId: A.manifest.id });
+  const nextRun = f.events.active().id;
+  at++;
+  progress("alchemyGather", "visit", { runId: nextRun, natural: 9, ingredients: { leaf: 2, berries: 1 } });
+  progress("lifeEnded", "visit", { reason: "absorbed", durationSeconds: 12 });
+  const items = f.p().progress.lastLife.eventItems;
+  assert.deepEqual(items.map(i => [i.itemId, i.count, i.runId]), [
+    ["mushroom", 3, firstRun], ["leaf", 1, firstRun], ["leaf", 2, nextRun], ["berries", 1, nextRun],
+  ]);
+  assert.equal(f.p().alchemy.ingredients.mushroom, 6);
+  assert.deepEqual(new ProfileStore({ filePath: f.filePath }).find(f.user.token).progress.lastLife.eventItems, items);
+  progress("lifeStarted", "empty");
+  progress("alchemyGather", "visit", pickup);
+  progress("alchemyGather", "empty", { runId: nextRun, natural: 7, ingredients: {} });
+  progress("lifeEnded", "empty", { reason: "left", durationSeconds: 1 });
+  assert.deepEqual(f.p().progress.lastLife.eventItems, []);
+});
 test("network Z slot enforces selected potion and one per life; laboratory requires lobby",async t=>{
  const f=setup(t),arena=new Arena({etherCount:0}),app=createGameServer({profiles:f.store,events:f.events,arena,autoTick:false,wallNow:()=>f.at,now:()=>5000,testBots:{enabled:false}});
  t.after(()=>app.close());app.httpServer.listen(0,"127.0.0.1");await once(app.httpServer,"listening");const url="http://127.0.0.1:"+app.httpServer.address().port;

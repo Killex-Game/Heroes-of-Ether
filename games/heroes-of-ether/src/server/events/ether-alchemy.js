@@ -51,6 +51,9 @@ function progress(profile, manager, event, at) {
     }
     if (inventory !== next.ingredients) {
       next = { ...next, ingredients: inventory };
+      if (session.alchemyRun && session.alchemyRun !== run.id) {
+        session.alchemyPreviousRuns = [...(session.alchemyPreviousRuns || []), [session.alchemyRun, session.alchemyIngredients]];
+      }
       session.alchemyRun = run.id; session.alchemyIngredients = totals;
     }
   }
