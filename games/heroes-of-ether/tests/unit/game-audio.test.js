@@ -150,6 +150,37 @@ test("Lobby music: gesture, late playback, pause settings and WebKit loop recove
   music.destroy();
 });
 
+test("Effi's title music follows the welcome scene, mute and the first allowed gesture", async () => {
+  const document = { hidden: false, addEventListener() {}, removeEventListener() {} };
+  class Audio {
+    constructor(src) { this.src = src; this.paused = true; this.allowPlay = false; }
+    addEventListener() {}
+    play() {
+      if (!this.allowPlay) return Promise.reject(new Error("NotAllowedError"));
+      this.paused = false;
+      return Promise.resolve();
+    }
+    pause() { this.paused = true; }
+  }
+  const music = new LobbyMusic({ document, Audio, volume: 0 });
+  const audio = music.audio;
+  music.setActive(true, true);
+  assert.match(audio.src, /ether-rebirth-title/);
+  assert(audio.paused);
+  music.setVolume(.5);
+  await Promise.resolve();
+  assert(audio.paused);
+  audio.allowPlay = true;
+  music.onGesture({ isTrusted: true });
+  assert(!audio.paused);
+  assert.equal(audio.volume, .16);
+  music.setActive(true, false);
+  assert.equal(music.audio, audio);
+  assert.match(audio.src, /tavern-circle/);
+  music.setActive(false);
+  assert(audio.paused);
+});
+
 test("Volume scales the existing mix, changes active audio and zero stops all playback", async () => {
   const document = { hidden: false, addEventListener() {}, removeEventListener() {} };
   class Audio {

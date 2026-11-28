@@ -173,7 +173,7 @@
 
   class LobbyMusic {
     constructor({ enabled = true, volume = 1, document = globalThis.document, Audio = globalThis.Audio } = {}) {
-      Object.assign(this, { enabled, document, active: false, unlocked: false });
+      Object.assign(this, { enabled, document, active: false, unlocked: false, cosmos: false });
       this.volume = volumeLevel(volume);
       this.audio = Audio ? new Audio("/assets/audio/tavern-circle-v1.mp3") : null;
       if (this.audio) {
@@ -193,11 +193,12 @@
       };
       this.onVisibility = () => this.sync();
       document.addEventListener("pointerdown", this.onGesture, { capture: true });
+      document.addEventListener("click", this.onGesture, { capture: true });
       document.addEventListener("keydown", this.onGesture, { capture: true });
       document.addEventListener("visibilitychange", this.onVisibility);
     }
     shouldPlay() {
-      return this.active && this.enabled && this.volume > 0 && this.unlocked && !this.document.hidden;
+      return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.cosmos) && !this.document.hidden;
     }
     sync() {
       if (!this.audio) return;
@@ -214,8 +215,16 @@
           .catch(() => {}); // Браузер может потребовать новый пользовательский жест.
       } catch (_) {}
     }
-    setActive(active) {
-      this.active = active === true;
+    setActive(active, cosmos = false) {
+      if (this.active === active && (!active || this.cosmos === cosmos)) return;
+      this.active = active;
+      if (active && this.cosmos !== cosmos) {
+        this.cosmos = cosmos;
+        if (this.audio) {
+          this.audio.pause();
+          this.audio.src = cosmos ? "/assets/audio/ether-rebirth-title-v1.mp3" : "/assets/audio/tavern-circle-v1.mp3";
+        }
+      }
       this.sync();
     }
     setEnabled(enabled) {
@@ -230,6 +239,7 @@
     destroy() {
       this.setActive(false);
       this.document.removeEventListener("pointerdown", this.onGesture, { capture: true });
+      this.document.removeEventListener("click", this.onGesture, { capture: true });
       this.document.removeEventListener("keydown", this.onGesture, { capture: true });
       this.document.removeEventListener("visibilitychange", this.onVisibility);
       if (this.audio) {

@@ -87,9 +87,10 @@
     const cosmos = !!document.querySelector('dialog[data-cosmos="true"]');
     const sound = preferences.sound && !cosmos;
     if (gameAudio.enabled !== sound) gameAudio.setEnabled(sound);
-    lobbyMusic.setActive(phase === "lobby" && !cosmos);
+    lobbyMusic.setActive(phase === "lobby", cosmos);
   }
   document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
+  addEventListener("pageshow", event => { if (event.persisted) syncSceneAudio(); });
   let lifeResult = null,
     lifeClock = null;
   let leaveRequestedSerial = null,
