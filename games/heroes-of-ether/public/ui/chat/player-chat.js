@@ -54,6 +54,12 @@
       this.button.setAttribute("aria-label", "Отправить сообщение");
       this.button.title = "Отправить сообщение";
       this.button.type = "submit";
+      this.button.innerHTML = `<svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <path d="M16 2C8.2 2 2.1 7.8 2.1 15.1c0 3.2 1 6 2.8 8.3L2.4 30l7.3-3.2c1.9.7 4.1 1.1 6.3 1.1 7.9 0 14-5.5 14-12.8C30 7.8 23.9 2 16 2Z"
+          fill="#ffb5c0" stroke="#303967" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M9.3 15.1c4 .4 7.8.2 12.6-.1m-4.8-5 5 5-5 5"
+          fill="none" stroke="#303967" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>`;
       this.form.append(this.input, this.button);
       this.root.append(this.log, this.form);
       this.input.addEventListener("focus", onFocus);
