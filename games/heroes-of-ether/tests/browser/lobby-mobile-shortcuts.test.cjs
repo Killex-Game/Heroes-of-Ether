@@ -29,6 +29,16 @@ test("Mobile lobby shortcuts fit with different event schedules and a full count
   await page.waitForFunction(() => !window.KillexBoot.active && document.querySelector("#accountButton .account-button-icons"));
   await page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
 
+  await page.setViewportSize({width:1366, height:768});
+  for (const id of ["accountButton","promotionsButton","rouletteButton","alchemyButton"]) {
+    const button = page.locator("#" + id);
+    await button.evaluate(el => { el.hidden = false; });
+    assert.equal(await button.evaluate(el => !!el.closest("[title],[data-booster-hint]") ||
+      !!el.querySelector("[title],[data-booster-hint]")), false, id);
+    await button.hover({force:true});
+    assert.equal(await page.locator("#boosterTooltip:popover-open").count(), 0, id);
+  }
+
   for (const [width, height] of [[844,390],[1280,597],[390,844],[320,568],[667,375]]) {
     await page.setViewportSize({width, height});
     for (const count of [3, 4, 5]) {

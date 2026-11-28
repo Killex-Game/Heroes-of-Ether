@@ -183,7 +183,6 @@
       if (this.nextDeadline && this.nextDeadline <= now) { this.render(); return; }
       this.countdown.textContent = this.nextDeadline ? format(this.nextDeadline-now) : this.preview
         ? format(this.preview.cycleMs-((now-this.previewStartedAt)%this.preview.cycleMs)) : "Нет предложений";
-      this.countdown.title = this.nextDeadline ? "До окончания ближайшей доступной акции" : this.preview ? "Тестовый таймер" : "Сейчас нет доступных акций";
     }
     async open() {
       if (!this.owner.isLobby() || this.owner.inArena()) return;

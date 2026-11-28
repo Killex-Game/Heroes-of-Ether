@@ -140,5 +140,4 @@
   accountLabel.textContent = "Статусы";
   account.replaceChildren(icons, accountLabel);
   account.setAttribute("aria-label", "Статусы: VIP и Premium");
-  account.title = "Статусы: VIP и Premium";
 })();

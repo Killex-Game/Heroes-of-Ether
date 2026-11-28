@@ -236,7 +236,7 @@ const app = createGameServer({
             () => document.querySelector(".promotions-countdown").textContent === "00:00:03",
           );
           assert.equal(await page.locator("#promotionsButton").isVisible(), true);
-          assert.match(await timer.getAttribute("title"), /Тестовый таймер/);
+          assert.equal(await timer.getAttribute("title"), null);
           await page.locator("#promotionsButton").click();
           for (const button of await page.locator("#promotionsDialog .promotion-card button").all())
             assert.equal(await button.isDisabled(), true);
