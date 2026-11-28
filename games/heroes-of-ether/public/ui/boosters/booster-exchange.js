@@ -191,7 +191,8 @@
         this.pending = null;
         this.updateProfile(result.profile);
         this.selected.clear();
-        window.KillexWindows.notice(this.dialog,"Обмен завершён",result.rewardText);
+        const openedSecret = input.offerId === "secret" && input.destination === "open";
+        window.KillexWindows.notice(this.dialog,openedSecret ? "Секретный сундук открыт" : "Обмен завершён",result.rewardText);
       } catch (error) {
         window.KillexWindows.notice(this.dialog,"Обмен не завершён",this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message);
       } finally {

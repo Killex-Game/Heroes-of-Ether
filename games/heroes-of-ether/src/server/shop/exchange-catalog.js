@@ -89,7 +89,7 @@ function offerList(index) {
     return {id:index+"-"+slot,name,cost,reward,icon,artwork,description:describe(reward)};
   });
 }
-const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp",
+const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret",
   description:"Один случайный приз", chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
 const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1},
   reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"Обменяй одно любое зелье на 100 монет." };

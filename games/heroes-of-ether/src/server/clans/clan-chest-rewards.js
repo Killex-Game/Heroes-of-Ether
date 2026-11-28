@@ -17,7 +17,7 @@ const treasury = require("../progression/treasury-capacity");
 const bonuses = require("../progression/chest-bonuses");
 const { capacity } = treasury;
 const secretChest = require("../shop/secret-chest");
-const chestTypes = { ...CHESTS, secret: { name:"Секретный сундук", icon:"assets/exchange/portrait-v1/secret.webp" } };
+const chestTypes = { ...CHESTS, secret: { name:"Секретный сундук", icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret" } };
 function add(a, b) {
   if (!integer(a) || !integer(b) || !integer(a + b))
     throw new BoosterError("Награда превышает допустимый баланс.", 409);
@@ -170,7 +170,6 @@ function act(p, action, id, at) {
     treasury.receive(p, item.id, at);
     return;
   }
-  if (item.tier === "secret" && !item.stored) throw new BoosterError(treasury.FULL, 409);
   if (item.tier === "secret") {
     if (action === "prepare") { item.secretPrize ||= secretChest.draw(); return; }
     if (action !== "open" || !item.secretPrize) throw new BoosterError("Сначала открой секретный сундук.", 409);

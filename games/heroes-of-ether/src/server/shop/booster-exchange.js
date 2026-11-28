@@ -57,10 +57,12 @@ function exchange(store, token, input, batch) {
   if (cost.potions && rows.some(([id]) => BOOSTERS.get(id).tier !== "potion")) fail("Для этого обмена нужно зелье.");
   const total = rows.reduce((sum,[id,n]) => sum + n * (BOOSTERS.get(id).tier === "potion" && !cost.potions ? 10 : 1), 0);
   if (total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
-  const reward = offer.id === "secret" ? {secretChest:1} : offer.reward;
+  const offered = offer.id === "secret" ? {secretChest:1} : offer.reward;
+  const instantPrize = offered.secretChest && input.destination === "open" ? require("./secret-chest").draw() : null;
+  const reward = instantPrize || offered;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
   const result = store.transactProfile(token,input.requestId,signature,p => {
-    if (reward.chest && p.exchangeChestDay === rotation.day) fail("Сегодня этот сундук уже получен.",409);
+    if (offered.chest && p.exchangeChestDay === rotation.day) fail("Сегодня этот сундук уже получен.",409);
     if (cost.currency) {
       if (p.wallet[cost.currency] < cost.amount) fail("Недостаточно валюты.",409);
       p.wallet[cost.currency] -= cost.amount;
@@ -71,14 +73,15 @@ function exchange(store, token, input, batch) {
       if (id === "easter_egg") easter.consume(p,now,n);
       p.inventory[id] -= n;
     }
-    for (const [id,amount] of Object.entries(reward)) {
+    require("../progression/exchange-achievements").record(p, false);
+    for (const [id,amount] of Object.entries(offered)) {
       if (id === "chest" || id === "secretChest") {
-        if (id === "secretChest" && input.destination === "open") fail("Секретный сундук открывается только в Сокровищнице.");
         const chest = chests.grant(p, id === "secretChest" ? "secret" : amount, now);
         if (input.destination === "open") {
-          chests.act(p, "prepare", chest.id, now);
+          if (instantPrize) chest.secretPrize = instantPrize;
+          else chests.act(p, "prepare", chest.id, now);
           chests.act(p, "open", chest.id, now);
-          require("../progression/chest-bonuses").opened(p, store.rouletteConfig, now, store.events, "clan");
+          if (!instantPrize) require("../progression/chest-bonuses").opened(p, store.rouletteConfig, now, store.events, "clan");
         } else require("../progression/treasury-capacity").receive(p, chest.id, now);
         if (id === "chest") p.exchangeChestDay = rotation.day;
       }
@@ -90,7 +93,6 @@ function exchange(store, token, input, batch) {
         credit(p.account,"vipUntil",amount * 3600000);
       } else credit(p.inventory,id,amount);
     }
-    require("../progression/exchange-achievements").record(p, false);
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
     if (p.alchemy && rows.some(([id]) => exhausted.has(id) && BOOSTERS.get(id).tier === "potion")) {
       const rules = require("../../../public/shared/alchemy-rules");

@@ -5,7 +5,7 @@ const definitions = [
   { id: "exchange_deals", name: "Первая сделка", unit: "обменов",
     thresholds: [1, 10, 50, 150, 300], description: "Совершать обмены в Обменнике." },
   { id: "exchange_secrets", name: "Хранитель секретов", unit: "сундуков",
-    thresholds: [1, 3, 10, 25, 50], description: "Открывать секретные сундуки в Сокровищнице." },
+    thresholds: [1, 3, 10, 25, 50], description: "Открывать секретные сундуки." },
 ];
 function validate(p) {
   if (p.exchangeProgress === undefined) return;

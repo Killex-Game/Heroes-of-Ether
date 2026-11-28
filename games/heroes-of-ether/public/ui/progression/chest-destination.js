@@ -26,7 +26,7 @@
     if (dialog.open) return Promise.resolve("");
     title.textContent = name;
     status.textContent = ""; dialog.returnValue = "";
-    open.hidden = secret;
+    open.textContent = secret ? "Открыть сразу" : "Получить сразу";
     store.onclick = () => {
       if (full) { status.textContent = fullMessage; return; }
       dialog.close("store");
@@ -34,7 +34,7 @@
     return new Promise(resolve => {
       dialog.addEventListener("close", () => resolve(dialog.returnValue), { once:true });
       window.KillexWindows.open(dialog);
-      store.focus();
+      (full ? open : store).focus();
     });
   }
   window.KillexChestDestination = { choose, fullMessage };

@@ -5,14 +5,13 @@ const {ProfileStore} = require("../../src/server/profiles/profile-store");
 const {rotation, offerList, secretPrizes} = require("../../src/server/shop/exchange-catalog");
 const {exchange, view} = require("../../src/server/shop/booster-exchange");
 const monday = Date.parse("2026-11-29T21:00:00Z");
-test("Full treasury refuses the secret chest without charging, and ordinary instant opening is atomic and retry-safe", () => {
+test("Full treasury refuses storage without charging, and ordinary instant opening is atomic and retry-safe", () => {
   const f=setup(), T=require("../../src/server/progression/treasury-capacity");
   const C=require("../../src/server/clans/clan-chest-rewards");
   for (let i=0;i<7;i++) T.receive(f.p(),C.grant(f.p(),"low",monday).id,monday);
   const snapshot=structuredClone(f.p());
   const secret=f.input("secret",[{id:"freeze",count:600},{id:"hook",count:400}]);
   assert.throws(()=>f.run(secret),{message:T.FULL});
-  assert.throws(()=>f.run({...secret,destination:"open"}),/только в Сокровищнице/);
   const ordinary=f.input("0-4",[{id:"hook",count:80}]);
   assert.throws(()=>f.run(ordinary),{message:T.FULL});
   assert.deepEqual(f.p(),snapshot);
@@ -23,6 +22,35 @@ test("Full treasury refuses the secret chest without charging, and ordinary inst
   assert(after.wallet.coins>snapshot.wallet.coins);
   assert.equal(f.run(now).replay,true);
   assert.deepEqual(f.p(), after);
+});
+
+test("Instant secret chest gives the actual prize once with seven occupied slots", t => {
+  const f=setup(), treasury=require("../../src/server/progression/treasury-capacity");
+  const chests=require("../../src/server/clans/clan-chest-rewards");
+  const secret=require("../../src/server/shop/secret-chest");
+  const draw=t.mock.method(secret,"draw",()=>({coins:450}));
+  for(let i=0;i<7;i++) treasury.receive(f.p(),chests.grant(f.p(),"low",monday).id,monday);
+  const request={...f.input("secret",[{id:"freeze",count:600},{id:"hook",count:400}]),destination:"open"};
+  const before=structuredClone(f.p()), save=f.store.save;
+  f.store.save=()=>{throw Error("disk full")};
+  assert.throws(()=>f.run(request),/disk full/);
+  assert.deepEqual(f.p(),before);
+  f.store.save=save;
+  const result=f.run(request), after=structuredClone(f.p());
+  assert.deepEqual(result.reward,{coins:450});
+  assert.equal(result.rewardText,"450 монет");
+  assert.deepEqual(after.clanChests.items,before.clanChests.items);
+  assert.equal(after.inventory.hook,before.inventory.hook-400);
+  assert.equal(after.inventory.freeze,before.inventory.freeze-600);
+  assert.equal(after.wallet.coins,before.wallet.coins+450);
+  assert.deepEqual(after.exchangeProgress,{exchange_deals:1,exchange_secrets:1});
+  f.setTime(monday+86400000);
+  const replay=f.run(request);
+  assert.equal(replay.replay,true);
+  assert.equal(replay.rewardText,result.rewardText);
+  assert.equal(draw.mock.callCount(),2);
+  assert.deepEqual(f.p(),after);
+  assert.throws(()=>f.run({...request,destination:"store"}),/уже использован/);
 });
 
 function setup(){
