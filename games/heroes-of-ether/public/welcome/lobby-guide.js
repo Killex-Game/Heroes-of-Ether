@@ -82,10 +82,30 @@
     help.addEventListener("click", () => {
       if (phase !== "idle" || !playerId || document.body.dataset.screen !== "lobby" || $("dialog[open]")) return;
       if (gear.getAttribute("aria-expanded") === "true") gear.click();
-      demo = true;
-      index = 0;
-      saveStep();
-      start();
+      const owner = playerId;
+      const dialog = make("dialog", "transaction-notice effi-replay-confirm");
+      const heading = make("h2", "", "Пройти обучение с Эффи заново?");
+      heading.id = "effiReplayHeading";
+      dialog.setAttribute("aria-labelledby", heading.id);
+      const actions = make("form");
+      actions.method = "dialog";
+      const cancel = make("button", "sf-button sf-tertiary", "Отмена");
+      cancel.value = "cancel";
+      cancel.autofocus = true;
+      const confirm = make("button", "sf-button sf-primary", "Пройти заново");
+      confirm.value = "replay";
+      actions.append(cancel, confirm); dialog.append(heading, actions);
+      document.body.append(dialog);
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        if (dialog.returnValue !== "replay" || phase !== "idle" || playerId !== owner ||
+            document.body.dataset.screen !== "lobby") return;
+        demo = true;
+        index = 0;
+        saveStep();
+        start();
+      }, {once:true});
+      dialog.showModal();
     });
   });
   function build() {

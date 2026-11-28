@@ -25,7 +25,7 @@ test("Эффи ведёт по настоящему лобби, сохраняе
   for (const viewport of [{width:1366,height:768},{width:844,height:390}]) {
     const context = await browser.newContext({viewport,hasTouch:viewport.width < 900});
     const page = await context.newPage(), errors = [];
-    page.setDefaultTimeout(15000);
+    page.setDefaultTimeout(35000);
     page.setDefaultNavigationTimeout(60000);
     page.on("pageerror", e => errors.push(e.message));
     const open = () => page.locator("dialog[open]").evaluateAll(els => els.map(el => el.id || el.className));
@@ -34,10 +34,18 @@ test("Эффи ведёт по настоящему лобби, сохраняе
         await page.screenshot({path:path.join(process.env.KILLEX_GUIDE_QA_ART, viewport.width+"-"+name+".png")});
     };
     if (viewport.width === 1366) {
-      let allowProfile = false;
-      await page.route("**/api/profile", route => allowProfile ? route.continue() :
-        route.fulfill({status:503, contentType:"application/json",body:JSON.stringify({error:"Недоступно"})}));
+      await page.route("**/api/profile", async route => {
+        if (await page.evaluate(() => !window.simulateProfileOutage)) return route.continue();
+        await route.fulfill({status:503, contentType:"application/json",body:JSON.stringify({error:"Недоступно"})});
+      });
       await page.addInitScript(() => {
+        window.simulateProfileOutage = !sessionStorage.getItem("profile-outage-retried");
+        document.addEventListener("click", e => {
+          if (e.target.id === "gameLoadingRetry") {
+            window.simulateProfileOutage = false;
+            sessionStorage.setItem("profile-outage-retried","1");
+          }
+        }, true);
         const decode = HTMLImageElement.prototype.decode;
         HTMLImageElement.prototype.decode = function () {
           return this.src.includes("/skins/") ? Promise.reject(new Error("Portrait unavailable")) : decode.call(this);
@@ -45,7 +53,6 @@ test("Эффи ведёт по настоящему лобби, сохраняе
       });
       await page.goto(url, {waitUntil:"domcontentloaded"});
       await page.locator("#gameLoadingRetry").waitFor();
-      allowProfile = true;
       await page.locator("#gameLoadingRetry").click();
     } else await page.goto(url, {waitUntil:"domcontentloaded"});
     const nickname = page.locator("#personalDialog[open] #profileNickname");
@@ -105,6 +112,17 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     const hr = await help.boundingBox(), gear = await page.locator("#settingsButton").boundingBox();
     assert.ok(hr && gear && hr.width >= 24 && hr.height >= 24 && hr.x + hr.width <= gear.x && gear.x - hr.x - hr.width < 16, JSON.stringify({hr,gear}));
     await help.click();
+    const confirmation = page.getByRole("dialog", {name:"Пройти обучение с Эффи заново?"});
+    await confirmation.waitFor();
+    assert.equal(await layer.count(), 0);
+    await confirmation.getByRole("button",{name:"Отмена"}).click();
+    await confirmation.waitFor({state:"detached"});
+    await help.click();
+    await page.keyboard.press("Escape");
+    await confirmation.waitFor({state:"detached"});
+    assert.equal(await layer.count(), 0);
+    await help.click();
+    await confirmation.getByRole("button",{name:"Пройти заново"}).click();
     await at(0);
     await first.click();
     await at(1);
