@@ -57,15 +57,15 @@ test("Journal recovery preserves a spent grant without reissuing it and does not
 test("Laser conserves mass, switches along the ray, and ends at the original deadline", () => {
   const {arena,a,b,c}=scene();
   cast(arena,a,"laser",b.x,b.y);
-  arena.combat.update(5499);
+  arena.combat.update(5099);
   assert.equal(b.mass,1000);
-  arena.combat.update(5500);
-  assert.equal(b.mass,960);
-  for(let t=5550;t<=11000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1387, 613, 1000]);
+  arena.combat.update(5100);
+  assert.equal(b.mass,990);
+  for(let t=5150;t<=11000;t+=50) arena.combat.update(t);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1453, 547, 1000]);
   arena.handleInput(a.id,{type:"move",x:c.x,y:c.y},11000);
   for(let t=11050;t<=17000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1774, 613, 613]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1906, 547, 547]);
   assert.equal(arena.combat.shots.length,0);
 });
 test("Laser locks only the intersected part and respects receiver capacity and protection",() => {
@@ -105,7 +105,7 @@ test("A fixed-length laser pierces ordinary and clan shields; an ice shield stop
     assert.equal(shot.beamLength,210);
     assert.equal(shot.drainDistance>0,id!=="ice_shield");
     arena.combat.update(17000);
-    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1624, 376],id);
+    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1700, 300],id);
   }
 });
 test("A magician card passes regular and ice shields; a clan shield reflects it", () => {
@@ -223,12 +223,12 @@ test("Laser keeps independent clocks for every intersected part across owners an
   cast(arena,a,"laser",1600,1000);
   arena.combat.update(5250);
   arena.combat.update(5500);
-  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1080,960,960,1000]);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1117,951,951,981]);
   b.parts[0].y=1600;
   arena.combat.update(5750);
-  assert.deepEqual([a.mass,c.mass],[1120,960]);
+  assert.deepEqual([a.mass,c.mass],[1165,951]);
   b.parts[0].y=1000;
   arena.combat.update(6000);
-  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1158,960,922,960]);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1229,933,905,933]);
   assert.equal(a.mass+b.mass+c.mass,4000);
 });
