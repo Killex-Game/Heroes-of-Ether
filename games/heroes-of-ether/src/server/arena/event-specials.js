@@ -35,7 +35,7 @@ function laser(combat, shot, now) {
   if (steering) { shot.aimDX = aimX-owner.x; shot.aimDY = aimY-owner.y; }
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
-  const { reach, tickMs } = BOOSTERS.get("laser");
+  const { reach, tickMs, drainPercent } = BOOSTERS.get("laser");
   const contact = combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now);
   shot.beamLength = reach;
   shot.drainDistance = 0;
@@ -58,7 +58,7 @@ function laser(combat, shot, now) {
     while (shot.contactMs >= tickMs) {
       shot.contactMs -= tickMs;
       const remaining = part.mass - transfer;
-      const units = remaining * 3 + shot.remainder;
+      const units = remaining * drainPercent + shot.remainder;
       const amount = Math.min(Math.floor(units / 100), remaining - RULES.MIN_PART_MASS, capacity - transfer);
       if (amount < 0) break;
       transfer += amount;

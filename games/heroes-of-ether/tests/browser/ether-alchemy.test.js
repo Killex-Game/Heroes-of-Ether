@@ -76,7 +76,8 @@ const results=[];
     assert(box.sw<=box.w+1&&box.h<=height&&box.tail<=26,JSON.stringify(box));
    }
    await page.locator('#alchemyExchange').click();
-   await page.waitForFunction(()=>document.querySelector('.ether-generator-notice').textContent.includes('Получено'));
+   await page.getByRole('dialog',{name:'Эфир создан'}).getByText('Получено 10 эфира').waitFor();
+   await page.getByRole('dialog',{name:'Эфир создан'}).getByRole('button').click();
    assert.equal(f.p().alchemy.natural,50000);assert.match(await page.locator('.alchemy-natural').textContent(),/50\s000/);
    await page.evaluate(()=>document.getElementById('etherGeneratorDialog').close());
    await page.setViewportSize({width:1366,height:768});

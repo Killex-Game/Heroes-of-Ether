@@ -21,13 +21,12 @@
       title.id = "exchangeTitle";
       const close = button("×", () => dialog.close()); close.className = "booster-close";
       close.setAttribute("aria-label","Закрыть обменник"); head.append(title,close);
-      this.body = el("div","exchange-body"); this.status = el("p","exchange-status");
-      this.status.setAttribute("role","status");
+      this.body = el("div","exchange-body");
       this.countdown = el("div","exchange-countdown");
       this.remaining = el("time"); this.remaining.setAttribute("aria-live","off");
       this.countdown.append(picture("assets/exchange/portrait-v1/time.webp"), this.remaining);
       this.countdown.hidden = true;
-      dialog.append(head,this.countdown,this.body,this.status); document.body.append(dialog);
+      dialog.append(head,this.countdown,this.body); document.body.append(dialog);
       document.getElementById("boosterExchangeButton").onclick = () => this.open();
       dialog.onclose = () => { ++this.visit; clearTimeout(this.timer); };
       document.addEventListener("visibilitychange", () => {
@@ -48,7 +47,7 @@
       this.timer = setTimeout(() => this.tick(), Math.max(30, ms - (secs - 1) * 1000 + 5));
     }
     async open() {
-      this.active = null; this.selected.clear(); this.status.textContent = "";
+      this.active = null; this.selected.clear();
       window.KillexWindows.open(this.dialog); await this.load();
     }
     async load() {
@@ -73,21 +72,24 @@
       } catch (error) {
         if (visit !== this.visit || !this.dialog.open) return;
         this.body.replaceChildren(button("Обновить",()=>this.load()));
-        this.status.textContent = error.message; this.countdown.hidden = true;
+        window.KillexWindows.notice(this.dialog,"Обменник",error.message); this.countdown.hidden = true;
       } finally { if (visit === this.visit) this.loading = false; }
     }
     render() {
       const data = this.data;
       if (!data) return;
       const offers = el("div","exchange-offers");
+      const picker = el("select","exchange-offer-picker");
+      picker.setAttribute("aria-label","Предложение обменника");
+      picker.disabled = !!(this.pending || this.busy);
       for (const item of data.offers) {
         const tile = button("", () => {
           if (this.busy || this.pending) return;
-          this.active = item.id; this.selected.clear(); this.status.textContent = ""; this.render();
+          this.active = item.id; this.selected.clear(); this.render();
         });
         tile.className = "sf-tab exchange-offer";
         tile.setAttribute("aria-pressed",String(this.active === item.id));
-        const price = item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
+        const price = item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
         const art = el("span","exchange-offer-art");
         const rewards = item.artwork || [{icon:item.icon,count:1}];
         for (const reward of rewards) {
@@ -98,51 +100,63 @@
         }
         tile.append(art,el("strong","",item.name),el("small","",price));
         offers.append(tile);
+        picker.add(new Option(item.name + " · " + price,item.id));
       }
       const item = data.offers.find(o => o.id === this.active) || data.offers[0];
       if (!this.active) offers.firstChild.setAttribute("aria-pressed","true");
+      picker.value = item.id;
+      picker.onchange = () => { this.active = picker.value; this.selected.clear(); this.render(); this.body.querySelector("select").focus(); };
       const details = el("section","exchange-detail");
       details.append(el("h3","",item.name),el("p","exchange-description",item.description));
       if (item.chances) {
         const list = el("details"), title = el("summary","","Шансы выпадения"); list.append(title);
-        for (const prize of item.chances) list.append(el("div","exchange-chance",prize.chance+"% · "+prize.label));
+        const chances = el("div","exchange-chances");
+        for (const prize of item.chances) chances.append(el("div","exchange-chance",prize.chance+"% · "+prize.label));
+        list.append(chances);
         details.append(list);
       }
       const amount = item.cost.amount, currency = item.cost.currency;
       const cost = el("p","exchange-cost");
       const confirm = button("Обменять",()=>this.trade(item));
+      const inventory = data.inventory.filter(stock => !item.cost.potions || stock.potion);
+      const worth = stock => stock.potion && !item.cost.potions ? 10 : 1;
+      const selectedTotal = () => inventory.reduce((sum,stock) => sum + (this.selected.get(stock.id) || 0) * worth(stock), 0);
       const refresh = () => {
-        const n = [...this.selected.values()].reduce((sum,count)=>sum+count,0);
+        const n = selectedTotal();
         const claimed = item.reward?.chest && data.chestDay === data.day;
         cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" · Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
-          "Выбрано "+n+" из "+amount+" бустеров";
+          "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
         confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : n !== amount));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
       };
       if (!currency) {
-        details.append(el("p","exchange-help","Добавляй или убирай по 10 штук. Можно сочетать разные виды."));
+        details.append(el("p","exchange-help",item.cost.potions ? "Выбери одно зелье." : "Бустеры по 10 штук, зелья по одному. Одно зелье заменяет 10 бустеров."));
         const grid = el("div","exchange-stock");
-        if (!data.inventory.length) grid.append(el("p","","Для выбора нужно хотя бы 10 бустеров одного вида."));
-        for (const stock of data.inventory) {
+        grid.tabIndex = 0;
+        grid.setAttribute("role","region");
+        grid.setAttribute("aria-label","Бустеры и зелья для обмена");
+        if (!inventory.length) grid.append(el("p","",item.cost.potions ? "В запасе нет зелий." : "Нужно одно зелье или десять одинаковых бустеров."));
+        for (const stock of inventory) {
+          const step = stock.step || 10;
           const row = el("div","exchange-stock-row");
           const label = el("span","",stock.name), remaining = el("small","","В запасе "+stock.count.toLocaleString("ru-RU"));
           const name = el("div"); name.append(label,remaining);
           const change = delta => {
             if (this.busy || this.pending) return;
             const n = (this.selected.get(stock.id)||0)+delta;
-            const total = [...this.selected.values()].reduce((a,b)=>a+b,0)+delta;
+            const total = selectedTotal() + delta * worth(stock);
             if (n<0 || n>stock.count || total>amount) return;
             if (n) this.selected.set(stock.id,n); else this.selected.delete(stock.id);
             update();
             for (const plus of grid.querySelectorAll("[data-add]"))
-              plus.disabled = total >= amount || (this.selected.get(plus.dataset.add)||0)+10 > Number(plus.dataset.stock);
+              plus.disabled = total >= amount || (this.selected.get(plus.dataset.add)||0)+Number(plus.dataset.step) > Number(plus.dataset.stock);
             refresh();
           };
-          const minus = button("−",()=>change(-10)), count = el("output"), plus = button("+",()=>change(10));
-          minus.setAttribute("aria-label","Убрать 10 · "+stock.name);
-          plus.setAttribute("aria-label","Добавить 10 · "+stock.name);
-          plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
-          const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+10>stock.count; };
+          const minus = button("−",()=>change(-step)), count = el("output"), plus = button("+",()=>change(step));
+          minus.setAttribute("aria-label","Убрать "+step+" · "+stock.name);
+          plus.setAttribute("aria-label","Добавить "+step+" · "+stock.name);
+          plus.dataset.step = step; plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
+          const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+step>stock.count || selectedTotal() >= amount; };
           update(); row.append(picture(stock.icon),name,minus,count,plus); grid.append(row);
         }
         details.append(grid);
@@ -152,7 +166,7 @@
       if (this.pending) {
         confirm.textContent = "Повторить запрос"; confirm.onclick = () => this.trade(item); confirm.disabled = this.busy;
       } else refresh();
-      this.body.replaceChildren(offers,details);
+      this.body.replaceChildren(offers,picker,details);
     }
     async trade(item) {
       if (this.busy) return;
@@ -165,7 +179,7 @@
       const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,
         items:[...this.selected].map(([id,count])=>({id,count}))};
       try { sessionStorage.setItem(this.storageKey,JSON.stringify(input)); } catch {}
-      this.render(); this.status.textContent = "";
+      this.render();
       try {
         const res = await fetch("/api/exchange",{method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify(input),signal:AbortSignal.timeout(12000)});
@@ -177,9 +191,9 @@
         this.pending = null;
         this.updateProfile(result.profile);
         this.selected.clear();
-        this.status.textContent = "Получено: "+result.rewardText;
+        window.KillexWindows.notice(this.dialog,"Обмен завершён",result.rewardText);
       } catch (error) {
-        this.status.textContent = this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message;
+        window.KillexWindows.notice(this.dialog,"Обмен не завершён",this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message);
       } finally {
         if (!this.pending) { try { sessionStorage.removeItem(this.storageKey); } catch {} }
         this.busy = false;

@@ -82,7 +82,8 @@ async function until(check) { for (let i=0;i<160;i++) { if (check()) return; awa
    await page.evaluate(()=>document.getElementById('etherGeneratorDialog').close());
    if(await page.locator('.effi-lobby-dismiss').isVisible())await page.locator('.effi-lobby-dismiss').click(); await page.locator('#etherGeneratorButton').tap();
    await page.locator('#alchemyExchange').tap();
-   await page.waitForFunction(()=>document.querySelector('.ether-generator-notice').textContent.includes('Получено'));
+   await page.getByRole('dialog',{name:'Эфир создан'}).getByText('Получено 10 эфира').waitFor();
+   await page.getByRole('dialog',{name:'Эфир создан'}).getByRole('button').click();
    assert.equal(f.p().alchemy.natural,50000);assert.equal(exchanges[0].requestId,exchanges[1].requestId);
    await page.unroute('**/api/alchemy/action');
    await page.evaluate(()=>{document.getElementById('etherGeneratorDialog').close();document.dispatchEvent(new CustomEvent('killex:alchemy-open',{detail:'strength'}));});

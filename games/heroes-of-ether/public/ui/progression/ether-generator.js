@@ -14,19 +14,34 @@
       this.dialog = el("dialog", "alchemy-lab ether-generator-dialog"); this.dialog.id = "etherGeneratorDialog"; this.dialog.setAttribute("aria-labelledby", "etherGeneratorTitle");
       const head = el("header", "alchemy-heading"), title = el("h1", "", "Эфирный генератор"); title.id = "etherGeneratorTitle";
       const close = button("×", () => this.dialog.close(), "booster-close"); close.setAttribute("aria-label", "Вернуться в лобби"); head.append(title, close);
-      const main = el("main", "ether-generator-body"), art = el("img", "ether-generator-art"); art.src = R.asset("generator"); art.alt = ""; art.draggable = false;
+      const main = el("main", "ether-generator-body");
+      const art = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      art.classList.add("ether-generator-art");
+      art.setAttribute("viewBox","0 0 900 600");
+      art.setAttribute("aria-hidden","true");
+      // The blue channel isolates the orb behind the stationary gold bands.
+      art.innerHTML = `<defs>
+        <filter id="generatorBlue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"
+          values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -3 0 3 0 0"/></filter>
+        <mask id="generatorOrbMask" maskUnits="userSpaceOnUse" x="350" y="74" width="276" height="330">
+          <image href="${R.asset("generator")}" width="900" height="600" filter="url(#generatorBlue)"/>
+        </mask></defs>
+        <image href="${R.asset("generator")}" width="900" height="600"/>
+        <g mask="url(#generatorOrbMask)"><g transform="translate(484 238) scale(.85 1)">
+          <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-164" y="-165" width="346" height="346"/></g>
+        </g></g>`;
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
       this.exchange = button("Создать 10 ", () => this.convert()); this.exchange.id = "alchemyExchange";
       const currency = el("img", "ether-generator-currency"); currency.src = "assets/menu-icons/128/currency_bucks.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
       gauge.append(el("span", "", "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
-      this.notice = el("p", "ether-generator-notice"); this.notice.setAttribute("role", "status"); this.dialog.append(head, main, this.notice); document.body.append(this.dialog);
+      this.dialog.append(head, main); document.body.append(this.dialog);
       this.dialog.addEventListener("close", () => { this.visit++; this.trigger.focus({preventScroll:true}); });
       document.addEventListener("killex:profile", () => this.sync());
       new MutationObserver(() => { if (!owner.isLobby()) this.dialog.close(); }).observe(document.body, {attributes:true, attributeFilter:["data-screen"]});
     }
     open() {
       if (!this.owner.isLobby()) return;
-      this.visit++; this.notice.textContent = ""; window.KillexWindows.open(this.dialog); this.sync(); this.owner.loadProfile();
+      this.visit++; window.KillexWindows.open(this.dialog); this.sync(); this.owner.loadProfile();
     }
     sync() {
       if (!this.dialog.open) return;
@@ -38,7 +53,7 @@
       if (this.busy || !this.owner.isLobby()) return;
       const profileId = this.owner.getProfile()?.id;
       if (this.requestProfile !== profileId) { this.requestId = null; this.requestProfile = profileId; }
-      this.requestId ||= window.KillexRequestIds.create(); this.busy = true; this.notice.textContent = ""; this.sync(); const visit = this.visit;
+      this.requestId ||= window.KillexRequestIds.create(); this.busy = true; this.sync(); const visit = this.visit;
       try {
         const response = await fetch("/api/alchemy/action", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"exchange",requestId:this.requestId}),signal:AbortSignal.timeout(12000)});
         const data = await response.json();
@@ -46,9 +61,9 @@
         this.requestId = null;
         if (this.owner.getProfile()?.id !== profileId) return;
         this.owner.updateProfile(data.profile);
-        if (this.dialog.open && visit === this.visit) { this.notice.replaceChildren(document.createTextNode("Получено 10 "), this.exchange.querySelector("img").cloneNode()); }
+        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан","Получено 10 эфира",this.exchange.querySelector("img").src);
       } catch (error) {
-        if (this.dialog.open && visit === this.visit) this.notice.textContent = error.name === "TimeoutError" || error instanceof TypeError ? "Ответ задерживается. Повтори обмен: повторного списания не будет." : error.message;
+        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Обмен не завершён",error.name === "TimeoutError" || error instanceof TypeError ? "Ответ задерживается. Повтори обмен: повторного списания не будет." : error.message);
       } finally { this.busy = false; this.sync(); }
     }
   }

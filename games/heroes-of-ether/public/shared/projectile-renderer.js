@@ -26,6 +26,7 @@
   };
   const spinning = new Set([
     "cake",
+    "magician_card",
     "fire_sword",
     "nut",
     "rose",

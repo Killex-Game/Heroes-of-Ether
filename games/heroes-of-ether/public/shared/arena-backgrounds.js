@@ -9,7 +9,7 @@
     Object.freeze({ id: "astral", fill: "#171a40", outside: "#0c1533", border: "#a18dcc" }),
     Object.freeze({
       id: "meadow",
-      source: "assets/arena/meadow.webp?art=20261123-interface-art",
+      source: "assets/arena/meadow.webp?art=20261128-meadow",
       tileSize: 640,
       fill: "#728642",
       outside: "#3e4d2c",

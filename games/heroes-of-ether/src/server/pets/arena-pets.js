@@ -170,7 +170,7 @@ function use(arena, p, message, now) {
   // The transient stock belongs to this life; reconnecting ends it. No wallet is touched.
   apply();
   alchemy.commit(p, prepared, now);
-  require("../arena/quest-actions").record(arena, p, "boosterUses", null, rules.abilities[kind].id);
+  require("../arena/quest-actions").record(arena, p, "boosterUses", null, rules.abilities[kind].id, null, "pet");
     pet.stock[kind]--;
   pet.sequence = sequence;
   pet.readyAt[kind] = now + rules.ABILITY_COOLDOWN_MS;

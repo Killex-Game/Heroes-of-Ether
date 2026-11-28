@@ -426,6 +426,7 @@
       const panel = el("section", "clan-panel ranking-board event-ranking-board");
       const lucky = board.unit === "билетов";
       const friday = board.unit === "жетонов";
+      const alchemy = board.unit === "зелий";
       const deadline = new Date(board.endsAt).toLocaleString("ru-RU", {
         day: "2-digit",
         month: "2-digit",
@@ -438,6 +439,7 @@
           "event-ranking-intro",
           board.settled
             ? `Итоги за ${board.dateLabel}. Призы начислены.`
+            : alchemy ? `Топ за ${board.dateLabel}. Итоги в 00:00 по Москве. Считаются зелья, сваренные за день.`
             : lucky
               ? `Топ за ${board.dateLabel}. Итоги в 00:00 по Москве. Считаются использованные за день билеты.`
               : friday
@@ -499,7 +501,7 @@
           el(
             "p",
             "",
-            lucky
+            alchemy ? "Свари зелье, чтобы попасть в Топ алхимиков." : lucky
               ? "Используй билет в рулетке и открой Топ счастливчиков."
               : friday
                 ? "Получи жетоны в Лавке Мани и открой Топ исполнителей."

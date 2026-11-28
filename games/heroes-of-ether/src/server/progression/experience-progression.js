@@ -461,6 +461,13 @@ function applyEvent(p, event, at) {
     if (![2, 4, 6, 8, 10, 20].includes(event.kills)) throw Error("Неверный бонус киллов за массу.");
     s.session.massBonusSequence = event.sequence;
     awardKills(p, event.kills, 3, at);
+  } else if (event.type === "arenaAction" && event.metric === "boosterUses" &&
+      (event.source === "accessory" || event.source === "pet")) {
+    if (!s.session || s.session.id !== event.lifeId || !integer(event.sequence) ||
+        event.sequence <= (s.session.extraBoosterSequence || 0)) return;
+    s.session.extraBoosterSequence = event.sequence;
+    successfulBooster(p, undefined, at);
+    return true;
   } else if (event.type === "boosterUsed") {
     successfulBooster(p, event.mass, at);
     return true; // successfulBooster already settles the same achievements.

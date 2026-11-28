@@ -30,6 +30,23 @@
     true,
   );
   window.KillexWindows = Object.freeze({
+    notice(parent, title, message, icon) {
+      if (!parent.open) return;
+      const dialog = document.createElement("dialog");
+      dialog.className = "transaction-notice";
+      dialog.setAttribute("aria-label",title);
+      const heading = document.createElement("h2"), text = document.createElement("p"), ok = document.createElement("button");
+      heading.textContent = title;
+      text.textContent = message;
+      ok.textContent = "Понятно"; ok.type = "button"; ok.className = "sf-button sf-primary";
+      if (icon) { const art = document.createElement("img"); art.src = icon; art.alt = ""; dialog.append(art); }
+      dialog.append(heading,text,ok); document.body.append(dialog);
+      const dismiss = () => dialog.close();
+      parent.addEventListener("close",dismiss);
+      dialog.addEventListener("close",() => { parent.removeEventListener("close",dismiss); dialog.remove(); },{once:true});
+      ok.onclick = dismiss;
+      window.KillexWindows.open(dialog);
+    },
     top() {
       return stack.findLast((dialog) => dialog.isConnected && dialog.open) || null;
     },

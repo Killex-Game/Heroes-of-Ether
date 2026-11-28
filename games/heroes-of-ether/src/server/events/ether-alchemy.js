@@ -97,6 +97,9 @@ function mutate(store, token, input, batch) {
       next.ingredients = { ...next.ingredients };
       for (const ingredient of potion.ingredients) next.ingredients[ingredient.id] -= ingredient.count;
       p.inventory[potion.boosterId] = count;
+      const day = require("../rankings/event-leaderboards").dayAt(at);
+      const days = next.dailyBrewed?.[run.id] || {};
+      next.dailyBrewed = {...next.dailyBrewed, [run.id]:{...days, [day]:add(days[day] || 0, potion.yield)}};
       if (!next.learned.includes(potion.id)) next.learned = [...next.learned, potion.id];
       if (!rules.equipped(next).length) { next.equipped = potion.id; next.queue = [potion.id]; }
     }
@@ -113,6 +116,9 @@ function validate(profile) {
   achievements.validate(profile);
   const s = profile.alchemy;
   if (s === undefined) return;
+  if (s?.dailyBrewed !== undefined && (!object(s.dailyBrewed) ||
+      Object.values(s.dailyBrewed).some(days => !object(days) ||
+        Object.entries(days).some(([d,n]) => !/^\d{1,8}$/.test(d) || !integer(n))))) throw Error("Повреждён счёт сваренных зелий.");
   if (!object(s) || s.version !== 1 || !integer(s.natural) || !object(s.ingredients) ||
       Object.entries(s.ingredients).some(([id, n]) => !rules.ingredient(id) || !integer(n)) ||
       !Array.isArray(s.learned) || new Set(s.learned).size !== s.learned.length ||

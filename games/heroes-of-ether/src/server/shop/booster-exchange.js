@@ -7,13 +7,13 @@ const easter = require("../events/easter-hunt");
 const chests = require("../clans/clan-chest-rewards");
 const catalog = require("./exchange-catalog");
 const fail = (message, status = 400) => { throw new BoosterError(message, status); };
-const eligible = item => item?.ready && item.tier !== "potion";
+const stepFor = item => item.tier === "potion" ? 1 : 10;
 function view(player, at) {
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
     const item = BOOSTERS.get(id);
     const available = id === "easter_egg" ? easter.count(player, at) : count;
-    if (eligible(item) && available >= 10) items.push({id, name:item.name, icon:item.icon, count:available});
+    if (item?.ready && available >= stepFor(item)) items.push({id, name:item.name, icon:item.icon, count:available, step:stepFor(item), potion:item.tier === "potion"});
   }
   return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
@@ -21,9 +21,10 @@ function selection(input) {
   if (!Array.isArray(input) || input.length > 100) fail("Выбери не более 100 видов бустеров.");
   const counts = new Map();
   for (const row of input) {
-    if (!row || !eligible(BOOSTERS.get(row.id)) || counts.has(row.id) ||
-        !Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 1000 || row.count % 10)
-      fail("Выбирай бустеры десятками из своего запаса.");
+    const item = BOOSTERS.get(row?.id);
+    if (!item?.ready || counts.has(row.id) ||
+        !Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 1000 || row.count % stepFor(item))
+      fail("Выбирай бустеры по 10 штук, зелья по одному.");
     counts.set(row.id,row.count);
   }
   return [...counts].sort(([a],[b]) => a.localeCompare(b));
@@ -52,7 +53,9 @@ function exchange(store, token, input, batch) {
   if (rotation.day !== input.day) fail("Наступил новый день. Выбери предложение заново.",409);
   const offer = rotation.offers.find(item => item.id === input.offerId);
   if (!offer) fail("Этого предложения сегодня нет.",409);
-  const cost = offer.cost, total = rows.reduce((sum,[,n])=>sum+n,0);
+  const cost = offer.cost;
+  if (cost.potions && rows.some(([id]) => BOOSTERS.get(id).tier !== "potion")) fail("Для этого обмена нужно зелье.");
+  const total = rows.reduce((sum,[id,n]) => sum + n * (BOOSTERS.get(id).tier === "potion" && !cost.potions ? 10 : 1), 0);
   if (total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
   const reward = offer.id === "secret" ? {secretChest:1} : offer.reward;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
@@ -89,6 +92,11 @@ function exchange(store, token, input, batch) {
     }
     require("../progression/exchange-achievements").record(p, false);
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
+    if (p.alchemy && rows.some(([id]) => exhausted.has(id) && BOOSTERS.get(id).tier === "potion")) {
+      const rules = require("../../../public/shared/alchemy-rules");
+      const queue = rules.availableQueue(p);
+      p.alchemy = {...p.alchemy, queue, equipped:queue[0] || null};
+    }
     if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
   },undefined,undefined,batch);
   return {...result,reward,rewardText:catalog.describe(reward)};

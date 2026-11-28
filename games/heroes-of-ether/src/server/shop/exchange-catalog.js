@@ -91,10 +91,12 @@ function offerList(index) {
 }
 const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp",
   description:"Один случайный приз", chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
+const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1},
+  reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"Обменяй одно любое зелье на 100 монет." };
 function rotation(now) {
   const moscow = now + 3 * 3600000, dayNumber = Math.floor(moscow / DAY);
   const weekday = (new Date(moscow).getUTCDay()+6)%7;
   return {day:new Date(moscow).toISOString().slice(0,10), until:(dayNumber+1)*DAY-3*3600000,
-    offers:[...offerList(weekday),secret]};
+    offers:[...offerList(weekday),secret,potionCoins]};
 }
 module.exports = { rotation, offerList, secretPrizes, describe };

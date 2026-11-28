@@ -43,7 +43,7 @@
   const shownGifts = new Map();
   async function acknowledgeGifts() {
     const pending = giftAck;
-    if (!pending || pending.busy || pending.playerId !== own?.id) return;
+    if (!pending || giftBox?.dialog.open || pending.busy || pending.playerId !== own?.id) return;
     pending.busy = true;
     try {
       const result = await request("/api/social/action", pending.payload, true);
@@ -200,8 +200,6 @@
       giftAck = { playerId: own.id, busy: false, payload: { action: "gifts-seen",
         requestId: window.KillexRequestIds.create(), through: groups.map(g => ({ giftId: g.gift.id, through: g.through })) } };
       box.dialog.addEventListener("close", () => { giftBox = null; acknowledgeGifts(); queueMicrotask(showNotices); });
-      // Acknowledge presentation, not a click on every individual gift.
-      acknowledgeGifts();
       return;
     }
     const notice = state.giftNotices?.find((n) => n.gift);

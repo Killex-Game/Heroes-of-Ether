@@ -60,12 +60,12 @@ test("Laser conserves mass, switches along the ray, and ends at the original dea
   arena.combat.update(5499);
   assert.equal(b.mass,1000);
   arena.combat.update(5500);
-  assert.equal(b.mass,970);
+  assert.equal(b.mass,960);
   for(let t=5550;t<=11000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1306, 694, 1000]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1387, 613, 1000]);
   arena.handleInput(a.id,{type:"move",x:c.x,y:c.y},11000);
   for(let t=11050;t<=17000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1612, 694, 694]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1774, 613, 613]);
   assert.equal(arena.combat.shots.length,0);
 });
 test("Laser locks only the intersected part and respects receiver capacity and protection",() => {
@@ -105,7 +105,7 @@ test("A fixed-length laser pierces ordinary and clan shields; an ice shield stop
     assert.equal(shot.beamLength,210);
     assert.equal(shot.drainDistance>0,id!=="ice_shield");
     arena.combat.update(17000);
-    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1518, 482],id);
+    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1624, 376],id);
   }
 });
 test("A magician card passes regular and ice shields; a clan shield reflects it", () => {

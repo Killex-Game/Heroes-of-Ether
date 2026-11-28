@@ -48,6 +48,12 @@ const definitions = {
     ],
   },
 };
+definitions["ether-alchemy-v1"] = {
+  title:"Топ алхимиков", unit:"зелий",
+  score:(p,id,day) => p.alchemy?.dailyBrewed?.[id]?.[day] || 0,
+  days:(p,id) => Object.keys(p.alchemy?.dailyBrewed?.[id] || {}).map(Number),
+  prizes:definitions["black-friday-v1"].prizes,
+};
 const finish = (run) => Math.min(run.endsAt, run.stoppedAt ?? run.endsAt);
 const runs = (manager) =>
   (manager?.data.runs || []).filter(
@@ -176,6 +182,7 @@ function settle(data, manager, at) {
         label: `${definition.title}${day === undefined ? "" : ", " + dateLabel(day)}: ${entry.rank} место`,
         detail: definition.unit === "билетов"
           ? `Использовано билетов: ${entry.score}. Величие: +${prize.greatness}. Эфир: +${prize.bucks}`
+          : definition.unit === "зелий" ? `Сварено зелий: ${entry.score}. Билеты рулетки: +${prize.tickets}`
           : `Получено ${definition.unit}: ${entry.score}. Билеты рулетки: +${prize.tickets}`,
       });
       p.revision = add(p.revision, 1);
