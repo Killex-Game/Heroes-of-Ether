@@ -47,3 +47,21 @@ test("Daily alchemy ranks count produced bottles once by Moscow calendar day", (
   assert.equal(ranks.leaders(store.data,run,day)[0].score,potion.yield);
   assert.equal(ranks.leaders(store.data,run,day+1)[0].score,potion.yield*2);
 });
+
+test("Mixed potion sale pays per bottle, retries once, and rejects insufficient stock atomically",()=>{
+  const now=Date.UTC(2026,10,28,12), store=new ProfileStore({now:()=>now});
+  const user=store.open(), p=()=>store.find(user.token), day=view(p(),now).day;
+  const other=[...require("../../src/server/boosters/booster-catalog").BOOSTERS.values()].find(b=>b.tier==="potion" && b.id!=="alchemy_strength").id;
+  Object.assign(p().inventory,{alchemy_strength:1103,[other]:1});
+  const coins=p().wallet.coins, order=(items)=>({offerId:"potion-coins",items,day,requestId:randomUUID()});
+  const three=order([{id:"alchemy_strength",count:2},{id:other,count:1}]);
+  assert.deepEqual(exchange(store,user.token,three).reward,{coins:300});
+  assert.deepEqual(exchange(store,user.token,three).reward,{coins:300});
+  assert.equal(p().wallet.coins,coins+300);
+  for(const bad of [[],[{id:"alchemy_strength",count:5},{id:other,count:1}],[{id:"alchemy_strength",count:Number.MAX_SAFE_INTEGER}]])
+    assert.throws(()=>exchange(store,user.token,order(bad)));
+  assert.equal(p().inventory.alchemy_strength,1101);
+  exchange(store,user.token,order([{id:"alchemy_strength",count:1101}]));
+  assert.equal(p().inventory.alchemy_strength,0);
+  assert.equal(p().wallet.coins,coins+110400);
+});

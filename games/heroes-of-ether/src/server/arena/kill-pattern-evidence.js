@@ -1,4 +1,5 @@
 "use strict";
+const { MAX_CADENCE_COUNT } = require("./kill-patterns");
 const integer=(n,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
 const fraction=n=>Number.isFinite(n)&&n>=.95&&n<=1;
 const sha=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
@@ -14,7 +15,7 @@ function validate(c) {
       !Array.isArray(e.samples)||e.samples.length!==3)bad();
     let end=0;
     for(const w of e.samples) {
-      if(!w||!times(w.start,w.end)||w.start<end||w.end-w.start<60000||!integer(w.count,13,257)||
+      if(!w||!times(w.start,w.end)||w.start<end||w.end-w.start<60000||!integer(w.count,13,MAX_CADENCE_COUNT)||
         !integer(w.medianIntervalMs,100,5000)||!fraction(w.regularFraction)||!Number.isFinite(w.toleranceMs)||
         w.toleranceMs<8||w.toleranceMs>75||!sha(w.eventsSha256))bad();end=w.end;
     }

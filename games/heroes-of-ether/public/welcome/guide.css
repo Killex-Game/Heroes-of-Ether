@@ -76,8 +76,8 @@ body[data-screen="lobby"] #settingsArea { display:grid; grid-template-columns:re
 body[data-screen="lobby"] #repeatLobbyGuide {
   display:grid;
   width:100%; height:100%; box-sizing:border-box; place-items:center;
-  border:1px solid var(--sf-gold, #c8a361); border-radius:50%; padding:0;
-  background:var(--sf-blue, #24465a); color:#fff; line-height:1;
+  border-radius:50%; padding:0;
+  color:#fff; line-height:1;
   font-family:inherit; font-size:20px; font-weight:700; cursor:pointer;
 }
 #repeatLobbyGuide:focus-visible { outline:2px solid #ffd174; outline-offset:2px; }

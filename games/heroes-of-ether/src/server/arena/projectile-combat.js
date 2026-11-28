@@ -248,7 +248,7 @@ class Combat {
     }
     shot.motionVersion = (shot.motionVersion || 0) + 1;
   }
-  hit(shot, ax, ay, bx, by, now) {
+  hit(shot, ax, ay, bx, by, now, contacts = null) {
     let first = null;
     // Reject distant parts before allocating hit keys and solving the quadratic.
     // The swept bounds include the complete projectile/trap radius; the exact
@@ -324,6 +324,10 @@ class Combat {
           part.radius + (shot.landed ? R.TRAP_RADIUS : R.PROJECTILE_RADIUS),
         );
         if (t === null) continue;
+        if (contacts) {
+          contacts.push({ t, player: p, part, key });
+          continue;
+        }
         if (!first || t < first.t) {
           first = { t, player: p, part };
         } else if (t === first.t) {

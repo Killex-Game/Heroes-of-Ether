@@ -62,8 +62,10 @@ test("Суточные призы: отказ диска, потерянный �
   const p = profiles.find(user.token);
   assert.equal(p.wallet.coins, wallet.coins + 100);
   assert.equal(p.wallet.crystals, wallet.crystals + 10);
-  assert.equal(p.greatness, 23);
-  assert.equal(profiles.find(offline.token).greatness, 22);
+  // First podium also unlocks the first Top achievement.
+  const podiumAchievement = require("../../src/server/progression/achievement-stages").DEFAULT_REWARDS[0];
+  assert.equal(p.greatness, podiumAchievement + 3);
+  assert.equal(profiles.find(offline.token).greatness, podiumAchievement + 2);
   assert.equal(p.roulette.tickets, 3);
   assert.equal(profiles.find(offline.token).roulette.tickets, 2);
   assert.equal(p.dailyRankingRewards[0].prize.tickets, 3);
@@ -80,7 +82,7 @@ test("Суточные призы: отказ диска, потерянный �
   await app.close();
   const restored = new ProfileStore({ filePath, now: () => at });
   restored.refreshCompetition();
-  assert.equal(restored.find(user.token).greatness, 23);
+  assert.equal(restored.find(user.token).greatness, podiumAchievement + 3);
   assert.equal(restored.find(user.token).roulette.tickets, 3);
   assert.equal(restored.find(offline.token).roulette.tickets, 2);
   assert.equal(restored.view(restored.find(user.token)).dailyRankingRewards.length, 1);
@@ -89,7 +91,27 @@ test("Суточные призы: отказ диска, потерянный �
   ]);
   at += 86400000;
   restored.refreshCompetition();
-  assert.equal(restored.find(user.token).greatness, 23);
+  assert.equal(restored.find(user.token).greatness, podiumAchievement + 3);
+});
+
+test("Inactive roulette keeps daily leaderboard tickets earned during Ether Alchemy",t=>{
+  const roulette=require("../../src/server/roulette/roulette-service");
+  let at=Date.parse("2026-11-28T20:59:00Z");
+  const filePath=path.join(temporary(t,"inactive-roulette"),"profiles.json");
+  const profiles=new ProfileStore({filePath,now:()=>at}), user=profiles.open();
+  const events=profiles.events=new EventManager({now:()=>at});
+  events.apply("owner","start",{requestId:randomUUID(),revision:events.data.revision,eventId:"ether-alchemy"});
+  profiles.transact(user.token,randomUUID(),"daily-score",p=>{
+    p.daily={day:daily.dayAt(at),kills:11,arenaSeconds:0,greatness:0};
+  });
+  at+=60000;
+  assert.equal(roulette.available(roulette.configuration(),at),false);
+  profiles.refreshCompetition();
+  const restored=new ProfileStore({filePath,now:()=>at});
+  const player=restored.find(user.token);
+  assert.equal(player.roulette.tickets,3);
+  assert.equal(player.roulette.earned,3);
+  assert.equal(roulette.view(player,roulette.configuration({testEnabled:true}),at).tickets,3);
 });
 
 test("Прочтение уведомления: сессия, отказ записи, потерянный ответ, повтор и перезапуск", async (t) => {

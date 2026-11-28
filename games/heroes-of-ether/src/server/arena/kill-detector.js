@@ -27,9 +27,16 @@ class KillDetector {
     s.patterns ||= patterns.session();
     const repeated = patterns.observe(s.patterns,message,at,{stalled,spawn,width,height,wallAt:this.now()});
     if(repeated)this.report(id,repeated).catch(this.onError);
+    const changedLife = s.spawn !== undefined && s.spawn !== spawn;
+    s.spawn = spawn;
+    if(stalled || changedLife){
+      s.window=null;s.hits=0;s.windows=[];s.gate=null;s.armedUntil=0;
+      s.quietUntil=Math.max(s.quietUntil,at+2000);
+      return;
+    }
+    if(message?.spawnSerial!==undefined && spawn!==null && message.spawnSerial!==spawn)return;
     if(message?.type!=='useBooster'||!BOOSTERS.has(message.boosterId)||
         typeof message.requestId!=='string'||!/^[a-zA-Z0-9_-]{16,80}$/.test(message.requestId))return;
-    if(stalled){s.window=null;s.hits=0;s.windows=[];s.gate=null;s.armedUntil=0;s.quietUntil=at+2000;return;}
     if(at<s.quietUntil)return;
     if(s.seen.has(message.requestId))return;
     s.seen.add(message.requestId);s.recent.push(message.requestId);

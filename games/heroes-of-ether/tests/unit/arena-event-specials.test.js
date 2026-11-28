@@ -213,3 +213,22 @@ test("Under stone no steering step moves toward the cursor; sword, nuts and rose
   for(const boosterId of ["fire_sword","nut","rose"])assert.notEqual(renderer.appearance({boosterId,spinMs:700},1).rotation,0);
 });
 
+
+test("Laser keeps independent clocks for every intersected part across owners and shields", () => {
+  const {arena,a,b,c}=scene();
+  b.parts=[{id:"first",x:1170,y:1000,mass:1000,radius:radiusForMass(1000)},
+           {id:"second",x:1210,y:1000,mass:1000,radius:radiusForMass(1000)}];
+  b.mainPartId="first"; arena.syncParts(b);
+  c.x=1240; c.y=1000; c.effects.ice_shield=5350;
+  cast(arena,a,"laser",1600,1000);
+  arena.combat.update(5250);
+  arena.combat.update(5500);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1080,960,960,1000]);
+  b.parts[0].y=1600;
+  arena.combat.update(5750);
+  assert.deepEqual([a.mass,c.mass],[1120,960]);
+  b.parts[0].y=1000;
+  arena.combat.update(6000);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1158,960,922,960]);
+  assert.equal(a.mass+b.mass+c.mass,4000);
+});

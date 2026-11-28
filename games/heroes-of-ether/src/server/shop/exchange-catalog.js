@@ -91,8 +91,8 @@ function offerList(index) {
 }
 const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret",
   description:"Один случайный приз", chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
-const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1},
-  reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"Обменяй одно любое зелье на 100 монет." };
+const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1,variable:true},
+  reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
 function rotation(now) {
   const moscow = now + 3 * 3600000, dayNumber = Math.floor(moscow / DAY);
   const weekday = (new Date(moscow).getUTCDay()+6)%7;

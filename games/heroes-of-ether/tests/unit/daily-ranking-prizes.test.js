@@ -76,7 +76,8 @@ test("Три топа: точные призы, девять регалий, н�
   for (let i = 0; i < 3; i++) {
     const p = f.p(i),
       prize = rules.prizes[i];
-    assert.equal(p.greatness - before[i].greatness, prize.greatness * 3 + 10);
+    const podiumReward = require("../../src/server/progression/achievement-stages").DEFAULT_REWARDS[0];
+    assert.equal(p.greatness - before[i].greatness, prize.greatness * 3 + podiumReward);
     assert.equal(p.activity.values.top, 3);
     assert.equal(p.activity.claimed.top, 1);
     assert.equal(p.wallet.coins - before[i].wallet.coins, prize.coins * 3);

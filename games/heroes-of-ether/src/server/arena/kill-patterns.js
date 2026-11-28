@@ -1,7 +1,8 @@
 "use strict";
 const { createHash } = require('node:crypto');
 const { BOOSTERS } = require('../boosters/booster-catalog');
-const WINDOW = 60000, HISTORY = 256;
+const WINDOW = 60000, HISTORY = 256, MIN_INTERVAL = 40;
+const MAX_CADENCE_COUNT = Math.ceil(WINDOW / MIN_INTERVAL) + 1;
 const round = n => Math.round(n * 1000) / 1000;
 const median = a => { const b = [...a].sort((x,y)=>x-y); return b[Math.floor(b.length / 2)]; };
 const digest = rows => createHash('sha256').update(JSON.stringify(rows)).digest('hex');
@@ -27,9 +28,8 @@ function cadence(s,key,at,wallAt) {
     c={last:at,start:at,count:1,intervals:[],samples:[]};s.channels.set(key,c);return null;
   }
   const dt=at-c.last;
-  if(dt<40||dt>10000) { c.start=at;c.last=at;c.count=1;c.intervals=[];c.samples=[];return null; }
+  if(dt<MIN_INTERVAL||dt>10000) { c.start=at;c.last=at;c.count=1;c.intervals=[];c.samples=[];return null; }
   c.last=at;c.count++;c.intervals.push(dt);
-  if(c.intervals.length>HISTORY) { c.start=at;c.count=1;c.intervals=[];c.samples=[];return null; }
   if(at-c.start<WINDOW)return null;
   const m=median(c.intervals),tolerance=Math.max(8,m*.015);
   const regular=c.intervals.filter(n=>Math.abs(n-m)<=tolerance).length/c.intervals.length;
@@ -105,4 +105,4 @@ function observe(s,message,at,{wallAt,stalled=false,spawn=null,width=100000,heig
   if(evidence){reset(s,at,spawn);s.quietUntil=at+3600000;}
   return evidence;
 }
-module.exports={session,observe,manualKey,HISTORY};
+module.exports={session,observe,manualKey,HISTORY,MAX_CADENCE_COUNT};

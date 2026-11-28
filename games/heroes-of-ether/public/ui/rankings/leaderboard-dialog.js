@@ -34,7 +34,7 @@
       const close = button("×", () => this.dialog.close(), "booster-close");
       close.setAttribute("aria-label", "Закрыть топы");
       const mark = el("img", "ranking-title-icon");
-      mark.src = "assets/menu-icons/64/nav_hall.webp";
+      this.titleIcon = mark;
       mark.alt = "";
       heading.append(mark, title, close);
       this.nav = el("nav", "clan-nav tops-nav");
@@ -62,6 +62,7 @@
     }
     async open(section = "players", loaded = false) {
       if (!this.owner.game.isLobby()) return;
+      this.titleIcon.src = document.querySelector("#rankingsButton .menu-icon").src;
       const fresh = !this.dialog.open;
       const visit = this.visit = (this.visit || 0) + 1;
       if (fresh) {

@@ -23,7 +23,7 @@ function selection(input) {
   for (const row of input) {
     const item = BOOSTERS.get(row?.id);
     if (!item?.ready || counts.has(row.id) ||
-        !Number.isSafeInteger(row.count) || row.count <= 0 || row.count > 1000 || row.count % stepFor(item))
+        !Number.isSafeInteger(row.count) || row.count <= 0 || row.count % stepFor(item))
       fail("Выбирай бустеры по 10 штук, зелья по одному.");
     counts.set(row.id,row.count);
   }
@@ -56,8 +56,10 @@ function exchange(store, token, input, batch) {
   const cost = offer.cost;
   if (cost.potions && rows.some(([id]) => BOOSTERS.get(id).tier !== "potion")) fail("Для этого обмена нужно зелье.");
   const total = rows.reduce((sum,[id,n]) => sum + n * (BOOSTERS.get(id).tier === "potion" && !cost.potions ? 10 : 1), 0);
-  if (total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
-  const offered = offer.id === "secret" ? {secretChest:1} : offer.reward;
+  if (cost.variable && (!Number.isSafeInteger(total * offer.reward.coins) || total < 1))
+    fail("Выбери доступное количество зелий.");
+  if (!cost.variable && total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
+  const offered = offer.id === "secret" ? {secretChest:1} : cost.variable ? {coins:total * offer.reward.coins} : offer.reward;
   const instantPrize = offered.secretChest && input.destination === "open" ? require("./secret-chest").draw() : null;
   const reward = instantPrize || offered;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);

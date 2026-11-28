@@ -89,7 +89,7 @@
         });
         tile.className = "sf-tab exchange-offer";
         tile.setAttribute("aria-pressed",String(this.active === item.id));
-        const price = item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
+        const price = item.cost.variable ? item.reward.coins + " монет за зелье" : item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
         const art = el("span","exchange-offer-art");
         const rewards = item.artwork || [{icon:item.icon,count:1}];
         for (const reward of rewards) {
@@ -115,7 +115,7 @@
         list.append(chances);
         details.append(list);
       }
-      const amount = item.cost.amount, currency = item.cost.currency;
+      const amount = item.cost.amount, currency = item.cost.currency, variable = item.cost.variable;
       const cost = el("p","exchange-cost");
       const confirm = button("Обменять",()=>this.trade(item));
       const inventory = data.inventory.filter(stock => !item.cost.potions || stock.potion);
@@ -125,12 +125,13 @@
         const n = selectedTotal();
         const claimed = item.reward?.chest && data.chestDay === data.day;
         cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" · Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
+          variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" · К получению: "+(n*item.reward.coins).toLocaleString("ru-RU")+" монет" :
           "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
-        confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : n !== amount));
+        confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : variable ? n < 1 : n !== amount));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
       };
       if (!currency) {
-        details.append(el("p","exchange-help",item.cost.potions ? "Выбери одно зелье." : "Бустеры по 10 штук, зелья по одному. Одно зелье заменяет 10 бустеров."));
+        details.append(el("p","exchange-help",variable ? "Можно выбрать несколько зелий одного или разных видов." : item.cost.potions ? "Выбери одно зелье." : "Бустеры по 10 штук, зелья по одному. Одно зелье заменяет 10 бустеров."));
         const grid = el("div","exchange-stock");
         grid.tabIndex = 0;
         grid.setAttribute("role","region");
@@ -145,18 +146,18 @@
             if (this.busy || this.pending) return;
             const n = (this.selected.get(stock.id)||0)+delta;
             const total = selectedTotal() + delta * worth(stock);
-            if (n<0 || n>stock.count || total>amount) return;
+            if (n<0 || n>stock.count || (!variable && total>amount)) return;
             if (n) this.selected.set(stock.id,n); else this.selected.delete(stock.id);
             update();
             for (const plus of grid.querySelectorAll("[data-add]"))
-              plus.disabled = total >= amount || (this.selected.get(plus.dataset.add)||0)+Number(plus.dataset.step) > Number(plus.dataset.stock);
+              plus.disabled = (!variable && total + Number(plus.dataset.value) > amount) || (this.selected.get(plus.dataset.add)||0)+Number(plus.dataset.step) > Number(plus.dataset.stock);
             refresh();
           };
           const minus = button("−",()=>change(-step)), count = el("output"), plus = button("+",()=>change(step));
           minus.setAttribute("aria-label","Убрать "+step+" · "+stock.name);
           plus.setAttribute("aria-label","Добавить "+step+" · "+stock.name);
-          plus.dataset.step = step; plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
-          const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+step>stock.count || selectedTotal() >= amount; };
+          plus.dataset.value = step * worth(stock); plus.dataset.step = step; plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
+          const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+step>stock.count || (!variable && selectedTotal() + step * worth(stock) > amount); };
           update(); row.append(picture(stock.icon),name,minus,count,plus); grid.append(row);
         }
         details.append(grid);

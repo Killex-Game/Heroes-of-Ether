@@ -155,18 +155,18 @@ body :is(.chest-modal-close, .event-announcement-close, .notification-close) {
   color: var(--prism-ink);
 }
 /* Keep the gear visible against both pale default and illustrated lobby backgrounds. */
-body[data-screen] #settingsButton {
+body[data-screen] :is(#settingsButton, #repeatLobbyGuide) {
   background: linear-gradient(145deg, var(--prism-strong), var(--prism-deep)) !important;
   border: 1px solid var(--prism-edge);
-  color: transparent;
   box-shadow:
     inset 0 1px 1px #ffffff99,
     0 2px 5px #17233366;
 }
+body[data-screen] #settingsButton { color: transparent; }
 body[data-screen] #settingsButton::after {
   filter: brightness(0) invert(1);
 }
-body[data-screen] #settingsButton:hover {
+body[data-screen] :is(#settingsButton, #repeatLobbyGuide):hover {
   filter: brightness(1.12);
 }
 body .chest-claim {

@@ -36,46 +36,48 @@ function laser(combat, shot, now) {
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
   const { reach, tickMs, drainPercent } = BOOSTERS.get("laser");
-  const contact = combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now);
+  const contacts = [];
+  combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now, contacts);
+  contacts.sort((a, b) => a.t - b.t || a.key.localeCompare(b.key));
   shot.beamLength = reach;
   shot.drainDistance = 0;
   const until = Math.min(now, shot.landsAt), dt = Math.max(0, until - shot.lastAt);
   shot.lastAt = until;
-  if (!contact || contact.player.isRemnant || contact.player.protectedUntil > now ||
-      contact.player.effects.ice_shield > now) {
-    shot.lockKey = null;
-  } else {
-    const { player, part } = contact, key = player.lifeId + ":" + arena.bodyId(player, part);
-    if (key !== shot.lockKey) {
-      shot.lockKey = key;
-      shot.contactMs = 0;
-      shot.remainder = 0;
-    }
-    // Pauses and target switches reset the half-second contact interval.
-    shot.contactMs += dt;
-    const capacity = massLimitForLevel(owner.level) - source.mass;
-    let transfer = 0;
-    while (shot.contactMs >= tickMs) {
-      shot.contactMs -= tickMs;
-      const remaining = part.mass - transfer;
-      const units = remaining * drainPercent + shot.remainder;
-      const amount = Math.min(Math.floor(units / 100), remaining - RULES.MIN_PART_MASS, capacity - transfer);
-      if (amount < 0) break;
-      transfer += amount;
-      shot.remainder = units % 100;
-    }
-    if (dt > 0 && part.mass > RULES.MIN_PART_MASS && source.mass < massLimitForLevel(owner.level)) {
-      shot.drainDistance = Math.min(reach, Math.max(1, (part.x-x)*shot.dx + (part.y-y)*shot.dy));
+  const previous = shot.laserContacts;
+  shot.laserContacts = new Map();
+  let capacity = Math.max(0, massLimitForLevel(owner.level) - source.mass);
+  let gained = 0;
+  const changed = new Set();
+  for (const { player, part, key } of contacts) {
+    if (player.isRemnant || player.protectedUntil > now || player.effects.ice_shield > now) continue;
+    const clock = previous?.get(key) || { elapsed: 0, remainder: 0 };
+    shot.laserContacts.set(key, clock);
+    clock.elapsed += dt;
+    if (dt > 0 && capacity > 0 && part.mass > RULES.MIN_PART_MASS) {
+      const distance = (part.x - x) * shot.dx + (part.y - y) * shot.dy;
+      shot.drainDistance = Math.max(shot.drainDistance, Math.min(reach, Math.max(1, distance)));
       owner.laserDrainAt = player.laserDrainAt = now;
     }
-    if (transfer > 0) {
-      part.mass -= transfer;
+    while (clock.elapsed >= tickMs) {
+      clock.elapsed -= tickMs;
+      const units = part.mass * drainPercent + clock.remainder;
+      const amount = Math.min(Math.floor(units / 100), part.mass - RULES.MIN_PART_MASS, capacity);
+      clock.remainder = units % 100;
+      if (amount <= 0) continue;
+      part.mass -= amount;
       part.radius = radiusForMass(part.mass);
-      arena.syncParts(player);
-      arena.gainMass(owner, transfer, source, now);
-      combat.hitBounds?.delete(player);
-      combat.hitBounds?.delete(owner);
+      capacity -= amount;
+      gained += amount;
+      changed.add(player);
     }
+  }
+  for (const player of changed) {
+    arena.syncParts(player);
+    combat.hitBounds?.delete(player);
+  }
+  if (gained) {
+    arena.gainMass(owner, gained, source, now);
+    combat.hitBounds?.delete(owner);
   }
   return now < shot.landsAt;
 }

@@ -53,3 +53,17 @@ test('detector stores one durable review; WAL recovery preserves inventory and n
  const old=profiles.save,world=profiles.data;const second=profiles.open();profiles.save=()=>{throw Error('disk full');};
  await assert.rejects(detector.report(second.profile.id,r.cases[0]),/disk full/);assert(!profiles.byId(second.profile.id).kill);profiles.save=old;
 });
+
+test('fast sustained manual cadence retains the full evidence window',()=>{
+ const r=runner();for(let at=0;at<200000;at+=200)r.send(at,{type:'split'});
+ assert.equal(r.cases.length,1);assert.equal(r.cases[0].patternEvidence.samples[0].count,301);
+});
+test('burst review does not join past lives or count stale commands or server stalls',()=>{
+ const detector=new KillDetector({profiles:{data:{}},now:()=>epoch}), s=detector.session();
+ const cmd=spawnSerial=>({type:'useBooster',boosterId:'rocket',spawnSerial,requestId:randomUUID()});
+ detector.observe(s,'p',cmd(1),100,{spawn:1});assert(s.gate);
+ detector.observe(s,'p',{type:'move'},200,{spawn:1,stalled:true});assert.equal(s.gate,null);
+ detector.observe(s,'p',cmd(1),2300,{spawn:2});assert.equal(s.gate,null);
+ detector.observe(s,'p',cmd(1),4500,{spawn:2});assert.equal(s.gate,null);
+ detector.observe(s,'p',cmd(2),4505,{spawn:2});assert(s.gate);
+});
