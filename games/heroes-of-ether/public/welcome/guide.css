@@ -1,8 +1,9 @@
-.effi-tour-layer:popover-open {
+.effi-tour-layer {
   display:block; position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%;
   max-width:none; max-height:none; overflow:hidden; background:transparent; pointer-events:none;
   color:#213849; font-family:inherit;
 }
+.effi-tour-layer.effi-tour-fallback { z-index:2147483000; }
 .effi-tour-layer::backdrop { background:transparent; pointer-events:none; }
 .effi-tour-ring {
   position:absolute; box-sizing:border-box; border:2px solid #ffdf8b; border-radius:13px;

@@ -2078,21 +2078,11 @@
   function showSkin(id, save = true) {
     const selected = SKINS.find((s) => s.id === id) || SKINS[0];
     preferences.previewSkin = selected.id;
-    const portraitLoads = [];
     for (const target of [$("lobbySkin"), $("profileSkin")]) {
       if (!target.getAttribute("src")) target.hidden = true;
-      portraitLoads.push(
-        window.KillexIdentity.setSkinImageReady(
-          target,
-          selected,
-          target.id === "profileSkin" ? 128 : 512,
-        ).then((ready) => {
-          if (ready && target.id === "lobbySkin") $("artEmpty").hidden = true;
-          return ready;
-        }),
-      );
+      window.KillexIdentity.setSkinImageReady(target, selected, target.id === "profileSkin" ? 128 : 512)
+        .then(ready => { if (ready && target.id === "lobbySkin") $("artEmpty").hidden = true; });
     }
-    window.KillexBoot?.portraits(Promise.all(portraitLoads));
     $("artEmpty").hidden = !$("lobbySkin").hidden;
     if (save) persistPreferences();
     document.dispatchEvent(new CustomEvent("killex:skin-selected", { detail: selected.id }));

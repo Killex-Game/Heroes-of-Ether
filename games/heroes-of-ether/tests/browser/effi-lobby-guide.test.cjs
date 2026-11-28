@@ -8,7 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const engines = require("playwright");
 
-test("Эффи ведёт по настоящему лобби, сохраняет шаг и пропускает бонусы после памятки", { timeout: 160000 }, async t => {
+test("Эффи ведёт по настоящему лобби, сохраняет шаг и пропускает бонусы после памятки", { timeout: 420000 }, async t => {
   const data = fs.mkdtempSync(path.join(os.tmpdir(), "effi-guide-"));
   const server = spawn(process.execPath, [require.resolve("../../operations/local/welcome-preview/serve.cjs"), data], {
     env:{...process.env, KILLEX_WELCOME_PORT:"0"}, stdio:["ignore","pipe","inherit"], windowsHide:true,
@@ -33,7 +33,21 @@ test("Эффи ведёт по настоящему лобби, сохраняе
       if (process.env.KILLEX_GUIDE_QA_ART)
         await page.screenshot({path:path.join(process.env.KILLEX_GUIDE_QA_ART, viewport.width+"-"+name+".png")});
     };
-    await page.goto(url);
+    if (viewport.width === 1366) {
+      let allowProfile = false;
+      await page.route("**/api/profile", route => allowProfile ? route.continue() :
+        route.fulfill({status:503, contentType:"application/json",body:JSON.stringify({error:"Недоступно"})}));
+      await page.addInitScript(() => {
+        const decode = HTMLImageElement.prototype.decode;
+        HTMLImageElement.prototype.decode = function () {
+          return this.src.includes("/skins/") ? Promise.reject(new Error("Portrait unavailable")) : decode.call(this);
+        };
+      });
+      await page.goto(url, {waitUntil:"domcontentloaded"});
+      await page.locator("#gameLoadingRetry").waitFor();
+      allowProfile = true;
+      await page.locator("#gameLoadingRetry").click();
+    } else await page.goto(url, {waitUntil:"domcontentloaded"});
     const nickname = page.locator("#personalDialog[open] #profileNickname");
     await nickname.fill("Путник"+viewport.width);
     assert.deepEqual(await open(), ["personalDialog"]);

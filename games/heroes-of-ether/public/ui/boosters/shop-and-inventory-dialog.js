@@ -27,7 +27,7 @@
   };
   async function fetchJson(url, options = {}) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
+    const timer = setTimeout(() => controller.abort(), url === "/api/profile" && window.KillexBoot?.active ? 20000 : 8000);
     try {
       const response = await fetch(url, { ...options, signal: controller.signal });
       const data = await response.json();

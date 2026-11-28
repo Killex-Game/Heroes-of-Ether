@@ -7,7 +7,7 @@ const {sessionCookie} = require("../../../public/shared/platform-contract");
 const dataDir = process.argv[2];
 if (!dataDir) throw Error("Specify an isolated preview data directory");
 fs.mkdirSync(dataDir,{recursive:true});
-const game = createGameServer({profiles:new ProfileStore({filePath:path.join(dataDir,"profiles.json")}),testBots:{enabled:false}});
+const game = createGameServer({arenaPolicy:require("../../../config/arena-rooms.json"),profiles:new ProfileStore({filePath:path.join(dataDir,"profiles.json")}),testBots:{enabled:false}});
 const server = game.httpServer;
 const publicRoot = path.resolve(__dirname,"../../../public");
 const routes = new Map([["/welcome/replay.js","text/javascript"]]);

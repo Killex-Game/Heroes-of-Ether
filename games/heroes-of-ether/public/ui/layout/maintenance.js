@@ -37,7 +37,14 @@
   }
   function update(value){
     if(typeof value?.maintenance!=='boolean')return;
-    server=value;failures=0;if(!brokenAssets)localFailure=false;paint();
+    const recovered = localFailure && !brokenAssets && !standalone && !server?.maintenance && !value.maintenance;
+    server=value;failures=0;if(!brokenAssets)localFailure=false;
+    if (recovered) {
+      blocked=false; dialog?.close();
+      document.dispatchEvent(new Event("killex:availability-restored"));
+      return;
+    }
+    paint();
   }
   function failure({assets=false}={}){
     localFailure=true;brokenAssets||=assets;paint();

@@ -91,7 +91,8 @@
   function build() {
     if (layer) return;
     layer = make("div", "effi-tour-layer");
-    layer.setAttribute("popover", "manual");
+    if (typeof layer.showPopover === "function") layer.setAttribute("popover", "manual");
+    else layer.classList.add("effi-tour-fallback");
     ring = make("div", "effi-tour-ring");
     arrow = make("div", "effi-tour-arrow");
     card = make("section", "effi-tour-card");
@@ -144,7 +145,7 @@
     build();
     const host = inProfile() ? profileWindow() : document.body;
     if (layer.parentNode !== host) host.append(layer);
-    if (!layer.matches(":popover-open")) layer.showPopover();
+    if (layer.hasAttribute("popover") && !layer.matches(":popover-open")) layer.showPopover();
     layer.dataset.step = String(index);
     title.textContent = heading; speech.textContent = message;
     pager.textContent = (index + 1) + " / " + steps.length;

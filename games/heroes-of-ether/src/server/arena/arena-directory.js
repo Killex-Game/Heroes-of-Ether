@@ -71,6 +71,10 @@ class ArenaDirectory {
     return { rooms, occupied };
   }
 
+  capacity(group) {
+    return group === "sandbox" ? Math.min(15, this.policy.arenaCapacity) : this.policy.arenaCapacity;
+  }
+
   expand() {
     if (this.levelGroups) {
       // A fresh operation-local census cannot go stale when a reservation,
@@ -84,7 +88,11 @@ class ArenaDirectory {
           const value = counts.get(r.id);
           return n + (value ? value.members + value.lingering : 0);
         }, 0);
-        const wanted = desiredArenaCount(occupied, { ...this.policy, minimumArenas: 1 });
+        const capacity = this.capacity(group.id);
+        const wanted = desiredArenaCount(occupied, {
+          ...this.policy, minimumArenas: 1, arenaCapacity: capacity,
+          spareSeatsBeforeExpansion: Math.max(0, this.policy.spareSeatsBeforeExpansion - (this.policy.arenaCapacity - capacity)),
+        });
         while (members.length < wanted && this.rooms.size < this.policy.maximumArenas) {
           const id = "arena-" + (this.rooms.size + 1);
           const room = { id, group: group.id, name: names[members.length], status: "starting", workerLease: null, heartbeatAt: null };
@@ -196,7 +204,7 @@ class ArenaDirectory {
     };
     if (counts.occupied >= this.policy.maximumArenaPlayers) return this.full();
     const available = [...this.rooms.values()].filter(
-      (r) => r.status === "ready" && (!this.levelGroups || r.group === group) && roomCount(r.id) < this.policy.arenaCapacity,
+      (r) => r.status === "ready" && (!this.levelGroups || r.group === group) && roomCount(r.id) < this.capacity(r.group),
     );
     // Автовход сначала наполняет уже используемые арены.
     available.sort(
@@ -272,10 +280,10 @@ class ArenaDirectory {
         status: room.status,
         playing: active + lingering,
         reserved: members - active,
-        capacity: this.policy.arenaCapacity,
+        capacity: this.capacity(room.group),
         joinable:
           room.status === "ready" &&
-          members + lingering < this.policy.arenaCapacity &&
+          members + lingering < this.capacity(room.group) &&
           counts.occupied < this.policy.maximumArenaPlayers,
       };
     });
