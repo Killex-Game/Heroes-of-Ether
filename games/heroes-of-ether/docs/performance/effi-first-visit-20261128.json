@@ -1,0 +1,48 @@
+{
+  "installedAt": "2026-11-28T03:00:07.136Z",
+  "sourceCommit": "f75336a0d8a63bc0452e8fb7c638b46d57e1d345",
+  "scope": "Static first-visit UI in 20261128-alchemy-welcome",
+  "online": {
+    "entryOpen": true,
+    "gamePid": 1172621,
+    "adminPid": 1163,
+    "processRestarted": false,
+    "gameDataWrittenByDeployment": false,
+    "publicFilesCheckedOverHttps": 6
+  },
+  "scene": {
+    "gate": "personal.introPending",
+    "stars": 495,
+    "fixed": 150,
+    "animated": 345,
+    "returningPlayers": "ordinary lobby",
+    "replay": "local preview only"
+  },
+  "backup": {
+    "files": [
+      "public/index.html",
+      "production-manifest.json"
+    ],
+    "verifiedLocalAndVpsSha256": "cb5b26bad0a3407e5b30f1e3171979493d3023f3e231b94770b2d3c2bfe923eb"
+  },
+  "checks": {
+    "browsers": [
+      "Chromium",
+      "Firefox",
+      "WebKit"
+    ],
+    "liveDownloadedFilesWithIsolatedProfile": "WebKit 390×780 passed mandatory registration, failed save and retry, persisted nickname, repeat entry, ordinary editor",
+    "localReplay": "WebKit passed",
+    "integration": {
+      "passed": 14,
+      "failed": 3,
+      "existingFailures": [
+        "Empty registration expires after five idle minutes, touches and online sessions protect it",
+        "Cleanup is bounded, waits for maintenance and retries failed durable publication",
+        "A batch removes at most eight and preserves a nickname saved just before the scan"
+      ],
+      "historicalBaseline": "artifacts/treasury-gifts-20261128/baseline.log"
+    },
+    "initialBrowserRuns": "Test first looked for an inline nickname error and later tried to open the editor before claiming the daily reward. The final scenario uses the visible notification and claims the reward. Initial parallel Firefox navigation also timed out."
+  }
+}
