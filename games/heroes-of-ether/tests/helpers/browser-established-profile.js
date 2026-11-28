@@ -5,7 +5,7 @@ const assert=require('node:assert/strict');
 function prepareProfile(store,auth){
  assert.equal(store.journal,undefined,'Never prepare a live/durable profile');
  const player=store.find(auth.token);
- player.personal={...player.personal,nameSet:true,introPending:false};
+ player.personal={...player.personal,nameSet:true,introPending:false,guidePending:false};
  player.loginReward={date:require('../../src/server/accounts/account-benefits').loginRewardDay(store.now()),day:1};
  return player;
 }

@@ -58,6 +58,7 @@
         });
         return false;
       }
+      if (window.KillexLobbyGuide?.deferWindow(dialog)) return false;
       const required = document.querySelector('dialog[data-required="true"]');
       if (required && required !== dialog) {
         if (!required.open) window.KillexWindows.open(required);

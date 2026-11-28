@@ -606,7 +606,7 @@
       { id: "snow-leopard", name: "Снежный барс", file: "snow-leopard.webp" },
       { id: "little-owl", name: "Совёнок", file: "little-owl.webp" },
       { id: "sea-dragon", name: "Морской дракончик", file: "sea-dragon.webp" },
-      { id: "ether-cartographer", name: "Картограф Эфира", portraitPack: "starter-heroes-v1" },
+      { id: "ether-cartographer", name: "Картограф Эфира", portraitPack: "starter-heroes-v2" },
       { id: "sky-weaver", name: "Ткачиха облаков", portraitPack: "starter-heroes-v1" },
     ].map(transparentSkin),
   );

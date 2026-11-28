@@ -89,6 +89,12 @@
       this.dialog.append(close, header, this.content, this.notice);
       document.body.append(this.dialog);
       this.trigger.onclick = () => this.open();
+      document.addEventListener("killex:open-manya-coupon", () => {
+        const run = this.data();
+        if (!this.owner.isLobby() || !run?.active || run.endsAt <= now()) return;
+        this.open("exchange");
+        this.dialog.querySelector(".manya-coupon")?.scrollIntoView({ block: "nearest" });
+      });
       this.dialog.addEventListener("close", () => {
         this.clock?.();
         this.clearNotice();
@@ -121,9 +127,10 @@
       else this.trigger.removeAttribute("aria-description");
       if (this.dialog.open) this.render();
     }
-    open() {
+    open(tab) {
       if (!this.owner.isLobby()) return;
-      if (!this.dialog.open) this.tab = "orders";
+      if (tab) this.tab = tab;
+      else if (!this.dialog.open) this.tab = "orders";
       this.clearNotice();
       this.renderKey = null;
       this.render();

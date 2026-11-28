@@ -11,7 +11,7 @@ const game = createGameServer({profiles:new ProfileStore({filePath:path.join(dat
 const server = game.httpServer;
 const publicRoot = path.resolve(__dirname,"../../../public");
 const routes = new Map([["/welcome/replay.js","text/javascript"]]);
-const page = fs.readFileSync(path.join(publicRoot,"index.html"),"utf8").replace("</head>",
+const page = fs.readFileSync(path.join(publicRoot,"index.html"),"utf8").replace("<html ", "<html data-welcome-preview ").replace("</head>",
   '<script defer src="/welcome/replay.js"></script></head>');
 const localCookie = "killex_welcome_preview_session";
 function isolate(req) {

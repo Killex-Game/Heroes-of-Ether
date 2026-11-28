@@ -327,7 +327,7 @@ class OwnerService {
         // tickets on the next arena event, including after lowering and raising.
         p.roulette.levelGrantedThrough = Math.max(p.roulette.levelGrantedThrough, p.level);
         if (p.quickSlots) p.quickSlots = p.quickSlots.map((id, i) =>
-          id && ((i === 3 && p.level < 12) || !loadout.itemAllowed(BOOSTERS.get(id), p.level)) ? null : id);
+          id && ((i === loadout.levelSlot && p.level < 12) || !loadout.itemAllowed(BOOSTERS.get(id), p.level)) ? null : id);
         after = { level: p.level, xp: p.progress.xp };
         experience.validateProgress(p);
         require("../roulette/roulette-service").validate(p);

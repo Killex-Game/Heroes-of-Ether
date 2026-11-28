@@ -58,6 +58,11 @@ const {ProfileStore} = require("../../src/server/profiles/profile-store");
     });
     assert.equal(profile.name, name);
     assert.equal(profile.personal.introPending, false);
+    assert.equal(profile.personal.guidePending, true);
+    // The full interactive tour has its own browser scenario; resume here as a returning hero.
+    assert.ok((await page.request.post(url + "/api/profile/lobby-guide/finish", {
+      data: {requestId: require("node:crypto").randomUUID()}
+    })).ok());
     // Preview links must behave just like a regular visit in the public game.
     await page.goto(url + "/?preview=stars");
     await page.waitForFunction(() => !window.KillexBoot?.active && !document.getElementById("playButton")?.disabled);

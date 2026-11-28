@@ -984,6 +984,7 @@ function createGameServer({
             "/api/promo-code/redeem",
             "/api/profile/loadout",
             "/api/profile/personal",
+            "/api/profile/lobby-guide/finish",
             "/api/profile/accessory",
             "/api/profile/skin-collection",
             "/api/profile/appearance",
@@ -1010,6 +1011,8 @@ function createGameServer({
           const arenaGift = req.url === "/api/social/action" &&
             ["gift", "gift-anonymous"].includes(body.action);
           requireLobby(token, { allowArena: arenaGift });
+          if (req.url === "/api/profile/lobby-guide/finish")
+            return reply(200, profiles.finishLobbyGuide(token, body.requestId));
           if (req.url === '/api/profile/game-gifts/read') return reply(200, require('./admin/game-grants').acknowledge(profiles,token,body));
           if (req.url === '/api/profile/admin-notices/read') return reply(200, require('./admin/adjustment-notices').acknowledge(profiles,token,body));
           if (req.url === "/api/promo-code/redeem") {

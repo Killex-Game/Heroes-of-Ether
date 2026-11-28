@@ -14,7 +14,7 @@ test('Approved four-status matrix, separate greatness/currency factors and exact
   assert.equal(accounts.benefits(p,now+day).vip,false);assert.equal(accounts.benefits(p,now+day).premium,false);
  }
  assert.deepEqual(products.accountLoginRewards,{vip:{coins:50,crystals:10,bucks:5},premium:{coins:100,crystals:25,bucks:10}});
- assert.equal(slots.unlocked(3,{},11),false);assert.equal(slots.unlocked(4,{},1),true);assert.equal(slots.unlocked(5,{premium:true},50),true);assert.equal(slots.unlocked(5,{vip:true},50),false);
+ assert.equal(slots.unlocked(3,{},1),true);assert.equal(slots.unlocked(4,{},11),false);assert.equal(slots.unlocked(5,{premium:true},50),true);assert.equal(slots.unlocked(5,{vip:true},50),false);
 });
 test('Server purchase duration follows catalog; retries do not extend twice',()=>{
  for(const [kind,days,votes] of [['vip',7,14],['premium',14,30]]){

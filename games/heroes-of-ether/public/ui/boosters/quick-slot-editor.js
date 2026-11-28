@@ -87,7 +87,7 @@
             el(
               "span",
               "loadout-lock",
-              index === 3 ? "12 ур." : "Premium",
+              index === window.KillexLoadout.levelSlot ? "12 ур." : "Premium",
             ),
           );
         const hint = locked ? "Открывается с " + unlock : (item ? item.name + " - " : "") + action;

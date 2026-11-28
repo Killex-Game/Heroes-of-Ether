@@ -35,6 +35,8 @@ function validate(profile) {
       typeof profile.personal.nameSet !== "boolean" ||
       (profile.personal.introPending !== undefined &&
         typeof profile.personal.introPending !== "boolean") ||
+      (profile.personal.guidePending !== undefined &&
+        typeof profile.personal.guidePending !== "boolean") ||
       (profile.personal.firstNameSetAt !== undefined &&
         (!profile.personal.nameSet ||
           !Number.isSafeInteger(profile.personal.firstNameSetAt) ||
@@ -52,6 +54,7 @@ function view(profile) {
     vkUrl: profile.personal?.vkUrl || "",
     renameCost: profile.personal?.nameSet ? RENAME_COST : 0,
     introPending: profile.personal?.introPending === true,
+    ...(profile.personal?.guidePending !== false ? { guidePending: true } : {}),
   };
 }
 function normalize(input) {
@@ -91,6 +94,7 @@ function update(profile, input, at) {
     nameSet: true,
     vkUrl: input.vkUrl ?? personal.vkUrl,
     introPending: false,
+    guidePending: personal.introPending || personal.guidePending === true,
     ...(firstNameSetAt === undefined ? {} : { firstNameSetAt }),
   };
 }

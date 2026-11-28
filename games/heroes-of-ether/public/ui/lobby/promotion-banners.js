@@ -13,50 +13,73 @@
     copy.textContent = description;
     node.replaceChildren(small, heading, copy);
   };
-  // Оба слайда постоянно в DOM: фон, затемнение и подписи плавно меняются вместе.
-  const slides = ["vip", "premium"].map((tier) => {
+  const permanent = [
+    {id:"vip", name:"VIP", image:"assets/banners/vip.png", caption:"Золотое сияние и больше наград"},
+    {id:"premium", name:"Premium", image:"assets/banners/premium.webp", caption:"Аметистовое сияние и особые привилегии"},
+  ];
+  function makeSlide({id, name, image, caption, icon}) {
     const slide = document.createElement("div"),
-      copy = document.createElement("div"),
-      premium = tier === "premium";
+      copy = document.createElement("div");
     slide.className = "promo-slide";
-    slide.dataset.tier = tier;
-    slide.style.backgroundImage = `url("assets/banners/${premium ? "premium.webp" : "vip.png"}?art=20261123-interface-art")`;
+    slide.dataset.tier = id;
+    slide.style.backgroundImage = 'url("'+image+'")';
     copy.className = "promo-slide-copy";
-    label(
-      copy,
-      "Игровые продукты",
-      premium ? "Premium" : "VIP",
-      premium ? "Аметистовое сияние и особые привилегии" : "Золотое сияние и больше наград",
-    );
+    label(copy, "Игровые продукты", name, caption);
+    if (icon) {
+      const emblem = new Image();
+      emblem.className = "promo-product-emblem";
+      emblem.alt = "";
+      emblem.src = icon;
+      slide.classList.add("promo-event-product");
+      slide.append(emblem);
+    }
     slide.append(copy);
-    slide.classList.toggle("is-active", !premium);
-    slide.setAttribute("aria-hidden", String(premium));
     return slide;
-  });
-  product.replaceChildren(...slides);
-  const started = Date.now(),
-    render = () => {
-      const premium = Math.floor((Date.now() - started) / 120000) % 2 === 1,
-        tier = premium ? "premium" : "vip";
-      if (product.dataset.tier === tier) return;
-      product.dataset.tier = tier;
-      for (const slide of slides) {
-        const active = slide.dataset.tier === tier;
-        slide.classList.toggle("is-active", active);
-        slide.setAttribute("aria-hidden", String(!active));
-      }
-    };
+  }
+  const now = () => window.KillexAppearance?.now?.() ?? Date.now();
+  let profile, key, entries, current, started, cancelTimer, deadline = Infinity, period;
+  function render() {
+    const at = now(), offers = window.KillexVirtualProducts.eventBannerProducts(profile, at);
+    const newKey = offers.map(({product}) => product.id).join("|");
+    const newDeadline = Math.min(...offers.map(offer => offer.endsAt));
+    const changed = key !== newKey;
+    if (changed) {
+      key = newKey; started = at;
+      period = offers.length ? 12000 : 120000;
+      entries = offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})).concat(permanent);
+      product.replaceChildren(...entries.map(makeSlide));
+      current = null;
+    }
+    if (changed || deadline !== newDeadline) {
+      deadline = newDeadline;
+      cancelTimer?.();
+      cancelTimer = window.KillexActivity.every(render,
+        () => Math.min(period - (Math.max(0, now()-started) % period), deadline-now()),
+        () => document.body.dataset.screen === "lobby");
+    }
+    const item = entries[Math.floor(Math.max(0, at-started) / period) % entries.length];
+    if (current === item) return;
+    current = item;
+    product.dataset.tier = item.id;
+    product.setAttribute("aria-label", "Открыть " + item.name);
+    for (const slide of product.children) {
+      const active = slide.dataset.tier === item.id;
+      slide.classList.toggle("is-active", active);
+      slide.setAttribute("aria-hidden", String(!active));
+    }
+  }
   render();
-  window.KillexActivity.every(() => {
-    if (!document.hidden && document.body.dataset.screen !== "arena") render();
-  }, () => 120000 - ((Date.now() - started) % 120000), () => document.body.dataset.screen === "lobby");
+  document.addEventListener("killex:profile", e => { profile = e.detail; render(); });
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && document.body.dataset.screen !== "arena") render();
   });
   product.tabIndex = 0;
   product.setAttribute("role", "button");
-  product.setAttribute("aria-label", "Открыть VIP и Premium");
-  product.onclick = () => document.getElementById("accountButton").click();
+  product.onclick = () => {
+    if (now() >= deadline) { render(); return; }
+    if (current.action) document.dispatchEvent(new Event(current.action));
+    else document.getElementById("accountButton").click();
+  };
   product.onkeydown = (e) => {
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();

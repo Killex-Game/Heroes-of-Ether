@@ -1,0 +1,108 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const engines = require("playwright");
+
+test("Эффи ведёт по настоящему лобби, сохраняет шаг и пропускает бонусы после памятки", { timeout: 160000 }, async t => {
+  const data = fs.mkdtempSync(path.join(os.tmpdir(), "effi-guide-"));
+  const server = spawn(process.execPath, [require.resolve("../../operations/local/welcome-preview/serve.cjs"), data], {
+    env:{...process.env, KILLEX_WELCOME_PORT:"0"}, stdio:["ignore","pipe","inherit"], windowsHide:true,
+  });
+  t.after(async () => {
+    const stopped = once(server, "exit"); server.kill(); await stopped;
+    fs.rmSync(data,{recursive:true,force:true});
+  });
+  const [output] = await once(server.stdout,"data");
+  const url = "http://127.0.0.1:" + String(output).trim().split(" ").at(-1);
+  const engine = process.env.KILLEX_GUIDE_ENGINE || "chromium";
+  const browser = await engines[engine].launch(engine === "chromium" ? {channel:"chrome",headless:true} : {headless:true});
+  t.after(() => browser.close());
+  for (const viewport of [{width:1366,height:768},{width:844,height:390}]) {
+    const context = await browser.newContext({viewport,hasTouch:viewport.width < 900});
+    const page = await context.newPage(), errors = [];
+    page.setDefaultTimeout(15000);
+    page.setDefaultNavigationTimeout(60000);
+    page.on("pageerror", e => errors.push(e.message));
+    const open = () => page.locator("dialog[open]").evaluateAll(els => els.map(el => el.id || el.className));
+    const shot = async name => {
+      if (process.env.KILLEX_GUIDE_QA_ART)
+        await page.screenshot({path:path.join(process.env.KILLEX_GUIDE_QA_ART, viewport.width+"-"+name+".png")});
+    };
+    await page.goto(url);
+    const nickname = page.locator("#personalDialog[open] #profileNickname");
+    await nickname.fill("Путник"+viewport.width);
+    assert.deepEqual(await open(), ["personalDialog"]);
+    await page.locator("#personalDialog [type=submit]").click();
+    const layer = page.locator(".effi-tour-layer:popover-open");
+    const next = layer.getByRole("button",{name:"Дальше",exact:true});
+    const at = n => page.locator('.effi-tour-layer:popover-open[data-step="'+n+'"]').waitFor();
+    const first = page.locator("#openSelfProfile");
+    await at(0); assert.deepEqual(await open(), []);
+    await shot("profile");
+    assert.equal(await layer.getByRole("button",{name:"Пропустить шаг"}).count(),0);
+    await first.click();
+    await at(1); assert.deepEqual(await open(), ["playerProfileDialog"]);
+    await next.click();
+    await page.reload();
+    await at(2); assert.deepEqual(await open(), ["playerProfileDialog"]);
+    await next.click();
+    await at(3);
+    await next.click();
+    const steps = await page.evaluate(() => window.KillexGuideContent.steps);
+    assert.equal(steps[steps.findIndex(s => s[0] === "#newsSection")+1][0], "#settingsArea");
+    for (let i=4; i<steps.length; i++) {
+      await at(i); assert.deepEqual(await open(), []);
+      const rect = await layer.locator(".effi-tour-card").boundingBox();
+      assert.ok(rect.x >= 0 && rect.y >= 0 && rect.x+rect.width <= viewport.width+1 && rect.y+rect.height <= viewport.height+1,"Эффи внутри экрана, шаг "+i+" "+JSON.stringify(rect));
+      if (i !== steps.length-1) await next.click();
+    }
+    await page.locator("#playButton").click();
+    const primer = page.locator("#effiArenaPrimer[open]");
+    await primer.waitFor(); assert.deepEqual(await open(), ["effiArenaPrimer"]);
+    assert.equal(await primer.locator("kbd").count(), 22);
+    await primer.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    await shot("primer");
+    const play = viewport.width === 1366;
+    await primer.getByRole("button", {name:play?"На арену":"Остаться в лобби",exact:true}).click();
+    await primer.waitFor({state:"detached"});
+    if (play) {
+      await page.waitForFunction(() => document.body.dataset.screen === "arena");
+      assert.equal(await page.locator(".daily-login-dialog[open], #promotionsDialog[open]").count(),0);
+      await page.locator("#leaveButton").click();
+      await page.locator("#leaveYes").click();
+      await page.locator("#lifeLobby").click();
+    }
+    await page.waitForFunction(() => document.body.dataset.screen === "lobby" &&
+      !window.KillexLobbyGuide.holding && !!document.querySelector("dialog[open]"));
+    assert.ok(!(await (await page.request.get(url+"/api/profile")).json()).profile.personal.guidePending);
+    await page.reload();
+    await page.waitForFunction(() => !window.KillexBoot.active);
+    assert.equal(await layer.count(),0);
+    for (let i = 0; i < 6; i++) {
+      await page.locator("dialog[open]").evaluateAll(dialogs => dialogs.forEach(d => d.close()));
+      await page.waitForTimeout(60);
+    }
+    const help = page.getByRole("button", {name:"Повторить обучение с Эффи"});
+    const hr = await help.boundingBox(), gear = await page.locator("#settingsButton").boundingBox();
+    assert.ok(hr && gear && hr.width >= 24 && hr.height >= 24 && hr.x + hr.width <= gear.x && gear.x - hr.x - hr.width < 16, JSON.stringify({hr,gear}));
+    await help.click();
+    await at(0);
+    await first.click();
+    await at(1);
+    await page.reload();
+    await at(1);
+    assert.ok(!(await (await page.request.get(url+"/api/profile")).json()).profile.personal.guidePending);
+    await page.evaluate(() => Object.keys(localStorage).filter(key => key.includes(".effiTour.")).forEach(key => localStorage.removeItem(key)));
+    await page.goto(url+"/?preview=stars");
+    await page.locator("#welcomeReplay input").fill("Герой");
+    await page.locator("#welcomeReplay[open] [type=submit]").click();
+    await at(0);
+    assert.deepEqual(errors,[]);
+    await context.close();
+  }
+});

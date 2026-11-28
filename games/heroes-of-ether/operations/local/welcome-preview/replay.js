@@ -17,13 +17,14 @@
     };
     document.body.append(demo);
     const cleanup = window.KillexFirstVisit.decorate(demo);
-    demo.addEventListener("close", () => { cleanup(); demo.remove(); }, {once:true});
+    demo.addEventListener("cancel", event => event.preventDefault());
+    demo.addEventListener("close", () => { cleanup(); demo.remove(); window.KillexLobbyGuide.startReplay(); }, {once:true});
     demo.showModal();
   }
 
   function afterBoot() {
     const dialog = document.getElementById("personalDialog");
-    if (dialog && !dialog.open && dialog.dataset.required === "false") replay(dialog);
+    if (window.KillexLobbyGuide.waitingForReplay && dialog && !dialog.open && dialog.dataset.required === "false") replay(dialog);
   }
   if (document.documentElement.classList.contains("game-booting")) {
     document.addEventListener("killex:boot-ready", () => queueMicrotask(afterBoot), {once:true});

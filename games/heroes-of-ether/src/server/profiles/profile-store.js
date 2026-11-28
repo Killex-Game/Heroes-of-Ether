@@ -340,6 +340,14 @@ class ProfileStore {
           p.revision++;
           this.loadoutMigrationPending = true;
         }
+        // Before G had a level requirement, a new player's fourth booster could be saved there.
+        const oldSlot = loadout.levelSlot, freeSlot = loadout.keys.indexOf("F");
+        if (p.level < 12 && p.quickSlots?.[oldSlot] && !p.quickSlots[freeSlot]) {
+          p.quickSlots[freeSlot] = p.quickSlots[oldSlot];
+          p.quickSlots[oldSlot] = null;
+          p.revision++;
+          this.loadoutMigrationPending = true;
+        }
       }
       for (const p of Object.values(data.profiles))
         if (
@@ -1368,6 +1376,12 @@ class ProfileStore {
       personalDetails.update(p, details, this.now());
     });
   }
+  finishLobbyGuide(token, requestId) {
+    return this.transactProfile(token, requestId, "finish-lobby-guide", (p) => {
+      if (p.personal?.introPending) throw new BoosterError("Сначала выбери имя героя.", 409);
+      p.personal = { nameSet:false, gender:"unspecified", ...p.personal, guidePending:false };
+    });
+  }
   buySkinCollection(token, input, batch) {
     const item = skinCollections.get(input.collectionId);
     if (!item) throw new BoosterError("Этот набор скинов не продаётся.");
@@ -1523,7 +1537,7 @@ class ProfileStore {
           )
         )
           throw new BoosterError(
-            "Слот F открывается с 12 уровня, слот H доступен с Premium.",
+            "Слот G открывается с 12 уровня, слот H доступен с Premium.",
             409,
           );
         // Имя меняется только отдельной подтверждённой операцией личных данных.

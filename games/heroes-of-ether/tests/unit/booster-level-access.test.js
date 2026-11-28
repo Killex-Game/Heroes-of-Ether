@@ -31,15 +31,14 @@ test("Покупка: обычные с 1, улучшенные с 12, редк�
       } else assert.ok(store.buy(token, item.id, randomUUID()).profile.inventory[item.id] > 0);
     }
 });
-test("Четвёртая ячейка закрыта до 12, бонусные VIP/Premium остаются открыты", () => {
+test("F доступна сразу, G с 12 уровня, H только с Premium", () => {
   for (const account of [{}, { vip: true }, { premium: true }, { vip: true, premium: true }])
-    for (const level of [11, 12]) {
+    for (const level of [1, 11, 12]) {
       const expected = Array.from(
         { length: 6 },
         (_, i) =>
-          i < 3 ||
-          (i === 3 && level >= 12) ||
-          i === 4 ||
+          i < 4 ||
+          (i === 4 && level >= 12) ||
           (i === 5 && account.premium),
       ).map(Boolean);
       assert.deepEqual(
@@ -68,6 +67,20 @@ test("Четвёртая ячейка закрыта до 12, бонусные V
         else assert.throws(save, /слот/);
       }
     }
+});
+test("Старое назначение G переезжает в свободную F у новичка один раз", t => {
+  const filePath = path.join(temporary(t, "slot-G"), "profiles.json");
+  const store = new ProfileStore(), {token} = store.open(), p = store.find(token);
+  p.quickSlots = [null, null, null, null, "candy"];
+  p.inventory.candy = 14;
+  fs.writeFileSync(filePath, JSON.stringify(store.data));
+  const loaded = new ProfileStore({filePath});
+  assert.deepEqual(loaded.find(token).quickSlots, [null, null, null, "candy", null]);
+  assert.equal(loaded.find(token).inventory.candy, 14);
+  assert.equal(loaded.refreshCompetition(), true);
+  const again = new ProfileStore({filePath});
+  assert.equal(again.find(token).revision, loaded.find(token).revision);
+  assert.deepEqual(again.find(token).quickSlots, loaded.find(token).quickSlots);
 });
 test("Клановые бустеры нельзя применять до 12 уровня", () => {
   for (const item of BOOSTERS.values())

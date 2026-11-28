@@ -91,6 +91,14 @@
 #lobby .promo-products > .promo-slide.is-active {
   opacity: 1;
 }
+#lobby .promo-products .promo-event-product::before {
+  background: linear-gradient(90deg,#fff3dcfa 0%,#fff3dce8 38%,transparent 80%);
+}
+#lobby .promo-products .promo-event-product .promo-slide-copy { color:#473222; }
+#lobby .promo-products .promo-event-product .promo-product-emblem {
+  position:absolute; inset:auto 6% 9% auto; width:clamp(26px,25%,94px); height:42%; object-fit:contain;
+  filter:drop-shadow(0 2px 3px #23153499); pointer-events:none;
+}
 #lobby .promo-slide::before {
   content: "";
   position: absolute;

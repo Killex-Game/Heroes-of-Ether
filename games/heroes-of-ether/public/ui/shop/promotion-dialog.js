@@ -199,6 +199,7 @@
       queueMicrotask(() => { this.scheduled = false; this.autoOpen(); });
     }
     autoOpen() {
+      if (window.KillexLobbyGuide?.holding) return;
       const profile = this.owner.getProfile();
       if (!profile || document.hidden || document.body.dataset.screen !== "lobby" || !this.owner.isLobby() || this.owner.inArena() ||
         window.KillexBoot?.active || window.KillexMaintenance?.blocked ||

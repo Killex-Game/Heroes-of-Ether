@@ -113,6 +113,7 @@
     try { return localStorage.getItem(key(profile.id)) === release.id; } catch (_) { return false; }
   }
   function open(manual = false, eventItem = null) {
+    if (window.KillexLobbyGuide?.holding) return;
     if(!manual && (loadedRevision===null || !articles().some(n=>(n.sourceId||n.id)===release.id)))return;
     if (!profile?.id || dialog.open || document.body.dataset.screen !== "lobby" || window.KillexBoot?.active ||
       window.KillexMaintenance?.blocked || document.querySelector('dialog[data-required="true"]') ||

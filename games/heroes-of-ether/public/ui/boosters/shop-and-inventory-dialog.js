@@ -1161,9 +1161,9 @@
             if (locked) {
               const unlock = window.KillexLoadout.unlockLabel(i);
               control.append(
-                make("span", "loadout-lock", i === 3 ? "12 ур." : "Premium"),
+                make("span", "loadout-lock", i === window.KillexLoadout.levelSlot ? "12 ур." : "Premium"),
               );
-              const reason = i === 3 ? "Этот слот доступен с 12 уровня." : "Нужен активный " + unlock;
+              const reason = i === window.KillexLoadout.levelSlot ? "Этот слот доступен с 12 уровня." : "Нужен активный " + unlock;
               control.setAttribute("aria-label", key.textContent + ". " + reason);
             }
           }

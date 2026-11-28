@@ -222,6 +222,10 @@
     type: "lite",
     kind: "lite",
     votes: 50,
+    eventBanner: {
+      scope: "roulette.lite", flag: "available", action: "killex:open-lite",
+      image: "assets/events/lucky-week/banner-v3.webp", caption: "50 билетов и быстрая прокрутка колеса",
+    },
     description:
       "50 билетов при активации, билет за каждый сундук, покупка билетов и быстрая прокрутка",
     icon: "assets/accounts/lite.svg?art=20261123-interface-art",
@@ -257,6 +261,10 @@
     });
   products.push({
     id: "event:manya-coupon", name: "Купон Мани", type: "manya-coupon", votes: 50,
+    eventBanner: {
+      scope: "blackFriday", flag: "active", action: "killex:open-manya-coupon",
+      image: "assets/events/black-friday/card-banner.webp", caption: "500 жетонов, сундук и удвоенные жетоны",
+    },
     description: "500 жетонов и сундук сразу. Удвоение последующих жетонов, VIP за жетоны без лимита, шанс VIP в сундуках Чёрной пятницы 4%. На текущее событие.",
     icon: "assets/events/black-friday/coupon.webp?art=20261123-interface-art",
   });
@@ -269,6 +277,16 @@
   freeze(catalogs);
   freeze(products);
   freeze(accountLoginRewards);
+  function eventBannerProducts(profile, at) {
+    return products.flatMap(product => {
+      const banner = product.eventBanner;
+      if (!banner || !(product.votes > 0)) return [];
+      const scope = banner.scope.split(".").reduce((value, field) => value?.[field], profile);
+      return scope?.[banner.flag] === true && Number.isFinite(scope.endsAt) &&
+        (!Number.isFinite(scope.startsAt) || scope.startsAt <= at) && at < scope.endsAt
+        ? [{product, endsAt:scope.endsAt}] : [];
+    });
+  }
   const centuryOffer = (id) => {
     if (typeof id !== "string" || !/^promotion:century:[1-9]\d*00$/.test(id)) return;
     const milestone = Number(id.split(":")[2]);
@@ -295,6 +313,7 @@
     currencies: catalogs,
     accountLoginRewards,
     products,
+    eventBannerProducts,
     votesLabel: n => `${n.toLocaleString('ru-RU')} ${n % 100 >= 11 && n % 100 <= 14 ? 'голосов' : n % 10 === 1 ? 'голос' : n % 10 >= 2 && n % 10 <= 4 ? 'голоса' : 'голосов'}`,
     get: (id, profile) => profile?.promotionProducts?.[id] || products.find((product) => product.id === id) || centuryOffer(id) || weekend.get(id),
   });
