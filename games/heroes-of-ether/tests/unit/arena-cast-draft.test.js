@@ -9,7 +9,8 @@ test('all casts preserve frozen life, pet and absorption histories while awards 
   const at=Date.parse('2026-11-12T12:00:00Z'),store=new ProfileStore({now:()=>at});
   const user=store.open();store.startLife(user.profile.id,'cast-draft-life');
   const p=store.find(user.token);
-  p.progress.boosterUses=99;p.greatness=99;
+  const threshold=require("../../src/server/progression/experience-progression").ACHIEVEMENTS.find(a=>a.stat==="boosterUses").thresholds[0];
+  p.progress.boosterUses=threshold-1;p.greatness=99;
   p.progress.recentVictims={victim:at-100};p.progress.absorptionVictims={victim:at-100};
   p.progress.session.splitVictims=['victim'];
   p.alchemy={version:1,natural:0,ingredients:{},learned:[],equipped:null};
@@ -30,7 +31,7 @@ test('all casts preserve frozen life, pet and absorption histories while awards 
     sealProfileBatch(batch);
     assert.equal(result.replay,false);
     const next=store.find(user.token,batch.next);
-    assert.equal(next.inventory[b.id],9);assert.equal(next.progress.boosterUses,100);
+    assert.equal(next.inventory[b.id],9);assert.equal(next.progress.boosterUses,threshold);
     assert.equal(next.progress.claimed.boosters,1);assert.ok(next.greatness>99);
     for(const key of ['session','lastLife','recentVictims','absorptionVictims'])
       assert.strictEqual(next.progress[key],castProfile.progress[key]);
