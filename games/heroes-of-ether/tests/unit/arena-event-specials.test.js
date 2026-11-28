@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
-const { Arena, radiusForMass } = require("../../src/server/arena/arena-simulation");
+const { Arena, RULES, radiusForMass, speedForMass } = require("../../src/server/arena/arena-simulation");
 const specials = require("../../src/server/arena/event-specials");
 const grant = require("../../src/server/events/arena-specials-grant");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
@@ -119,7 +119,7 @@ test("A magician card passes regular and ice shields; a clan shield reflects it"
     else {assert(b.effects.poison>5050,id);assert(b.effects.mega_poison>5050);assert(b.effects.cake>5050);}
   }
 });
-test("Laser follows the outermost living part as the player aims, including after merging", () => {
+test("Laser stays on the launch part through turns, independent movement and merging", () => {
   const {arena,a,b}=scene(); b.y=2500;
   a.parts=[{id:"west",x:900,y:1000,mass:500,radius:radiusForMass(500)},
     {id:"east",x:1100,y:1000,mass:500,radius:radiusForMass(500)}];
@@ -131,21 +131,67 @@ test("Laser follows the outermost living part as the player aims, including afte
   assert.equal(shot.x,a.parts[1].x+a.parts[1].radius);
   arena.handleInput(a.id,{type:"move",x:100,y:1000},5100);
   arena.combat.update(5100);
-  assert.equal(shot.sourcePartId,"west");
-  assert.equal(shot.x,a.parts[0].x-a.parts[0].radius);
+  assert.equal(shot.sourcePartId,"east");
+  assert.equal(shot.x,a.parts[1].x-a.parts[1].radius);
   assert.equal(shot.dx,-1);
-  a.parts=null; a.mainPartId="joined";arena.combat.update(5150);
-  assert.equal(shot.sourcePartId,"joined");
+  a.parts[1].x+=35;
+  arena.handleInput(a.id,{type:"move",x:a.x,y:a.y+200,keepDirection:true},5150);
+  arena.combat.update(5150);
+  assert.equal(shot.dx,0);
+  assert.equal(shot.dy,1);
+  assert.equal(shot.x,a.parts[1].x);
+  assert.equal(arena.combat.snapshot()[0].partId,"east");
+  a.parts.shift();arena.syncParts(a);arena.combat.update(5200);
+  assert.equal(a.parts,null);
+  assert.equal(shot.x,a.x);
+  assert.equal(shot.y,a.y+a.radius);
+  assert.ok(arena.splitPlayer(a,{spawnSerial:a.spawnSerial,sequence:1,x:a.x,y:a.y+400},5250));
+  arena.combat.update(5300);
+  assert.equal(arena.combat.snapshot()[0].partId,"east");
+  a.parts=a.parts.filter(part=>part.id!=="east");arena.syncParts(a);
+  assert.equal(arena.combat.snapshot().length,0);
+  arena.combat.update(5350);
+  assert.equal(arena.combat.snapshot().length,0);
 });
-test("Laser slows both participants by ten percent only on draining steps", () => {
-  const {arena,a,b}=scene(), speeds=new Map();
-  arena.moveParts=(p,now,multiplier)=>speeds.set(p.id,multiplier);
+test("Laser slows the caster through misses and each exposed player only during contact", () => {
+  const {arena,a,b,c}=scene(), players=[a,b,c];
+  c.y=1260;
+  const move=(p,x,y,t)=>arena.handleInput(p.id,{type:"move",x,y,keepDirection:true},t);
+  for(const p of players) move(p,p.x+1000,p.y,5000);
+  function step(at,expected) {
+    const start=players.map(p=>({x:p.x,y:p.y}));
+    arena.step(at);
+    players.forEach((p,i)=>{
+      const moved=Math.hypot(p.x-start[i].x,p.y-start[i].y);
+      const normal=speedForMass(p.mass)*RULES.TICK_MS/1000;
+      assert.ok(Math.abs(moved/normal-expected[i])<1e-8,
+        `time ${at}, player ${i}: moved ${moved/normal}, expected ${expected[i]}`);
+    });
+  }
   cast(arena,a,"laser",b.x,b.y);
+  step(5050,[.75,.75,1]);
+  step(5100,[.75,.75,1]);
+  move(a,a.x,a.y+1000,5150);
+  step(5150,[.75,1,.75]);
+  c.effects.ice_shield=18000;
+  step(5200,[.75,1,1]);
+  move(a,a.x-1000,a.y,5250);
+  step(5250,[.75,1,1]);
+  step(17000,[1,1,1]);
+});
+test("An exposed player at the laser mass floor still slows, including split impulse", () => {
+  const {arena,a,b}=scene();
+  b.parts=[0,1].map(i=>({id:"target"+i,x:b.x,y:b.y+i*250,mass:RULES.MIN_PART_MASS,
+    radius:radiusForMass(RULES.MIN_PART_MASS),vx:12,vy:0,mergeAt:20000}));
+  arena.syncParts(b);
+  arena.handleInput(b.id,{type:"move",x:b.x+500,y:b.y,keepDirection:true},5000);
+  const oldX=b.parts[0].x, oldY=b.parts[0].y;
+  const distance=Math.hypot(500,b.y-oldY);
+  cast(arena,a,"laser",oldX,oldY);
   arena.step(5050);
-  assert.deepEqual([speeds.get(a.id),speeds.get(b.id)],[.9,.9]);
-  b.effects.ice_shield=18000;
-  arena.step(5100);
-  assert.deepEqual([speeds.get(a.id),speeds.get(b.id)],[1,1]);
+  const normal=speedForMass(RULES.MIN_PART_MASS)*RULES.TICK_MS/1000;
+  assert.equal(b.parts[0].mass,RULES.MIN_PART_MASS);
+  assert.ok(Math.abs(b.parts[0].x-oldX-(normal*500/distance+12)*.75)<1e-8);
 });
 test("Ice shield chills on approach once; rose follows the hit player and expires on time",() => {
   const {arena,a,b}=scene();b.x=1100;

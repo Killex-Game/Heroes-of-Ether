@@ -331,6 +331,10 @@ class Arena {
   bodyId(p, part) {
     return part === p ? p.mainPartId : part.id;
   }
+  bodyById(p, id) {
+    if (p.parts) return p.parts.find(part => part.id === id);
+    return p.mainPartId === id ? p : null;
+  }
   mainBody(p) {
     if (!p.parts) return p;
     let main = p.parts.find((part) => part.id === p.mainPartId);
@@ -709,6 +713,8 @@ class Arena {
       return;
     }
     const main = this.mainBody(p);
+    const laserSpeed = p.laserSlowTick === this.tick ? BOOSTERS.get("laser").speedMultiplier : 1;
+    multiplier *= laserSpeed;
     // При остановке малые части собираются к главной, а не тянут её к общему центру.
     let targetX = p.stopped && p.parts ? main.x : p.targetX,
       targetY = p.stopped && p.parts ? main.y : p.targetY;
@@ -738,8 +744,8 @@ class Arena {
         part.y += dy * t;
       }
       if (p.parts && multiplier > 0) {
-        part.x += part.vx || 0;
-        part.y += part.vy || 0;
+        part.x += (part.vx || 0) * laserSpeed;
+        part.y += (part.vy || 0) * laserSpeed;
         part.vx = (part.vx || 0) * 0.8;
         part.vy = (part.vy || 0) * 0.8;
       }
@@ -1332,7 +1338,7 @@ class Arena {
           (this.hasEffect(p, "slow", now)
             ? (p.effectStrengths?.freeze ?? BOOSTERS.get("freeze").multiplier)
             : 1) *
-          giftEffects.arena(p, "speed") * (p.laserDrainAt === now ? 0.9 : 1);
+          giftEffects.arena(p, "speed");
       const partCount = this.combat.captureBladeTargets(p);
       if (!this.combat.movePull(p, now)) this.moveParts(p, now, multiplier);
       if (partCount) this.combat.resolveBladeCrossings(p, partCount, now);

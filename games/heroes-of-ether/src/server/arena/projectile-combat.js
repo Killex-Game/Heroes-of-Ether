@@ -158,7 +158,6 @@ class Combat {
       dy: dy / distance,
       launchedAt: now,
       lastAt: now,
-      ...(laserAim ? { aimDX: aimX-player.x, aimDY: aimY-player.y } : {}),
       landsAt: now + (booster.kind === "laser" ? 12000 : booster.flightMs),
       landed: false,
       distanceTravelled: 0,
@@ -1032,9 +1031,10 @@ class Combat {
         sourcePartId,
         motionVersion = 0,
       }) => {
-        const owner = boosterId === "vortex" ? this.alive(ownerId, ownerLife) : null;
+        const owner = boosterId === "vortex" || boosterId === "laser" ? this.alive(ownerId, ownerLife) : null;
+        if (boosterId === "laser" && (!owner || !this.arena.bodyById(owner, sourcePartId))) return [];
         if (boosterId === "vortex" && !owner) return [];
-        if (owner)
+        if (boosterId === "vortex")
           return this.arena.bodies(owner).map((part) => ({
             id: id + ":" + this.arena.bodyId(owner, part),
             boosterId,

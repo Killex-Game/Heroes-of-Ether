@@ -24,15 +24,19 @@ function laserAim(owner, aimX, aimY, fallbackX, fallbackY) {
 function laser(combat, shot, now) {
   const arena = combat.arena, owner = combat.alive(shot.ownerId, shot.ownerLife);
   if (!owner || owner.isRemnant) return false;
-  const steering = !owner.stopped && owner.lastMoveAt >= shot.launchedAt;
-  const aimX = steering ? (owner.moveDirection ? owner.x + owner.moveDirection.x : owner.targetX) : owner.x + shot.aimDX;
-  const aimY = steering ? (owner.moveDirection ? owner.y + owner.moveDirection.y : owner.targetY) : owner.y + shot.aimDY;
-  const pose = laserAim(owner, aimX, aimY, shot.dx, shot.dy);
-  const source = pose.body, sourceId = arena.bodyId(owner, source);
-  if (sourceId !== shot.sourcePartId) shot.motionVersion = (shot.motionVersion || 0) + 1;
-  shot.sourcePartId = sourceId;
-  shot.dx = pose.dx; shot.dy = pose.dy;
-  if (steering) { shot.aimDX = aimX-owner.x; shot.aimDY = aimY-owner.y; }
+  const source = arena.bodyById(owner, shot.sourcePartId);
+  if (!source) return false;
+  if (!owner.stopped && owner.lastMoveAt >= shot.launchedAt) {
+    const vx = owner.moveDirection?.x ?? owner.targetX - source.x;
+    const vy = owner.moveDirection?.y ?? owner.targetY - source.y;
+    const length = Math.hypot(vx, vy);
+    if (length > .001) {
+      shot.dx = vx / length;
+      shot.dy = vy / length;
+    }
+  }
+  const active = now < shot.landsAt;
+  if (active) owner.laserSlowTick = arena.tick;
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
   const { reach, tickMs, drainPercent } = BOOSTERS.get("laser");
@@ -50,13 +54,13 @@ function laser(combat, shot, now) {
   const changed = new Set();
   for (const { player, part, key } of contacts) {
     if (player.isRemnant || player.protectedUntil > now || player.effects.ice_shield > now) continue;
+    if (active) player.laserSlowTick = arena.tick;
     const clock = previous?.get(key) || { elapsed: 0, remainder: 0 };
     shot.laserContacts.set(key, clock);
     clock.elapsed += dt;
     if (dt > 0 && capacity > 0 && part.mass > RULES.MIN_PART_MASS) {
       const distance = (part.x - x) * shot.dx + (part.y - y) * shot.dy;
       shot.drainDistance = Math.max(shot.drainDistance, Math.min(reach, Math.max(1, distance)));
-      owner.laserDrainAt = player.laserDrainAt = now;
     }
     while (clock.elapsed >= tickMs) {
       clock.elapsed -= tickMs;
@@ -79,7 +83,7 @@ function laser(combat, shot, now) {
     arena.gainMass(owner, gained, source, now);
     combat.hitBounds?.delete(owner);
   }
-  return now < shot.landsAt;
+  return active;
 }
 
 function scatterNut(arena, shot, now) {
