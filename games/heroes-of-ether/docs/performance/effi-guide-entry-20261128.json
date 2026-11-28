@@ -1,0 +1,81 @@
+{
+  "release": "20261128-effi-guide-entry-final",
+  "sourceCommit": "fbc24bd1ff056c11dfd5dfca1d5e2f4580dedd89",
+  "entryOpenedAt": "2026-11-28T04:36:21.773Z",
+  "guide": {
+    "steps": 28,
+    "automaticForUnfinished": true,
+    "replayConfirmation": true,
+    "settingsAndHelp": true,
+    "manualReplayLeavesServerProgressIntact": true
+  },
+  "sandbox": {
+    "humanSlots": 15,
+    "reservations36": [
+      15,
+      15,
+      6
+    ]
+  },
+  "startup": {
+    "requires": [
+      "runtime",
+      "profile",
+      "parsed interface"
+    ],
+    "optionalPortraitFailureAndProfileRetryVerified": true
+  },
+  "tests": {
+    "linux": {
+      "totalPassed": 84,
+      "totalFailed": 0,
+      "totalSkipped": 0,
+      "allRequiredChecksPassed": true
+    },
+    "windows": [
+      {
+        "engine": "chromium",
+        "viewports": [
+          "1366x768",
+          "844x390"
+        ],
+        "passed": true
+      },
+      {
+        "engine": "firefox",
+        "viewports": [
+          "1366x768",
+          "844x390"
+        ],
+        "passed": true
+      },
+      {
+        "engine": "webkit",
+        "viewports": [
+          "1366x768",
+          "844x390"
+        ],
+        "passed": true
+      }
+    ]
+  },
+  "live": {
+    "at": "2026-11-28T04:36:43.349Z",
+    "entryOpen": true,
+    "databaseHealthy": true,
+    "revision": 7226820,
+    "gamePid": 1182049,
+    "adminPid": 1163,
+    "candidateInstalled": true,
+    "changedFiles": 28,
+    "publicFilesVerified": 23
+  },
+  "preservation": {
+    "archiveSha256": "f91dff98643fc28cd7fe2859eb9c636086a8568c2f4fabc438c29dc840238d84",
+    "fullBackupVerified": true,
+    "profiles": 1752,
+    "clans": 138,
+    "allOtherFieldsEqual": true,
+    "calendarReplayExact": true
+  }
+}
