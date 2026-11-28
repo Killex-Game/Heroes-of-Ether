@@ -29,7 +29,7 @@ const initialBalance = { ...zeroBalance, coins: 100, crystals: 10 };
 // sanction, reward, play session or even a spent gift protects the account.
 // Only the automatic starter balance and unstarted daily tasks are disposable.
 function isEmptyRegistration(p) {
-  if (!p || Object.keys(p).some(key => !keys.has(key)) ||
+  if (!p || p.platformIdentity || Object.keys(p).some(key => !keys.has(key)) ||
       typeof p.id !== "string" || !/^Путник(?: [1-9]\d*)?$/.test(p.name) ||
       !Number.isSafeInteger(p.revision) || p.revision < 1) return false;
   for (const [key, value] of Object.entries(defaults)) if (!equal(p[key], value)) return false;
@@ -47,8 +47,8 @@ function isEmptyRegistration(p) {
       q.session !== null || !equal(q.pending, []) || !Array.isArray(q.items) || q.items.length !== 4 ||
       q.items.some(row => !only(row, ["id", "questId", "assignedAt", "progress", "completedAt", "claimedAt"]) ||
         row.progress !== 0 || row.completedAt !== null || row.claimedAt !== null)) return false;
-  if (p.daily !== undefined && (!only(p.daily, ["day", "kills", "arenaSeconds", "greatness"]) ||
-      p.daily.kills !== 0 || p.daily.arenaSeconds !== 0 || p.daily.greatness !== 0)) return false;
+  if (p.daily !== undefined && (!only(p.daily, ["day", "kills", "arenaSeconds", "greatness", "giftsSent"]) ||
+      (p.daily.giftsSent !== undefined && p.daily.giftsSent !== 0) || p.daily.kills !== 0 || p.daily.arenaSeconds !== 0 || p.daily.greatness !== 0)) return false;
   const log = p.transactions, e = log?.entries?.[0];
   return !!(only(log, ["version", "startedAt", "opening", "entries"]) && log.version === 1 &&
     equal(log.opening, zeroBalance) && log.entries.length === 1 &&

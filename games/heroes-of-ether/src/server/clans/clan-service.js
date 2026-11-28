@@ -110,31 +110,32 @@ function clanFields(input) {
   }
   return { prefix, name, description, emblem: input.emblem, privacy, crest };
 }
+function broken() {
+  throw Error("Повреждены профили или кланы. Файл сохранений не перезаписан.");
+}
+function validateMemberProfile(p, allowRetiredSkins = false) {
+  if (
+    typeof p.name !== "string" ||
+    !p.name ||
+    !validSkin(allowRetiredSkins ? require("../../../public/shared/player-identity").currentSkinId(p.skinId) : p.skinId) ||
+    !Number.isSafeInteger(p.level) ||
+    p.level < 1 ||
+    !Number.isSafeInteger(p.greatness) ||
+    p.greatness < 0 ||
+    (p.quickSlots !== null &&
+      (!Array.isArray(p.quickSlots) ||
+        p.quickSlots.length > 7 /* старое сохранение до удаления седьмого слота */ ||
+        new Set(p.quickSlots.filter(Boolean)).size !== p.quickSlots.filter(Boolean).length ||
+        p.quickSlots.some((id) => id !== null && !BOOSTERS.get(id)?.ready)))
+  )
+    broken();
+}
 function validateWorld(data, { allowRetiredSkins = false } = {}) {
-  const broken = () => {
-    throw Error("Повреждены профили или кланы. Файл сохранений не перезаписан.");
-  };
   if (!data.clans || typeof data.clans !== "object" || Array.isArray(data.clans)) broken();
   const profiles = new Map();
   for (const p of Object.values(data.profiles)) profiles.set(p.id, p);
   if (profiles.size !== Object.keys(data.profiles).length) broken();
-  for (const p of profiles.values()) {
-    if (
-      typeof p.name !== "string" ||
-      !p.name ||
-      !validSkin(allowRetiredSkins ? require("../../../public/shared/player-identity").currentSkinId(p.skinId) : p.skinId) ||
-      !Number.isSafeInteger(p.level) ||
-      p.level < 1 ||
-      !Number.isSafeInteger(p.greatness) ||
-      p.greatness < 0 ||
-      (p.quickSlots !== null &&
-        (!Array.isArray(p.quickSlots) ||
-          p.quickSlots.length > 7 /* старое сохранение до удаления седьмого слота */ ||
-          new Set(p.quickSlots.filter(Boolean)).size !== p.quickSlots.filter(Boolean).length ||
-          p.quickSlots.some((id) => id !== null && !BOOSTERS.get(id)?.ready)))
-    )
-      broken();
-  }
+  for (const p of profiles.values()) validateMemberProfile(p, allowRetiredSkins);
   const keys = new Set();
   for (const [id, clan] of Object.entries(data.clans)) {
     clanAppearance.validate(clan);
@@ -835,6 +836,7 @@ module.exports = {
   roleOf,
   permissions,
   validateWorld,
+  validateMemberProfile,
   prefixValue,
   prefixKey,
 };

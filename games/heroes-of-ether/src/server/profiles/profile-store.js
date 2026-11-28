@@ -1359,8 +1359,8 @@ class ProfileStore {
       label: "Достижение «Общительный»",
     });
   }
-  socialAction(token, input) {
-    return social.mutate(this, token, input);
+  socialAction(token, input, batch) {
+    return social.mutate(this, token, input, batch);
   }
   socialState(token) {
     const p = this.find(token);
@@ -1746,9 +1746,10 @@ class ProfileStore {
       },
     );
   }
-  transactWorld(token, requestId, signature, change, participantIds) {
-    this.refreshCompetition();
-    const current = this.find(token);
+  transactWorld(token, requestId, signature, change, participantIds, batch) {
+    if (!batch) this.refreshCompetition();
+    const world = batch?.next || this.data;
+    const current = this.find(token, world);
     if (!current) throw new BoosterError("Сначала открой лобби.", 401);
     if (typeof requestId !== "string" || !requestPattern.test(requestId))
       throw new BoosterError("Неверный номер операции.");
@@ -1756,32 +1757,32 @@ class ProfileStore {
     if (recorded !== operationReceipts.MISSING) {
       if (recorded !== signature)
         throw new BoosterError("Этот номер уже использован для другой операции.", 409);
-      return { profile: this.view(current), replay: true };
+      return batch ? { replay: true } : { profile: this.view(current), replay: true };
     }
     // Resolve a write set after refreshCompetition, against the committed
     // world that this transaction will actually use. Unrelated profiles and
     // clans remain immutable and shared, including if validation/save fails.
-    const writeSet = typeof participantIds === "function" ? participantIds(current, this.data) : null;
+    const writeSet = typeof participantIds === "function" ? participantIds(current, world) : null;
     const ids = writeSet ? writeSet.profileIds : participantIds;
     const selected = ids && new Set([tokenHash(token)]);
     if (selected) {
-      const index = profileKeys(this.data.profiles);
+      const index = profileKeys(world.profiles);
       for (const id of ids) {
         const key = index.get(id);
         if (key) selected.add(key);
       }
     }
     const next = selected
-      ? { ...this.data, profiles: copyRecord(this.data.profiles) }
-      : clone(this.data);
+      ? { ...world, profiles: copyRecord(world.profiles) }
+      : clone(world);
     if (selected) for (const key of selected)
-      next.profiles[key] = writeSet?.profileDraft === "clan" ? clanDraft(this.data.profiles[key]) :
-        writeSet?.profileDraft === "owned" ? lobbyDraft(this.data.profiles[key]) : clone(this.data.profiles[key]);
+      next.profiles[key] = writeSet?.profileDraft === "clan" ? clanDraft(world.profiles[key]) :
+        writeSet?.profileDraft === "owned" ? lobbyDraft(world.profiles[key]) : clone(world.profiles[key]);
     if (writeSet?.clanIds) {
-      next.clans = copyRecord(this.data.clans);
+      next.clans = copyRecord(world.clans);
       for (const id of writeSet.clanIds)
-        if (Object.hasOwn(this.data.clans, id)) next.clans[id] = writeSet.profileDraft === "clan"
-          ? require("../clans/clan-draft").clanDraft(this.data.clans[id]) : clone(this.data.clans[id]);
+        if (Object.hasOwn(world.clans, id)) next.clans[id] = writeSet.profileDraft === "clan"
+          ? require("../clans/clan-draft").clanDraft(world.clans[id]) : clone(world.clans[id]);
     }
     const entries = selected ? [...selected].map(key => [key, next.profiles[key]]) : Object.entries(next.profiles);
     const participants = entries.map(([, p]) => p), draft = next.profiles[tokenHash(token)];
@@ -1794,7 +1795,7 @@ class ProfileStore {
     for (const [key, p] of entries) {
       transactions.capture(p, at, transactions.operation(signature, requestId, current.id));
       const balance = transactions.snapshot(p);
-      if (p.clanId !== this.data.profiles[key].clanId) activity.changeClan(p, p.clanId, at);
+      if (p.clanId !== world.profiles[key].clanId) activity.changeClan(p, p.clanId, at);
       activity.awardExtra(p, at);
       awardTitles(p, at);
       transactions.record(p, balance, at, { kind: "reward", label: "Награда за достижения" });
@@ -1803,26 +1804,36 @@ class ProfileStore {
       activity.validateActivity(p);
       if (
         p !== draft &&
-        p.revision === this.data.profiles[key].revision &&
-        shareArenaData(this.data.profiles[key], p) !== this.data.profiles[key]
+        p.revision === world.profiles[key].revision &&
+        shareArenaData(world.profiles[key], p) !== world.profiles[key]
       )
         p.revision++;
     }
     draft.revision++;
     if (selected) for (const key of selected)
-      next.profiles[key] = shareArenaData(this.data.profiles[key], next.profiles[key]);
+      next.profiles[key] = shareArenaData(world.profiles[key], next.profiles[key]);
     if (draft.receipts === current.receipts) {
       draft.receipts = copyRecord(current.receipts);
       draft.receipts[requestId] = signature;
       require("./immutable-receipt-delta").remember(draft.receipts, current.receipts, { [requestId]: signature });
     } else draft.receipts[requestId] = signature;
     if (writeSet?.clanIds) for (const id of writeSet.clanIds)
-      if (next.clans[id] && this.data.clans[id])
-        next.clans[id] = shareArenaData(this.data.clans[id], next.clans[id]);
-    require("../clans/clan-service").validateWorld(next);
+      if (next.clans[id] && world.clans[id])
+        next.clans[id] = shareArenaData(world.clans[id], next.clans[id]);
+    const clans = require("../clans/clan-service");
+    if (writeSet?.gift && next.clans === world.clans && entries.every(([key, p]) =>
+      p.id === world.profiles[key].id && p.clanId === world.profiles[key].clanId)) {
+      for (const [, p] of entries) clans.validateMemberProfile(p);
+    } else {
+      clans.validateWorld(next);
+    }
     if (selected) {
-      tableDeltas.remember(next.profiles, this.data.profiles, [...selected], true);
-      profileIndexes.remember(next.profiles, profileKeys(this.data.profiles));
+      tableDeltas.remember(next.profiles, world.profiles, [...selected], true);
+      profileIndexes.remember(next.profiles, profileKeys(world.profiles));
+    }
+    if (batch) {
+      batch.next = next;
+      return { replay: false };
     }
     this.save(next);
     return { profile: this.view(this.find(token)), replay: false };

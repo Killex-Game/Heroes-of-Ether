@@ -170,13 +170,13 @@ test("Яд и замедление: сила и срок масштабирую�
   const s = scene(1.25, 0.75);
   s.hit("poison");
   const e = s.b.damageTicks[0];
-  assert.equal(e.budget, 328); // floor(1000 × 35% × 1.25 × 0.75).
+  assert.equal(e.budget, 140); // floor(1000 × 15% × 1.25 × 0.75).
   assert.equal(e.until - e.start, 9375); // 10 seconds, scaled by both gifts.
   s.arena.boosterEffects.tick(s.b, e.until);
-  assert.equal(s.b.mass, 672);
+  assert.equal(s.b.mass, 860);
   assert.equal(
     s.arena.ether.reduce((sum, o) => sum + o.value, 0),
-    49,
+    21,
   );
   const f = scene(1.25, 0.75);
   f.hit("freeze");

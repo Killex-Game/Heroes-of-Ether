@@ -33,6 +33,7 @@ test("Every nonempty or unknown branch protects an unconfirmed nickname", async 
   try {
     const base = f.profiles.find(f.a.token);
     const changes = [
+      p => p.platformIdentity = {network:"vk", userId:"123"}, p => p.daily = {day:"2026-11-29",kills:0,arenaSeconds:0,greatness:0,giftsSent:1},
       p => p.personal.nameSet = true, p => p.personal.firstNameSetAt = 1,
       p => p.clanQuestAchievements.lastDay = '2026-11-17',
       p => p.clanQuestAchievements.types.push('food'), p => p.clanQuestAchievements.unknown = true,

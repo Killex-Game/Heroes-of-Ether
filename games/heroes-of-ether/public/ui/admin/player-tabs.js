@@ -110,7 +110,8 @@
       }
       if(c.reason==='gift-dispatch-pattern'){
         const g=c.giftEvidence;
-        details.append(el('strong','Ночная рассылка подарков'),
+        details.append(el('strong',g.synchronizedRounds?'Синхронные отправки с трёх аккаунтов':'Рассылка подарков'),
+          ...(g.synchronizedRounds?[el('span',g.synchronizedRounds+' серий: в каждой три аккаунта отправили один вид подарка в пределах '+g.maxSpreadMs+' мс. Связанные ID: '+g.relatedIds.join(', '))]:[]),
           el('span',stamp(g.start)+' по '+stamp(g.end)),
           el('span',g.count+' подарков, получателей '+g.recipients),
           el('span','Серия без пауз более 10 секунд: '+g.longestSeries+' подарков'),
@@ -119,7 +120,7 @@
           el('span','Контрольная сумма источника: '+g.sourceSha256));
       }
       if(c.reason==='lobby-repeated-actions'){
-        const e=c.lobbyEvidence,names={'gift-send':'Отправки подарков','clan-deposit':'Взносы в клан','roulette':'Запуски рулетки','booster-purchase':'Покупки бустеров','currency-purchase':'Покупки валюты','currency-purchase-attempt':'Команды покупки валюты'};
+        const e=c.lobbyEvidence,names={'gift-send':'Отправки подарков','clan-deposit':'Взносы в клан','roulette':'Запуски рулетки','booster-purchase':'Покупки бустеров','currency-purchase':'Покупки валюты','currency-purchase-attempt':'Команды покупки валюты','barter':'Обмены','potion-brew':'Варка зелий'};
         details.append(el('strong','Подозрение на автоматизацию: '+names[e.kind]),
           el('span',e.kind==='currency-purchase-attempt'?'Пять продолжительных серий разных команд покупки, включая отказы по суточному лимиту. Повторы известных номеров исключены.':'Пять продолжительных серий успешных действий. Повторы запросов и отказы не учитываются.'),
           el('span','Kill включён по сигналу: '+(e.trigger.kind==='rapid-commands'?'высокая скорость команд':'длинная серия повторений')+'. Это основание для проверки, а не доказательство читов.'));

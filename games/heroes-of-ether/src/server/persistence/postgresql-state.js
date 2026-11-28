@@ -62,7 +62,16 @@ class PostgreSQLState{
   });
  }
  async put(c,docs){
-  for(let i=0;i<docs.length;i+=32){const batch=docs.slice(i,i+32),values=[];
+  const maxBytes=1024*1024;
+  for(let start=0;start<docs.length;){
+   let end=start,bytes=0;
+   while(end<docs.length && end-start<32){
+    const size=docs[end].value.length;
+    if(end>start && bytes+size>maxBytes)break;
+    bytes+=size;end++;
+   }
+   const batch=docs.slice(start,end),values=[];
+   start=end;
    const tuples=batch.map((d,index)=>{values.push(d._id,d.value,d.hash,d.chunked);return '('+[1,2,3,4].map(n=>'$'+(index*4+n)).join(',')+')';});
    await c.query(`INSERT INTO ${this.table}.state(id,value,hash,chunked) VALUES ${tuples.join(',')} ON CONFLICT(id) DO UPDATE SET value=EXCLUDED.value,hash=EXCLUDED.hash,chunked=EXCLUDED.chunked`,values);
   }

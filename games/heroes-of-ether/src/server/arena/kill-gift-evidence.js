@@ -8,6 +8,7 @@ function validate(c){
   !integer(c.createdAt)||c.reason!=='gift-dispatch-pattern'||c.features!==null||c.modelReady!==false||c.modelScore!==null||
   !Array.isArray(c.windows)||c.windows.length!==0||!g||g.version!==1||g.domain!=='gift-dispatch-v1'||
   !/^[a-f0-9]{64}$/.test(g.sourceSha256||'')||!/^[a-f0-9]{64}$/.test(g.eventsSha256||'')||
+  (g.synchronizedRounds!==undefined && (!integer(g.synchronizedRounds,12)||g.synchronizedRounds!==g.count||g.maxSpreadMs!==250||g.relatedIds?.length!==2))||
   !integer(g.start)||!integer(g.end)||g.end<g.start||!integer(g.count,1)||!integer(g.recipients,1)||g.recipients>g.count||
   !integer(g.longestSeries,1)||g.longestSeries>g.count||!integer(g.medianIntervalMs)||!integer(g.peakPerMinute,1)||
   !Array.isArray(g.relatedIds)||g.relatedIds.length>8||g.relatedIds.some(id=>!/^[a-f0-9-]{36}$/.test(id))||

@@ -1,5 +1,5 @@
 "use strict";
-const KINDS = ['gift-send', 'clan-deposit', 'roulette', 'booster-purchase', 'currency-purchase', 'currency-purchase-attempt'];
+const KINDS = ['gift-send', 'clan-deposit', 'roulette', 'booster-purchase', 'currency-purchase', 'currency-purchase-attempt','barter','potion-brew'];
 const integer = (n, min = 0) => Number.isSafeInteger(n) && n >= min;
 function validate(c) {
   const e = c?.lobbyEvidence;

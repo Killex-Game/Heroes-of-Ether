@@ -32,3 +32,19 @@ test('PostgreSQL transaction rolls back and releases the same client on every fa
  assert(commands.includes('ROLLBACK'));assert(!commands.includes('COMMIT'));assert.deepEqual(commands.at(-1),['release',false]);
  commands.length=0;await state.transaction(async()=>42,{readOnly:true});assert(commands[0].includes('REPEATABLE READ READ ONLY'));assert(commands.includes('COMMIT'));
 });
+
+test("PostgreSQL bounds compressed bytes and document count per statement, including individual large documents",async()=>{
+ const {PostgreSQLState}=require("../../src/server/persistence/postgresql-state");
+ const state=new PostgreSQLState({schema:"heroether_test_bounded"},{pool:{}});
+ const sizes=[600000,550000,1500000,...Array(34).fill(32)];
+ const docs=sizes.map((n,i)=>({_id:"doc"+i,value:Buffer.alloc(n),hash:"a".repeat(64),chunked:false}));
+ const groups=[];
+ await state.put({query:async(sql,values)=>{
+  const count=values.length/4;
+  assert(sql.includes("$"+values.length+")"));
+  const batch=Array.from({length:count},(_,i)=>values.slice(i*4,i*4+4));
+  groups.push(batch);
+ }},docs);
+ assert.deepEqual(groups.map(g=>g.length),[1,1,1,32,2]);
+ assert.deepEqual(groups.flat().map(([id,value])=>[id,value.length]),docs.map(d=>[d._id,d.value.length]));
+});

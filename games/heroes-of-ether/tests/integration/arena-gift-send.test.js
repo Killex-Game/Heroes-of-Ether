@@ -22,20 +22,23 @@ test("arena profile, gift catalogue and named or anonymous gifts work with exact
  const body=f.gift(),results=await Promise.all([f.request("/api/social/action",body),f.request("/api/social/action",body)]);
  assert(results.every(r=>r.status===200));assert.equal(results.filter(r=>r.body.replay).length,1);
  assert.equal(f.store.find(f.a.token).wallet.bucks,95);assert.equal(f.store.find(f.b.token).social.gifts.find(g=>g.id==="skull").count,1);
- const anonymous=f.gift({action:"gift-anonymous",anonymous:true});assert.equal((await f.request("/api/social/action",anonymous)).status,200);
+ assert.equal((await f.request("/api/social/action",f.gift({action:"gift-anonymous",anonymous:true}))).status,409);
+ const anonymous=f.gift({action:"gift-anonymous",anonymous:true,giftId:"ether_bottle"});assert.equal((await f.request("/api/social/action",anonymous)).status,200);
  const publicProfile=(await f.request("/api/players/"+f.b.profile.id)).body.player;
- const history=publicProfile.social.gifts.find(g=>g.id==="skull").history;assert(history.some(h=>h.anonymous&&!h.fromId&&!h.fromName));
- assert.equal((await f.request("/api/social/gifts?playerId="+f.b.profile.id+"&giftId=skull")).status,200);
+ const history=publicProfile.social.gifts.find(g=>g.id==="ether_bottle").history;assert(history.some(h=>h.anonymous&&!h.fromId&&!h.fromName));
+ assert.equal((await f.request("/api/social/gifts?playerId="+f.b.profile.id+"&giftId=ether_bottle")).status,200);
  f.app.tick();assert.equal(f.app.arena.players.get(f.target).giftModifiers.xp,0.95);
  assert.equal(f.app.arena.players.get(f.sender).dead,false);
- const saved=Object.values(f.saved().profiles);assert.equal(saved.find(p=>p.id===f.a.profile.id).wallet.bucks,90);assert.equal(saved.find(p=>p.id===f.b.profile.id).social.gifts.find(g=>g.id==="skull").count,2);
+ const saved=Object.values(f.saved().profiles);assert.equal(saved.find(p=>p.id===f.a.profile.id).wallet.bucks,95);assert.equal(saved.find(p=>p.id===f.a.profile.id).wallet.crystals,90);assert.equal(saved.find(p=>p.id===f.b.profile.id).social.gifts.find(g=>g.id==="skull").count,1);
  assert.equal((await f.request("/api/profile/loadout",{skinId:"forest-spirit",quickSlots:[],requestId:randomUUID()})).status,409);
  assert.equal((await f.request("/api/social/action",{action:"invite",targetId:f.b.profile.id,name:f.b.profile.name,requestId:randomUUID()})).status,409);
 });
 test("failed arena gift write changes neither participant and the same request can be retried",async t=>{
- const f=await fixture(t),before=structuredClone(f.store.data),body=f.gift();
- const mock=t.mock.method(f.store,"save",()=>{throw Error("test disk failure");});
- assert.equal((await f.request("/api/social/action",body)).status,500);assert.deepEqual(f.store.data,before);mock.mock.restore();
+ const f=await fixture(t),body=f.gift();
+ const participants=()=>[f.a,f.b].map(user=>{const p=f.store.find(user.token);return [p.wallet,p.social,p.transactions];});
+ const before=structuredClone(participants());
+ const mock=t.mock.method(f.store.journal,"stage",()=>{throw Error("test disk failure");});
+ assert.equal((await f.request("/api/social/action",body)).status,500);assert.deepEqual(participants(),before);mock.mock.restore();
  assert.equal((await f.request("/api/social/action",body)).status,200);assert.equal(f.store.find(f.a.token).wallet.bucks,95);
 });
 
@@ -56,8 +59,9 @@ test("gift during a pending booster write preserves both transfers and the boost
  const id=randomUUID(),ws=f.sockets[0],reply=new Promise(resolve=>ws.on("message",raw=>{const m=JSON.parse(raw);if(m.type==="boosterResult"&&m.requestId===id)resolve(m);}));
  try{
   ws.send(JSON.stringify({type:"useBooster",boosterId:"candy",requestId:id,spawnSerial:f.app.arena.players.get(f.sender).spawnSerial}));await ready;
-  assert.equal((await f.request("/api/social/action",f.gift())).status,200);assert.equal(f.store.find(f.a.token).inventory.candy,5);
-  release();assert.equal((await reply).ok,true);assert.equal(f.store.find(f.a.token).inventory.candy,4);assert.equal(f.store.find(f.a.token).wallet.bucks,95);
+  const giftReply=f.request("/api/social/action",f.gift());
+  await new Promise(resolve=>setImmediate(resolve));assert.equal(f.store.find(f.a.token).inventory.candy,5);
+  release();assert.equal((await reply).ok,true);assert.equal((await giftReply).status,200);assert.equal(f.store.find(f.a.token).inventory.candy,4);assert.equal(f.store.find(f.a.token).wallet.bucks,95);
   const saved=Object.values(f.saved().profiles);assert.equal(saved.find(p=>p.id===f.a.profile.id).wallet.bucks,95);assert.equal(saved.find(p=>p.id===f.a.profile.id).inventory.candy,4);assert.equal(saved.find(p=>p.id===f.b.profile.id).social.gifts.find(g=>g.id==="skull").count,1);
  }finally{release();mock.mock.restore();}
 });

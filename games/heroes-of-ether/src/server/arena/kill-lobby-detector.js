@@ -8,11 +8,13 @@ const median = values => {
   return Math.round((a[Math.floor((a.length - 1) / 2)] + a[Math.floor(a.length / 2)]) / 2);
 };
 function action(path, body) {
-  if (path === '/api/social/action' && body?.action === 'gift') return 'gift-send';
+  if (path === '/api/social/action' && ['gift','gift-anonymous'].includes(body?.action)) return 'gift-send';
   if (path === '/api/clans/action' && body?.action === 'deposit') return 'clan-deposit';
   if (path === '/api/roulette/action' && ['spin', 'spin-five'].includes(body?.action)) return 'roulette';
   if (path === '/api/shop/buy') return 'booster-purchase';
   if (path === '/api/mock-payments/confirm') return 'currency-purchase';
+  if (path === '/api/exchange') return 'barter';
+  if (path === '/api/alchemy/action' && body?.action === 'brew') return 'potion-brew';
   if (path === 'currency-purchase-attempt') return 'currency-purchase-attempt';
   return null;
 }
@@ -43,6 +45,7 @@ class KillLobbyDetector {
   constructor({ profiles, report, onError = () => {}, limit = LIMIT }) {
     Object.assign(this, { profiles, report, onError, limit });
     this.states = new Map(); this.retrain();
+    this.coordination = new (require("./gift-coordination").GiftCoordination)(report,onError);
   }
   retrain() { this.models = Object.fromEntries(KINDS.map(k => [k, train(this.profiles.data.administration?.audit, k)])); }
   currencyAttempt(profile, body, at, options) {
@@ -52,12 +55,13 @@ class KillLobbyDetector {
         receipts.read(profile, body.requestId) !== receipts.MISSING) return;
     this.accept(profile, 'currency-purchase-attempt', body, { replay: false }, at, options);
   }
-  accept(profile, path, body, result, at, { stalled = false } = {}) {
+  accept(profile, path, body, result, at, { stalled = false, address, agent } = {}) {
     // Success samples and authenticated currency attempts are separate domains.
     // Retries never count twice; five spins in one command remain one action.
     const kind = action(path, body);
     if (!profile || profile.testBot || !kind || result?.replay !== false ||
         typeof body.requestId !== 'string' || body.requestId.length > 100 || !Number.isSafeInteger(at)) return;
+    if (kind === "gift-send") this.coordination.observe(profile.id,body,at,address,agent,stalled);
     const key = profile.id + ':' + kind;
     if (profile.kill?.status === 'new') { this.states.delete(key); return; }
     if (stalled) { this.states.delete(key); return; }

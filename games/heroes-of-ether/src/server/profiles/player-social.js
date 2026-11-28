@@ -133,9 +133,9 @@ function mutationParticipants(sender, world, input, at) {
       }
     }
   }
-  return { profileIds: [...ids], profileDraft: "owned" };
+  return { profileIds: [...ids], profileDraft: "owned", gift: input.action === "gift" };
 }
-function mutate(store, token, input) {
+function mutate(store, token, input, batch) {
   // A separate operation fails closed on older servers that do not understand
   // anonymity. Normalize before signing so retries from the previous client
   // retain their receipt and never charge or send twice.
@@ -326,7 +326,7 @@ function mutate(store, token, input) {
       }
     }
     for (const p of profiles) validate(p);
-  }, (sender, world) => mutationParticipants(sender, world, input, store.now()));
+  }, (sender, world) => mutationParticipants(sender, world, input, store.now()), batch);
 }
 // Restore only gifts evidenced by the retained recipient history, during the
 // same marriage. Old truncated history cannot safely be guessed or re-awarded.

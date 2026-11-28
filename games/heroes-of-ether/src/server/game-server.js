@@ -73,6 +73,7 @@ function createGameServer({
   wallNow = () => Date.now(),
   rateNow = now,
   autoTick = true,
+  testRegistrationCleanup = false,
   maxPlayers = 32,
   profiles = new ProfileStore(),
   httpLimits = HTTP_LIMITS,
@@ -161,9 +162,10 @@ function createGameServer({
   const lobbyKill = new (require('./arena/kill-lobby-detector').KillLobbyDetector)({ profiles,
     report: (id, evidence) => kill.report(id, evidence),
     onError: error => console.error('Не удалось сохранить наблюдение Kill в лобби:', error.message) });
-  function observeLobbyAction(token, path, body, result, at) {
+  function observeLobbyAction(token, path, body, result, at, req) {
     try { lobbyKill.accept(profiles.find(token), path, body, result, at,
-      { stalled: wallNow() - at > 1000 || rateNow() - stalledAt < 2000 }); }
+      { stalled: wallNow() - at > 1000 || rateNow() - stalledAt < 2000,
+        address:req && clientAddress(req, trustLoopbackProxy), agent:req?.headers["user-agent"] }); }
     catch (error) { console.error('Не удалось обработать наблюдение Kill в лобби:', error.message); }
   }
   chat.syncProgress();
@@ -338,20 +340,21 @@ function createGameServer({
       );
     return profile;
   }
-  function durableLobbyAction(token, action) {
-    const profile = requireLobby(token);
+  function durableLobbyAction(token, action, { allowArena = false, target, gift = false } = {}) {
+    const profile = requireLobby(token, { allowArena });
     const check = () => {
       if (maintenance.active)
         throw Object.assign(new BoosterError("Идёт обновление игры. Попробуй позже.", 503), {
           code: "MAINTENANCE",
         });
-      const current = requireLobby(token);
+      const current = requireLobby(token, { allowArena });
       if (current.id !== profile.id)
         throw new BoosterError("Сессия изменилась. Открой лобби снова.", 409);
     };
     return new Promise((resolve, reject) =>
       boosterQueue.use({
-        owner: "profile:" + profile.id,
+        owner: profile.id,
+        target, gift,
         prepare(batch) {
           check();
           const result = action(batch);
@@ -1053,12 +1056,13 @@ function createGameServer({
               throw new BoosterError("Не удалось сохранить сбор яиц. Повтори действие позже.", 503);
             return reply(200, require("./events/easter-hunt").mutate(profiles, token, body));
           }
-          if (req.url === "/api/exchange")
-            return reply(200, await durableLobbyAction(token, batch =>
-              require("./shop/booster-exchange").exchange(profiles, token, body, batch)));
-          if (req.url === "/api/alchemy/action")
-            return reply(200, await durableLobbyAction(token, batch =>
-              require("./events/ether-alchemy").mutate(profiles, token, body, batch)));
+          if (req.url === "/api/exchange" || req.url === "/api/alchemy/action") {
+            const observedAt = wallNow();
+            const mutate = req.url === "/api/exchange" ? require("./shop/booster-exchange").exchange : require("./events/ether-alchemy").mutate;
+            const result = await durableLobbyAction(token, batch => mutate(profiles, token, body, batch));
+            observeLobbyAction(token, req.url, body, result, observedAt);
+            return reply(200, result);
+          }
           if (req.url === "/api/events/album/claim")
             return reply(200, require("./events/event-album").claim(profiles, token, body));
           if (req.url === "/api/black-friday/action") {
@@ -1078,6 +1082,12 @@ function createGameServer({
             try { lobbyKill.currencyAttempt(profiles.find(token), body, lobbyObservedAt,
               { stalled: rateNow() - stalledAt < 2000 }); }
             catch (error) { console.error('Не удалось обработать сигнал покупок Kill:', error.message); }
+          }
+          if (arenaGift) {
+            const result = await durableLobbyAction(token, batch => profiles.socialAction(token, body, batch),
+              { allowArena: true, target: body.targetId, gift: true });
+            observeLobbyAction(token, req.url, body, result, lobbyObservedAt, req);
+            return reply(200, result);
           }
           const clanWorldBefore = req.url === "/api/clans/action" ? profiles.data : null;
           const result =
@@ -2219,7 +2229,7 @@ function createGameServer({
     protectedPlayer: id => id === ownerAccess.ownerId || profileConnections.has(id) ||
       profiles.residentRecoveryProfiles?.has(id) || !!ownerAccess.security?.account?.(id) ||
       [...gameGrants.previews.values()].some(p => p.expiresAt > wallNow() && p.targets.includes(id)),
-    paused: () => closing || maintenance.active,
+    paused: () => !testRegistrationCleanup || closing || maintenance.active,
     busy: () => !!pendingProgress || !!arenaBatches.length ||
       !!arenaWrite || !!boosterQueue.pending || !!profiles.journal?.arenaFlush,
   });
@@ -2450,6 +2460,7 @@ async function startServer() {
   let app;
   try {
     app = createGameServer({
+      testRegistrationCleanup: process.env.HEROETHER_TEST_REGISTRATION_CLEANUP === "1",
       monitorDirectory:path.join(dataDir,'monitoring'),
       databaseMonitor:()=>database?.monitoring()||null,
       databaseMetrics:enabled=>database?.setMetrics(enabled),

@@ -56,6 +56,18 @@ class ArenaBoosterQueue {
       this.running = new Promise((done) => setImmediate(done)).then(() => this.drain());
   }
   takeBatch() {
+    // Gifts prepare in queue order against the previous successful draft. Keep
+    // one sender per commit so an HTTP reply never exposes a later debit.
+    if (this.waiting[0]?.gift && !this.deferred.has(this.waiting[0])) {
+      const senders = new Set();
+      let count = 0;
+      for (const cmd of this.waiting) {
+        if (!cmd.gift || count === this.maxBatchSize || senders.has(cmd.owner) || this.deferred.has(cmd)) break;
+        senders.add(cmd.owner);
+        count++;
+      }
+      return this.waiting.splice(0, count);
+    }
     if (this.fairRetries && this.waiting.some(command => this.deferred.has(command))) {
       // A stale instant-food prediction must not hold other owners hostage.
       // Reserve every skipped owner's/target's place, so later conflicting
@@ -115,6 +127,10 @@ class ArenaBoosterQueue {
     // Do not mix the known-valid part of a rejected draft with fresh arrivals.
     // Otherwise a steady stream of stale casts can invalidate every large
     // group again before any unaffected player gets a durable response.
+    if (commands.every(c => c.gift)) {
+      for (const command of commands) this.deferred.add(command);
+      return commands;
+    }
     const stable = validity ? commands.filter((_, i) => validity[i]) : [];
     const changed = validity ? commands.filter((_, i) => !validity[i]) : commands;
     for (const command of changed) this.deferred.add(command);
@@ -188,7 +204,7 @@ class ArenaBoosterQueue {
         this.staging = true;
       }
       await this.waitForProgress();
-      if (validity?.includes(false) && commands.length > 1) {
+      if (validity?.includes(false) && commands.length > 1 && !commands.every(c => c.gift)) {
         // Independent owners may share a write, but one continually changing
         // instant-mass prediction must not starve every other owner's command.
         // Nothing from the rejected draft was published. Restage the stable
