@@ -1,33 +1,142 @@
-#personalDialog[data-cosmos] {
-  isolation:isolate; position:fixed; inset:0; box-sizing:border-box; width:100vw; max-width:100vw; height:100dvh; max-height:100dvh; margin:0; padding:clamp(24px,7vw,110px);
-  border:0; border-radius:0; color:#fff1db; background:#101c3a; box-shadow:none; overflow:auto;
-  display:grid; grid-template-columns:minmax(240px,1.25fr) minmax(240px,420px); grid-template-rows:1fr auto auto 1fr; align-content:center; column-gap:clamp(16px,6vw,96px);
+dialog.personal-dialog[data-cosmos] {
+  --ink: #f6eccf;
+  --edge: #bc9d69;
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  height: 100dvh;
+  /* The game's compact-window cap is important. This first-visit scene fills the viewport. */
+  max-height: none !important;
+  margin: 0;
+  padding: max(22px, env(safe-area-inset-top)) max(22px, env(safe-area-inset-right)) max(22px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  border: 0;
+  border-radius: 0;
+  background: #0b1934;
+  box-shadow: none;
+  color: var(--ink);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
-#personalDialog[data-cosmos]::backdrop {background:#101c3a;}
-.welcome-cosmos {position:fixed;inset:0;z-index:-1;overflow:hidden;background:#101c3a;}
-.welcome-cosmos::before {content:"";position:absolute;inset:-1%;background:linear-gradient(90deg,#0c19303a,#10172e32),url("/welcome/sky.webp") center / cover;animation:welcome-nebula 9s ease-in-out infinite alternate;}
-@keyframes welcome-nebula {from{filter:brightness(.82);}to{filter:brightness(1.1);}}
-.welcome-stars {position:absolute;inset:0;width:100%;height:100%;}
-.welcome-meeting {grid-column:1;grid-row:1/-1;align-self:center;display:flex;align-items:center;justify-content:center;gap:clamp(4px,1.2vw,18px);}
-.welcome-effi {width:clamp(86px,13vw,210px);height:auto;filter:drop-shadow(0 0 22px #82ebcb60);animation:welcome-float 4.2s ease-in-out infinite alternate;}
-@keyframes welcome-float {to{transform:translateY(-9px) rotate(2deg);}}
-.welcome-speech {position:relative;max-width:325px;padding:20px 24px;background:#fbf3df;color:#263c44;border:1px solid #e9cc94;border-radius:22px 22px 22px 4px;box-shadow:0 8px 30px #101c3a55;}
-.welcome-speech strong {color:#476853;}
-.welcome-speech p {margin:6px 0 0;line-height:1.45;min-height:7.3em;}
-.welcome-reader {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
-#personalDialog[data-cosmos] .personal-heading,#personalDialog[data-cosmos] .personal-form {grid-column:2;margin:0;padding:26px 28px;background:linear-gradient(120deg,#172745eb,#263653ed);border:1px solid #c6aa73;box-shadow:none;}
-#personalDialog[data-cosmos] .personal-heading {grid-row:2;border-radius:20px 20px 0 0;border-bottom:none;padding-bottom:10px;}
-#personalDialog[data-cosmos] .personal-heading h2 {color:#ffedcb;font:600 clamp(24px,3.2vw,46px)/1.1 Georgia,serif;}
-#personalDialog[data-cosmos] .personal-form {grid-row:3;display:grid;gap:10px;border-radius:0 0 20px 20px;border-top:none;padding-top:12px;}
-#personalDialog[data-cosmos] :is(.personal-genders,.personal-field-label,.personal-price,.personal-close,.personal-status:empty){display:none!important;}
-#personalDialog[data-cosmos] label {color:#e8d9c3;}
-#personalDialog[data-cosmos] input {box-sizing:border-box;width:100%;height:46px;}
-#personalDialog[data-cosmos] .personal-form button[type=submit] {min-height:44px;color:#352b23;background:linear-gradient(#ffe8aa,#e6be72);border-color:#f2d39b;}
-#personalDialog[data-cosmos] .personal-status {margin:0;color:#ffded0;}
-@media(max-width:680px) and (orientation:portrait){
- #personalDialog[data-cosmos] {padding:22px;grid-template-columns:minmax(0,420px);grid-template-rows:1fr auto auto 1fr;justify-content:center;}
- .welcome-meeting {grid-column:1;grid-row:1;align-self:end;margin-bottom:22px;} .welcome-speech {padding:12px 16px;} .welcome-speech p{min-height:7.5em;}
- #personalDialog[data-cosmos] .personal-heading,#personalDialog[data-cosmos] .personal-form {grid-column:1;}
+dialog[data-cosmos]::backdrop { background: #0b1934; }
+.welcome-cosmos {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b1934 url("/welcome/sky.webp") center / cover no-repeat;
 }
-@media(max-height:480px){#personalDialog[data-cosmos]{padding:14px;column-gap:12px;}.welcome-speech{padding:12px 14px;font-size:14px;}}
-@media(prefers-reduced-motion:reduce){.welcome-cosmos::before,.welcome-effi{animation:none;}}
+.welcome-stars {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.welcome-encounter {
+  min-height: 100%;
+  display: grid;
+  grid-template-columns: minmax(125px, 216px) minmax(260px, 404px);
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  column-gap: clamp(18px, 2.4vw, 42px);
+}
+.welcome-effi {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 8px 16px #16354088) drop-shadow(0 0 23px #82e4ce32);
+  animation: welcome-float 5.4s ease-in-out infinite;
+}
+@keyframes welcome-float {
+  0%, 100% { transform: translateY(3px); }
+  50% { transform: translateY(-5px); }
+}
+.welcome-panel {
+  position: relative;
+  box-sizing: border-box;
+  padding: clamp(22px, 2.4vw, 34px);
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  background: linear-gradient(150deg, #19364a, #10263c 70%);
+  box-shadow: inset 0 0 0 3px #20364c, inset 0 0 0 4px #d8bb8944, 0 10px 26px #020a1a55;
+}
+.welcome-panel::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 26%;
+  width: 12px;
+  height: 12px;
+  border: solid var(--edge);
+  border-width: 0 0 1px 1px;
+  transform: rotate(45deg);
+  background: #183246;
+}
+.welcome-speech { padding: 0 0 20px; border-bottom: 1px solid #b8a17650; }
+.welcome-speaker { display: block; margin-bottom: 6px; color: #aee6d4; font-size: 15px; }
+.welcome-words { display: grid; }
+.welcome-words p { grid-area: 1 / 1; margin: 0; font-size: 16px; line-height: 1.55; color: #fbf2db; }
+.welcome-transcript { opacity: 0; user-select: none; pointer-events: none; }
+dialog[data-cosmos] .personal-heading, dialog[data-cosmos] .personal-form {
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+dialog[data-cosmos] .personal-heading { margin: 18px 0 12px; }
+dialog[data-cosmos] .personal-heading h2 { margin: 0; color: var(--ink); font: 600 clamp(26px, 3.1vw, 38px)/1.12 Georgia, serif; }
+dialog[data-cosmos] .personal-form { display: grid; gap: 10px; }
+dialog[data-cosmos] :is(.personal-genders, .personal-field-label, .personal-price, .personal-close, .personal-status:empty) { display: none !important; }
+dialog[data-cosmos] label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+dialog[data-cosmos] input {
+  box-sizing: border-box;
+  min-width: 0;
+  height: 46px;
+  padding: 8px 14px;
+  border: 1px solid #8fa7ac;
+  border-radius: 10px;
+  color: #fcf3db;
+  background: #0c2135;
+  box-shadow: inset 0 2px 5px #081727;
+  font-size: 16px;
+}
+dialog[data-cosmos] input::placeholder { color: #b5c3c5; }
+dialog[data-cosmos] :is(input, button):focus-visible { outline: 2px solid #a5ddd6; outline-offset: 2px; }
+dialog[data-cosmos] .personal-form button[type=submit] {
+  min-height: 46px;
+  border: 1px solid #c5a16b;
+  border-radius: 10px;
+  color: #302821;
+  background: linear-gradient(#ffedc0, #e8c183);
+  box-shadow: inset 0 1px #fff2d0, 0 2px #7c6448;
+  font-weight: 700;
+}
+dialog[data-cosmos] .personal-status { margin: 0; color: #ffdbd1; }
+@media (max-width: 580px) and (orientation: portrait) {
+  .welcome-encounter { grid-template-columns: minmax(0, 370px); justify-items: center; gap: 8px; }
+  .welcome-effi { width: clamp(74px, 18dvh, 125px); }
+  .welcome-panel { width: 100%; }
+  .welcome-panel::before { top: -7px; left: calc(50% - 6px); transform: rotate(135deg); }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  dialog.personal-dialog[data-cosmos] { padding-block: 12px; }
+  .welcome-panel { padding: 14px 22px; }
+  .welcome-effi { max-height: 220px; object-fit: contain; }
+  .welcome-speech { padding-bottom: 10px; }
+  .welcome-words p { font-size: 14px; line-height: 1.4; }
+  dialog[data-cosmos] .personal-heading { margin: 9px 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .welcome-effi { animation: none; }
+}
