@@ -153,10 +153,7 @@ function createGameServer({
   chat.moderation = new (require("./chat/chat-moderation").ChatModeration)({
     profiles, now: wallNow, onBan: disconnectBanned, actionQueue: boosterQueue,
   });
-  const { InputIntegrity, inspect: inspectArenaInput } = require("./arena/input-integrity");
-  const inputIntegrity = new InputIntegrity({
-    profiles, actionQueue: boosterQueue, now: wallNow, onBan: disconnectBanned,
-  });
+  const { inspect: inspectArenaInput } = require("./arena/input-integrity");
   const kill = new (require('./arena/kill-detector').KillDetector)({profiles,actionQueue:boosterQueue,now:wallNow,
     onError:error=>console.error('Не удалось сохранить подозрение Kill:',error.message)});
   const lobbyKill = new (require('./arena/kill-lobby-detector').KillLobbyDetector)({ profiles,
@@ -1364,16 +1361,6 @@ function createGameServer({
         if (--tokens < 0) ws.terminate();
         return;
       }
-      if (profile) {
-        if (inputIntegrity.pending.has(profile.id)) return;
-        if (inspectArenaInput(message)) {
-          inputIntegrity.report(profile.id, message).catch(error => {
-            console.error("Не удалось сохранить проверку целостности:", error.message);
-            ws.terminate();
-          });
-          return;
-        }
-      }
       // A valid acknowledgement is server-paced. It must not consume the
       // movement/booster budget; forged or repeated acknowledgements still do.
       if (message?.type === "stateAck" && ws.stateStream.acknowledge(message.sequence)) return;
@@ -1393,6 +1380,16 @@ function createGameServer({
         return;
       }
       if (message?.type === "stateAck") return;
+      if (profile) {
+        const evidence = inspectArenaInput(message);
+        if (evidence) {
+          if (!kill.pending.has(profile.id) && profiles.byId(profile.id)?.kill?.status !== "new") {
+            kill.report(profile.id, { reason:"server-state-in-command", integrityEvidence:evidence, features:null,
+              windows:[], modelReady:false, modelScore:null }).catch(kill.onError);
+          }
+          return;
+        }
+      }
       if (profile && !p.dead) kill.observe(killSession,profile.id,message,receivedAt,{
         stalled:receivedAt-stalledAt<2000,spawn:p.spawnSerial,width:arena.world.width,height:arena.world.height});
       if (message?.type === "emote") {

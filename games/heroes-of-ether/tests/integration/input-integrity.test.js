@@ -5,7 +5,6 @@ const {ProfileStore}=require('../../src/server/profiles/profile-store');
 const {createGameServer}=require('../../src/server/game-server');
 const {Arena,speedForMass}=require('../../src/server/arena/arena-simulation');
 const {recover}=require('../../src/server/profiles/profile-journal');
-const {REASON,DURATION_MS}=require('../../src/server/arena/input-integrity');
 async function fixture(t,journal=false){
   let at=5000;const wall=Date.now(),dir=journal?fs.mkdtempSync(path.join(os.tmpdir(),'integrity-ws-')):null,filePath=dir?path.join(dir,'profiles.json'):null;
   const profiles=new ProfileStore({filePath,journal,incrementalSettlement:true,now:()=>wall}),auth=profiles.open();
@@ -23,15 +22,15 @@ async function fixture(t,journal=false){
 }
 for(const payload of [{type:'move',x:500,y:500,speed:999},{type:'useBooster',boosterId:'sphere',shieldReadyAt:{sphere:0}},
   {type:'useBooster',boosterId:'ice_cream',mass:999999},{type:'feed',sequence:1,x:1500,y:500,mass:999}])
-test('authenticated '+payload.type+' '+Object.keys(payload).at(-1)+' tampering is rejected and ban survives WAL recovery before disconnect', {timeout:10000},async t=>{
+test('authenticated '+payload.type+' '+Object.keys(payload).at(-1)+' tampering is rejected and a review case survives WAL recovery and the player stays connected', {timeout:10000},async t=>{
   const f=await fixture(t,true),before=structuredClone(f.profiles.find(f.auth.token));
   f.ws.send(JSON.stringify({...payload,spawnSerial:f.player().spawnSerial,requestId:randomUUID()}));
-  const banned=await f.wait(p=>p.type==='accountBanned');assert.equal(banned.reason,REASON);assert.equal(banned.until,f.wall+DURATION_MS);
+  for(let i=0;i<100&&!f.profiles.find(f.auth.token).kill;i++)await new Promise(done=>setTimeout(done,10));
   const stored=Object.values(recover(f.filePath).data.profiles).find(p=>p.id===f.auth.profile.id);
-  assert.equal(stored.moderation.ban.reason,REASON);assert.equal(stored.moderation.ban.until,banned.until);
+  assert.equal(stored.kill.reason,"server-state-in-command");assert.equal(stored.kill.status,"new");assert(!stored.moderation?.ban);
   assert.deepEqual(stored.wallet,before.wallet);assert.deepEqual(stored.inventory,before.inventory);
-  const r=await fetch(f.url+'/api/profile',{headers:{Cookie:'sferorumiya_session='+f.auth.token}});
-  assert.equal(r.status,403);assert.equal(f.profiles.data.administration.audit.filter(e=>e.actorId==='system:integrity').length,1);
+  assert.equal(f.ws.readyState,WebSocket.OPEN);assert(!f.packets.some(m=>m.type==="accountBanned"));
+  const r=await fetch(f.url+"/api/profile",{headers:{Cookie:"sferorumiya_session="+f.auth.token}});assert.equal(r.status,200);
 });
 test('real WS shields use a 500ms item cooldown; retries are free and destruction cannot bypass it', {timeout:10000},async t=>{
   const f=await fixture(t,true),spawnSerial=f.player().spawnSerial;

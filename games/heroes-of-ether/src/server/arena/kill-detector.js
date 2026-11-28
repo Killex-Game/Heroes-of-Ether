@@ -100,6 +100,7 @@ class KillDetector {
 }
 function validate(c) {
   if(c===undefined)return;
+  if(c?.reason==="server-state-in-command")return require("./input-integrity").validate(c);
   if(c?.reason==='arena-repeated-patterns')return require('./kill-pattern-evidence').validate(c);
   if(c?.reason==='lobby-repeated-actions')return require('./kill-lobby-evidence').validate(c);
   if(c?.reason==='owner-reported-automation')return require('./kill-owner-evidence').validate(c);

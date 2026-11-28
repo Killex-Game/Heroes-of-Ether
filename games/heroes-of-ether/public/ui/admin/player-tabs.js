@@ -108,6 +108,10 @@
         for(const o of e.observations)details.append(el('span',names[o.kind]+': '+o.count+', '+stamp(o.start)+' по '+stamp(o.end)+', медианный интервал '+o.medianIntervalMs+' мс'));
         details.append(el('span','Ручная отметка сохранена для Kill. Это отдельный пример поведения в лобби, он не обучает модель нажатий на бустеры. Блокировка оформляется отдельным решением.'),el('span','Контрольная сумма источника: '+e.sourceSha256));
       }
+      if(c.reason==='server-state-in-command'){
+        const e=c.integrityEvidence;
+        details.append(el('strong','Недопустимые данные в команде арены'),el('span','Сервер отклонил команду '+e.command+'. Клиент передал поля, которые рассчитывает сервер: '+e.fields.join(', ')+'.'));
+      }
       if(c.reason==='gift-dispatch-pattern'){
         const g=c.giftEvidence;
         details.append(el('strong',g.synchronizedRounds?'Синхронные отправки с трёх аккаунтов':'Рассылка подарков'),
@@ -137,7 +141,7 @@
         details.append(el('span','Это повод для проверки, а не доказательство автоматизации. Записаны входящие команды, успешное применение проверяется отдельно. Штатные таймеры движения, W и удержания кормящих бустеров не считаются кликером. Автоматической блокировки по этому сигналу нет.'));
       }
       for(const w of c.windows)details.append(el('span',`${Math.round((w.end-w.start)/1000)} с: ${w.count} команд, ${w.kinds} видов бустеров, ${w.rate}/с; короткие интервалы ${Math.round(w.shortFraction*100)}%.`));
-      if(!['gift-dispatch-pattern','owner-reported-automation','lobby-repeated-actions','arena-repeated-patterns'].includes(c.reason))details.append(el('span',c.modelReady?'Сигнал локальной модели и серверной телеметрии. Оценка не является доказательством.':'Сбор обучающих примеров. Локальная модель ещё не обучена.'));
+      if(!['server-state-in-command','gift-dispatch-pattern','owner-reported-automation','lobby-repeated-actions','arena-repeated-patterns'].includes(c.reason))details.append(el('span',c.modelReady?'Сигнал локальной модели и серверной телеметрии. Оценка не является доказательством.':'Сбор обучающих примеров. Локальная модель ещё не обучена.'));
       if(c.status!=='new'){details.append(el('p',c.reviewReason));row.append(details);return row;}
       const reason=el('textarea');reason.maxLength=500;reason.rows=2;reason.placeholder='Основание решения: что проверено';reason.setAttribute('aria-label','Основание решения Kill');
       const result=el('p');result.setAttribute('role','status');let pending=null,busy=false;
