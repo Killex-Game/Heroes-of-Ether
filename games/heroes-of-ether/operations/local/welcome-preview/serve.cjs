@@ -10,9 +10,9 @@ fs.mkdirSync(dataDir,{recursive:true});
 const game = createGameServer({profiles:new ProfileStore({filePath:path.join(dataDir,"profiles.json")}),testBots:{enabled:false}});
 const server = game.httpServer;
 const publicRoot = path.resolve(__dirname,"../../../public");
-const routes = new Map([["/welcome/sky.webp","image/webp"],["/welcome/stars.js","text/javascript"],["/welcome/welcome.css","text/css"],["/welcome/welcome.js","text/javascript"]]);
+const routes = new Map([["/welcome/replay.js","text/javascript"]]);
 const page = fs.readFileSync(path.join(publicRoot,"index.html"),"utf8").replace("</head>",
-  '<link rel="stylesheet" href="/welcome/welcome.css"><script defer src="/welcome/stars.js"></script><script defer src="/welcome/welcome.js"></script></head>');
+  '<script defer src="/welcome/replay.js"></script></head>');
 const localCookie = "killex_welcome_preview_session";
 function isolate(req) {
   const cookie=(req.headers.cookie || "").split(";").map(s=>s.trim()).find(s=>s.startsWith(localCookie+"="));

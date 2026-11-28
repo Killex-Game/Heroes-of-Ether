@@ -68,32 +68,11 @@
     };
   }
 
-  function replay(dialog) {
-    const demo = dialog.cloneNode(true);
-    demo.id = "welcomeReplay";
-    demo.removeAttribute("open");
-    for (const node of demo.querySelectorAll("[id]")) node.id = "replay-" + node.id;
-    for (const node of demo.querySelectorAll("[for]")) node.htmlFor = "replay-" + node.htmlFor;
-    demo.setAttribute("aria-labelledby", "replay-personalTitle");
-    demo.querySelector("input").disabled = false;
-    demo.querySelector("[type=submit]").disabled = false;
-    demo.querySelector(".personal-status").textContent = "";
-    demo.querySelector("form").onsubmit = (event) => {
-      event.preventDefault();
-      demo.close();
-    };
-    document.body.append(demo);
-    const cleanup = decorate(demo);
-    demo.addEventListener("close", () => { cleanup(); demo.remove(); }, {once:true});
-    demo.showModal();
-  }
-
+  window.KillexFirstVisit = {decorate};
   function watch(dialog) {
     let cleanup;
-    let preview = new URLSearchParams(location.search).get("preview") === "stars";
     const sync = () => {
       if (dialog.open && dialog.dataset.required === "true") {
-        preview = false;
         if (!cleanup) cleanup = decorate(dialog);
       } else if (cleanup) {
         cleanup();
@@ -102,15 +81,6 @@
     };
     new MutationObserver(sync).observe(dialog, {attributes:true, attributeFilter:["open", "data-required"]});
     sync();
-    if (!preview) return;
-    const boot = new MutationObserver(check);
-    boot.observe(document.documentElement, {attributes:true, attributeFilter:["class"]});
-    check();
-    function check() {
-      if (document.documentElement.classList.contains("game-booting")) return;
-      boot.disconnect();
-      if (preview && !dialog.open && dialog.dataset.required === "false") replay(dialog);
-    }
   }
   const existing = document.getElementById("personalDialog");
   if (existing) return watch(existing);
