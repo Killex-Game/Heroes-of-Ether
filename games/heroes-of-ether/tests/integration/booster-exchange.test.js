@@ -114,7 +114,7 @@ test("Daily chest enters treasury once; guaranteed odds boundaries and VIP exten
     for(const edge of [r,r+weight-1]){
       f.p().inventory.hook=1000;f.p().account ||= require("../../src/server/accounts/account-benefits").fresh();f.p().account.vipUntil=monday+7200000;
       const secret=require("../../src/server/shop/secret-chest"), draw=secret.draw;
-      const stub=t.mock.method(secret,"draw",()=>draw(()=>edge));
+      const stub=t.mock.method(secret,"draw",()=>draw(max=>max===100 ? edge : 0));
       f.run(f.input("secret",[{id:"hook",count:1000}]));
       const chestId=f.p().clanChests.items.at(-1).id;
       f.store.clanChestAction(f.token,{action:"prepare",chestId,requestId:randomUUID()});
@@ -202,4 +202,65 @@ test("Latest expired battle entitlement returns once, stored or redeemed claims 
   const superseded=structuredClone(original);
   superseded.clanChests.items=[newer];
   assert.equal(C.migrateBattleClaim(superseded),false);
+});
+
+test("Secret chest pays all three table rows once through both opening paths", t => {
+  const f=setup(), secret=require("../../src/server/shop/secret-chest"), original=secret.draw;
+  const treasury=require("../../src/server/progression/treasury-capacity");
+  const loot={axe:12,golden_shield:12,mega_poison:12,laser:8,magician_card:8,ice_shield:8,vipHours:1};
+  const draw=t.mock.method(secret,"draw",()=>{
+    const rolls=[99,2,67,67];
+    return original(()=>rolls.shift());
+  });
+  for (const destination of ["store","open"]) {
+    f.p().inventory.hook=1000;
+    const before=structuredClone(f.p()), input={...f.input("secret",[{id:"hook",count:1000}]),destination};
+    const result=f.run(input);
+    if(destination==="store"){
+      const id=f.p().clanChests.items.at(-1).id;
+      const prepare=()=>f.store.clanChestAction(f.token,{action:"prepare",chestId:id,requestId:randomUUID()});
+      prepare();prepare();
+      assert.deepEqual(f.p().clanChests.items.at(-1).secretPrize,loot);
+      const open={action:"open",chestId:id,requestId:randomUUID()};
+      f.store.clanChestAction(f.token,open);assert(f.store.clanChestAction(f.token,open).replay);
+    } else {
+      assert.deepEqual(result.reward,loot);
+      assert.equal(result.rewardText.split(" • ").length,3);
+    }
+    const paid=structuredClone(f.p()), replay=f.run(input);
+    assert(replay.replay);assert.deepEqual(replay.reward,result.reward);assert.equal(replay.rewardText,result.rewardText);
+    assert.deepEqual(f.p(),paid);assert.equal(treasury.stored(paid),0);
+    for(const [key,value] of Object.entries(loot))
+      if(key!=="vipHours")assert.equal(paid.inventory[key],(before.inventory[key]||0)+value);
+    assert.equal(paid.account.vipUntil,Math.max(monday,before.account?.vipUntil||0)+3600000);
+  }
+  assert.equal(draw.mock.callCount(),2);
+});
+test("Secret draws contain one to three complete distinct rows; VIP has one chance per chest",()=>{
+  const secret=require("../../src/server/shop/secret-chest");
+  const total=rows=>rows.reduce((sum,[weight])=>sum+weight,0);
+  function check(chosen,rolls,remaining,count){
+    if(chosen.length<count){
+      let point=0;
+      for(const row of remaining){
+        check([...chosen,row],[...rolls,[total(remaining),point]],remaining.filter(other=>other!==row),count);
+        point+=row[0];
+      }
+      return;
+    }
+    const result=secret.draw(max=>{const [expected,point]=rolls.shift();assert.equal(max,expected);return point;});
+    assert.equal(rolls.length,0);assert.deepEqual(result,Object.assign({},...chosen.map(([,prize])=>prize)));
+    assert(secret.valid(result));
+    assert.equal(secret.describePrize(result).split(" • ").length,count);
+    assert.equal(!!result.vipHours,!!chosen[0][1].vipHours);
+  }
+  let firstPoint=0;
+  for(const first of secretPrizes){
+    for(const count of [1,2,3])
+      check([first],[[100,firstPoint],[3,count-1]],secretPrizes.filter(other=>other!==first&&!other[1].vipHours),count);
+    firstPoint+=first[0];
+  }
+  assert(secret.valid({greatness:75}));
+  for(const bad of [null,[],{}, {axe:12}, {coins:451}, {coins:450,extra:1}, {greatness:75,coins:450},
+    {coins:450,crystals:80,greatness:10,vipHours:1}])assert(!secret.valid(bad));
 });

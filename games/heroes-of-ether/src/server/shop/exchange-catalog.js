@@ -91,7 +91,9 @@ function offerList(index) {
   });
 }
 const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret",
-  description:"Один случайный приз", chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
+  description:"Одна, две и три позиции выпадают одинаково часто. Каждый набор бустеров занимает одну позицию и выдаётся целиком.",
+  chanceTitle:"Шансы первой позиции", chanceNote:"Дальше разыгрываются оставшиеся позиции пропорционально их шансам. VIP разыгрывается только в первой позиции.",
+  chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
 const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1,variable:true},
   reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
 const potionCrystals = { id:"potion-crystals", name:"Зелья на кристаллы", cost:{potions:true,amount:3,variable:true},

@@ -6,6 +6,7 @@ const activity = require("../progression/activity-achievements");
 const easter = require("../events/easter-hunt");
 const chests = require("../clans/clan-chest-rewards");
 const catalog = require("./exchange-catalog");
+const secretChest = require("./secret-chest");
 const fail = (message, status = 400) => { throw new BoosterError(message, status); };
 const stepFor = item => item.tier === "potion" ? 1 : 10;
 function view(player, at) {
@@ -41,13 +42,15 @@ function exchange(store, token, input, batch) {
     fail("Неверный номер операции.");
   const rows = selection(input.items);
   if (input.destination !== undefined && !["store","open"].includes(input.destination)) fail("Неверный способ получения.");
+  const instantSecret = input.offerId === "secret" && input.destination === "open";
+  const describeReward = instantSecret ? secretChest.describePrize : catalog.describe;
   const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : [])])).digest("hex");
   const receipt = ledger.read(player,input.requestId);
   if (receipt !== ledger.MISSING) {
     let old;
     try { old = JSON.parse(receipt); } catch {}
     if (old?.[0] !== "booster-exchange" || old[1] !== fingerprint) fail("Этот номер уже использован.",409);
-    return {replay:true, reward:old[2], rewardText:catalog.describe(old[2]), ...(batch ? {} : {profile:store.view(player)})};
+    return {replay:true, reward:old[2], rewardText:describeReward(old[2]), ...(batch ? {} : {profile:store.view(player)})};
   }
   const rotation = catalog.rotation(now);
   if (rotation.day !== input.day) fail("Наступил новый день. Выбери предложение заново.",409);
@@ -66,7 +69,7 @@ function exchange(store, token, input, batch) {
     if (!Number.isSafeInteger(payout)) fail("Слишком большое количество зелий.");
     offered = {[currency]:payout};
   }
-  const instantPrize = offered.secretChest && input.destination === "open" ? require("./secret-chest").draw() : null;
+  const instantPrize = instantSecret ? secretChest.draw() : null;
   const reward = instantPrize || offered;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
   const result = store.transactProfile(token,input.requestId,signature,p => {
@@ -112,6 +115,6 @@ function exchange(store, token, input, batch) {
     }
     if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
   },undefined,undefined,batch);
-  return {...result,reward,rewardText:catalog.describe(reward)};
+  return {...result,reward,rewardText:describeReward(reward)};
 }
 module.exports = {view,exchange};

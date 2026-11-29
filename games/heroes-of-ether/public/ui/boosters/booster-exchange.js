@@ -109,9 +109,10 @@
       const details = el("section","exchange-detail");
       details.append(el("h3","",item.name),el("p","exchange-description",item.description));
       if (item.chances) {
-        const list = el("details"), title = el("summary","","Шансы выпадения"); list.append(title);
+        const list = el("details"), title = el("summary","",item.chanceTitle || "Шансы выпадения"); list.append(title);
         const chances = el("div","exchange-chances");
         for (const prize of item.chances) chances.append(el("div","exchange-chance",prize.chance+"% · "+prize.label));
+        if (item.chanceNote) chances.append(el("p","exchange-help",item.chanceNote));
         list.append(chances);
         details.append(list);
       }
