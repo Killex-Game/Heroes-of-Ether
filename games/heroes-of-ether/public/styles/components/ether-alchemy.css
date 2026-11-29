@@ -16,7 +16,6 @@ body:has(#alchemyDialog[open]) #lobby *::after { animation-play-state:paused!imp
 .alchemy-potion img { display:block; width:100%; height:100%; object-fit:contain; object-position:center bottom; filter:drop-shadow(0 3px 2px #0008); }
 .alchemy-potion[data-learned="false"]:not([data-stocked]) img { opacity:0; }
 .alchemy-potion[data-learned="false"]:not([data-stocked])::after { content:'?'; position:absolute; inset:0; display:grid; place-items:center; color:#e2c39b66; font-size:24px; }
-.alchemy-potion[data-selected="true"] { outline:2px solid #f7ce6b; outline-offset:2px; }
 .alchemy-potion-count { position:absolute; bottom:0; right:0; max-width:100%; box-sizing:border-box; padding:1px 5px; color:#fff2cb; font-size:12px; font-weight:700; background:#2b211bd9; border-radius:8px; }
 .alchemy-potion-count:empty { display:none; }
 .alchemy-center { display:flex; flex-direction:column; align-items:center; min-width:0; }

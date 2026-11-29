@@ -21,8 +21,9 @@ async function check(browser, viewport, legacy) {
   events.apply("fixture", "start", { revision: events.data.revision, requestId: randomUUID(), eventId: manifest.id, startsAt });
   const auth = profiles.open();
   const player = prepareProfile(profiles, auth);
-  player.alchemy = {...player.alchemy, learned: potions.slice(0, -2).map(p => p.id)};
-  player.inventory[potions.at(-2).boosterId] = 1;
+  const queued = ["fortitude", "prosperity"];
+  player.alchemy = {...player.alchemy, learned: potions.slice(0, -2).map(p => p.id), queue: queued, equipped: queued[0]};
+  for (const id of queued) player.inventory["alchemy_" + id] = 5;
   const runKey = "event-announcement.v1:" + player.id + ":" + events.data.runs[0].id;
   const game = createGameServer({ profiles, events, wallNow: clock, autoTick: false, testBots: { enabled:false } });
   const context = await browser.newContext({ viewport, hasTouch: viewport.width < 1000 });
@@ -68,7 +69,14 @@ async function check(browser, viewport, legacy) {
     const stocked = lab.locator('.alchemy-potion[data-potion="'+potions.at(-2).id+'"]');
     const unknown = lab.locator('.alchemy-potion[data-potion="'+potions.at(-1).id+'"]');
     assert.equal(await stocked.locator("img").evaluate(img => getComputedStyle(img).opacity), "1");
-    assert.match(await stocked.getAttribute("aria-label"), /в запасе 1, рецепт не изучен/);
+    assert.match(await stocked.getAttribute("aria-label"), /в запасе 5, рецепт не изучен/);
+    for (const [index, id] of queued.entries()) {
+      const bottle = lab.locator(`.alchemy-shelf [data-potion="${id}"]`);
+      assert.equal(await bottle.locator(".alchemy-potion-count").textContent(), "5");
+      assert.equal(await bottle.evaluate(el => getComputedStyle(el).outlineStyle), "none", id);
+      const equip = lab.locator(`.alchemy-recipe[data-potion="${id}"] [data-action="equip"]`);
+      assert.equal(await equip.textContent(), `Z: ${index + 1}, Убрать`);
+    }
     assert.equal(await unknown.locator("img").evaluate(img => getComputedStyle(img).opacity), "0");
     assert.equal(await unknown.evaluate(el => getComputedStyle(el,"::after").content), '"?"');
     const room = lab.locator(".alchemy-stage");

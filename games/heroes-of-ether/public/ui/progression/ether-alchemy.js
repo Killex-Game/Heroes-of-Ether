@@ -117,7 +117,6 @@
         const stock = s.potions[id] || 0;
         b.dataset.learned = String(learned);
         b.toggleAttribute("data-stocked", stock > 0);
-        b.dataset.selected = String(R.equipped(s).includes(id));
         b.lastElementChild.textContent = stock ? number(stock) : "";
         const amount = learned || stock ? ", в запасе " + number(stock) : "";
         b.setAttribute("aria-label", R.get(id).name + amount + (learned ? "" : ", рецепт не изучен"));
