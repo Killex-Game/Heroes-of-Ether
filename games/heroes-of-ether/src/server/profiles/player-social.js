@@ -71,7 +71,7 @@ function view(store, p, privateView = false) {
   const s = p.social,
     at = store.now(),
     partner = s?.marriage && store.byId(s.marriage.partnerId);
-  const overview = giftHistory.overview(s, at), identities = new Map();
+  const overview = giftHistory.overview(s, at, privateView), identities = new Map();
   const giftNotice = ({ row: h, gift }) => {
     if (!h.anonymous && !identities.has(h.fromId)) {
       const sender = store.byId(h.fromId);

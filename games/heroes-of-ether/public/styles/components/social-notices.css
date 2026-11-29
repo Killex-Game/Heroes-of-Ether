@@ -28,7 +28,20 @@
 .social-notice-dialog .social-invite-form p { margin: 0; font-size: 13px; }
 .social-notice-gift { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px 0; width: 100%; border-block: 1px solid #b8915044; }
 .social-notice-gift img { width: 64px; height: 64px; object-fit: contain; }
-.gift-summary-list { width: 100%; max-height: 45dvh; overflow-y: auto; }
+.social-dialog.gift-batch-dialog { width: min(460px, calc(100vw - 24px)); box-sizing: border-box; }
+.gift-batch-dialog .social-content { grid-template-columns: minmax(0,1fr); grid-template-rows: auto minmax(0,1fr) auto; justify-items: stretch; max-height: calc(100dvh - 108px); box-sizing: border-box; overflow: hidden; }
+.gift-batch-dialog .social-status:empty { display: none; }
+.gift-batch-dialog .social-content > button { justify-self: center; }
+.gift-summary-list { min-height: 0; max-height: 54dvh; overflow: auto; overscroll-behavior: contain; text-align: start; }
+.gift-summary-group { padding: 8px 4px; border-block-start: 1px solid #b8915055; overflow-wrap: anywhere; }
+.gift-summary-item { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; align-items: center; column-gap: 8px; }
+.gift-summary-item img { width: 42px; height: 42px; object-fit: contain; }
+.gift-summary-item b, .gift-summary-senders { font-size: 0.88em; }
+.gift-summary-senders { margin: 3px 0; padding: 0; list-style: none; }
+.gift-summary-senders li { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 8px; }
+.gift-sender-reply { background: none; color: inherit; font: inherit; text-decoration: underline; border: 0; padding: 5px; cursor: pointer; }
+.gift-summary-group .gift-message-received { margin: 6px 0; padding-inline-start: 8px; border-inline-start: 2px solid #b8915077; }
+.gift-summary-group .gift-message-received strong { display: block; font-size: .85em; }
 .gift-history-dialog { width: min(480px, calc(100vw - 24px)); }
 .gift-history-list { max-height: 55dvh; overflow-y: auto; }
 .gift-history-row { display: flex; align-items: center; gap: 12px; padding: 8px; border-bottom: 1px solid #b8915044; }

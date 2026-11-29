@@ -38,6 +38,7 @@ class Combat {
   constructor(arena) {
     this.arena = arena;
     this.shots = [];
+    this.laserSlowed = new Set();
     this.pulls = new Map();
     this.completedPulls = new Map();
     this.contacts = [];
@@ -645,6 +646,7 @@ class Combat {
     });
   }
   update(now) {
+    this.laserSlowed.clear();
     // Reuse only within this synchronous combat step. Movement in other arena
     // phases must never see stale bounds. Small scenes keep the cheaper direct scan.
     if (this.shots.length >= 8) {

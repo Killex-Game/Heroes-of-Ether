@@ -713,7 +713,7 @@ class Arena {
       return;
     }
     const main = this.mainBody(p);
-    const laserSpeed = p.laserSlowTick === this.tick ? BOOSTERS.get("laser").speedMultiplier : 1;
+    const laserSpeed = this.combat.laserSlowed.has(p) ? BOOSTERS.get("laser").speedMultiplier : 1;
     multiplier *= laserSpeed;
     // При остановке малые части собираются к главной, а не тянут её к общему центру.
     let targetX = p.stopped && p.parts ? main.x : p.targetX,

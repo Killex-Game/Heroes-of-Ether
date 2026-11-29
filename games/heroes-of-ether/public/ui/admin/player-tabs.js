@@ -101,6 +101,17 @@
       const c=p.kill,row=el('article',undefined,'player-directory-row');row.dataset.killCase=c.id;
       row.append(button(p.name,()=>this.selectPlayer(p.id)),el('strong',c.status==='new'?'На проверке':c.status==='confirmed'?'Скрипт подтверждён':'Подозрение отклонено'),el('time',stamp(c.createdAt)));
       const details=el('div',undefined,'player-violation-summary');
+      details.id = 'kill-details-' + c.id;
+      details.hidden = true;
+      const toggle = button('', () => {
+        details.hidden = !details.hidden;
+        toggle.setAttribute('aria-expanded', String(!details.hidden));
+      });
+      toggle.className = 'kill-details-toggle';
+      toggle.setAttribute('aria-label', 'Подробности подозрения для ' + p.name);
+      toggle.setAttribute('aria-controls', details.id);
+      toggle.setAttribute('aria-expanded', 'false');
+      row.append(toggle);
       details.append(el('span','ID игрока: '+p.id));
       if(c.reason==='owner-reported-automation'){
         const e=c.ownerEvidence, names={'clan-deposit':'Взносы в клан','roulette':'Запуски рулетки','booster-purchase':'Покупки бустеров','gift-send':'Отправки подарков'};

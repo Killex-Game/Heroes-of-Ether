@@ -13,6 +13,9 @@ test("10,000 gifts: bounded DTOs/pages, anonymous redaction and stable paging af
   const value=store.socialState(b.token).social;
   assert.equal(value.gifts[0].count,10000);assert.equal(value.gifts[0].history.length,40);assert.equal(value.giftSummary.total,10000);
   assert.equal(value.giftSummary.groups.length,1);assert.equal(value.giftNotices.length,40);assert(Buffer.byteLength(JSON.stringify(value))<65000);
+  assert.deepEqual(value.giftSummary.groups[0].senders,[
+    {id:a.profile.id,name:"Даритель",count:5000},{anonymous:true,count:5000}
+  ]);
   let before=null, seen=0;const dates=new Set();
   do {const page=history.page(store.find(b.token),"teddy",before,now);assert(page.history.length<=40);
     for(const h of page.history){assert(!dates.has(h.at));dates.add(h.at);seen++;if(h.anonymous){assert.equal(h.fromId,undefined);assert.equal(h.fromName,undefined);}}
@@ -24,6 +27,23 @@ test("10,000 gifts: bounded DTOs/pages, anonymous redaction and stable paging af
   assert.equal(social.view(store,store.find(b.token)).giftSummary,undefined);
   now+=history.SHOWCASE_MS+1;assert.deepEqual(social.view(store,store.find(b.token)).gifts,[]);
   assert.equal(store.find(b.token).social.gifts[0].count,10001);
+});
+test("Batch senders cover all unread gifts across pages and keep anonymous entries private",()=>{
+  const now=Date.now(), rows=Array.from({length:102},(_,i)=>({
+    id:"gift-"+i,ordinal:102-i,at:now,fromId:"id-"+(i%50),fromName:"Игрок "+(i%50),
+    anonymous:i===3||i===53,readAt:i===4?now:0
+  }));
+  const profile={social:{gifts:[{id:"teddy",count:102,noticeThrough:1,history:rows}]}};
+  const [group]=history.overview(profile.social,now,true).pending;
+  assert.equal(group.count,100);assert(group.moreSenders);assert.equal(group.senders.length,4);
+  const page=history.senderPage(profile,"teddy",102,4,now);
+  const last=history.senderPage(profile,"teddy",102,page.nextOffset,now);
+  const all=[...group.senders,...page.senders,...last.senders];
+  assert.equal(new Set(all.map(s=>s.id)).size,50);assert.equal(all.reduce((n,s)=>n+s.count,0),100);
+  assert.deepEqual(all.find(s=>s.anonymous),{anonymous:true,count:2});
+  rows.unshift({id:"new",ordinal:103,at:now,fromId:"later",fromName:"Later"});profile.social.gifts[0].count++;
+  assert.deepEqual(history.senderPage(profile,"teddy",102,4,now),page);
+  assert.equal(last.nextOffset,null);
 });
 test("One batch acknowledgement survives WAL recovery; failed save and new arrivals remain safe",async t=>{
   const filePath=path.join(temporary(t,"gift-seen"),"profiles.json");let store=new ProfileStore({filePath,journal:true});
@@ -50,4 +70,12 @@ test("Gift pages require a lobby session and never expose private notification s
   assert.equal((await fetch(url)).status,401);
   const r=await fetch(url,{headers:{cookie:`sferorumiya_session=${a.token}`}});assert.equal(r.status,200);
   const body=await r.json();assert.equal(body.history.length,40);assert.equal(body.nextBefore,41);assert(!JSON.stringify(body).includes("noticeThrough"));
+  const sendersUrl=new URL("/api/social/gift-senders?giftId=teddy&through=80&offset=0",url);
+  sendersUrl.searchParams.set("playerId",b.profile.id);
+  assert.equal((await fetch(sendersUrl)).status,401);
+  assert.equal((await fetch(sendersUrl,{headers:{cookie:`sferorumiya_session=${a.token}`}})).status,404);
+  const own=await fetch(sendersUrl,{headers:{cookie:`sferorumiya_session=${b.token}`}});
+  assert.equal(own.status,200);assert.deepEqual((await own.json()).senders,[
+    {id:a.profile.id,name:"Даритель",count:40},{anonymous:true,count:40}
+  ]);
 });

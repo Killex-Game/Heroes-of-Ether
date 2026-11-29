@@ -916,6 +916,12 @@ function createGameServer({
           requireLobby(token, { allowArena: true });
           return reply(200, profiles.socialState(token));
         }
+        if (apiUrl.pathname === "/api/social/gift-senders" && req.method === "GET") {
+          const recipient = requireLobby(sessionToken(req), { allowArena: true });
+          const q = apiUrl.searchParams;
+          return reply(200, require("./profiles/gift-history").senderPage(recipient,
+            q.get("giftId"), Number(q.get("through")), Number(q.get("offset")), profiles.now()));
+        }
         if (apiUrl.pathname === "/api/social/gifts" && req.method === "GET") {
           const viewer = sessionToken(req);
           requireLobby(viewer, { allowArena: true });

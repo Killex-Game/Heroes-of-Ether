@@ -169,15 +169,19 @@ test("Laser slows the caster through misses and each exposed player only during 
     });
   }
   cast(arena,a,"laser",b.x,b.y);
-  step(5050,[.75,.75,1]);
-  step(5100,[.75,.75,1]);
+  step(5050,[.6,.6,1]);
+  step(5100,[.6,.6,1]);
   move(a,a.x,a.y+1000,5150);
-  step(5150,[.75,1,.75]);
+  step(5150,[.6,1,.6]);
   c.effects.ice_shield=18000;
-  step(5200,[.75,1,1]);
+  step(5200,[.6,1,1]);
   move(a,a.x-1000,a.y,5250);
-  step(5250,[.75,1,1]);
+  step(5250,[.6,1,1]);
+  move(a,c.x,c.y,16950);
+  c.effects.ice_shield=0;
+  step(16950,[.6,1,.6]);
   step(17000,[1,1,1]);
+  step(17050,[1,1,1]);
 });
 test("An exposed player at the laser mass floor still slows, including split impulse", () => {
   const {arena,a,b}=scene();
@@ -191,7 +195,7 @@ test("An exposed player at the laser mass floor still slows, including split imp
   arena.step(5050);
   const normal=speedForMass(RULES.MIN_PART_MASS)*RULES.TICK_MS/1000;
   assert.equal(b.parts[0].mass,RULES.MIN_PART_MASS);
-  assert.ok(Math.abs(b.parts[0].x-oldX-(normal*500/distance+12)*.75)<1e-8);
+  assert.ok(Math.abs(b.parts[0].x-oldX-(normal*500/distance+12)*.6)<1e-8);
 });
 test("Ice shield chills on approach once; rose follows the hit player and expires on time",() => {
   const {arena,a,b}=scene();b.x=1100;

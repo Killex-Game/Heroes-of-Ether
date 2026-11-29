@@ -206,6 +206,57 @@
     acknowledgedNotice(box, "marriage-declined-read", notice.id, "Понятно");
     box.dialog.addEventListener("close", () => { declinedBox = null; queueMicrotask(showNotices); });
   }
+  function giftGroup(group, notices, closeAndReply) {
+    const section = el("section", "gift-summary-group"), heading = el("div", "gift-summary-item");
+    const art = el("img");
+    art.src = window.KillexArtRevision.url(group.gift.icon);
+    art.alt = "";
+    heading.append(art, el("strong", "", group.gift.name), el("b", "", "× " + group.count.toLocaleString("ru-RU")));
+    const senders = el("ul", "gift-summary-senders");
+    function addSender(sender) {
+      const item = el("li"), name = sender.anonymous ? "Анонимный игрок" : sender.name;
+      item.append(el("span", "", name + (sender.count > 1 ? " × " + sender.count.toLocaleString("ru-RU") : "")));
+      if (sender.id && !sender.anonymous) {
+        const reply = button("Ответить", () => closeAndReply(sender), "gift-sender-reply");
+        reply.setAttribute("aria-label", "Ответить игроку " + name);
+        item.append(reply);
+      }
+      senders.append(item);
+    }
+    section.append(heading, senders);
+    if (group.senders) group.senders.forEach(addSender);
+    else {
+      const known = new Map();
+      for (const n of notices) {
+        const sender = n.anonymous ? { anonymous:true } : n.from;
+        if (sender) known.set(sender.id || null, sender);
+      }
+      known.forEach(addSender);
+    }
+    if (group.moreSenders) {
+      let offset = group.senders.length;
+      const more = button("Ещё отправители", async () => {
+        more.disabled = true;
+        try {
+          const q = new URLSearchParams({ giftId: group.gift.id, through: group.through, offset });
+          const page = await request("/api/social/gift-senders?" + q);
+          if (!section.isConnected) return;
+          page.senders.forEach(addSender);
+          offset = page.nextOffset;
+          if (offset === null) more.remove();
+          else more.textContent = "Ещё отправители";
+        } catch { more.textContent = "Повторить загрузку"; }
+        finally { more.disabled = false; }
+      }, "gift-sender-reply");
+      section.append(more);
+    }
+    for (const n of notices) if (n.message) {
+      const quote = el("blockquote", "gift-message-received");
+      quote.append(el("strong", "", n.anonymous ? "Анонимный игрок" : n.from?.name), el("span", "", n.message));
+      section.append(quote);
+    }
+    return section;
+  }
   function showNewGifts() {
     if (!canNotify() || giftBox?.dialog.isConnected || giftAck) return;
     const summary = state.giftSummary;
@@ -217,28 +268,22 @@
       giftBox = box;
       box.dialog.classList.add("gift-received-dialog");
       const notice = total === 1 && state.giftNotices?.find(n => n.gift?.id === groups[0].gift.id);
-      if (notice) presentation(box, notice.anonymous ? null : notice.from,
+      const accept = button("Спасибо!", () => box.dialog.close(), "sf-button sf-primary");
+      const reply = sender => { box.dialog.close(); replyToGift(sender); };
+      if (notice) {
+        presentation(box, notice.anonymous ? null : notice.from,
         notice.anonymous ? "Кто-то решил порадовать тебя и оставил своё имя в тайне." : "Этот игрок дарит тебе подарок!", notice.gift);
-      else {
-        box.body.append(el("p", "", "Получено подарков: " + total.toLocaleString("ru-RU")));
+        if (notice.message) box.body.append(el("blockquote", "gift-message-received", notice.message));
+        receivedActions(box, accept, notice.from && !notice.anonymous ? [notice.from] : [], reply);
+      } else {
+        box.dialog.classList.add("gift-batch-dialog");
+        box.body.append(el("p", "gift-batch-total", "Получено подарков: " + total.toLocaleString("ru-RU")));
         const list = el("div", "gift-summary-list");
         for (const group of groups) {
-          const row = el("div", "social-notice-gift"), art = el("img");
-          art.src = window.KillexArtRevision.url(group.gift.icon); art.alt = "";
-          row.append(art, el("strong", "", group.gift.name + " × " + group.count.toLocaleString("ru-RU"))); list.append(row);
+          list.append(giftGroup(group, (state.giftNotices || []).filter(n => n.gift?.id === group.gift.id), reply));
         }
-        box.body.append(list);
+        box.body.append(list, accept);
       }
-      for (const gift of state.giftNotices || []) {
-        if (gift.message && groups.some(g => g.gift.id === gift.gift?.id))
-          box.body.append(el("blockquote", "gift-message-received", (total > 1 ? gift.gift.name + " · " : "") + gift.message));
-      }
-      const senders = new Map();
-      for (const n of state.giftNotices || [])
-        if (!n.anonymous && n.from?.id && groups.some(g => g.gift.id === n.gift?.id))
-          senders.set(n.from.id, n.from);
-      receivedActions(box, button("Спасибо!", () => box.dialog.close(), "sf-button sf-primary"),
-        [...senders.values()], sender => { box.dialog.close(); replyToGift(sender); });
       for (const group of groups) shownGifts.set(group.gift.id, group.through);
       giftAck = { playerId: own.id, busy: false, payload: { action: "gifts-seen",
         requestId: window.KillexRequestIds.create(), through: groups.map(g => ({ giftId: g.gift.id, through: g.through })) } };

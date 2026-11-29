@@ -36,7 +36,7 @@ function laser(combat, shot, now) {
     }
   }
   const active = now < shot.landsAt;
-  if (active) owner.laserSlowTick = arena.tick;
+  if (active) combat.laserSlowed.add(owner);
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
   const { reach, tickMs, drainPercent } = BOOSTERS.get("laser");
@@ -54,7 +54,7 @@ function laser(combat, shot, now) {
   const changed = new Set();
   for (const { player, part, key } of contacts) {
     if (player.isRemnant || player.protectedUntil > now || player.effects.ice_shield > now) continue;
-    if (active) player.laserSlowTick = arena.tick;
+    if (active) combat.laserSlowed.add(player);
     const clock = previous?.get(key) || { elapsed: 0, remainder: 0 };
     shot.laserContacts.set(key, clock);
     clock.elapsed += dt;

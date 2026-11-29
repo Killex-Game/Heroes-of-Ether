@@ -13,7 +13,7 @@
   });
   const themes = Object.freeze(["default", "heroic"]);
   function source(theme, icon) {
-    if (icon === "exchange") return "assets/exchange/portrait-v1/exchange.webp";
+    if (icon === "exchange") return "assets/exchange/barter-v2.webp";
     if (!themes.includes(theme)) theme = "default";
     if (theme === "default") return `assets/menu-icons/avatar-style-v1/128/${icon}.webp?art=20261123-interface-art`;
     return `assets/interface-packs/${theme}/${theme === "heroic" || ["promo","news","pets"].includes(icon) ? "menu-v2/" : ""}nav-${icon}.webp?art=20261123-interface-art`;
