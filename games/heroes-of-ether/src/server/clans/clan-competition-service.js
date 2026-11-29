@@ -9,6 +9,7 @@ const clanAppearance = require("./clan-appearance");
 const seasonTrophies = require("./clan-season-trophies");
 const activity = require("../progression/activity-achievements");
 const tableDeltas = require("../profiles/immutable-table-delta");
+const { clanKinds, prioritizePlayerClans } = require("./test-league-priority");
 const rules = require("../../../public/shared/clan-competition-rules"),
   chests = require("./clan-chest-rewards");
 const { DAY, HOUR, BATTLE_LOSS_GREATNESS, dayStart, season, week, LEAGUES, zones, rewardPlan } =
@@ -129,6 +130,8 @@ function startDay(data, at, random) {
         clans: waiting.splice(0, size),
       });
   }
+  prioritizePlayerClans(data, at);
+  const { bots } = clanKinds(data);
   const pairs = [],
     rosters = {};
   for (const group of state.week.groups) {
@@ -137,6 +140,10 @@ function startDay(data, at, random) {
       random,
     );
     // A disbanded clan does not create a fake opponent or automatic victory.
+    if (ids.length % 2 && !bots.has(ids.at(-1))) {
+      const spare = ids.findIndex(id => bots.has(id));
+      if (spare >= 0) [ids[spare], ids[ids.length - 1]] = [ids.at(-1), ids[spare]];
+    }
     for (let i = 0; i + 1 < ids.length; i += 2) {
       pairs.push({ a: ids[i], b: ids[i + 1] });
       for (const id of [ids[i], ids[i + 1]])
@@ -381,6 +388,7 @@ function advance(
   }
   for (const c of Object.values(data.clans)) seasonTrophies.track(c, state.season);
   if (!state.week || state.week.end <= at) state.week = groups(data, at, random);
+  prioritizePlayerClans(data, at);
   if (!state.day && at >= dayStart(at) + (data.clanQuests?.calendarVersion===1 ? 7 : 8) * HOUR && at < dayStart(at) + (data.clanQuests?.calendarVersion===1?22:24) * HOUR && state.lastScheduledDay !== dayStart(at))
     startDay(data, at, random);
   // A reward settled after downtime still expires from its original award time.
@@ -435,6 +443,7 @@ function advanceDeclared(data, at, random, byId) {
     state.week.start=Math.max(state.week.start,state.season.start);
     state.week.end=Math.min(state.week.end,state.season.end);
   }
+  prioritizePlayerClans(data, at);
   if (!state.day && at>=dayStart(at)+(data.clanQuests?.calendarVersion===1?7:8)*HOUR && at<dayStart(at)+(data.clanQuests?.calendarVersion===1?22:24)*HOUR && state.lastScheduledDay!==dayStart(at)) {
     startDay(data,at,random);
     if(state.day) {state.day.start=Math.max(state.day.start,state.season.start);state.day.end=Math.min(state.day.end,state.season.end);}

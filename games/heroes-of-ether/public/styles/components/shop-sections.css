@@ -174,7 +174,21 @@
 #boosterGrid .inventory-potions { grid-column: 1 / -1; min-width: 0; }
 .inventory-potions > h3 { margin: 8px 0; }
 .inventory-potion-grid { display: grid; height: 242px; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; align-content: start; grid-auto-rows: 238px; grid-template-columns: repeat(auto-fill, minmax(min(146px, 100%), 1fr)); gap: 8px; }
-#boosterGrid .inventory-potion-grid .booster-card { box-sizing: border-box; min-width: 0; height: 238px; min-height: 238px; overflow: auto; }
-#boosterGrid .inventory-potion-grid .potion-order-controls { margin-top: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 30px); gap: 3px; width: 100%; }
+#boosterDialog #boosterGrid .inventory-potion-grid .booster-card {
+  box-sizing: border-box; display: grid; grid-template: 64px minmax(0, 1fr) 63px / minmax(0, 1fr);
+  min-width: 0; height: 238px; min-height: 238px; padding: 8px; gap: 4px; align-items: center;
+}
+#boosterGrid .inventory-potion-grid .booster-card-head { display: none; }
+#boosterDialog #boosterGrid .inventory-potion-grid .booster-art-slot {
+  position: relative; width: 64px; height: 64px; margin: 0; justify-self: center;
+}
+#boosterDialog #boosterGrid .inventory-potion-grid .booster-art-count {
+  inset: auto 8% 9% auto; padding: 1px 4px; border-radius: 5px;
+  background: #443323; color: #fff8e1; font-size: 12px; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+#boosterDialog #boosterGrid .inventory-potion-grid .booster-card h3 {
+  min-height: 0; margin: 0; font-size: 15px; line-height: 1.2; overflow-wrap: anywhere;
+}
+#boosterGrid .inventory-potion-grid .potion-order-controls { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(2, 30px); gap: 3px; width: 100%; }
 #boosterGrid .potion-order-controls button { min-width: 0; min-height: 0; padding: 2px 4px; height: 100%; }
 #boosterGrid .potion-order-controls .booster-action { grid-column: 1 / -1; }

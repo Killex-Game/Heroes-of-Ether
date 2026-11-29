@@ -124,8 +124,8 @@
     if (index === 5) return { promote: 1, stay: 3, demote: Math.max(0, size - 4) };
     if (index >= 3)
       return { promote: 2, stay: Math.min(7, size - 2), demote: Math.max(0, size - 9) };
-    const demote = size === 10 ? 3 : Math.min(5, Math.ceil(size / 3));
-    return { promote: 3, stay: size - 3 - demote, demote };
+    const promote = size <= 10 ? 3 : Math.min(5, Math.ceil(size / 3));
+    return { promote, stay: size - promote - 3, demote: 3 };
   }
   function rewardCounts(count) {
     if (!Number.isSafeInteger(count) || count < 0) throw Error("Некорректное число участников.");

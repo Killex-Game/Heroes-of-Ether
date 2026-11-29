@@ -185,11 +185,51 @@ test("Лиги: группы всегда чётные 10–16, максимум
     comp.groupSizes(31).reduce((a, b) => a + b, 0),
     30,
   );
-  assert.deepEqual(rules.zones(0, 16), { promote: 3, stay: 8, demote: 5 });
+  for (const league of [0, 1, 2]) {
+    assert.deepEqual(rules.zones(league, 16), { promote: 5, stay: 8, demote: 3 });
+    assert.deepEqual(rules.zones(league, 14), { promote: 5, stay: 6, demote: 3 });
+    assert.deepEqual(rules.zones(league, 12), { promote: 4, stay: 5, demote: 3 });
+    for (let i = 0; i < 16; i++) {
+      assert.equal(comp.outcome(league, 16, i, rules.LEAGUES[league].threshold),
+        i < 5 ? "promote" : i < 13 ? "stay" : "demote");
+      assert.equal(comp.outcome(league, 16, i, 0), i < 13 ? "stay" : "demote");
+    }
+  }
   assert.deepEqual(rules.zones(0, 10), { promote: 3, stay: 4, demote: 3 });
   assert.deepEqual(rules.zones(3, 16), { promote: 2, stay: 7, demote: 7 });
   assert.deepEqual(rules.zones(5, 16), { promote: 1, stay: 3, demote: 12 });
 });
+
+test("Тестовые лиги: место игрокам раньше ботов, без изменений очков и начатых пар", () => {
+  const { prioritizePlayerClans } = require("../../src/server/clans/test-league-priority");
+  const { MARKER } = require("../../src/server/testing/bot-identity");
+  const clans = {}, profiles = {};
+  const ids = Array.from({ length: 27 }, (_, n) => "c" + n);
+  for (const id of ids) {
+    const members = Array.from({ length: 10 }, (_, n) => id + "-" + n);
+    clans[id] = { id, members, competition: { league: 1 } };
+    for (const member of members) profiles[member] = { id: member, clanId: id, testBot: MARKER };
+  }
+  delete profiles["c1-0"].testBot;
+  delete profiles["c26-0"].testBot;
+  const groups = [{ id: "a", league: 1, clans: ids.slice(0,14) }, { id: "b", league: 1, clans: ids.slice(14,26) }];
+  const week = { start: 0, end: 100, groups, scores: { c0: { kills: 7 } } };
+  const data = { profiles, clans, competition: { week, season: {}, day: { pairs: [] } } };
+  const original = structuredClone(groups);
+  assert.equal(prioritizePlayerClans(data, 20), false);
+  assert.deepEqual(groups, original);
+  data.competition.day = null;
+  assert.equal(prioritizePlayerClans(data, 20), true);
+  assert.deepEqual(groups.map(g=>g.clans.length), [14,12]);
+  assert.deepEqual(groups[0].clans.slice(0,3), ["c0","c1","c26"]);
+  assert.deepEqual(week.scores, { c0: { kills: 7 } });
+  assert.equal(prioritizePlayerClans(data, 20), false);
+  week.groups = structuredClone(original);
+  for (const p of Object.values(profiles)) delete p.testBot;
+  assert.equal(prioritizePlayerClans(data, 20), false);
+  assert.deepEqual(week.groups, original);
+});
+
 test("Календарь: 08:00/00:00 МСК, понедельник, полугодовой сезон", () => {
   const f = setup(10),
     u = f.heads[0];

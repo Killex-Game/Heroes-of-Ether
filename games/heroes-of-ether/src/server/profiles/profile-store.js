@@ -554,6 +554,8 @@ class ProfileStore {
       }
       if (social.migrateValuable(data)) this.achievementStagesMigrationPending = true;
       clanCompetition.validate(data);
+      if (require("../clans/test-league-priority").prioritizePlayerClans(data, this.now()))
+        this.leagueMigrationPending = true;
       clanQuests.validate(data);
       this.trophyMigrationPending = personalTrophies.migrate(data);
       this.trophyCorrectionPending = !!trophyCorrection.plan(data);
