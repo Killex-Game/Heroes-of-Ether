@@ -35,7 +35,7 @@
       c.beginPath(); c.arc(128, 128, 86, 0, Math.PI * 2); c.clip();
       c.beginPath(); cuts[id].forEach(([x,y], index) => index ? c.lineTo(x * 256, y * 256) : c.moveTo(x * 256, y * 256)); c.closePath(); c.clip();
     }
-    const inset = cropped.has(id) ? 0 : 25.6;
+    const inset = cropped.has(id) ? 0 : 10;
     c.drawImage(entry.source, inset, inset, 256 - inset * 2, 256 - inset * 2); c.restore();
     c.drawImage(shell, 0, 0, 256, 256);
     entry.canvas = canvas;
@@ -55,10 +55,12 @@
     const rim = document.createElement("img"); rim.loading = "lazy"; rim.src = shell.src; rim.alt = ""; rim.draggable = false;
     wrap.append(content, rim); return wrap;
   }
-  function draw(ctx, item, x, y, radius, now) {
+  function draw(ctx, item, x, y, radius, now, cameraScale = 1) {
     const image = sprite(item.alchemyIngredient); if (!image) return;
-    const scale = reduced.matches ? 1 : 1 + 0.035 * Math.sin(now * Math.PI * 2 / 3000);
-    const size = radius * 3.15 * scale;
+    const pulse = reduced.matches ? 1 : 1 + 0.035 * Math.sin(now * Math.PI * 2 / 3000);
+    // Keep the painting readable when the camera pulls back after a split.
+    const screenSize = Math.max(26, Math.min(46, radius * 3.6 * cameraScale));
+    const size = screenSize * pulse / cameraScale;
     ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
   }
   window.KillexAlchemyArt = { sprite, element, draw };

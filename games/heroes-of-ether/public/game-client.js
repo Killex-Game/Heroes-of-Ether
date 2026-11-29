@@ -2013,7 +2013,7 @@
       if (kind === "hazard") {
         ctx.save();distort(part.x*.01+part.y*.013);
         if (part.alchemyIngredient) {
-          window.KillexAlchemyArt.draw(ctx, part, position.x, position.y, position.radius ?? part.radius, now);
+          window.KillexAlchemyArt.draw(ctx, part, position.x, position.y, position.radius ?? part.radius, now, scale);
           ctx.restore();
           continue;
         }

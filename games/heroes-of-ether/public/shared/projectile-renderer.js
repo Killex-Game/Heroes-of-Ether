@@ -41,9 +41,10 @@
   ]);
   function appearance(shot, scale, reducedMotion = false) {
     const landed = shot.landed === true;
+    const maxSize = landed ? 36 : 38;
     const size = shot.held
       ? shot.imageSize || shot.length / 1.1
-      : clamp((landed ? 48 : 38) * scale, landed ? 30 : 22, landed ? 48 : 38) / scale;
+      : clamp(maxSize * scale, 22, maxSize) / scale;
     const rotation =
       spinning.has(shot.boosterId) && !landed && !reducedMotion
         ? ((shot.spinMs || 0) * Math.PI * 2) / 3600
