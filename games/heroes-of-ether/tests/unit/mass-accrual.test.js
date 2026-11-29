@@ -31,14 +31,14 @@ for (const [vip,premium,xpFactor,killFactor] of [[false,false,1,1],[true,false,3
     for(const mass of [20,500,501,1500,1550,5000,15000,29999,30000,75000,1000000]) for(const n of [1,17,30]){
       const f=fixture(vip,premium,mass); f.run(0,29950,n);
       assert.equal(f.p.progress.session.xp,0); f.step(30000,false,n);
-      assert.equal(f.p.progress.session.xp,round(mass*.001*xpFactor));
+      assert.equal(f.p.progress.session.xp,Math.min(f.p.progress.arenaXpTarget - f.p.progress.xp, round(mass/500*xpFactor)));
       assert.equal(f.p.progress.session.kills,round((mass*.0001+n/2)*killFactor));
       progression.validateProgress(f.p);
     }
   });
 }
 test('Half ties down, above half up, no carry into a later payout',()=>{
-  for(const [mass,xp] of [[1499,1],[1500,1],[1501,2],[1550,2],[1600,2]]){
+  for(const [mass,xp] of [[749,1],[750,1],[751,2],[1249,2],[1250,2],[1251,3]]){
     const f=fixture(false,false,mass); f.run(0,60000); assert.equal(f.p.progress.session.xp,xp*2);
   }
   for(const [mass,kills] of [[9999,1],[10000,1],[10001,2],[10500,2]]){
@@ -47,17 +47,17 @@ test('Half ties down, above half up, no carry into a later payout',()=>{
 });
 test('Mass, population and status are sampled at the payout, not averaged',()=>{
   const f=fixture(false,true,20);f.run(0,29950,30);f.actor.mass=50000;f.actor.account={vip:true};
-  f.step(30000,false,2);assert.equal(f.p.progress.session.xp,150);assert.equal(f.p.progress.session.kills,6);
+  f.step(30000,false,2);assert.equal(f.p.progress.session.xp,300);assert.equal(f.p.progress.session.kills,6);
   f.actor.mass=10000;f.actor.account={premium:true};f.run(30000,60000,3);
-  assert.equal(f.p.progress.session.xp,160);assert.equal(f.p.progress.session.kills,11);
+  assert.equal(f.p.progress.session.xp,320);assert.equal(f.p.progress.session.kills,11);
 });
 test('No catch-up for long pauses, no early payout on death or departure',()=>{
   const f=fixture();f.run(0,29950);assert.equal(f.step(900000),null);assert.equal(f.p.progress.session.xp,0);
-  f.step(900050);assert.equal(f.p.progress.session.xp,50);f.step(900100,true);assert.equal(f.actor.massAccrual.observedMs,0);
+  f.step(900050);assert.equal(f.p.progress.session.xp,100);f.step(900100,true);assert.equal(f.actor.massAccrual.observedMs,0);
   f.actor.dead=true;assert.equal(f.step(930000),null);f.actor.dead=false;f.actor.isRemnant=true;assert.equal(f.step(960000),null);
 });
 test('Duplicate/reordered packets and old lives cannot mint XP; level cap retained',()=>{
-  const f=fixture(true,true);const e=f.run(0,30000);const saved=JSON.stringify(f.p.progress);
+  const f=fixture(true,true,15000);const e=f.run(0,30000);const saved=JSON.stringify(f.p.progress);
   progression.applyEvent(f.p,e,30000);progression.applyEvent(f.p,{...e,sequence:2,lifeId:'old'},30000);
   assert.equal(JSON.stringify(f.p.progress),saved);
   f.p.progress.arenaXpTarget=f.p.progress.xp+150;f.run(30000,60000);assert.equal(f.p.progress.session.xp,150);
@@ -98,17 +98,18 @@ test('Room population excludes bots, dead players and remnants, counts split hum
   assert.equal(arena.activeHumanCount(),2);
   const p=arena.players.get('p0');p.parts=[10000,20000].map((mass,i)=>({id:'part'+i,mass,radius:radiusForMass(mass),x:1000+i*200,y:1000,vx:0,vy:0,mergeAt:1e9}));arena.syncParts(p);
   for(let at=50;at<=30000;at+=50)arena.step(at);
-  const e=arena.progressEvents.find(e=>e.type==='massAccrual'&&e.playerId===p.id);assert.equal(e.xpUnits/accrual.XP_DENOMINATOR,30);assert.equal(e.killUnits/accrual.KILL_DENOMINATOR,4);
+  const e=arena.progressEvents.find(e=>e.type==='massAccrual'&&e.playerId===p.id);assert.equal(e.xpUnits/accrual.XP_DENOMINATOR,60);assert.equal(e.killUnits/accrual.KILL_DENOMINATOR,4);
 });
 test('Gift, potion and accessory XP effects still apply to natural awards',()=>{
   const f=fixture(true,true,10000);f.actor.giftModifiers={xp:.5};f.p.wardrobeState.legacyNovice=true;f.p.outfit={hat:'novice_hat'};
-  f.run(0,30000);assert.equal(f.p.progress.session.xp,16);assert.equal(f.p.progress.session.kills,3);
+  f.run(0,30000);assert.equal(f.p.progress.session.xp,33);assert.equal(f.p.progress.session.kills,3);
 });
 
-test('v5 halves population before Premium and rounding; v4 recorded kills replay unchanged',()=>{
+test('v6 doubles mass XP and retains population kills; persisted v4 and v5 keep their value',()=>{
   const old=fixture(true,true),event={type:'massAccrual',lifeId:'life',sequence:1,ruleVersion:4,xpMultiplier:3,xpUnits:10*accrual.XP_DENOMINATOR,baseXpUnits:10*accrual.XP_DENOMINATOR,killUnits:8*accrual.KILL_DENOMINATOR};
   progression.applyEvent(old.p,event,1000);assert.equal(old.p.progress.session.kills,8);
-  const fresh=fixture(true,true,10000),next=fresh.run(0,30000,3);assert.equal(next.ruleVersion,5);assert.equal(fresh.p.progress.session.kills,5);assert.equal(fresh.p.progress.session.xp,30);
+  progression.applyEvent(old.p,{...event,ruleVersion:5,sequence:2},2000);assert.equal(old.p.progress.session.xp,60);
+  const fresh=fixture(true,true,10000),next=fresh.run(0,30000,3);assert.equal(next.ruleVersion,6);assert.equal(fresh.p.progress.session.kills,5);assert.equal(fresh.p.progress.session.xp,60);
   const saved=JSON.stringify(fresh.p.progress);progression.applyEvent(fresh.p,next,30001);assert.equal(JSON.stringify(fresh.p.progress),saved);
   for(const multiplier of [undefined,0,2,4,1.5])assert.throws(()=>progression.applyEvent(fresh.p,{...next,sequence:2,xpMultiplier:multiplier},30002));
 });

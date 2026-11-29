@@ -34,9 +34,9 @@ function sample(p, now, force = false, playerCount = 1) {
     killFactor = p.account?.premium ? 2 : 1,
     xpEffects = (p.giftModifiers?.xp ?? 1) * (1 + (alchemy.modifiers(p).xp || 0)),
     roseFactor = 1 + 0.05 * Math.min(1, (s.roseMs || 0) / PAYOUT_INTERVAL_MS),
-    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / 1000) * xpEffects * roseFactor);
+    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / 500) * xpEffects * roseFactor);
   s.roseMs = 0;
-  return { type: "massAccrual", ruleVersion: 5, playerId: p.id, lifeId: p.lifeId,
+  return { type: "massAccrual", ruleVersion: 6, playerId: p.id, lifeId: p.lifeId,
     sequence: ++s.sequence, xpUnits: baseXpUnits, baseXpUnits, xpMultiplier: xpFactor,
     killUnits: Math.round((mass * (KILL_DENOMINATOR / 10000) + population * (KILL_DENOMINATOR / 2)) * killFactor) };
 }

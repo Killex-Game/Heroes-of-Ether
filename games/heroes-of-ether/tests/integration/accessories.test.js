@@ -234,7 +234,7 @@ test("HTTP: экипировка серверная, обе части видн�
   assert.equal(p.mass, 30);
   // This case fixes mass to test accessory XP. A thorn created while the
   // player was small can be swallowed after the artificial size increase,
-  // legitimately adding 50 mass and moving 5.5 XP above the rounding tie.
+  // legitimately changing the XP base used in this fixture.
   app.arena.hazards.items = [];
   app.arena.hazards.replenish = () => {};
   p.mass = 5000;
@@ -245,5 +245,5 @@ test("HTTP: экипировка серверная, обе части видн�
   for (now = 5050; now <= 35000; now += 50) app.tick();
   now = 65000;
   app.tick();
-  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 5);
+  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 11);
 });
