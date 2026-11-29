@@ -8,7 +8,7 @@
   const DAY = 86400000,
     HOUR = 3600000,
     MSK = 3 * HOUR,
-    BATTLE_LOSS_GREATNESS = 5;
+    BATTLE_LOSS_GREATNESS = 10;
   const BATTLE_FIXED_REWARD = Object.freeze({ coins: 100, crystals: 10, greatness: 0 });
   const BATTLE_WINNER_FIXED_REWARD = Object.freeze({ ...BATTLE_FIXED_REWARD, greatness: 1 });
   const battleFixedReward = (won) => (won ? BATTLE_WINNER_FIXED_REWARD : BATTLE_FIXED_REWARD);

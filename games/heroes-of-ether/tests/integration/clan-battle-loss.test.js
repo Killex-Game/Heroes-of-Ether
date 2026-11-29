@@ -98,7 +98,7 @@ test("Штраф за битву: отказ записи откатывает �
   };
   app.httpServer.prependListener("request", dropResponse);
   await assert.rejects(fetch(url + "/api/profile", options));
-  assert.equal(profiles.find(loser.token).greatness, 15);
+  assert.equal(profiles.find(loser.token).greatness, 10);
   assert.deepEqual(profiles.find(loser.token).wallet, {
     coins: loserWallet.coins + 100,
     crystals: loserWallet.crystals + 10,
@@ -109,14 +109,14 @@ test("Штраф за битву: отказ записи откатывает �
     const response = await fetch(url + "/api/profile", options);
     assert.equal(response.status, 200);
     const body = await response.json();
-    assert.equal(body.profile.greatness, 15);
+    assert.equal(body.profile.greatness, 10);
     assert.equal(profiles.find(loser.token).revision, revision);
   }
   writer.mock.restore();
   await app.close();
   const restored = new ProfileStore({ filePath, now: () => at });
   restored.refreshCompetition();
-  assert.equal(restored.find(loser.token).greatness, 15);
+  assert.equal(restored.find(loser.token).greatness, 10);
   assert.deepEqual(restored.find(loser.token).wallet, profiles.find(loser.token).wallet);
   assert.equal(restored.data.competition.day, null);
   assert.equal(restored.data.clans[pair.b].competition.wins, 1);

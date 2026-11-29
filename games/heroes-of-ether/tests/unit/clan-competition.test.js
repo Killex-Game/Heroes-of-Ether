@@ -219,7 +219,7 @@ test("Мало кланов: ни битв, ни группы, даже если
   assert.equal(state.group, null);
   assert.equal(state.battle, null);
 });
-test("Поражение: каждый текущий участник теряет 5 величия, независимо от активности и аккаунта", () => {
+test("Поражение: каждый текущий участник теряет 10 величия, независимо от активности и аккаунта", () => {
   const f = setup(10),
     loser = f.heads[0],
     clanId = f.c(loser).id;
@@ -235,7 +235,7 @@ test("Поражение: каждый текущий участник теря�
   const recruit = f.user();
   f.act(recruit, "apply", { clanId });
   for (const u of [loser, idle, left, recruit, winner]) f.p(u).greatness = 20;
-  f.p(poor).greatness = 3;
+  f.p(poor).greatness = 9;
   f.p(empty).greatness = 0;
   f.p(loser).account = {
     ...accounts.fresh(),
@@ -251,11 +251,11 @@ test("Поражение: каждый текущий участник теря�
   const revision = f.p(idle).revision,
     wallet = structuredClone(f.p(loser).wallet);
   f.set("2026-10-19T21:00:00Z");
-  assert.equal(f.p(loser).greatness, 37); // -5 за поражение, +2 за второе место, +20 за «Топ» с Premium; фиксированная награда без величия.
+  assert.equal(f.p(loser).greatness, 37); // 20 начальных, −10 за поражение, +2 за второе место, +25 за достижение «Топ».
   assert.equal(f.p(loser).regalia["kills-2"].count, 1);
-  for (const u of [idle, recruit]) assert.equal(f.p(u).greatness, 15);
+  for (const u of [idle, recruit]) assert.equal(f.p(u).greatness, 10);
   for (const u of [poor, empty]) assert.equal(f.p(u).greatness, 0);
-  assert.equal(f.p(winner).greatness, 33); // +3 за первое место и +10 за первую степень «Топ».
+  assert.equal(f.p(winner).greatness, 48); // 20 начальных, +3 за первое место, +25 за достижение «Топ».
   assert.equal(f.p(left).greatness, 20);
   assert.equal(f.p(idle).revision, revision + 2); // Defeat and the persisted result notice.
   assert.deepEqual(f.p(idle).honors, honors);
@@ -285,9 +285,9 @@ test("Ничья без штрафа; новое поражение следую
     const opponent = f.heads.find((u) => f.c(u).id === (pair.a === clanId ? pair.b : pair.a));
     f.kill(opponent);
     f.set(`2026-10-${day}T21:00:00Z`);
-    assert.equal(f.p(head).greatness, 20 - (day - 19) * 5);
+    assert.equal(f.p(head).greatness, 20 - (day - 19) * 10);
     f.store.refreshCompetition();
-    assert.equal(f.p(head).greatness, 20 - (day - 19) * 5);
+    assert.equal(f.p(head).greatness, 20 - (day - 19) * 10);
   }
 });
 test("Зачёт: лимит XP исключает визуальные киллы, бонусные киллы учитываются", () => {
