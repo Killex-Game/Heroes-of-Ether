@@ -56,10 +56,16 @@ function exchange(store, token, input, batch) {
   const cost = offer.cost;
   if (cost.potions && rows.some(([id]) => BOOSTERS.get(id).tier !== "potion")) fail("Для этого обмена нужно зелье.");
   const total = rows.reduce((sum,[id,n]) => sum + n * (BOOSTERS.get(id).tier === "potion" && !cost.potions ? 10 : 1), 0);
-  if (cost.variable && (!Number.isSafeInteger(total * offer.reward.coins) || total < 1))
-    fail("Выбери доступное количество зелий.");
+  if (cost.variable && (!Number.isSafeInteger(total) || total < cost.amount || total % cost.amount))
+    fail(cost.amount === 3 ? "Выбери зелья группами по 3." : "Выбери доступное количество зелий.");
   if (!cost.variable && total !== (cost.currency ? 0 : cost.amount)) fail("Количество выбранных бустеров не совпадает с ценой.");
-  const offered = offer.id === "secret" ? {secretChest:1} : cost.variable ? {coins:total * offer.reward.coins} : offer.reward;
+  let offered = offer.id === "secret" ? {secretChest:1} : offer.reward;
+  if (cost.variable) {
+    const [currency, perGroup] = Object.entries(offer.reward)[0];
+    const payout = total / cost.amount * perGroup;
+    if (!Number.isSafeInteger(payout)) fail("Слишком большое количество зелий.");
+    offered = {[currency]:payout};
+  }
   const instantPrize = offered.secretChest && input.destination === "open" ? require("./secret-chest").draw() : null;
   const reward = instantPrize || offered;
   const signature = JSON.stringify(["booster-exchange", fingerprint, reward]);
@@ -93,6 +99,9 @@ function exchange(store, token, input, batch) {
         p.account ||= require("../accounts/account-benefits").fresh();
         p.account.vipUntil = Math.max(now,p.account.vipUntil || 0);
         credit(p.account,"vipUntil",amount * 3600000);
+      } else if (id === "easter_egg") {
+        easter.expire(p,now);
+        require("../profiles/promo-codes").grant(p,[{kind:"booster",id,amount}],now);
       } else credit(p.inventory,id,amount);
     }
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));

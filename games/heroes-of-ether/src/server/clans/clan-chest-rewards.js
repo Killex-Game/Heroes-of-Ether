@@ -64,7 +64,7 @@ function expire(p, at) {
   if (noticesChanged) p.clanChests.notices = notices;
   return treasury.fill(p, at) || noticesChanged;
 }
-function grant(p, tier, at, { clanId = null } = {}) {
+function grant(p, tier, at, { clanId = null, questReceipt = null } = {}) {
   treasury.fill(p, at);
   const c = inventory(p),
     stored = false;
@@ -75,10 +75,29 @@ function grant(p, tier, at, { clanId = null } = {}) {
     receivedAt: null,
     stored,
   };
-  treasury.queue(p, item, at);
   if (clanId) item.sourceClanId = clanId;
+  if (questReceipt) item.questReceipt = questReceipt;
+  treasury.queue(p, item, at);
+  if (treasury.battleClaim(item)) c.items = c.items.filter(chest => !treasury.battleClaim(chest));
   c.items.push(item);
   return item;
+}
+function migrateBattleClaim(p) {
+  const inventory = p.clanChests, last = inventory?.battleReward;
+  if (!last || last.status !== "expired" || !Object.hasOwn(CHESTS, last.tier)) return false;
+  // Only the old waiting period starting at the award itself is recoverable.
+  if (![3, 24, 48].includes((last.expiresAt - last.endedAt) / 3600000)) return false;
+  if (inventory.items.some(chest => chest.id === last.chestId ||
+      (chest.sourceClanId && !chest.questReceipt && chest.earnedAt >= last.endedAt))) return false;
+  const operations = new Set([JSON.stringify(["store-chest", last.chestId]),
+    ...["claim", "prepare", "open"].map(action => JSON.stringify(["clan-chest", action, last.chestId]))]);
+  for (const bucket of [p.receipts, ...Object.values(p.arenaReceipts || {})])
+    if (bucket && Object.values(bucket).some(signature => operations.has(signature))) return false;
+  inventory.items.push({id:last.chestId, tier:last.tier, sourceClanId:last.clanId,
+    earnedAt:last.endedAt, receivedAt:null, stored:false, expiresAt:null});
+  last.status = "available";
+  last.expiresAt = null;
+  return true;
 }
 function award(p, reward, at, { multiply = true, label = "", result = null } = {}) {
   const before = history.snapshot(p);
@@ -109,6 +128,7 @@ function noticeText(n, items) {
   let text = require("../profiles/legacy-currency-text").currencyText(n.text);
   if (!chestNotice(n)) return text;
   const item = noticeChest(n, items);
+  if (item && treasury.battleClaim(item)) return CHESTS[item.tier].name + " доступен до следующего боевого сундука. Нажми «Получить».";
   if (item)
     return (
       CHESTS[item.tier].name +
@@ -129,7 +149,7 @@ function noticeText(n, items) {
 }
 function view(p, at, config, manager) {
   const c = p.clanChests || { items: [], notices: [] };
-  const available = c.items.filter((x) => x.stored || x.expiresAt > at);
+  const available = c.items.filter((x) => !treasury.expired(x, at));
   return {
     capacity: capacity(p, at),
     waitingHours: treasury.waitingHours(p, at),
@@ -147,7 +167,8 @@ function view(p, at, config, manager) {
     items: available
       .map((x) => ({
         ...structuredClone(x),
-        expiresAt: x.stored ? null : x.expiresAt,
+        expiresAt: x.stored || treasury.battleClaim(x) ? null : x.expiresAt,
+        ...(treasury.battleClaim(x) && {battleClaim:true}),
         ...chestTypes[x.tier],
         chestName: chestTypes[x.tier].name,
         ...(x.secretPrize && { reward: secretChest.preview(x.id, x.secretPrize) }),
@@ -163,7 +184,7 @@ function act(p, action, id, at) {
     return;
   }
   const item = c.items.find((x) => x.id === id);
-  if (!item || (!item.stored && item.expiresAt <= at))
+  if (!item || treasury.expired(item, at))
     throw new BoosterError("Сундук уже открыт или срок хранения закончился.", 409);
   if (action === "claim") {
     if (item.stored) return;
@@ -279,7 +300,8 @@ function validate(p) {
         !/^clan-[a-f0-9-]{36}$/.test(b.chestId) ||
         !(
           integer(b.expiresAt) ||
-          (b.expiresAt === null && ["stored", "opened"].includes(b.status))
+          (b.expiresAt === null && (["stored", "opened"].includes(b.status) ||
+            (b.status === "available" && c.items.some(x => x.id === b.chestId && treasury.battleClaim(x)))))
         ) ||
         !["available", "stored", "opened", "expired"].includes(b.status)
       )
@@ -299,7 +321,7 @@ function validate(p) {
       !Object.hasOwn(chestTypes, x.tier) ||
       !integer(x.earnedAt) ||
       !treasury.validStorage(x) ||
-      !(integer(x.expiresAt) || (x.stored && x.expiresAt === null)) ||
+      !(integer(x.expiresAt) || ((x.stored || treasury.battleClaim(x)) && x.expiresAt === null)) ||
       typeof x.stored !== "boolean" ||
       (x.receivedAt !== undefined && x.receivedAt !== null && !integer(x.receivedAt))
     )
@@ -370,6 +392,7 @@ module.exports = {
   capacity,
   notice,
   resultNotice,
+  migrateBattleClaim,
   needsExpiry,
   expire,
   grant,

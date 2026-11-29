@@ -526,6 +526,7 @@ class ProfileStore {
           throw Error("Повреждены наборы скинов.");
         appearance.validate(p);
         clanChests.validate(p);
+        const migratedBattleClaim = clanChests.migrateBattleClaim(p);
         personalTrophies.validate(p);
         transactions.validate(p);
         const migratedActivity = activity.migrateStageRules(p);
@@ -540,6 +541,7 @@ class ProfileStore {
           migratedFriday ||
           migratedWardrobe ||
           migratedThemeSkins ||
+          migratedBattleClaim ||
           migratedPetLevels ||
           migratedAccessories ||
           migratedClanQuests

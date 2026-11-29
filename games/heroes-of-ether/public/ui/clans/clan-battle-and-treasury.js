@@ -318,10 +318,10 @@
         .filter(
           (c) =>
             !c.stored &&
-            c.expiresAt > Date.now() &&
-            (c.sourceClanId === clan.id || c.id === last?.chestId),
+            (c.battleClaim || c.expiresAt > Date.now()) &&
+            ((c.battleClaim && c.sourceClanId === clan.id) || c.id === last?.chestId),
         )
-        .sort((a, b) => a.earnedAt - b.earnedAt)[0];
+        .sort((a, b) => Number(!!b.battleClaim) - Number(!!a.battleClaim) || a.earnedAt - b.earnedAt)[0];
       const active =
         state.battle && Date.now() >= state.battle.start && Date.now() < state.battle.end;
       const previewTier = ClanBattleUI.previewTier(state, profile?.id);
@@ -334,7 +334,7 @@
         status = "available";
         label = "Награда за битву";
         note =
-          (item.receivedAt === null ? "Получи до " : "Ожидает места до ") + date(item.expiresAt);
+          item.battleClaim ? "Можно забрать награду" : (item.receivedAt === null ? "Получи до " : "Ожидает места до ") + date(item.expiresAt);
       } else if (previewTier) {
         tier = previewTier;
         status = "preview";
@@ -356,7 +356,7 @@
               ? "Сундук в Сокровищнице"
               : status === "opened"
                 ? "Награда получена"
-                : "Срок ожидания сундука истёк";
+                : status === "expired" ? "Срок ожидания сундука истёк" : "";
       } else if (personal?.recruitUntil > Date.now()) note = "Участие со следующей битвы";
       else if (active) note = "Нужен хотя бы один зачтённый килл";
       root.dataset.state = status;
@@ -421,7 +421,7 @@
           : item?.reward || inventory?.items.find((c) => c.id === last?.chestId)?.reward,
       );
       if (item) {
-        const claim = button("В сокровищницу", () => {
+        const claim = button(item.battleClaim ? "Получить сундук" : "В сокровищницу", () => {
           if (item.receivedAt === null) {
             document.dispatchEvent(new CustomEvent("killex:receive-chest", {detail:item.id}));
             return;
@@ -887,6 +887,7 @@
       const titleChests = titles.filter(item => item.stored);
       const queuedTitles = titles.filter(item => !item.stored);
       const queuedClans = c.items.filter((item) => !item.stored);
+      const pendingBattles = queuedClans.filter(item => item.battleClaim).length;
       const waiting =
         pending.length -
         questChests.length +
@@ -902,7 +903,7 @@
         el(
           "span",
           "",
-          `${c.totalStored ?? storedChests.length + questChests.length} / ${c.capacity}${waiting ? `, вне хранилища: ${waiting}` : ""}`,
+          `${c.totalStored ?? storedChests.length + questChests.length} / ${c.capacity}${waiting > pendingBattles ? `, вне хранилища: ${waiting - pendingBattles}` : ""}`,
         ),
       );
       const grid = el("div", "clan-owned-chests");
@@ -1044,6 +1045,7 @@
             })),
           ...queuedClans.map((c) => ({
             id: c.id,
+            battleClaim: c.battleClaim,
             unreceived: c.receivedAt === null,
             kind: "clan",
             name: c.name,
@@ -1073,7 +1075,7 @@
           row.append(
             art(item.art, ""),
             el("strong", "", item.name),
-            el("span", "", item.until ? "Сгорит " + date(item.until) : "Без срока ожидания"),
+            el("span", "", item.until ? "Сгорит " + date(item.until) : item.battleClaim ? "До следующего боевого сундука" : "Без срока ожидания"),
           );
           {
             const receive = button("Получить", () => this.owner.chests.receive(item.id));

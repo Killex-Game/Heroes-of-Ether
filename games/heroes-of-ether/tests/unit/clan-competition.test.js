@@ -665,7 +665,7 @@ test("Итоги и подготовленный сундук переживаю
   assert.equal(chests.view(waiting.find(u.token), f.now()).stored, 0);
   assert.equal(waiting.find(u.token).clanChests.items[0].stored, false);
   assert.equal(waiting.find(u.token).clanChests.items[0].receivedAt, null);
-  assert.ok(waiting.find(u.token).clanChests.items[0].expiresAt > f.now());
+  assert.equal(waiting.find(u.token).clanChests.items[0].expiresAt, null);
   const claim = { action: "claim", chestId: id, requestId: randomUUID() },
     beforeClaim = { ...f.p(u).wallet };
   f.store.clanChestAction(u.token, claim);
@@ -726,7 +726,7 @@ test("Ошибка записи итогов не теряет счёт и не 
   assert.equal(f.p(u).clanChests.items.length, 1);
 });
 
-test("Долгий простой: очередь сгорает от даты итогов, сохранённый сундук не имеет срока", () => {
+test("Долгий простой: полный склад позволяет открыть награду за битву сразу", () => {
   const f = setup(10),
     u = f.heads[0];
   f.set("2026-10-19T05:00:00Z");
@@ -736,10 +736,11 @@ test("Долгий простой: очередь сгорает от даты �
   }
   f.kill(u);
   f.set("2026-10-23T05:00:00Z");
-  assert.equal(f.p(u).clanChests.items.length, 7);
-  assert.equal(f.p(u).clanChests.notices.some((n) => n.kind === "expired"),false);
-  assert.equal(chests.view(f.p(u), f.now()).battleReward.status, "expired");
-  const id = f.p(u).clanChests.items[0].id;
+  const rewardState = chests.view(f.p(u), f.now());
+  assert.equal(rewardState.items.length, 8);
+  assert.equal(rewardState.battleReward.status, "available");
+  const id = rewardState.battleReward.chestId;
+  assert.throws(() => f.store.clanChestAction(u.token, {action:"store", chestId:id, requestId:randomUUID()}), /Сокровищница заполнена/);
   f.store.clanChestAction(u.token, { action: "prepare", chestId: id, requestId: randomUUID() });
   const coins = f.p(u).wallet.coins;
   f.set(f.now() + 2 * rules.DAY);

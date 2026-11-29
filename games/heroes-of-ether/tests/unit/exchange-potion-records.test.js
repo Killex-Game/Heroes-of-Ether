@@ -10,7 +10,7 @@ const ranks = require("../../src/server/rankings/event-leaderboards");
 test("Potions count ten in barter, sell singly for coins, and only arena use updates the record", () => {
   const now = Date.parse("2026-11-30T12:00:00Z");
   const store = new ProfileStore({now:()=>now}), user = store.open(), p = ()=>store.find(user.token);
-  Object.assign(p().inventory, {alchemy_strength:4,hook:20});
+  Object.assign(p().inventory, {alchemy_strength:4,hook:280});
   const state = view(p(),now);
   assert.equal(state.inventory.find(i=>i.id==="alchemy_strength").step,1);
   const order = (offerId,items) => ({offerId,items,day:state.day,requestId:randomUUID()});
@@ -20,7 +20,7 @@ test("Potions count ten in barter, sell singly for coins, and only arena use upd
   assert(exchange(store,user.token,sale).replay);
   assert.equal(p().wallet.coins,before+100);
   assert.throws(()=>exchange(store,user.token,order("potion-coins",[{id:"hook",count:10}])));
-  exchange(store,user.token,order("0-2",[{id:"hook",count:20},{id:"alchemy_strength",count:2}]));
+  exchange(store,user.token,order("v2-0-2",[{id:"hook",count:280},{id:"alchemy_strength",count:2}]));
   assert.equal(p().inventory.alchemy_strength,1);
   assert.equal(p().progress.boosterUses,uses);
   const lifeId=randomUUID();

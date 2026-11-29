@@ -89,7 +89,7 @@
         });
         tile.className = "sf-tab exchange-offer";
         tile.setAttribute("aria-pressed",String(this.active === item.id));
-        const price = item.cost.variable ? item.reward.coins + " монет за зелье" : item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
+        const price = item.cost.variable ? item.cost.amount + (item.cost.amount === 1 ? " зелье" : " зелья") + " за " + Object.values(item.reward)[0] + " " + units[Object.keys(item.reward)[0]] : item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
         const art = el("span","exchange-offer-art");
         const rewards = item.artwork || [{icon:item.icon,count:1}];
         for (const reward of rewards) {
@@ -103,7 +103,7 @@
         picker.add(new Option(item.name + " · " + price,item.id));
       }
       const item = data.offers.find(o => o.id === this.active) || data.offers[0];
-      if (!this.active) offers.firstChild.setAttribute("aria-pressed","true");
+      if (!data.offers.some(o => o.id === this.active)) offers.firstChild.setAttribute("aria-pressed","true");
       picker.value = item.id;
       picker.onchange = () => { this.active = picker.value; this.selected.clear(); this.render(); this.body.querySelector("select").focus(); };
       const details = el("section","exchange-detail");
@@ -123,15 +123,16 @@
       const selectedTotal = () => inventory.reduce((sum,stock) => sum + (this.selected.get(stock.id) || 0) * worth(stock), 0);
       const refresh = () => {
         const n = selectedTotal();
+        const currencyReward = variable ? Object.keys(item.reward)[0] : null;
         const claimed = item.reward?.chest && data.chestDay === data.day;
         cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" · Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
-          variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" · К получению: "+(n*item.reward.coins).toLocaleString("ru-RU")+" монет" :
+          variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" · К получению: "+(Math.floor(n/amount)*item.reward[currencyReward]).toLocaleString("ru-RU")+" "+units[currencyReward] :
           "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
-        confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : variable ? n < 1 : n !== amount));
+        confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : variable ? n < amount || n % amount !== 0 : n !== amount));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
       };
       if (!currency) {
-        details.append(el("p","exchange-help",variable ? "Можно выбрать несколько зелий одного или разных видов." : item.cost.potions ? "Выбери одно зелье." : "Бустеры по 10 штук, зелья по одному. Одно зелье заменяет 10 бустеров."));
+        details.append(el("p","exchange-help",variable ? (amount === 1 ? "Можно выбрать несколько зелий одного или разных видов." : "Выбирай зелья одного или разных видов группами по 3.") : item.cost.potions ? "Выбери одно зелье." : "Бустеры по 10 штук, зелья по одному. Одно зелье заменяет 10 бустеров."));
         const grid = el("div","exchange-stock");
         grid.tabIndex = 0;
         grid.setAttribute("role","region");

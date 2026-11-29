@@ -54,6 +54,7 @@ function receive(p, id, at) {
 // Receiving/reloading cannot reset this origin. A later exit from storage can.
 function queue(p, chest, at) {
   chest.stored = false;
+  if (battleClaim(chest)) { chest.expiresAt = null; return; }
   chest.waitingSince = at;
   if (chest.titleId) {
     chest.expiresAt = null;
@@ -75,8 +76,11 @@ function validStorage(c) {
     (c.expiresAt === null || c.expiresAt === c.waitingSince + c.waitingHours * HOUR)
   );
 }
+function battleClaim(c) {
+  return !!c.sourceClanId && !c.questReceipt && !c.stored && c.receivedAt === null && !c.statusOverflow;
+}
 function expired(c, at) {
-  return !c.titleId && c.stored === false && Number.isFinite(c.expiresAt) && c.expiresAt <= at;
+  return !c.titleId && !battleClaim(c) && c.stored === false && Number.isFinite(c.expiresAt) && c.expiresAt <= at;
 }
 function titleStorageDue(p) {
   const h = p.honors;
@@ -122,6 +126,13 @@ function fill(p, at) {
         changed = true;
       }
     } else {
+      if (battleClaim(c)) {
+        if (c.expiresAt !== null || c.waitingSince !== undefined || c.waitingHours !== undefined) changed = true;
+        c.expiresAt = null;
+        delete c.waitingSince;
+        delete c.waitingHours;
+        continue;
+      }
       if (entry.kind === "title") {
         if (c.waitingSince === undefined) c.waitingSince = at;
         if (c.expiresAt !== null || c.waitingHours !== undefined) changed = true;
@@ -185,8 +196,8 @@ function fill(p, at) {
   }
   for (let i = 0; available < 0; i++, available++) {
     const c = inside[i].chest;
-    queue(p, c, at);
     c.statusOverflow = true;
+    queue(p, c, at);
     c.receivedAt ??= at;
     changed = true;
   }
@@ -237,6 +248,10 @@ function needsFill(p, at) {
       if (inside) {
         if (!c.storageOrder || c.expiresAt !== null || ++count > limit) return true;
       } else {
+        if (source === 0 && battleClaim(c)) {
+          if (c.expiresAt !== null || c.waitingSince !== undefined || c.waitingHours !== undefined) return true;
+          continue;
+        }
         if (source === 4) {
           if (c.waitingSince === undefined || c.expiresAt !== null || c.waitingHours !== undefined) return true;
           if (!c.awaitingClaim) receivedWaiting = true;
@@ -264,4 +279,4 @@ function fillDetached(p, at) {
   if (p.clanChests?.battleReward) p.clanChests.battleReward = {...p.clanChests.battleReward};
   return fill(p, at);
 }
-module.exports = { receive, FULL, capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, validStorage };
+module.exports = { receive, FULL, capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, battleClaim, validStorage };

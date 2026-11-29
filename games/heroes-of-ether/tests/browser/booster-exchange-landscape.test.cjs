@@ -21,7 +21,7 @@ const {prepareProfile,prepareContext} = require("../helpers/browser-established-
     await page.locator("#boosterExchangeButton").click();
     const d=page.locator("#boosterExchangeDialog");
     await d.locator(".exchange-offer").first().waitFor();
-    assert.equal(await d.locator(".exchange-offer").count(),7);
+    assert.equal(await d.locator(".exchange-offer").count(),8);
     const initialClock=await d.locator("time").textContent();
     assert.match(initialClock,/До смены предложений \d{2}:\d{2}:\d{2}/);
     await page.waitForFunction(t => document.querySelector("#boosterExchangeDialog time").textContent!==t,initialClock);

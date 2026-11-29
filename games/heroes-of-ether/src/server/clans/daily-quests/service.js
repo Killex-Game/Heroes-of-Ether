@@ -126,8 +126,7 @@ function capture(next, previous, at, {canSettle=true} = {}) {
           const balance = history.snapshot(p), reward = grant.reward;
           if (reward.kind === 'clanChest') {
             for (let i=0;i<reward.amount;i++) {
-              const item = chests.grant(p,reward.tier,board.end,{clanId:id});
-              item.questReceipt = grant.id + ':' + i;
+              chests.grant(p,reward.tier,board.end,{clanId:id,questReceipt:grant.id + ':' + i});
             }
           } else {
             const amount = p.wallet[reward.kind] + reward.amount;
