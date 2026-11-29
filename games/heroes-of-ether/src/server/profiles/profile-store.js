@@ -526,6 +526,7 @@ class ProfileStore {
           throw Error("Повреждены наборы скинов.");
         appearance.validate(p);
         clanChests.validate(p);
+        const forfeitedBattleClaim = clanChests.reconcileBattleMembership(p, data.clans[p.clanId]);
         const migratedBattleClaim = clanChests.migrateBattleClaim(p);
         personalTrophies.validate(p);
         transactions.validate(p);
@@ -541,6 +542,7 @@ class ProfileStore {
           migratedFriday ||
           migratedWardrobe ||
           migratedThemeSkins ||
+          forfeitedBattleClaim ||
           migratedBattleClaim ||
           migratedPetLevels ||
           migratedAccessories ||

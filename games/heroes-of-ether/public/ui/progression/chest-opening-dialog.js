@@ -31,6 +31,12 @@
       actions.append(yes, no);
       this.confirm.append(this.confirmIcon, this.confirmText, actions, this.confirm.message);
       document.addEventListener("killex:receive-chest", event => this.receive(event.detail));
+      document.addEventListener("killex:profile", ({ detail }) => {
+        if (!this.selectedBattleClan || detail.clanId === this.selectedBattleClan) return;
+        this.selectedBattleClan = null;
+        if (this.confirm.open) this.confirm.close();
+        if (this.reward.open && !this.receivedReward) this.reward.close();
+      });
       this.yes = yes;
       this.no = no;
       this.reward = this.makeDialog("chestRewardDialog", "Награда сундука");
@@ -224,7 +230,8 @@
       if (!chest) return;
       const treasury = this.owner.profile.clanChests;
       const destination = await window.KillexChestDestination.choose(chest.chestName || chest.name, {
-        full:treasury.totalStored >= treasury.capacity, secret:chest.tier === "secret"
+        full:treasury.totalStored >= treasury.capacity, secret:chest.tier === "secret",
+        battleClanId:chest.battleClaim ? chest.sourceClanId : null
       });
       if (destination === "open") {
         this.open(id);
@@ -250,6 +257,7 @@
       this.selected = id;
       const title = this.title(id);
       if (!title) return;
+      this.selectedBattleClan = title.battleClaim ? title.sourceClanId : null;
       this.confirm.dataset.chestTheme = title.art || id;
       this.confirmIcon.src = window.KillexArtRevision.url(title.icon || window.KillexProgressionArt.chest(title.art || id, 256));
       this.confirmText.textContent = `Вы уверены что хотите открыть «${title.chestName}»?`;

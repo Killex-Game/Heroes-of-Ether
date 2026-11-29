@@ -884,3 +884,61 @@ test("Снижение вместимости отправляет послед�
   disk.clanChestAction(u.token, op);
   assert.equal(chests.view(disk.find(u.token), at).stored, 7);
 });
+
+test("A battle in an ongoing season uses the battle deadline for its history, chest and notification",()=>{
+  const f=setup(10);f.set("2026-10-19T06:00:00Z");
+  const daily=require("../../src/server/clans/daily-quests/service");
+  const data=daily.initialize(f.store.data,f.now());
+  f.store.save({...data,clanQuests:{...data.clanQuests,arenaSettlementVersion:0}},f.now());
+  const leader=f.heads[0], clan=f.c(leader), day=f.store.data.competition.day;
+  assert(day && daily.active(f.store.data,day.end)?.startsAt < day.end);
+  f.kill(leader);f.set(day.end+60000);
+  const p=f.p(leader),notice=p.clanChests.notices.find(n=>n.result?.sourceId==="battle:"+day.start+":"+clan.id);
+  assert.equal(notice.at,day.end);
+  assert.equal(p.clanChests.battleReward.endedAt,day.end);
+  assert.equal(p.clanChests.items.find(item=>item.id===p.clanChests.battleReward.chestId).earnedAt,day.end);
+  assert.equal(f.c(leader).battleHistory.at(-1).endedAt,day.end);
+});
+
+test("Leaving, being kicked or disbanding forfeits prepared unclaimed battle loot and its notice, including after rejoining",()=>{
+  const treasury=require("../../src/server/progression/treasury-capacity");
+  for(const action of ["leave","kick","disband"]){
+    const f=setup(1),head=f.heads[0],user=f.user(),clanId=f.c(head).id;
+    f.act(user,"apply",{clanId});
+    const p=f.p(user), at=f.now(), safe=chests.grant(p,"low",at,{clanId});
+    treasury.receive(p,safe.id,at);
+    const lost=chests.grant(p,"high",at,{clanId});
+    p.clanChests.battleReward={clanId,chestId:lost.id,tier:"high",endedAt:at,expiresAt:null,status:"available"};
+    chests.resultNotice(p,{kind:"battle",sourceId:"battle:"+at+":"+clanId,title:"Итоги",clanName:"Клан",headline:"Победа!",detail:"",positive:true},"Итоги битвы",at);
+    const op=(action,id=lost.id)=>f.store.clanChestAction(user.token,{action,chestId:id,requestId:randomUUID()});
+    op("prepare");
+    assert(chests.view(f.p(user),at).items.find(i=>i.id===lost.id).reward);
+    if(action==="leave")f.act(user,action,{clanId});
+    else if(action==="kick")f.act(head,action,{clanId,memberId:p.id});
+    else f.act(head,action,{clanId});
+    const after=f.p(user);
+    assert.equal(after.clanId,null);
+    assert(!after.clanChests.items.some(i=>i.id===lost.id));assert(!after.clanChests.battleReward);
+    assert(!after.clanChests.notices.some(n=>n.result?.kind==="battle"));
+    for(const a of ["prepare","open","claim","store"])assert.throws(()=>op(a));
+    if(action!=="disband"){f.act(user,"apply",{clanId});assert.throws(()=>op("open"));}
+    op("prepare",safe.id);op("open",safe.id);
+  }
+});
+test("A historical battle claim belongs to continuous membership; a backdated season stamp does not cancel a later win",()=>{
+  const f=setup(1),p=f.p(f.heads[0]),clan=f.c(f.heads[0]),id=clan.id,at=f.now();
+  const chest=chests.grant(p,"low",at,{clanId:id});
+  p.clanChests.battleReward={clanId:id,chestId:chest.id,tier:"low",endedAt:at,expiresAt:null,status:"available"};
+  const result={kind:"battle",sourceId:"battle:"+(at+5000)+":"+id,title:"Итоги",clanName:clan.name,headline:"Победа!",detail:"",positive:true};
+  chests.resultNotice(p,result,"Клановый сундук малой степени ждёт получения.",at);
+  const history=[{action:"left",at:at+1000,target:{id:p.id}}];
+  assert.equal(chests.reconcileBattleMembership(p,{memberHistory:history}),false);
+  const outsider=structuredClone(p);outsider.clanId=randomUUID();
+  assert(!chests.view(outsider,at).items.length);assert(!chests.view(outsider,at).notices.length);
+  assert.throws(()=>chests.act(outsider,"prepare",chest.id,at));
+  assert.throws(()=>require("../../src/server/progression/treasury-capacity").receive(outsider,chest.id,at));
+  history[0].at=at+10000;
+  assert.equal(chests.reconcileBattleMembership(p,{memberHistory:history}),true);
+  assert.deepEqual(p.clanChests.items,[]);assert.deepEqual(p.clanChests.notices,[]);
+  assert.equal(chests.reconcileBattleMembership(p,{memberHistory:history}),false);
+});

@@ -36,7 +36,7 @@ function receive(p, id, at) {
   fill(p, at);
   const all = entries(p);
   const entry = all.find(({ chest }) => chest.id === id || chest.titleId === id);
-  if (!entry || expired(entry.chest, at)) throw new BoosterError("Сундук больше недоступен.", 409);
+  if (!entry || !canAccess(p, entry.chest) || expired(entry.chest, at)) throw new BoosterError("Сундук больше недоступен.", 409);
   if (isStored(entry)) return;
   if (all.filter(isStored).length >= capacity(p, at)) throw new BoosterError(FULL, 409);
   const chest = entry.chest;
@@ -78,6 +78,16 @@ function validStorage(c) {
 }
 function battleClaim(c) {
   return !!c.sourceClanId && !c.questReceipt && !c.stored && c.receivedAt === null && !c.statusOverflow;
+}
+function pendingBattleClan(p, chest) {
+  if (chest.stored || chest.receivedAt != null || chest.statusOverflow || chest.questReceipt) return null;
+  if (chest.sourceClanId) return chest.sourceClanId;
+  const last = p.clanChests?.battleReward;
+  return last?.chestId && last.chestId === chest.id ? last.clanId : null;
+}
+function canAccess(p, chest) {
+  const id = pendingBattleClan(p, chest);
+  return !id || p.clanId === id;
 }
 function expired(c, at) {
   return !c.titleId && !battleClaim(c) && c.stored === false && Number.isFinite(c.expiresAt) && c.expiresAt <= at;
@@ -204,6 +214,7 @@ function fill(p, at) {
   const waiting = all
     .filter(
       (entry) => !isStored(entry) && !entry.chest.awaitingClaim && entry.chest.receivedAt !== null &&
+        (entry.kind !== "clan" || !pendingBattleClan(p, entry.chest)) &&
         (entry.kind === "title" || entry.chest.expiresAt > at),
     )
     .sort(
@@ -259,7 +270,8 @@ function needsFill(p, at) {
         }
         if (c.waitingSince === undefined || c.waitingHours !== hours ||
             c.expiresAt !== c.waitingSince + hours * HOUR || expired(c, at)) return true;
-        if (!c.awaitingClaim && c.receivedAt !== null && c.expiresAt > at) receivedWaiting = true;
+        if (!c.awaitingClaim && c.receivedAt !== null && c.expiresAt > at &&
+            (source !== 0 || !pendingBattleClan(p, c))) receivedWaiting = true;
       }
     }
   }
@@ -279,4 +291,4 @@ function fillDetached(p, at) {
   if (p.clanChests?.battleReward) p.clanChests.battleReward = {...p.clanChests.battleReward};
   return fill(p, at);
 }
-module.exports = { receive, FULL, capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, battleClaim, validStorage };
+module.exports = { receive, FULL, capacity, stored, fill, fillDetached, needsFill, waitingHours, queue, expired, battleClaim, pendingBattleClan, canAccess, validStorage };

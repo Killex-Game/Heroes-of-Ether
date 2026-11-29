@@ -14,6 +14,11 @@ const crestKit = require("../../../public/shared/clan-crest-rules");
 const appearanceTestAccess = require("../profiles/appearance-test-access");
 const clanAppearance = require("./clan-appearance");
 const memberHistory = require("./member-history");
+const { reconcileBattleMembership } = require("./clan-chest-rewards");
+function leaveMembership(p) {
+  p.clanId = null;
+  reconcileBattleMembership(p);
+}
 const CLAN_RULES = Object.freeze({
   createCost: 1500,
   renameCost: 50,
@@ -748,7 +753,7 @@ class ClanService {
         memberHistory.append(own, "left", p, p, this.profiles.now());
         own.members = own.members.filter((id) => id !== p.id);
         delete own.roles[p.id];
-        p.clanId = null;
+        leaveMembership(p);
       } else if (["kick", "transfer", "role"].includes(action)) {
         if (!own || own.id !== input.clanId) fail("Действие доступно в своём клане.");
         const target = member(input.memberId);
@@ -783,7 +788,7 @@ class ClanService {
         } else {
           if (power(rights.role) <= power(roleOf(own, target.id)))
             fail("Нельзя исключать равных или старших по роли. Обратитесь к главе.");
-          target.clanId = null;
+          leaveMembership(target);
           own.members = own.members.filter((id) => id !== target.id);
           delete own.roles[target.id];
           memberHistory.append(own, "kicked", p, target, this.profiles.now(), previousRole);
@@ -818,7 +823,7 @@ class ClanService {
         for (const id of [...own.applications]) removeApplication(own, id, true);
         for (const id of own.members) {
           const recipient = member(id);
-          recipient.clanId = null;
+          leaveMembership(recipient);
           if (id !== p.id) recipient.revision++;
         }
         delete data.clans[own.id];

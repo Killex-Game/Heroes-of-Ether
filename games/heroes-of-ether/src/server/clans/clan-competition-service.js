@@ -407,11 +407,11 @@ function advanceDeclared(data, at, random, byId) {
     if(state.week)state.week.end=Math.min(state.week.end,state.season.end);
   }
   for (const c of Object.values(data.clans)) seasonTrophies.track(c,state.season,state.lastWeek[c.id]);
-  if (state.day && (state.day.end<=at || (announced && announced.id!==state.season.id))) {
-    const end = Math.min(state.day.end, announced?.startsAt ?? state.day.end);
-    finishDay(data,end,byId);
-  }
   const changing = announced && announced.id!==state.season.id;
+  if (state.day && (state.day.end <= at || changing)) {
+    const end = changing ? Math.max(state.day.start, Math.min(state.day.end, announced.startsAt)) : state.day.end;
+    finishDay(data, end, byId);
+  }
   if (!state.season.settled && (state.season.end<=at || changing)) {
     if (changing) state.season.end=Math.max(state.season.start+1,Math.min(state.season.end,announced.startsAt));
     if (!state.week.settled) { finishWeek(data,Math.min(state.week.end,state.season.end),byId); state.week.settled=true; }

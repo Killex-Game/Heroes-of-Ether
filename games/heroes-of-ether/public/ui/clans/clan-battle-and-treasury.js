@@ -626,11 +626,12 @@
       );
     }
     notify(profile) {
-      if (this.noticeProfile && this.noticeProfile !== profile.id && this.resultDialog.open)
+      this.queuedNoticeProfile = profile;
+      if (this.resultDialog.open && ((this.noticeProfile && this.noticeProfile !== profile.id) ||
+          (this.resultClanId && this.resultClanId !== profile.clanId)))
         this.resultDialog.close();
       if (this.noticeProfile && this.noticeProfile !== profile.id) this.toast.hidePopover();
       this.noticeProfile = profile.id;
-      this.queuedNoticeProfile = profile;
       // Уведомление вне модального окна недоступно для нажатия: дождаться его закрытия.
       if (this.owner.game.isArena() || document.querySelector("dialog[open]")) {
         if (this.toast.childElementCount) {
@@ -729,6 +730,7 @@
     }
     showResult(notice) {
       const result = notice.result, dialog = this.resultDialog;
+      this.resultClanId = result.kind === "battle" ? this.queuedNoticeProfile?.clanId : null;
       const heading = el("header", "clan-heading"), title = el("h2", "", result.title);
       title.id = "clanResultHeading";
       const close = button("×", () => dialog.close());

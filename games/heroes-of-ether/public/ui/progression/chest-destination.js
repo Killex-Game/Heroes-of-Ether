@@ -22,7 +22,7 @@
   dialog.append(close, title, actions, status);
   document.body.append(dialog);
   const fullMessage = "Сокровищница заполнена, сундук не влазит!";
-  function choose(name, { secret = false, full = false } = {}) {
+  function choose(name, { secret = false, full = false, battleClanId = null } = {}) {
     if (dialog.open) return Promise.resolve("");
     title.textContent = name;
     status.textContent = ""; dialog.returnValue = "";
@@ -32,7 +32,14 @@
       dialog.close("store");
     };
     return new Promise(resolve => {
-      dialog.addEventListener("close", () => resolve(dialog.returnValue), { once:true });
+      const membershipChanged = ({ detail }) => {
+        if (dialog.open && detail.clanId !== battleClanId) dialog.close("");
+      };
+      if (battleClanId) document.addEventListener("killex:profile", membershipChanged);
+      dialog.addEventListener("close", () => {
+        document.removeEventListener("killex:profile", membershipChanged);
+        resolve(dialog.returnValue);
+      }, { once:true });
       window.KillexWindows.open(dialog);
       (full ? open : store).focus();
     });

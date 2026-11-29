@@ -82,9 +82,49 @@ function grant(p, tier, at, { clanId = null, questReceipt = null } = {}) {
   c.items.push(item);
   return item;
 }
+function battleNotice(n) {
+  if (n.result?.kind !== "battle") return null;
+  const match = /^battle:(\d+):([^:]+)$/.exec(n.result.sourceId);
+  return match && { clanId:match[2], start:Number(match[1]) };
+}
+// Old seasons sometimes stamped all daily rewards with the season start. The
+// battle notice preserves the actual round in its source identifier.
+function reconcileBattleMembership(p, clan) {
+  const c = p.clanChests;
+  if (!c) return false;
+  const departedAt = clan?.memberHistory?.findLast(entry => entry.target.id === p.id &&
+    (entry.action === "left" || entry.action === "kicked"))?.at;
+  const former = (id, time) => id !== p.clanId || (departedAt !== undefined && time <= departedAt);
+  function lost(id, tier, earnedAt) {
+    if (id !== p.clanId) return true;
+    if (departedAt === undefined || earnedAt > departedAt) return false;
+    const label = CHESTS[tier]?.name + " ждёт получения.";
+    const kept = c.notices.some(n => {
+      if (n.at !== earnedAt || n.text !== label) return false;
+      const battle = battleNotice(n);
+      return battle?.clanId === id && battle.start > departedAt;
+    });
+    return !kept;
+  }
+  const items = c.items.filter(chest => {
+    const id = treasury.pendingBattleClan(p, chest);
+    return !id || !lost(id, chest.tier, chest.earnedAt);
+  });
+  const notices = c.notices.filter(n => {
+    const battle = battleNotice(n);
+    return !battle || !former(battle.clanId, Math.max(n.at, battle.start));
+  });
+  const last = c.battleReward;
+  const removeLast = last && ["available","expired"].includes(last.status) &&
+    !items.some(item => item.id === last.chestId) && lost(last.clanId,last.tier,last.endedAt);
+  if (items.length === c.items.length && notices.length === c.notices.length && !removeLast) return false;
+  p.clanChests = {...c, items, notices};
+  if (removeLast) delete p.clanChests.battleReward;
+  return true;
+}
 function migrateBattleClaim(p) {
   const inventory = p.clanChests, last = inventory?.battleReward;
-  if (!last || last.status !== "expired" || !Object.hasOwn(CHESTS, last.tier)) return false;
+  if (!last || last.clanId !== p.clanId || last.status !== "expired" || !Object.hasOwn(CHESTS, last.tier)) return false;
   // Only the old waiting period starting at the award itself is recoverable.
   if (![3, 24, 48].includes((last.expiresAt - last.endedAt) / 3600000)) return false;
   if (inventory.items.some(chest => chest.id === last.chestId ||
@@ -149,17 +189,20 @@ function noticeText(n, items) {
 }
 function view(p, at, config, manager) {
   const c = p.clanChests || { items: [], notices: [] };
-  const available = c.items.filter((x) => !treasury.expired(x, at));
+  const available = c.items.filter(x => treasury.canAccess(p, x) && !treasury.expired(x, at));
   return {
     capacity: capacity(p, at),
     waitingHours: treasury.waitingHours(p, at),
     stored: c.items.filter((x) => x.stored).length,
-    queued: c.items.filter((x) => !x.stored && x.expiresAt > at).length,
+    queued: available.filter(x => !x.stored && x.expiresAt > at).length,
     totalStored: treasury.stored(p, at),
-    battleReward: structuredClone(c.battleReward || null),
+    battleReward: structuredClone(c.battleReward && c.battleReward.clanId === p.clanId ? c.battleReward : null),
     notices: c.notices
       // Availability is not history: an old notice cannot advertise a consumed chest.
-      .filter((n) => liveNotice(n, at) && (!chestNotice(n) || noticeChest(n, available)))
+      .filter(n => {
+        const battle = battleNotice(n);
+        return (!battle || battle.clanId === p.clanId) && liveNotice(n, at) && (!chestNotice(n) || noticeChest(n, available));
+      })
       .map((n) => ({
         ...structuredClone(n),
         text: noticeText(n, available),
@@ -184,7 +227,7 @@ function act(p, action, id, at) {
     return;
   }
   const item = c.items.find((x) => x.id === id);
-  if (!item || treasury.expired(item, at))
+  if (!item || !treasury.canAccess(p,item) || treasury.expired(item, at))
     throw new BoosterError("Сундук уже открыт или срок хранения закончился.", 409);
   if (action === "claim") {
     if (item.stored) return;
@@ -393,6 +436,7 @@ module.exports = {
   notice,
   resultNotice,
   migrateBattleClaim,
+  reconcileBattleMembership,
   needsExpiry,
   expire,
   grant,

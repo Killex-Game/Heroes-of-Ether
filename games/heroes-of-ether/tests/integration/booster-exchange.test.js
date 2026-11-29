@@ -184,6 +184,7 @@ test("Saturday eggs become usable dated stock; Tuesday bundle credits both rewar
 test("Latest expired battle entitlement returns once, stored or redeemed claims never duplicate", () => {
   const C=require("../../src/server/clans/clan-chest-rewards"), T=require("../../src/server/progression/treasury-capacity");
   const f=setup(), p=f.p(), id="clan-"+randomUUID(), clanId=randomUUID();
+  p.clanId=clanId;
   p.clanChests={items:[],notices:[],battleReward:{clanId,chestId:id,tier:"low",status:"expired",endedAt:monday,expiresAt:monday+3*3600000}};
   const original=structuredClone(p);
   for(const signature of [["clan-chest","open",id],["store-chest",id]]) {
