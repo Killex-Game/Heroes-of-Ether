@@ -248,7 +248,7 @@
           delete this.requests[key];
           this.owner.updateProfile(data.profile);
         } catch (error) {
-          this.owner.status(error.message, true);
+          if (!window.KillexChestDestination.showIfFull(error.message)) this.owner.status(error.message, true);
         } finally { this.busy = false; }
       }
     }

@@ -138,11 +138,8 @@ const reports = [];
         });
       await page.locator("#playButton").click();
       await page.locator("#arena").waitFor({ state: "visible" });
-      assert.equal(
-        await page.evaluate(() => musicElements[0].paused),
-        true,
-        "на арене трек выключен",
-      );
+      await page.waitForFunction(() => !musicElements[0].paused &&
+        musicElements[0].currentSrc.endsWith("/ether-rebirth-title-v1.mp3"));
       await page.locator("#leaveButton").click();
       await page.locator("#leaveYes").click();
       await page.locator("#lifeResultDialog").waitFor({ state: "visible" });
@@ -166,7 +163,7 @@ const reports = [];
         playback: true,
         loop: true,
         settings: true,
-        arenaPause: true,
+        arenaTitleTrack: true,
         lobbyResume: true,
         errors,
       });

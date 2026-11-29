@@ -89,6 +89,7 @@ test("Три топа: точные призы, девять регалий, н�
       arenaSeconds: 0,
       greatness: 0,
       giftsSent: 0,
+      xp: 0,
     });
     const regalia = f.store.publicPlayer(p.id).regalia;
     const rewards = f.store.view(p).dailyRankingRewards;
@@ -322,4 +323,16 @@ test("Тестовый доступ к рулетке без ивента не �
   g.clock(MIDNIGHT);
   assert.throws(() => g.store.refreshCompetition(), /допустимое/);
   assert.deepEqual(g.store.data, before);
+});
+
+test("Daily experience uses credited XP and pays each podium only once", () => {
+  const f = fixture(), u = f.users[0];
+  const request = randomUUID();
+  const addXp = () => f.store.transact(u.token, request, "xp", p => { p.progress.xp += 55; });
+  addXp(); addXp();
+  assert.equal(f.p(0).daily.xp, 55);
+  const before = f.p(0).wallet.coins;
+  f.clock(MIDNIGHT); f.store.refreshCompetition(); f.store.refreshCompetition();
+  assert.equal(f.p(0).regalia["xp-1"].count, 1);
+  assert.equal(f.p(0).wallet.coins, before + rules.prizes[0].coins);
 });

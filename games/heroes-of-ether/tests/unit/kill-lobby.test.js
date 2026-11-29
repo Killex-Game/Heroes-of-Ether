@@ -130,3 +130,16 @@ test('lobby evidence persists through ordinary Kill WAL queue, preserves economy
   assert.equal(train(profiles.data.administration.audit, 'gift-send').negative, 1);
   assert(!profiles.byId(p.id).moderation.ban); assert.equal(model.train(profiles.data.administration.audit).negative, 0);
 });
+
+test('Regular rapid spins and status purchases create review evidence without a ban', async () => {
+  for (const [path, body] of [['/api/roulette/action',{ action:'spin-five' }],['/api/profile/account',{ tier:'premium' }]]) {
+    const f=setup();
+    for(let i=0;i<205;i++)send(f,10000+i*110,path,body);
+    await flush();
+    assert.equal(f.reports.length,1);
+    const evidence=f.reports[0].evidence;
+    assert.equal(evidence.lobbyEvidence.rule,'rapid-regular-series-v1');
+    validate({ id:randomUUID(), createdAt:35000, status:'new', ...evidence });
+    assert.equal(f.player.moderation,undefined);
+  }
+});

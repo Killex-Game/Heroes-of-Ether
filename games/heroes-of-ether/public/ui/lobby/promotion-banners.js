@@ -17,7 +17,7 @@
     {id:"vip", name:"VIP", image:"assets/banners/vip.png", caption:"Золотое сияние и больше наград"},
     {id:"premium", name:"Premium", image:"assets/banners/premium.webp", caption:"Аметистовое сияние и особые привилегии"},
   ];
-  function makeSlide({id, name, image, caption, icon}) {
+  function makeSlide({id, name, image, caption, icon, rewards}) {
     const slide = document.createElement("div"),
       copy = document.createElement("div");
     slide.className = "promo-slide";
@@ -25,7 +25,20 @@
     slide.style.backgroundImage = 'url("'+image+'")';
     copy.className = "promo-slide-copy";
     label(copy, "Игровые продукты", name, caption);
-    if (icon) {
+    if (rewards?.length) {
+      const display = document.createElement("div");
+      display.className = "promo-reward-display";
+      slide.classList.add("promo-event-product");
+      for (const reward of rewards.slice(0, 3)) {
+        const item = document.createElement("span"), image = new Image(), count = document.createElement("small");
+        image.src = reward.icon;
+        image.alt = reward.name;
+        count.textContent = "×" + reward.amount.toLocaleString("ru-RU");
+        item.append(image, count);
+        display.append(item);
+      }
+      slide.append(display);
+    } else if (icon) {
       const emblem = new Image();
       emblem.className = "promo-product-emblem";
       emblem.alt = "";
@@ -40,13 +53,16 @@
   let profile, key, entries, current, started, cancelTimer, deadline = Infinity, period;
   function render() {
     const at = now(), offers = window.KillexVirtualProducts.eventBannerProducts(profile, at);
-    const newKey = offers.map(({product}) => product.id).join("|");
-    const newDeadline = Math.min(...offers.map(offer => offer.endsAt));
+    const promos = (profile?.promotions || []).filter(id => profile.promotionEndsAt?.[id] > at)
+      .map(id => window.KillexVirtualProducts.get(id, profile)).filter(p => p?.type === "promotion");
+    const newKey = JSON.stringify([offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,p.votes,p.icon,p.rewards])]);
+    const newDeadline = Math.min(...offers.map(offer => offer.endsAt), ...promos.map(p => profile.promotionEndsAt[p.id]));
     const changed = key !== newKey;
     if (changed) {
       key = newKey; started = at;
-      period = offers.length ? 12000 : 120000;
-      entries = offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})).concat(permanent);
+      period = offers.length || promos.length ? 12000 : 120000;
+      entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция · " + window.KillexVirtualProducts.votesLabel(p.votes),
+        image:"assets/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
       product.replaceChildren(...entries.map(makeSlide));
       current = null;
     }
@@ -77,7 +93,8 @@
   product.setAttribute("role", "button");
   product.onclick = () => {
     if (now() >= deadline) { render(); return; }
-    if (current.action) document.dispatchEvent(new Event(current.action));
+    if (current.promo) document.dispatchEvent(new CustomEvent("killex:show-promotion", {detail:current.id}));
+    else if (current.action) document.dispatchEvent(new Event(current.action));
     else document.getElementById("accountButton").click();
   };
   product.onkeydown = (e) => {

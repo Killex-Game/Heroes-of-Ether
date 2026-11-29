@@ -531,7 +531,7 @@
           });
         if (action === "exchange") this.showNotice("Обмен выполнен");
       } catch (error) {
-        this.showNotice(error.message, true);
+        if (!window.KillexChestDestination.showIfFull(error.message)) this.showNotice(error.message, true);
         this.owner.loadProfile();
       } finally {
         this.busy = null;

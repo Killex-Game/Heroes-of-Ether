@@ -670,6 +670,10 @@
             (rarity[a.tier] ?? 4) - (rarity[b.tier] ?? 4) || a.name.localeCompare(b.name, "ru"),
         );
       const fragment = document.createDocumentFragment();
+      const potions = make("section", "inventory-potions");
+      potions.setAttribute("aria-label", "Зелья");
+      const potionCards = make("div", "inventory-potion-grid");
+      potions.append(make("h3", "", "Зелья"), potionCards);
       for (const item of items) {
         const card = make("article", "booster-card");
         card.dataset.boosterId = item.id;
@@ -808,8 +812,10 @@
         }
         action.dataset.action = this.mode;
         card.append(action);
-        fragment.append(card);
+        if (item.tier === "potion") potionCards.append(card);
+        else fragment.append(card);
       }
+      if (potionCards.childElementCount) fragment.append(potions);
       if (!items.length)
         fragment.append(
           make(
@@ -820,7 +826,9 @@
               : "В этой категории пока нет бустеров.",
           ),
         );
+      const savedPotionScroll = this.grid.querySelector(".inventory-potion-grid")?.scrollTop || 0;
       this.grid.replaceChildren(fragment);
+      potionCards.scrollTop = savedPotionScroll;
     }
     shopNow() {
       return this.shopClock ? this.shopClock.at + performance.now() - this.shopClock.seen : Date.now();

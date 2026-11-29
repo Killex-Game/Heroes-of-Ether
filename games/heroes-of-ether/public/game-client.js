@@ -87,7 +87,8 @@
     const cosmos = !!document.querySelector('dialog[data-cosmos="true"]');
     const sound = preferences.sound && !cosmos;
     if (gameAudio.enabled !== sound) gameAudio.setEnabled(sound);
-    lobbyMusic.setActive(phase === "lobby", cosmos);
+    const playingArena = phase === "arena" && !lifeResult;
+    lobbyMusic.setActive(phase === "lobby" || playingArena, cosmos || playingArena);
   }
   document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
   addEventListener("pageshow", event => { if (event.persisted) syncSceneAudio(); });
@@ -358,6 +359,7 @@
     if (message.profile) boosterUI?.updateProfile(message.profile);
     clearLeaveConfirmation();
     lifeResult = message.result;
+    syncSceneAudio();
     if (lifeLobbyId !== lifeResult.id) {
       clearTimeout(lifeLobbyTimer);
       lifeLobbyId = lifeResult.id;

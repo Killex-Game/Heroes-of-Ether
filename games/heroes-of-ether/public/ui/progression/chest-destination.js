@@ -7,7 +7,11 @@
   title.id = "chestDestinationTitle";
   const actions = document.createElement("div");
   actions.className = "chest-modal-actions";
-  const status = document.createElement("p");
+  const status = document.createElement("div");
+  status.className = "chest-capacity-toast";
+  status.popover = "manual";
+  document.body.append(status);
+  let timeout;
   status.setAttribute("role", "status");
   const makeButton = (text, value) => {
     const b = document.createElement("button");
@@ -19,16 +23,23 @@
   const close = makeButton("×", "");
   close.className = "chest-modal-close"; close.setAttribute("aria-label", "Закрыть");
   actions.append(store, open);
-  dialog.append(close, title, actions, status);
+  dialog.append(close, title, actions);
   document.body.append(dialog);
   const fullMessage = "Сокровищница заполнена, сундук не влазит!";
+  function showFull() {
+    status.textContent = fullMessage;
+    if (status.matches(":popover-open")) status.hidePopover();
+    status.showPopover();
+    clearTimeout(timeout);
+    timeout = setTimeout(() => status.hidePopover(), 4000);
+  }
   function choose(name, { secret = false, full = false, battleClanId = null } = {}) {
     if (dialog.open) return Promise.resolve("");
     title.textContent = name;
-    status.textContent = ""; dialog.returnValue = "";
+    dialog.returnValue = "";
     open.textContent = secret ? "Открыть сразу" : "Получить сразу";
     store.onclick = () => {
-      if (full) { status.textContent = fullMessage; return; }
+      if (full) { showFull(); return; }
       dialog.close("store");
     };
     return new Promise(resolve => {
@@ -44,6 +55,11 @@
       (full ? open : store).focus();
     });
   }
-  window.KillexChestDestination = { choose, fullMessage };
+  function showIfFull(message) {
+    if (message !== fullMessage) return false;
+    showFull();
+    return true;
+  }
+  window.KillexChestDestination = { choose, fullMessage, showFull, showIfFull };
 })();
 

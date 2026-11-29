@@ -32,8 +32,10 @@
       metric: "giftsSent",
       name: "Подарки за день",
       medal: "gifts",
-      medalArt: "kills",
       title: "Щедрое сердце",
+    }),
+    Object.freeze({
+      id: "dailyXp", metric: "xp", name: "Опыт за день", medal: "xp", title: "Хранитель знаний",
     }),
   ]);
   const prizes = Object.freeze([

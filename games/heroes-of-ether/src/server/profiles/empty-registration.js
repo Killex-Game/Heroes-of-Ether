@@ -47,8 +47,8 @@ function isEmptyRegistration(p) {
       q.session !== null || !equal(q.pending, []) || !Array.isArray(q.items) || q.items.length !== 4 ||
       q.items.some(row => !only(row, ["id", "questId", "assignedAt", "progress", "completedAt", "claimedAt"]) ||
         row.progress !== 0 || row.completedAt !== null || row.claimedAt !== null)) return false;
-  if (p.daily !== undefined && (!only(p.daily, ["day", "kills", "arenaSeconds", "greatness", "giftsSent"]) ||
-      (p.daily.giftsSent !== undefined && p.daily.giftsSent !== 0) || p.daily.kills !== 0 || p.daily.arenaSeconds !== 0 || p.daily.greatness !== 0)) return false;
+  if (p.daily !== undefined && (!only(p.daily, ["day", "kills", "arenaSeconds", "greatness", "giftsSent", "xp"]) ||
+      (p.daily.xp !== undefined && p.daily.xp !== 0) || (p.daily.giftsSent !== undefined && p.daily.giftsSent !== 0) || p.daily.kills !== 0 || p.daily.arenaSeconds !== 0 || p.daily.greatness !== 0)) return false;
   const log = p.transactions, e = log?.entries?.[0];
   return !!(only(log, ["version", "startedAt", "opening", "entries"]) && log.version === 1 &&
     equal(log.opening, zeroBalance) && log.entries.length === 1 &&

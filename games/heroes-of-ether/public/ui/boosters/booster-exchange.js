@@ -197,7 +197,8 @@
         const openedSecret = input.offerId === "secret" && input.destination === "open";
         window.KillexWindows.notice(this.dialog,openedSecret ? "Секретный сундук открыт" : "Обмен завершён",result.rewardText);
       } catch (error) {
-        window.KillexWindows.notice(this.dialog,"Обмен не завершён",this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message);
+        if (!window.KillexChestDestination.showIfFull(error.message))
+          window.KillexWindows.notice(this.dialog,"Обмен не завершён",this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message);
       } finally {
         if (!this.pending) { try { sessionStorage.removeItem(this.storageKey); } catch {} }
         this.busy = false;

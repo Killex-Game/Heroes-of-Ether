@@ -76,3 +76,5 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 body:has(#boosterExchangeDialog[open]) { overflow:hidden; overscroll-behavior:none; }
 #boosterExchangeDialog { overscroll-behavior:none; }
 .exchange-stock { overflow-x:hidden; overflow-y:auto; touch-action:pan-y; scrollbar-gutter:stable; }
+
+.chest-capacity-toast:popover-open { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:max-content; max-width:92vw; height:fit-content; padding:13px 20px; border:1px solid #b99757; border-radius:12px; background:var(--ui-c-fff6e4,#fff6e4); color:var(--ui-c-293e49,#293e49); box-shadow:0 5px 24px #251a1845; text-align:center; pointer-events:none; }

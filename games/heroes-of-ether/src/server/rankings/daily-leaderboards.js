@@ -11,7 +11,7 @@ const METRICS = Object.freeze(Object.fromEntries(rules.boards.map((b) => [b.id, 
 const dayAt = (at) => Math.floor((at + MOSCOW_OFFSET_MS) / DAY_MS);
 const startOfDay = (at) => dayAt(at) * DAY_MS - MOSCOW_OFFSET_MS;
 const integer = (n) => Number.isSafeInteger(n) && n >= 0;
-const empty = (at) => ({ day: dayAt(at), kills: 0, arenaSeconds: 0, greatness: 0, giftsSent: 0 });
+const empty = (at) => ({ day: dayAt(at), kills: 0, arenaSeconds: 0, greatness: 0, giftsSent: 0, xp: 0 });
 function validate(profile) {
   notices.validate(profile);
   const daily = profile.daily;
@@ -20,6 +20,7 @@ function validate(profile) {
     (!daily ||
       Array.isArray(daily) ||
       ![daily.day, daily.kills, daily.arenaSeconds, daily.greatness].every(integer) ||
+      (daily.xp !== undefined && !integer(daily.xp)) ||
       (daily.giftsSent !== undefined && !integer(daily.giftsSent)))
   )
     throw Error("Повреждены дневные рейтинги. Сохранение не перезаписано.");
@@ -164,7 +165,7 @@ function publicRegalia(profile) {
     }));
 }
 function current(profile, at) {
-  return profile.daily?.day === dayAt(at) ? { giftsSent: 0, ...profile.daily } : empty(at);
+  return profile.daily?.day === dayAt(at) ? { giftsSent: 0, xp: 0, ...profile.daily } : empty(at);
 }
 // Вызывается перед атомарным сохранением. Повтор операции не увеличивает счётчики.
 function capture(profile, previous, at) {
@@ -172,6 +173,7 @@ function capture(profile, previous, at) {
   const daily = current(profile, at);
   if (previous) {
     const deltas = {
+      xp: Math.max(0, profile.progress.xp - previous.progress.xp),
       kills: Math.max(0, profile.progress.kills - previous.progress.kills),
       greatness: Math.max(0, profile.greatness - previous.greatness),
       giftsSent: Math.max(0, (profile.activity?.values.generous || 0) - (previous.activity?.values.generous || 0)),
@@ -194,7 +196,7 @@ function capture(profile, previous, at) {
   if (
     profile.daily &&
     ["day", "kills", "arenaSeconds", "greatness"].every((key) => profile.daily[key] === daily[key]) &&
-    (profile.daily.giftsSent || 0) === daily.giftsSent
+    (profile.daily.giftsSent || 0) === daily.giftsSent && (profile.daily.xp || 0) === daily.xp
   )
     return profile;
   return { ...profile, daily };

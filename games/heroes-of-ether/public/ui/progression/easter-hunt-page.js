@@ -397,7 +397,8 @@
                   ? "Пасхальный сундук открыт. Награды получены."
                   : "Пасхальный сундук добавлен в сокровищницу.";
       } catch (error) {
-        this.message.textContent = error.message + " Можно повторить без двойного списания.";
+        if (!window.KillexChestDestination.showIfFull(error.message))
+          this.message.textContent = error.message + " Можно повторить без двойного списания.";
       } finally {
         this.busy = false;
         this.render();

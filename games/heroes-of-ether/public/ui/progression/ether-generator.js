@@ -21,14 +21,12 @@
       art.setAttribute("aria-hidden","true");
       // The blue channel isolates the orb behind the stationary gold bands.
       art.innerHTML = `<defs>
-        <filter id="generatorBlue" color-interpolation-filters="sRGB"><feColorMatrix type="matrix"
-          values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  -3 0 3 0 0"/></filter>
-        <mask id="generatorOrbMask" maskUnits="userSpaceOnUse" x="350" y="74" width="276" height="330">
-          <image href="${R.asset("generator")}" width="900" height="600" filter="url(#generatorBlue)"/>
+        <mask id="generatorOrbMask" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="600">
+          <image href="assets/events/ether-alchemy/v1/generator-orb-mask.png" width="900" height="600"/>
         </mask></defs>
         <image href="${R.asset("generator")}" width="900" height="600"/>
-        <g mask="url(#generatorOrbMask)"><g transform="translate(484 238) scale(.85 1)">
-          <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-164" y="-165" width="346" height="346"/></g>
+        <g mask="url(#generatorOrbMask)"><g transform="translate(478 234) scale(.91 1)">
+          <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-192" y="-192" width="384" height="384"/></g>
         </g></g>`;
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
       this.exchange = button("Создать 10 ", () => this.convert()); this.exchange.id = "alchemyExchange";

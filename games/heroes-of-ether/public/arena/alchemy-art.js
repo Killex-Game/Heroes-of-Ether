@@ -58,7 +58,7 @@
   function draw(ctx, item, x, y, radius, now) {
     const image = sprite(item.alchemyIngredient); if (!image) return;
     const scale = reduced.matches ? 1 : 1 + 0.035 * Math.sin(now * Math.PI * 2 / 3000);
-    const size = radius * 2.6 * scale;
+    const size = radius * 3.15 * scale;
     ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
   }
   window.KillexAlchemyArt = { sprite, element, draw };

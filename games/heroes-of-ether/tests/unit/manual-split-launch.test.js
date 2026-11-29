@@ -133,3 +133,13 @@ test("Zooming out during a launch has a bounded logarithmic speed while both edg
     assert.ok(camera.scale < 0.79);
   }
 });
+
+test("Late split snapshots cannot change the viewport scale abruptly",()=>{
+  for(const fps of [30,60,144]){
+    const c={x:0,y:0,scale:1};
+    const g={x:200,y:120,width:1900,height:1150,count:4,launching:true,youngestSplitMs:150};
+    for(let i=0;i<fps;i++){const previous=c.scale;view.updateZoom(c,.45,1/fps,.2,g,844,390,60);
+      assert(c.scale>=previous*Math.exp(-1.65/fps)-1e-9);}
+    assert(c.scale<.5);
+  }
+});

@@ -192,10 +192,11 @@
           return;
         }
         if (!response.ok) {
-          if (data.error === window.KillexChestDestination?.fullMessage) {
+          if (window.KillexChestDestination.showIfFull(data.error)) {
             this.requestId = null;
             this.chestDestination = null;
             try { sessionStorage.removeItem(this.storageKey); } catch (_) {}
+            return;
           }
           throw Error(data.error || "Сервер не подтвердил операцию.");
         }

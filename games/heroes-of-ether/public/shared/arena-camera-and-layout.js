@@ -281,8 +281,11 @@
     }
     if (!group || group.count < 2) {
       camera.framingSplit = false;
+      camera.lastSplitEdge = null;
+      camera.blendLateSplit = false;
       camera.splitHold = 0;
     }
+    const initialScale = camera.scale;
     let previous = camera.zoomTarget > 0 ? camera.zoomTarget : camera.scale;
     if (camera.splitHold > 0) {
       target = Math.min(target, camera.scale);
@@ -312,7 +315,16 @@
         const logStep = Math.max(-0.4 * Math.max(0, dt), blend * Math.log(preferred / camera.scale));
         camera.scale *= Math.exp(logStep);
       }
+      // Keep a delayed snapshot from cutting directly to a wider shot.
+      const edgeRate = 1.65;
+      if (group.launching && group.youngestSplitMs >= 80 && initialScale > 1.35 * edgeLimit &&
+          (!camera.lastSplitEdge || edgeLimit < camera.lastSplitEdge * 0.8)) camera.blendLateSplit = true;
+      camera.lastSplitEdge = edgeLimit;
       camera.scale = Math.min(camera.scale, edgeLimit);
+      if (camera.blendLateSplit) {
+        camera.scale = Math.max(camera.scale, initialScale * Math.exp(-edgeRate * Math.min(0.06, Math.max(0, dt))));
+        if (camera.scale <= edgeLimit) camera.blendLateSplit = false;
+      }
       camera.zoomTarget = Math.min(camera.zoomTarget, edgeLimit);
     }
   }

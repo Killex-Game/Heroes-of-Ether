@@ -176,9 +176,10 @@
         for (let i=0;i<7;i++) { const mote=el("i"); mote.style.cssText="--x:"+(12+i*13)+"%;--delay:"+(-i*1.7)+"s;--duration:11s"; glow.append(mote); }
         hero.append(glow);
       }
-      hero.append(avatar(p, "public-player-avatar", { showPresence: false }));
+      const portrait = avatar(p, "public-player-avatar", { showPresence: false });
+      hero.append(portrait);
       if (p.ban && (p.ban.until === null || p.ban.until > now))
-        hero.append(el("span", "public-player-ban", "Забанен"));
+        portrait.append(el("span", "public-player-ban", "Заблокирован"));
       if (ownProfile?.id === p.id) {
         const edit = el("button", "public-background-edit");
         edit.type = "button";

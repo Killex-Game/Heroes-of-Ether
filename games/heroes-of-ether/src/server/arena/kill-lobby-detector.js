@@ -11,6 +11,8 @@ function action(path, body) {
   if (path === '/api/social/action' && ['gift','gift-anonymous'].includes(body?.action)) return 'gift-send';
   if (path === '/api/clans/action' && body?.action === 'deposit') return 'clan-deposit';
   if (path === '/api/roulette/action' && ['spin', 'spin-five'].includes(body?.action)) return 'roulette';
+  if (path === '/api/profile/account') return 'account-activation';
+  if (path === '/api/roulette/action' && body?.action === 'tickets') return 'roulette-tickets';
   if (path === '/api/shop/buy') return 'booster-purchase';
   if (path === '/api/mock-payments/confirm') return 'currency-purchase';
   if (path === '/api/exchange') return 'barter';
@@ -37,7 +39,8 @@ function train(audit, kind) {
   // remain evidence; missing timing distributions are not manufactured from them.
   return model.train((audit || []).filter(e => e.action === 'killReview' &&
     e.after?.case?.reason === 'lobby-repeated-actions' &&
-    e.after.case.lobbyEvidence?.domain === 'lobby-actions-v1' && e.after.case.lobbyEvidence.kind === kind)
+    e.after.case.lobbyEvidence?.domain === 'lobby-actions-v1' && e.after.case.lobbyEvidence.kind === kind &&
+    (e.after.case.lobbyEvidence.rule ?? 'five-sustained-windows-v1') === 'five-sustained-windows-v1')
     .map(e => ({ action: 'killReview', targetId: e.targetId,
       after: { case: { status: e.after.case.status, features: e.after.case.lobbyEvidence.vector } } })));
 }
@@ -103,20 +106,28 @@ class KillLobbyDetector {
     // A sub-second network batch is not regular human input telemetry. Drop an
     // overflowing window rather than retain unbounded per-request histories.
     if (w.intervals.length > 512) { s.window = fresh(at); s.samples = []; return; }
-    if (at - w.start < WINDOW) return;
+    const rapid = s.trigger.kind === 'rapid-commands' && ['roulette','roulette-tickets','account-activation','currency-purchase','currency-purchase-attempt','booster-purchase','barter'].includes(kind);
+    if (at - w.start < (rapid ? 6000 : WINDOW)) return;
     const sample = summarize(w), m = this.models[kind];
     s.window = fresh(at);
     const enough = sample.count >= 20 && sample.medianIntervalMs >= 50 &&
       sample.medianIntervalMs <= 3000 && sample.burstFraction <= .1;
+    const required = rapid ? 3 : 5;
     const regular = enough && sample.regularFraction >= .75;
+    if (rapid && (sample.medianIntervalMs > 300 || sample.regularFraction < .95 ||
+        w.intervals.filter(n => Math.abs(n - sample.medianIntervalMs) <= Math.max(12, sample.medianIntervalMs * .12)).length < w.intervals.length * .9)) {
+      this.states.delete(key);
+      return;
+    }
     if (!enough) { s.samples = []; return; }
-    s.samples.push(sample); if (s.samples.length > 5) s.samples.shift();
-    if (s.samples.length < 5) return;
-    const x = vector(s.samples), score = m.ready ? model.predict(m, x) : null;
+    s.samples.push(sample); if (s.samples.length > required) s.samples.shift();
+    if (s.samples.length < required) return;
+    if (rapid && s.samples.some(row => Math.abs(row.medianIntervalMs - sample.medianIntervalMs) > Math.max(15, sample.medianIntervalMs * .15))) return;
+    const x = vector(s.samples), trained = !rapid && m.ready, score = trained ? model.predict(m, x) : null;
     if (!(regular && s.samples.every(w => w.regularFraction >= .75)) && !(m.ready && score >= .9)) return;
     const evidence = { version: 1, reason: 'lobby-repeated-actions', features: null, windows: [], modelReady: false, modelScore: null,
-      lobbyEvidence: { version: 1, domain: 'lobby-actions-v1', kind, rule: 'five-sustained-windows-v1', trigger: s.trigger,
-        samples: s.samples.slice(), vector: x, modelReady: m.ready, modelScore: score } };
+      lobbyEvidence: { version: 1, domain: 'lobby-actions-v1', kind, rule: rapid ? 'rapid-regular-series-v1' : 'five-sustained-windows-v1', trigger: s.trigger,
+        samples: s.samples.slice(), vector: x, modelReady: trained, modelScore: score } };
     this.states.delete(key);
     Promise.resolve().then(() => this.report(profile.id, evidence)).catch(this.onError);
   }

@@ -54,6 +54,11 @@
       this.dialog.append(head, layout, this.empty);
       document.body.append(this.dialog);
       this.trigger.onclick = () => this.open();
+      document.addEventListener("killex:show-promotion", ({detail}) => {
+        if (!this.available().some(p => p.id === detail)) return;
+        this.selected = detail;
+        this.open();
+      });
       document.addEventListener("killex:profile", () => {
         this.render();
         if (this.dialog.open) this.rememberShown();

@@ -282,3 +282,21 @@ test("Laser keeps independent clocks for every intersected part across owners an
   assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1229,933,905,933]);
   assert.equal(a.mass+b.mass+c.mass,4000);
 });
+
+test("Cake ends Rose immediately and preserves the elapsed Rose XP fraction",()=>{
+  const {arena,a,b}=scene();
+  specials.rose(arena,b,5000);
+  arena.boosterEffects.apply(b,BOOSTERS.get("cake"),7000,true);
+  assert(!b.effects.rose); assert(b.effects.cake>7000);
+  assert.equal(b.roseEndsAt,7000);
+  specials.rose(arena,b,7500);
+  assert(!b.effects.cake);assert.equal(b.roseEndsAt,47500);
+});
+test("A harpoon into spawn protection pulls only its owner",()=>{
+  const {arena,a,b}=scene();b.protectedUntil=12000;
+  const before=a.x, victim=b.x;
+  arena.combat.impact({id:"test",boosterId:"harpoon",ownerId:a.id,ownerLife:a.lifeId,dx:1,dy:0,x:b.x,y:b.y},b,5000);
+  arena.combat.movePull(a,6000);
+  assert.equal(a.x-before,require("../../src/server/boosters/booster-catalog").BOOSTER_RULES.HARPOON_SPEED);
+  assert.equal(b.x,victim);
+});

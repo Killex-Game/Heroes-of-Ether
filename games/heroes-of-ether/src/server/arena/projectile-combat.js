@@ -377,6 +377,7 @@ class Combat {
     }
     if (target.protectedUntil > shieldAt) {
       this.shieldSound(shot, target, part);
+      if (booster.pullOnMiss) this.pullToPoint(shot, shot.x, shot.y, now);
       return;
     }
     if (booster.kind === "fire") {

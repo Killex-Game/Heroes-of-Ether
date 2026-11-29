@@ -152,6 +152,10 @@ class BoosterEffects {
       });
       p.effects[b.id] = now + b.durationMs;
     } else if (b.kind === "cake") {
+      if (p.effects.rose) {
+        delete p.effects.rose;
+        p.roseEndsAt = Math.min(now, p.roseEndsAt);
+      }
       p.nextCakeAt = now + 1000;
       p.cakeRemainder = 0;
       p.cakeGiftFactor = b.effectFactor || 1;
