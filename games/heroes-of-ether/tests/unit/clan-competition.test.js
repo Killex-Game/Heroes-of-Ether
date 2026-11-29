@@ -815,7 +815,8 @@ test("Ничья даёт фиксированную награду, порог 
   });
   assert.equal(comp.outcome(0, 16, 0, 999), "stay");
   assert.equal(comp.outcome(0, 16, 0, 1000), "promote");
-  assert.equal(comp.outcome(0, 16, 3, 10000), "stay");
+  assert.equal(comp.outcome(0, 16, 4, 10000), "promote");
+  assert.equal(comp.outcome(0, 16, 5, 10000), "stay");
   comp.validate(f.store.data);
   const bad = structuredClone(f.store.data);
   bad.competition.week.groups[0].clans.pop();
@@ -839,7 +840,8 @@ test("Медали клана: призовое место без порога, 
   assert.deepEqual(f.store.data.clans[ids[1]].competition.medals, { bronze: 1 });
   assert.deepEqual(f.store.data.clans[ids[2]].competition.medals, { bronze: 1 });
   assert.equal(f.store.data.clans[ids[2]].competition.league, 0);
-  for (const id of ids.slice(3)) assert.deepEqual(f.store.data.clans[id].competition.medals, {});
+  for (const id of ids.slice(3, 5)) assert.deepEqual(f.store.data.clans[id].competition.medals, { bronze: 1 });
+  for (const id of ids.slice(5)) assert.deepEqual(f.store.data.clans[id].competition.medals, {});
   const reloaded = new ProfileStore({ filePath, now: f.now });
   reloaded.refreshCompetition();
   assert.deepEqual(reloaded.data.clans[ids[0]].competition.medals, { bronze: 2 });
