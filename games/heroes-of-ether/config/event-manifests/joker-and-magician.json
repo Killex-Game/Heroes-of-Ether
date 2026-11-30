@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "joker-and-magician",
+  "title": "Джокер и Фокусник",
+  "description": "Джокер похитил драгоценности короля. Собери отряд и верни камни до того, как Фокусник снова сдаст карты.",
+  "durationMinutes": 10080,
+  "contentPack": "joker-v1",
+  "features": {
+    "roulette": true,
+    "lite": true
+  }
+}

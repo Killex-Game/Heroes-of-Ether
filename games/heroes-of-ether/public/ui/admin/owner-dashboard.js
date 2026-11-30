@@ -74,7 +74,7 @@
     performance(value) {
       if(value.available===false){
         for(const id of ["overviewPlayers","overviewLobby","overviewOnline","overviewRooms","overviewQueue","overviewRate"])$(id).textContent="—";
-        $("overviewMeasured").textContent="Нет сохранённого замера · игровой сервер недоступен";
+        $("overviewMeasured").textContent="Нет сохранённого замера - игровой сервер недоступен";
         for(const card of [$("overviewQueue").closest(".owner-metric"),$("overviewRate").closest(".owner-rate-card")])window.KillexServerHealth.paint(card,{level:"unknown",reason:"Нет свежих измерений"});
         return;
       }
@@ -84,7 +84,7 @@
       $("overviewRooms").textContent = fmt(value.arena.rooms);
       $("overviewQueue").textContent = fmt(value.persistence.queuedActions);
       $("overviewRate").textContent = fmt(value.updatesHz);
-      $("overviewMeasured").textContent = (value.stale?"Сохранённый замер · игра недоступна: ":"Замер: ") + new Date(value.capturedAt).toLocaleString("ru-RU");
+      $("overviewMeasured").textContent = (value.stale?"Сохранённый замер - игра недоступна: ":"Замер: ") + new Date(value.capturedAt).toLocaleString("ru-RU");
       const health = window.KillexServerHealth.assess(value);
       window.KillexServerHealth.paint($("overviewQueue").closest(".owner-metric"),health[5]);
       window.KillexServerHealth.paint($("overviewRate").closest(".owner-rate-card"),health[1]);
@@ -95,7 +95,7 @@
       const run = state.active || state.scheduled;
       $("overviewEventTitle").textContent = run?.manifest.title || "Нет активного события";
       $("overviewEventDescription").textContent = run ? (state.stale?"По последним данным. ":state.active ? "Сейчас в игре. " : "Запланировано. ") + (run.manifest.description || "") : state.stale?"В сохранённом календаре событий нет.":this.role==='moderator' ? "События пока не запланированы." : "Подготовь следующую активность для сообщества в разделе «События».";
-      $("overviewEventDates").textContent = (run ? new Date(run.startsAt).toLocaleDateString("ru-RU") + " — " + new Date(run.endsAt).toLocaleDateString("ru-RU") : "")+(state.stale?" · Сохранённые данные на "+new Date(state.serverNow).toLocaleString("ru-RU"):"");
+      $("overviewEventDates").textContent = (run ? new Date(run.startsAt).toLocaleDateString("ru-RU") + " — " + new Date(run.endsAt).toLocaleDateString("ru-RU") : "")+(state.stale?" - Сохранённые данные на "+new Date(state.serverNow).toLocaleString("ru-RU"):"");
     }
   }
   window.KillexOwnerDashboard = OwnerDashboard;

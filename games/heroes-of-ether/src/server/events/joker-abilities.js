@@ -1,0 +1,64 @@
+"use strict";
+const pets = require("../pets/arena-pets");
+const rules = require("../../../public/shared/pet-rules");
+const accessories = require("../arena/accessory-abilities");
+const turbo = require("../arena/turbo-ability");
+const { benefits } = require("../accounts/account-benefits");
+const { boosterLimitForLevel } = require("../arena/arena-simulation");
+const { BOOSTERS } = require("../boosters/booster-catalog");
+const loadout = require("./joker-loadout");
+
+function start(p, profile, now) {
+  p.level = profile.level;
+  p.account = benefits(profile, now);
+  p.boosterItemReadyAt = p.itemReady;
+  turbo.reset(p, now);
+  pets.start(p, profile, now, now);
+  accessories.start(p, profile);
+}
+function limit(profile, now) {
+  return boosterLimitForLevel(profile.level) + benefits(profile, now).slotBonus;
+}
+function specialSlots(p, now) {
+  const result = [], pet = p.pet;
+  if (pet) {
+    const add = (key, kind) => result.push({ ...rules.abilities[kind], key, count: pet.stock[kind],
+      readyAt: Math.max(pet.readyAt[kind] || 0, kind === "fire" ? p.itemReady.fire || 0 : 0), kind });
+    if (["drakosha","manya"].includes(pet.id)) add("Q","fire");
+    add("R",pet.id === "zaya" ? "carrot" : pet.stock.claw > 0 ? "claw" : "glove");
+  }
+  const stock = p.accessoryAbilities?.stock || [];
+  const charge = stock.find(s=>s.count>0) || stock[0];
+  if (charge) {
+    const item = BOOSTERS.get(charge.boosterId);
+    result.push({ key:"E", id:item.id,name:item.name,icon:item.icon,count:charge.count,readyAt:p.itemReady[item.id]||0 });
+  }
+  const t = turbo.view(p,now);
+  if (t.totalMs) result.push({key:"T",id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-v1.svg",
+    count:Math.ceil(t.remainingMs/1000),active:t.active,sequence:t.sequence});
+  return result;
+}
+function hud(p,profile,now) {
+  const max = limit(profile,now), equipment = loadout.view(profile, now, p.equipped), special = specialSlots(p,now);
+  const list = equipment.slots.map((slot,i)=>{
+    const item=equipment.items.find(v=>v.id===slot.id);
+    return {...slot,...item,count:Math.min(item?.count||0,Math.max(0,max-(p.uses[slot.id]||0))),
+      readyAt:p.itemReady[slot.id]||0,index:i};
+  });
+  return [...special.filter(s=>s.key!=="T"),...list,...special.filter(s=>s.key==="T")];
+}
+function useSpecial(p,battle,key,item,now,x,y) {
+  if(key==="E"){
+    battle.shoot(p,item.id,now,x,y,true);
+    p.accessoryAbilities.stock.find(s=>s.count>0).count--;
+  }else{
+    battle.shoot(p,item.id,now,x,y,true);
+    p.pet.stock[item.kind]--;
+    p.pet.readyAt[item.kind]=now+rules.ABILITY_COOLDOWN_MS;
+    if(item.kind==="fire")p.itemReady.fire=p.pet.readyAt.fire;
+  }
+}
+const petItems = new Map(Object.values(rules.abilities).map(item => [item.id,
+  {...item,kind:item.id==="pet_carrot"?"mass":"projectile",amount:500,flightSpeed:600,cooldownMs:rules.ABILITY_COOLDOWN_MS}]));
+function itemFor(id){return BOOSTERS.get(id)||petItems.get(id);}
+module.exports = { start, limit, hud, specialSlots, useSpecial, itemFor, pets, turbo };

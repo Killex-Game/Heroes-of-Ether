@@ -21,7 +21,7 @@
         this.page=data.page;clearTimeout(this.deadlineTimer);this.rows.replaceChildren();this.counter.textContent=data.page+' / '+data.pages;this.previous.disabled=data.page<=1;this.next.disabled=data.page>=data.pages;
         if(!data.items.length)this.rows.append(node('p','Отзывов пока нет.','muted'));
         for(const ticket of data.items){const b=node('button',undefined,'feedback-row');b.type='button';b.dataset.status=ticket.status;b.dataset.dueAt=ticket.dueAt;
-          b.append(node('strong','№ '+ticket.number+' · '+ticket.playerName),node('span',ticket.status==='new'?'Новое':'Обработано','feedback-status'),node('span','Создано: '+date(ticket.createdAt)),node('span','Обработать до: '+date(ticket.dueAt)));
+          b.append(node('strong','№ '+ticket.number+' - '+ticket.playerName),node('span',ticket.status==='new'?'Новое':'Обработано','feedback-status'),node('span','Создано: '+date(ticket.createdAt)),node('span','Обработать до: '+date(ticket.dueAt)));
           b.onclick=()=>this.open(ticket.number);this.rows.append(b);
         }
         const receivedAt=performance.now();
@@ -52,7 +52,7 @@
         catch(e){if(this.active&&serial===this.serial)notice.textContent=e.message;}
         finally{save.disabled=false;select.disabled=false;}
       };
-      box.append(heading,metadata,text);if(t.handledAt)box.append(node('p','Обработал: '+t.handledBy+' · '+date(t.handledAt),'muted'));box.append(form,notice);
+      box.append(heading,metadata,text);if(t.handledAt)box.append(node('p','Обработал: '+t.handledBy+' - '+date(t.handledAt),'muted'));box.append(form,notice);
     }
   }
   window.KillexFeedbackPanel=FeedbackPanel;

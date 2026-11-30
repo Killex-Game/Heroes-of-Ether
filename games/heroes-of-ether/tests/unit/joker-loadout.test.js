@@ -1,0 +1,75 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
+const { ProfileStore } = require("../../src/server/profiles/profile-store");
+const { ArenaBoosterQueue } = require("../../src/server/profiles/arena-booster-queue");
+const { JokerEvent } = require("../../src/server/events/joker-event");
+const { JokerBattle, SHOTS } = require("../../src/server/events/joker-battle");
+const kit = require("../../src/server/events/joker-loadout");
+const abilities = require("../../src/server/events/joker-abilities");
+
+test("event loadout enforces ownership, levels, swaps, Premium and excludes potions",()=>{
+  const profile={level:1, inventory:{rocket:2,candy:6,fire:5,alchemy_strength:3},quickSlots:["candy"]};
+  assert.equal(kit.selected(profile)[0],"candy");
+  kit.equip(profile,1,"rocket",100);
+  kit.equip(profile,0,"rocket",100);
+  assert.deepEqual(kit.selected(profile).slice(0,2),["rocket","candy"]);
+  assert.deepEqual(profile.quickSlots,["candy"]);
+  for(const args of [[2,"axe"],[2,"alchemy_strength"],[2,"fire"],[4,"rocket"],[5,"rocket"]])
+    assert.throws(()=>kit.equip(profile,...args,100));
+  profile.level=12;profile.account={vipUntil:10000,premiumUntil:0};kit.equip(profile,4,"fire",100);
+  assert.throws(()=>kit.equip(profile,5,"rocket",100));
+  profile.account.premiumUntil=500;kit.equip(profile,5,"rocket",100);
+  assert.throws(()=>kit.equippedItem(profile,kit.selected(profile),5,500));
+});
+
+test("instant warmup keeps positions and elixirs, starts at ten without waiting for timeout",()=>{
+  let at=1000;
+  const event=new JokerEvent({data:{profiles:{}}},{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>at);
+  try {
+    const join=i=>event.join({id:"p"+i,name:"hero "+i,level:1,inventory:{}},"token"+i);
+    join(0);const room=event.positions.get("p0"),p=room.players[0];assert(room.forming);
+    room.elixirs[0]={x:p.x,y:p.y,returnsAt:0};const x=p.x;room.aim(p,x+250,p.y);at+=100;event.tick();
+    assert(p.x>x);assert.equal(p.stacks,1);assert.equal(p.damage,0);assert(!room.shoot(p,"rocket",at));
+    for(let i=1;i<10;i++)join(i);at+=100;event.tick();
+    assert(!room.forming);assert.equal(room.players.length,10);assert.equal(room.castAt,at+30000);
+    assert.equal(room.players[0],p);assert.equal(p.stacks,1);
+  } finally {event.close();}
+});
+
+test("inventory debit, action and record are idempotent across retries; specials do not use inventory",()=>{
+  let now=50000;
+  const store=new ProfileStore({now:()=>now}),{token}=store.open(),p=store.find(token);
+  p.inventory.candy=3;p.inventory.rocket=10;p.jokerSlots=["candy"];
+  p.account=require("../../src/server/accounts/account-benefits").fresh();p.account.vipUntil=now+100000;
+  const ev=new JokerEvent(store,{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>now);
+  ev.actions=new ArenaBoosterQueue(store);const messages=[];
+  const ws={readyState:1,bufferedAmount:0,send:x=>messages.push(JSON.parse(x)),close(){}};
+  try{
+    ev.join(p,token);const room=ev.positions.get(p.id),actor=room.players[0];ev.peers.set(p.id,ws);
+    room.begin(now);const initial=actor.mass;
+    const send=(key,item,extra={})=>({x:0,y:0,room:room.id,life:actor.life,requestId:randomUUID(),key,item,...extra});
+    ev.activate(room,actor,send("A","rocket"),ws);assert(messages.at(-1).error);assert.equal(store.find(token).inventory.rocket,10);
+    const cmd=send("A","candy"),record=p.progress.boosterUses;ev.activate(room,actor,cmd,ws);ev.activate(room,actor,cmd,ws);
+    assert.equal(store.find(token).inventory.candy,2);assert.equal(store.find(token).progress.boosterUses,record+1);assert.equal(actor.mass,initial+150);
+    actor.accessoryAbilities.stock=[{accessoryId:"hat",boosterId:"rocket",count:1}];
+    const temporary=send("E","rocket");ev.activate(room,actor,temporary,ws);ev.activate(room,actor,temporary,ws);
+    assert.equal(actor.accessoryAbilities.stock[0].count,0);assert.equal(room.shots.length,1);assert.equal(store.find(token).inventory.rocket,10);
+    ev.activate(room,actor,send("T","turbo",{sequence:1,active:true}),ws);assert(actor.turbo.active);
+    now+=1500;abilities.turbo.update(actor,now);assert.equal(actor.turbo.usedMs,1500);
+    ev.activate(room,actor,send("Z","alchemy_strength"),ws);assert(messages.at(-1).error);
+  } finally {ev.close();}
+});
+
+test("every attack has a distinct damage value and reaches the boss under its own trigger",()=>{
+  const rules=Object.values(SHOTS);assert.equal(new Set(rules.map(r=>r.damage)).size,rules.length);
+  for(const [id,s] of Object.entries(SHOTS)){
+    const b=new JokerBattle([{id:"a",name:"a"}],1000,()=>.5),p=b.players[0];
+    Object.assign(p,{x:b.boss.x-180,y:b.boss.y,guardUntil:200000,stacks:3});
+    b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,id,1100),id);assert.equal(p.stacks,2,id);
+    b.advance(1200,.1);if(s.ticks)b.advance(2400,0);
+    if(s.channel)b.advance(1650,0);
+    assert(p.damage>0,id);
+  }
+});

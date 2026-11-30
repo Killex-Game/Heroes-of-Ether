@@ -1,0 +1,274 @@
+"use strict";
+(() => {
+  const $=id=>document.getElementById(id),num=n=>Math.round(n||0).toLocaleString("ru-RU");
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const asset="assets/events/joker/", status=$("queue");
+  const negative={stone:"Камень",freeze:"Заморозка",web:"Паутина",lock:"Замок",poison:"Яд"};
+  const gifts={axe:"Секира",knuckles:"Кастет",mega_poison:"Мега яд",harpoon:"Гарпун",stone:"Камень",magician_card:"Карта фокусника"};
+  let state=null,ws=null,battle=null,loading=false,sending=false,deckId=null,chosen=false,scratchCycle=0,shownWin=null,seenCast=0,retryAt=0,rev=0;
+  let prefs={};try{prefs=JSON.parse(localStorage.getItem(KillexPlatform.storageKey(".preferences.v1")))||{};}catch{}
+  let target=null,worldTransform=null,lastInput=0,hud=[],lastNow=0,turboSeq=0,musicMode="",musicEnabled=prefs.music!==false&&localStorage.getItem("joker-sound")!=="off";
+  const slots=JokerSlots((index,id)=>command("equip",{index,id}),send);
+  function music(mode){
+    const a=$("music");if(mode!==musicMode){musicMode=mode;a.src=asset+mode+".wav";a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;}
+    if(musicEnabled && !document.hidden)a.play().catch(()=>{});else a.pause();
+    $("sound").setAttribute("aria-label",musicEnabled?"Выключить музыку":"Включить музыку");
+    $("sound").setAttribute("aria-pressed",String(musicEnabled));
+  }
+  $("sound").onclick=()=>{musicEnabled=!musicEnabled;localStorage.setItem("joker-sound",musicEnabled?"on":"off");music(musicMode||"lobby")};
+  document.addEventListener("pointerdown",()=>music(musicMode||"lobby"),{once:true});
+  document.addEventListener("visibilitychange",()=>music(musicMode||"lobby"));
+  const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  function message(title,copy,buttons){
+    const dlg=$("notice");$("noticeTitle").textContent=title;$("noticeText").textContent=copy;$("actions").replaceChildren();
+    if(copy.includes("♦")){
+      const ruby=new Image();ruby.className="ruby";ruby.src=asset+"ruby.webp";ruby.alt="камней";
+      const [before,after]=copy.split("♦");$("noticeText").replaceChildren(before,ruby,after);
+    }
+    for(const [label,action] of buttons||[["Хорошо",null]]){
+      const b=document.createElement("button");b.textContent=label;b.onclick=()=>{dlg.close();action?.()};$("actions").append(b);
+    }
+    if(!dlg.open)dlg.showModal();
+  }
+  async function api(body){
+    const res=await fetch("/api/joker",{cache:"no-store",...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");return data;
+  }
+  async function command(action,args={}){
+    if(sending)return null;sending=true;++rev;
+    const payload={action,runId:state?.runId,requestId:crypto.randomUUID(),...args};
+    try{
+      let result;try{result=await api(payload);}catch(e){if(!(e instanceof TypeError))throw e;result=await api(payload);}
+      state=result;render();return result;
+    }catch(e){message("Джокер и Фокусник",e.message);return null;}finally{sending=false;++rev;}
+  }
+  async function refresh(){
+    if(loading||sending)return;loading=true;const before=rev;
+    try{const latest=await api();if(rev!==before)return;state=latest;render();}
+    catch(e){if(!state)status.textContent=e.message;else if(!battle)status.textContent="Восстанавливаем связь…";}
+    finally{loading=false;}
+  }
+  function ranking(id,rows){
+    const list=$(id);list.replaceChildren();
+    if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
+    rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
+      label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
+  }
+  function render(){
+    const s=state,ms=Math.max(0,s.boostUntil-s.now);
+    slots.lobby(s);
+    $("wallet").textContent=num(s.gems);$("wins").textContent=num(s.wins)+" / 100";$("bar").value=s.wins;
+    $("boost").disabled=!s.active||ms>0;
+    $("boost").textContent=ms?"Камни ×3 ещё "+Math.ceil(ms/60000)+" мин.":"Камни ×3 на 3 часа за 250 эфира";
+    $("play").disabled=!s.active&&!s.room;$("play").textContent=s.queued?"Отменить поиск":s.room?"Вернуться в бой":"Играть";
+    $("chest").disabled=!s.active;$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
+    $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
+    status.textContent=s.active?"В очереди "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", отряд от 10 игроков"):"Событие завершено";
+    ranking("leaders",s.top);
+    if(s.room||s.queued)connect();
+    if(!s.room && battle)exitArena();
+    if(s.deck && deckId!==s.deck)showDeck(s.deck);
+    else if(s.lastPrize&&!s.lastPrize.seen && !deckId && !s.deck)reopenResult(s.lastPrize);
+    if(s.lastWin && s.lastWin.id!==shownWin && !s.room && !deckId){
+      shownWin=s.lastWin.id;
+      if(sessionStorage.getItem("joker-win")!==shownWin){
+        sessionStorage.setItem("joker-win",shownWin);const w=s.lastWin;
+        message("Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\nПолучено "+w.gems+" ♦ и один скретч-набор.",
+          [["Открыть набор",()=>command("scratch")],["В лобби события",null]]);
+      }
+    }
+    if(!battle)music("lobby");
+  }
+  $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
+  $("boost").onclick=()=>message("Утроить камни?","250 эфира за 3 часа. Утраиваются камни за победу и за место по урону. Твой баланс: "+num(state.ether)+" эфира.",
+    [["Купить ×3",()=>command("boost")],["Отмена",null]]);
+  const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
+    {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/event-specials/magician_card.webp":"assets/boosters/png/"+id+".png"}});
+  async function openChest(action,args){
+    if(!(await chests.askToOpen("joker")))return;
+    const result=await command(action,args);
+    if(result?.lastChest)chests.showSpecial("joker",result.lastChest,result.lastChest.requestId||args.chestId||"joker");
+  }
+  $("chest").onclick=()=>message("Сундук беглецов","Цена: 50 ♦. Внутри одна награда. Среди призов 1-3 Карты фокусника до бонусов статуса.",
+    [["В сокровищницу",async()=>{if(await command("buyChest",{mode:"store"}))message("Сундук беглецов","Сундук помещён в сокровищницу.")}],
+     ["Открыть сразу",()=>openChest("buyChest",{mode:"open"})],["Отмена",null]]);
+  $("scratch").onclick=()=>state?.deck?showDeck(state.deck):command("scratch");
+  const deck=$("scratchLayer");
+  deck.addEventListener("cancel",e=>e.preventDefault());
+  const plural = new Intl.PluralRules("ru");
+  function units(n, one, few, many) {
+    return {one, few, many}[plural.select(n)] || many;
+  }
+  function prize(r){
+    if(r.kind==="empty")return ["Пусто",null];
+    if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/illustrated-v2/vip.webp"];
+    if(r.kind==="boosters")return [(gifts[r.id]||r.id)+" ×"+r.amount,"assets/boosters/png/"+r.id+".png"];
+    return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+r.kind+".webp"];
+  }
+  function card(i){
+    const b=document.createElement("button");b.className="card";b.disabled=true;b.setAttribute("aria-label","Карта "+(i+1));
+    const wrap=document.createElement("span"),front=document.createElement("span"),back=document.createElement("span");
+    wrap.className="card-inner";front.className="face front";back.className="face back";wrap.append(back,front);b.append(wrap);
+    b.onclick=async()=>{if(chosen||b.disabled||sending)return;chosen=true;
+      const id=deckId;for(const c of $("deck").children)c.disabled=true;
+      const s=await command("choose",{slot:i,deck:id});if(s?.lastPrize?.deck===id)await reveal(s.lastPrize);
+      else {chosen=false;for(const c of $("deck").children)c.disabled=false;}
+    };return b;
+  }
+  function setupDeck(id){
+    deckId=id;chosen=false;scratchCycle++;$("done").hidden=true;$("scratchTitle").textContent="Выбери одну карту";
+    $("deck").replaceChildren(...[0,1,2].map(card));if(!deck.open)deck.showModal();return scratchCycle;
+  }
+  async function showDeck(id){
+    if(deck.open&&deckId===id)return;
+    const cycle=setupDeck(id);$("scratchHint").textContent="Фокусник тасует карты…";
+    const cards=[...$("deck").children];cards.forEach(b=>b.classList.add("dealing"));
+    await sleep(reduced()?30:1450);if(cycle!==scratchCycle)return;
+    cards.forEach(b=>{b.classList.remove("dealing");b.disabled=false});$("scratchHint").textContent="Нажми на одну из трёх карт.";cards[1].focus({preventScroll:true});
+  }
+  function showFace(i,r,selected){
+    const card=$("deck").children[i],face=card.querySelector(".front"),[label,path]=prize(r);
+    if(path){const img=document.createElement("img");img.src=path;img.alt="";face.append(img);}
+    const title=document.createElement("b");title.textContent=label;face.append(title);card.classList.add("flip",selected?"chosen":"missed");
+    card.setAttribute("aria-label",(selected?"Твоя карта: ":"Упущено: ")+label);card.disabled=true;
+  }
+  async function reveal(r,instant=false){
+    const cycle=scratchCycle;chosen=true;showFace(r.slot,r.cards[r.slot],true);
+    $("scratchTitle").textContent=r.kind==="empty"?"Пустая карта":"Твоя награда";
+    $("scratchHint").textContent=r.kind==="empty"?"В этой карте ничего нет.":r.kind==="coins"?"Начислено "+num(r.amount)+" "+units(r.amount,"монета","монеты","монет"):r.kind==="vip"?"VIP активирован на 1 час":"Получено: "+prize(r)[0];
+    await sleep(instant||reduced()?0:1050);if(cycle!==scratchCycle)return;
+    for(const i of [0,1,2].filter(i=>i!==r.slot)){showFace(i,r.cards[i],false);await sleep(instant||reduced()?0:200);}
+    await sleep(instant||reduced()?0:470);if(cycle===scratchCycle){$("done").hidden=false;$("done").focus();}
+  }
+  function reopenResult(r){setupDeck(r.deck);reveal(r,true);}
+  $("done").onclick=async()=>{const id=deckId;if(await command("dismiss",{deck:id})){deck.close();deckId=null;++scratchCycle;}};
+  function connect(){
+    if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
+    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker");ws=socket;
+    let etherMap=[];
+    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.finished){exitArena();refresh();return;}
+      if(m.etherMap){etherMap=m.etherMap;return;}
+      if(m.hud){hud=m.hud;return;}
+      if(m.error){message("Бустер",m.error);return;}
+      if(m.battle){if(!battle){seenCast=0;target=null;music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+        battle=m.battle;
+        const mask=atob(battle.etherMask||"");
+        battle.food.push(...etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
+        draw(m.now);}};
+    socket.onclose=()=>{if(ws===socket){ws=null;retryAt=Date.now()+500;refresh();}};
+  }
+  function exitArena(){battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  $("leave").onclick=()=>message("Покинуть бой?","При выходе до победы награда за этот бой пропадёт.",
+    [["Выйти",async()=>{if(await command("leave"))exitArena()}],["Остаться",null]]);
+  const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new Map();
+  const ground=new KillexArenaBackgrounds.Renderer(["joker-wheat"]);ground.select("joker-wheat");
+  for(const [k,path] of Object.entries({joker:asset+"joker.webp",wounded:asset+"joker-wounded.webp",elixir:"assets/events/ether-alchemy/v1/potion-strength.webp",
+    shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/png/hook.png",rocket:"assets/boosters/png/rocket.png",axe:"assets/boosters/png/axe.png",fire:"assets/boosters/clan-v2/64/fire.webp"})){
+    const img=new Image();img.src=path;art[k]=img;
+  }
+  const stamp=(id,x,y,r)=>{const a=art[id];if(a?.complete&&a.naturalWidth)ctx.drawImage(a,x-r,y-r,2*r,2*r);};
+  const gauge = $("power"), marks = [...gauge.querySelectorAll(".elixir-scale > span")];
+  function showElixirs(count) {
+    if (gauge.dataset.count === String(count)) return;
+    const multiplier = Math.max(1, count);
+    gauge.dataset.count = String(count);
+    gauge.setAttribute("aria-valuenow", count);
+    gauge.setAttribute("aria-valuetext", count + " из 5. Урон следующей атаки ×" + multiplier);
+    gauge.style.setProperty("--elixir-fill", (count * 20) + "%");
+    $("elixirDamage").textContent = "Урон ×" + multiplier;
+    marks.forEach((mark, i) => mark.classList.toggle("current", i + 1 === count));
+  }
+  const projectileRenderer=new KillexProjectiles.Renderer();
+  const foodRenderer=new KillexArenaArt.FoodRenderer();
+  function orb(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
+  function draw(now){
+    const b=battle,w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+    const me=b.players.find(p=>p.id===state.id);if(!me)return;
+    const scale=Math.max(Math.min(w/b.width,h/b.height),Math.min(w/1180,h/800));
+    const offset=(size,whole,center)=>whole*scale<=size?(size-whole*scale)/2:Math.max(size-whole*scale,Math.min(0,size/2-center*scale));
+    const x=offset(w,b.width,me.x),y=offset(h,b.height,me.y);worldTransform={x,y,scale};
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
+    ground.draw(ctx,b,{left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale});
+    for(const f of b.food){
+      if((f.x+12)*scale+x<0||(f.x-12)*scale+x>w||(f.y+12)*scale+y<0||(f.y-12)*scale+y>h)continue;
+      if(!foodRenderer.draw(ctx,{...f,radius:f.radius||6,value:f.value||5},scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
+    }
+    for(const e of b.elixirs){orb(e.x,e.y,29,"#86536d66");stamp("elixir",e.x,e.y,22);stamp("shell",e.x,e.y,30);}
+    const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
+    const layers=b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:10+1.15*Math.sqrt(cell.mass)})));
+    if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
+    layers.sort((a,b)=>a.r-b.r);
+    for(const layer of layers){
+      if(layer.boss){
+        const part=layer.boss;
+        orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();stamp(portrait,part.x,part.y,part.r);ctx.restore();continue;
+      }
+      const p=layer.player,c=layer.cell,radius=layer.r;
+      orb(c.x,c.y,radius,p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7");
+      if(p.portrait){let im=portraits.get(p.portrait);if(!im){im=new Image();im.src=p.portrait;portraits.set(p.portrait,im);}
+        if(im.complete&&im.naturalWidth){ctx.save();ctx.clip();ctx.drawImage(im,c.x-radius,c.y-radius,radius*2,radius*2);ctx.restore();}}
+      if(p.shield){ctx.strokeStyle=({ice_shield:"#a2ebff",golden_shield:"#ffe07a",clan_shield:"#c190f0",colorful_shield:"#ef9bc4",sphere:"#b3d5ff"})[p.shield];ctx.lineWidth=4;ctx.beginPath();ctx.arc(c.x,c.y,radius+1,0,Math.PI*2);ctx.stroke();}
+      if(p.vortex){ctx.strokeStyle="#d0b5ef";ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,radius+65,0,Math.PI*2);ctx.stroke();}
+      ctx.font="bold 17px system-ui";ctx.textAlign="center";
+      ctx.fillStyle="#fffbec";ctx.strokeStyle="#322134";ctx.lineWidth=3;ctx.strokeText(p.name,c.x,c.y+6);ctx.fillText(p.name,c.x,c.y+6);}
+    const beams=b.players.flatMap(p=>p.beam?[p.beam]:[]);
+    for(const s of b.shots){
+      const id=s.kind==="warheads"?"rocket":s.kind;
+      if(!art[id]&&s.icon){const im=new Image();im.src=s.icon;art[id]=im;}
+      if(art[id]?.naturalWidth)stamp(id,s.x,s.y,15);else orb(s.x,s.y,8,"#efb984");
+    }
+    for(const s of b.hostile){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.dy,s.dx)+Math.PI/4);stamp(s.type,0,0,18);ctx.restore();}
+    for(const r of b.ropes){ctx.strokeStyle="#d6ac70";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.tx,r.ty);ctx.stroke();}
+    if(b.rays){
+      const l=b.rays;
+      for(let i=0;i<8;i++){
+        const a=l.angle+i*Math.PI/4, dx=Math.cos(a),dy=Math.sin(a),x=l.x+l.r*dx,y=l.y+l.r*dy;
+        if(l.armed){beams.push({boosterId:"laser",dx,dy,x,y,beamLength:l.reach,drainDistance:l.contacts?.[i]||0});continue;}
+        ctx.save();ctx.beginPath();ctx.setLineDash([12,10]);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=2;
+        ctx.moveTo(x,y);ctx.lineTo(x+dx*l.reach,y+dy*l.reach);ctx.stroke();ctx.restore();
+      }
+    }
+    projectileRenderer.draw(ctx,{shots:beams,now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
+    $("split").disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
+    $("healthLabel").textContent=b.forming?"До начала боя":"Джокер";
+    $("hp").textContent=b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000";
+    $("bossBar").hidden=b.forming;$("bossBar").value=b.hp;
+    showElixirs(me.stacks);
+    $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>negative[id]||state.loadout.items.find(i=>i.id===id)?.name).filter(Boolean).join(", ");
+    $("omen").hidden=!(b.castNumber>0 && now<b.castAt-30000+3300);
+    if(seenCast!==b.castNumber)seenCast=b.castNumber;
+    ranking("damage",[...b.players].sort((a,b)=>b.damage-a.damage||Number(a.bot)-Number(b.bot)));
+    lastNow=now;slots.fight(hud,now,b.forming||me.respawnAt>now);
+  }
+  function send(key){if(!ws||ws.readyState!==1||!battle)return;const p=target||battle.boss;
+    const msg={x:p.x,y:p.y};
+    if(key){
+      const slot=hud.find(s=>s.key===key),me=battle.players.find(v=>v.id===state.id);
+      if(battle.forming||!me||me.respawnAt>lastNow||!slot?.count||slot.unlocked===false||slot.readyAt>lastNow)return;
+      Object.assign(msg,{key,item:slot.id,requestId:crypto.randomUUID(),room:battle.id,life:me.life});
+      if(key==="T"){msg.sequence=Math.max(turboSeq+1,(slot.sequence||0)+1);turboSeq=msg.sequence;msg.active=!slot.active;}
+    }
+    ws.send(JSON.stringify(msg));lastInput=performance.now();}
+  let splitSeq=0;
+  function split(){
+    if(!battle || !ws || ws.readyState!==1 || $("split").disabled || $("notice").open)return;
+    const me=battle.players.find(p=>p.id===state.id);if(!me)return;
+    const point=target||battle.boss;splitSeq=Math.max(splitSeq,me.splitSequence)+1;
+    ws.send(JSON.stringify({key:"Space",x:point.x,y:point.y,life:me.life,sequence:splitSeq,room:battle.id}));
+  }
+  $("split").onclick=split;
+  function aim(e){if(!worldTransform)return;const t=worldTransform,rect=canvas.getBoundingClientRect();target={x:(e.clientX-rect.left-t.x)/t.scale,y:(e.clientY-rect.top-t.y)/t.scale};}
+  canvas.onpointermove=e=>{aim(e);if(performance.now()-lastInput>100)send();};
+  canvas.onpointerdown=e=>{aim(e);send();};
+  window.addEventListener("keydown",e=>{if(!battle||$("notice").open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.code==="Space"){e.preventDefault();split();return;}
+    const s=hud.find(v=>"Key"+v.key===e.code);if(s){e.preventDefault();send(s.key);}});
+  async function start(){
+    try{state=await api();}catch(e){status.textContent=e.message;return;}
+    render();const chestId=new URLSearchParams(location.search).get("chest");
+    if(chestId)openChest("openChest",{chestId});
+    setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);
+  }
+  start();
+})();

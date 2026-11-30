@@ -98,14 +98,14 @@
       $("paymentsReportTitle").textContent = test ? "Тестовые покупки по дням" : "Выручка по дням";
       renderChart(r.series);
       const top = Math.max(1,...r.categories.map(c=>c.votes));
-      $("paymentsCategories").replaceChildren(...r.categories.map(c=>{const row=node("div",undefined,"payment-category");const heading=node("div");heading.append(node("span",c.name),node("strong",fmt(c.votes)+" · покупок: "+fmt(c.count)));const bar=node("div",undefined,"payment-category-track"),fill=node("span");fill.style.width=c.votes/top*100+"%";bar.append(fill);row.append(heading,bar);return row;}));
+      $("paymentsCategories").replaceChildren(...r.categories.map(c=>{const row=node("div",undefined,"payment-category");const heading=node("div");heading.append(node("span",c.name),node("strong",fmt(c.votes)+" - покупок: "+fmt(c.count)));const bar=node("div",undefined,"payment-category-track"),fill=node("span");fill.style.width=c.votes/top*100+"%";bar.append(fill);row.append(heading,bar);return row;}));
       $("paymentsJournal").replaceChildren(...r.entries.map(entry=>{
         const row=node("article",undefined,"payment-entry"),title=node("div",undefined,"section-title"),player=node("button",entry.playerName,"payment-player");player.type="button";player.onclick=()=>this.selectPlayer(entry.playerId);
         title.append(player,node("strong",fmt(entry.votes)+" Голосов"));
-        row.append(title,node("p",entry.product),node("span","Тестовая · подтверждена","payment-state"),node("small",new Date(entry.at).toLocaleString("ru-RU")),node("small","Продукт: "+entry.productId,"identifier"),node("small","Операция: "+entry.id,"identifier"));return row;
+        row.append(title,node("p",entry.product),node("span","Тестовая - подтверждена","payment-state"),node("small",new Date(entry.at).toLocaleString("ru-RU")),node("small","Продукт: "+entry.productId,"identifier"),node("small","Операция: "+entry.id,"identifier"));return row;
       }));
       if (!r.entries.length) $("paymentsJournal").append(node("p",test ? "За выбранный период покупок не найдено." : "Реальных оплат пока нет. Тестовые покупки доступны в фильтре «Тестовые».","muted"));
-      $("paymentsPage").textContent = r.page+" / "+r.pages+" · всего "+fmt(r.total);
+      $("paymentsPage").textContent = r.page+" / "+r.pages+" - всего "+fmt(r.total);
       $("paymentsCaptured").textContent="Снимок: "+new Date(r.capturedAt).toLocaleString("ru-RU")+". Даты периода — в часовом поясе браузера; верхняя дата включена.";
       window.KillexControls.state($("paymentsExport"),false);
     }

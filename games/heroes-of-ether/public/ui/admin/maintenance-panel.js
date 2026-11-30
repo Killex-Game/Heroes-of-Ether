@@ -50,7 +50,7 @@
     }
     updateStatus(s){
       if(!this.current||!this.rows)return;
-      this.current.textContent=s.status.maintenance?s.status.title+(s.status.draining?' · Сохраняем прогресс и завершаем сеансы':' · Вход закрыт'):'Игра доступна';this.current.dataset.closed=String(s.status.maintenance);
+      this.current.textContent=s.status.maintenance?s.status.title+(s.status.draining?' - Сохраняем прогресс и завершаем сеансы':' - Вход закрыт'):'Игра доступна';this.current.dataset.closed=String(s.status.maintenance);
       for(const row of this.rows){
         const auto=row.mode==='failure'&&s.automatic?.active;
         row.check.checked=auto||row.manual;row.check.disabled=!!auto;

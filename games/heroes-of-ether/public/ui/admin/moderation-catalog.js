@@ -47,7 +47,7 @@
     const list = el("div"); list.className = "moderation-rule-list";
     for (const rule of rules) {
       const row = el("article"); row.dataset.rule = rule.id;
-      row.append(el("h3", rule.id + " · " + rule.name), el("strong", rule.sanction), el("p", rule.detail));
+      row.append(el("h3", rule.id + " - " + rule.name), el("strong", rule.sanction), el("p", rule.detail));
       list.append(row);
     }
     box.append(list, el("p", "Сроки: 1 час, 24 часа, 7, 30, 180, 365 дней, бессрочно. Повторность и отягчающие обстоятельства разбираются по разделу 4, без сложения сроков за один эпизод. Автоматические пороги чата — отдельное уточнение владельца. 180 дней, год и бессрочную блокировку утверждает владелец (п. 1.4)."),

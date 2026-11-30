@@ -77,7 +77,7 @@
     }
     async load(){
       const [security,list]=await Promise.all([this.api("security"),this.api("moderators")]);this.loaded=true;
-      $("ownerFactorState").textContent=security.twoFactorEnabled?"2FA включена · резервных кодов осталось: "+security.recoveryCodesRemaining:"2FA пока не подключена";
+      $("ownerFactorState").textContent=security.twoFactorEnabled?"2FA включена - резервных кодов осталось: "+security.recoveryCodesRemaining:"2FA пока не подключена";
       $("ownerFactorState").dataset.enabled=String(security.twoFactorEnabled);
       $("factorOtpLabel").hidden=!security.twoFactorEnabled;$("factorOtp").required=security.twoFactorEnabled;
       $("ownerFactorAction").options[0].textContent=security.twoFactorEnabled?"Перепривязать приложение":"Подключить Google Authenticator";
@@ -89,7 +89,7 @@
       const host=$("moderatorList");host.replaceChildren();
       if(!rows.length){host.append(el("p","Модераторов пока нет.","muted"));return;}
       for(const m of rows){const card=el("article",undefined,"moderator-account"),head=el("div");head.append(el("strong",m.name),el("span",m.login,"muted"));
-        card.append(head,el("p",m.enabled?(m.twoFactorEnabled?"Доступ включён · 2FA подключена":"Ожидает первого входа и подключения 2FA"):"Доступ отключён"));
+        card.append(head,el("p",m.enabled?(m.twoFactorEnabled?"Доступ включён - 2FA подключена":"Ожидает первого входа и подключения 2FA"):"Доступ отключён"));
         const tools=el("div",undefined,"moderator-actions"),select=el("select");select.setAttribute("aria-label","Действие для "+m.login);
         for(const [value,label] of [["edit","Редактировать профиль"],[m.enabled?"disable":"enable",m.enabled?"Отключить доступ":"Включить доступ"],["reset-password","Сбросить пароль"],["reset-factor","Сбросить 2FA и пароль"]]){const o=el("option",label);o.value=value;select.append(o);}
         const b=el("button","Выбрать");b.type="button";b.onclick=()=>this.edit(select.value,m);tools.append(select,b);card.append(tools);host.append(card);

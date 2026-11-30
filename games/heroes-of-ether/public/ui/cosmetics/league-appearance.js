@@ -5,6 +5,7 @@
   // Temporary lobby decoration only. Saved appearance and theme previews stay unchanged.
   // Future event packs can opt in here with a matching event-lobby.css background.
   const eventLobbyBackgrounds = new Map([
+    ["joker-v1", "joker"],
     ["easter-hunt-v1", "easter"],
     ["black-friday-v1", "black-friday"],
   ]);

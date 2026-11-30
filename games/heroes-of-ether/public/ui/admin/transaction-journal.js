@@ -101,7 +101,7 @@
             sender.type = "button";
             sender.onclick = () => this.selectPlayer(e.actorId);
             const line = node("p", "Отправитель ");
-            line.append(sender, document.createTextNode(" → " + e.gift.targetName + (e.gift.anonymous ? " · анонимно" : "")));
+            line.append(sender, document.createTextNode(" → " + e.gift.targetName + (e.gift.anonymous ? " - анонимно" : "")));
             entry.append(line);
             if (e.gift.message) entry.append(node("blockquote", e.gift.message));
           }

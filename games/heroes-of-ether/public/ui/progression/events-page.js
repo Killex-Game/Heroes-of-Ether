@@ -90,7 +90,7 @@
       document.addEventListener("killex:open-featured-event", () => {
         this.update();
         const index = { "core-v1": 0, "lucky-week-v1": 0, "black-friday-v1": 1,
-          "easter-hunt-v1": 2, "ether-alchemy-v1": 3 }[this.profile?.event?.contentPack];
+          "easter-hunt-v1": 2, "ether-alchemy-v1": 3, "joker-v1": 5 }[this.profile?.event?.contentPack];
         const card = this.cards[index];
         if (card && !card.disabled) card.click();
         else this.open();
@@ -172,6 +172,12 @@
         this.clanSeasonImage=image;this.clanSeasonTitle=title;this.clanSeasonStatus=status;
         card.append(el('span','event-card-action','К клану'));
         card.onclick=()=>{this.dialog.close();document.getElementById('clanSection')?.click();};
+      } else if (index === 5) {
+        card.id = "jokerEventButton";
+        image.className="event-card-banner"; image.src="assets/events/joker/map-banner.webp";
+        title.textContent="Джокер и Фокусник"; this.jokerStatus=status;
+        card.append(el("span","event-card-action","Войти в лобби"));
+        card.onclick=()=>{if(!card.disabled)location.assign("joker.html")};
       } else if (index) {
         window.KillexControls.state(card, true);
         card.setAttribute("aria-label", "Событие " + (index < 4 ? index + 1 : index) + ": недоступно");
@@ -225,6 +231,11 @@
       this.clanSeasonStatus.textContent='До конца: '+calendar.countdown(season.end,now);
       this.cards[4].dataset.available='true';window.KillexControls.state(this.cards[4],false);
       const card = this.cards[0];
+      const jokerOpen=event?.contentPack==="joker-v1" && event.startsAt<=now && now<event.endsAt;
+      const remainingPacks=!!this.profile?.jokerPacks;
+      window.KillexControls.state(this.cards[5],!jokerOpen&&!remainingPacks);
+      this.cards[5].dataset.available=String(jokerOpen||remainingPacks);
+      this.jokerStatus.textContent=jokerOpen?"Идёт охота":remainingPacks?"Открыть скретч-набор":"Ожидает начала";
       const shopActive = !!(
         this.profile?.blackFriday?.active && this.profile.blackFriday.endsAt > now
       );

@@ -64,8 +64,8 @@
             const entry = p.data.catalog.find(c => c.kind === r.kind && c.id === r.id);
             return (entry?.name || r.id) + " × " + r.amount;
           }).join("; ");
-          info.append(el("p", text), el("small", `${item.enabled ? "Включён" : "Отключён"} · Активаций: ${item.redeemed}${item.maxRedemptions ? " / " + item.maxRedemptions : " · без общего лимита"}`));
-        } else info.append(el("p", item.date + " · " + (item.visible ? "Опубликовано" : "Скрыто")), el("small", item.body.slice(0, 150)));
+          info.append(el("p", text), el("small", `${item.enabled ? "Включён" : "Отключён"} - Активаций: ${item.redeemed}${item.maxRedemptions ? " / " + item.maxRedemptions : " - без общего лимита"}`));
+        } else info.append(el("p", item.date + " - " + (item.visible ? "Опубликовано" : "Скрыто")), el("small", item.body.slice(0, 150)));
         const actions = el("div", undefined, "content-toolbar");
         actions.append(button("Редактировать", () => this.edit(p, item)));
         actions.append(button("Удалить", () => this.remove(p, item), "danger"));

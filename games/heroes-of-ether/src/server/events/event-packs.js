@@ -3,6 +3,7 @@
 // Future event achievements, cosmetics and reward rules belong to versioned packs.
 // Uploading JSON never loads JavaScript or changes reward catalogs.
 const packs = Object.freeze({
+  "joker-v1": Object.freeze({id:"joker-v1",title:"Джокер и Фокусник",achievements:[],hats:[],bows:[],rewards:["magician_card"]}),
   "ether-alchemy-v1": Object.freeze({
     id: "ether-alchemy-v1", title: "Эфирная алхимия", achievements: require("./alchemy-achievements").definitions,
     hats: [], bows: [], rewards: require("../../../public/shared/alchemy-rules").potions.map(p => p.boosterId),

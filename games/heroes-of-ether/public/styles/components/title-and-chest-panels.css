@@ -238,6 +238,16 @@ img.title-medal {
   --chest-accent: #583370;
   --chest-tint: #d8b5ea;
 }
+.chest-modal[data-chest-theme="secret"] {
+  --chest-accent: #664185;
+  --chest-tint: #dfc6ee;
+  background: radial-gradient(ellipse at 50% 0, var(--chest-tint), transparent 65%), linear-gradient(135deg,#fff3d7,#efe5f5);
+}
+.chest-modal[data-chest-theme="joker"] {
+  --chest-accent: #873145;
+  --chest-tint: #edc1ce;
+  background: radial-gradient(ellipse at 50% 0, var(--chest-tint), transparent 65%), linear-gradient(130deg,#fff4de,#e5d9ed);
+}
 .chest-modal::backdrop {
   background: #21142bb8;
   backdrop-filter: blur(4px);

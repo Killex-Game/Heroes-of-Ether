@@ -34,6 +34,7 @@
   ]);
   const DEFAULT_ID = THEMES[0].id;
   const EVENT_THEMES = Object.freeze([
+    Object.freeze({id:"joker-wheat",source:"assets/events/joker/wheat.webp",tileSize:720,fill:"#a47c43",outside:"#443428",border:"#bb9462",lazy:true}),
     Object.freeze({
       id: "easter-meadow",
       source: "assets/arena/easter-meadow.webp?art=20261123-interface-art",
@@ -64,13 +65,13 @@
     ),
   );
   class Renderer {
-    constructor() {
+    constructor(only = null) {
       this.theme = themeFor(DEFAULT_ID);
       this.images = new Map();
       this.textures = new Map();
       // Preload in the lobby; each image is decoded once, not on every frame.
       for (const theme of [...THEMES, ...EVENT_THEMES])
-        if (theme.source) {
+        if (theme.source && (only ? only.includes(theme.id) : !theme.lazy)) {
           const image = new Image();
           image.src = theme.source;
           this.images.set(theme.id, image);
@@ -78,6 +79,9 @@
     }
     select(id) {
       this.theme = themeFor(id);
+      if(this.theme.source && !this.images.has(this.theme.id)){
+        const image=new Image();image.src=this.theme.source;this.images.set(this.theme.id,image);
+      }
     }
     texture() {
       const image = this.images.get(this.theme.id);

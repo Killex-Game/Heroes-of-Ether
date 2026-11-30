@@ -12,6 +12,8 @@ const events = [
   },
   { id: blackFriday.manifest.id, title: blackFriday.manifest.title,
     banner: "assets/events/black-friday/banner.webp", pictures: blackFriday.albumPictures },
+  { id: "joker-and-magician", title: "Джокер и Фокусник", banner: "assets/events/joker/map-banner.webp",
+    pictures: p => require("./joker-rewards").albumPictures(p) },
 ];
 const rewardPerPicture = 100;
 

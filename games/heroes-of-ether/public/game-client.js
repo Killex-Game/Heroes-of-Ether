@@ -2268,7 +2268,7 @@
     feedHeld = false;
     boosterUI?.stopMassRepeat();
   });
-  new window.KillexBoosterExchange(profile => boosterUI.updateProfile(profile));
+  new window.KillexBoosterExchange(profile => boosterUI.updateProfile(profile),boosterUI.chests);
   cosmeticsUI = new window.KillexCosmeticsUI({
     isLobby: () => phase === "lobby",
     getSkin: () => preferences.previewSkin,

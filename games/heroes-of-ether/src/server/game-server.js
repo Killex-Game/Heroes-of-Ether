@@ -115,6 +115,8 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
+  const joker = new (require("./events/joker-event").JokerEvent)(profiles, events, wallNow);
+  joker.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
   const stateWorkers = new ArenaStateWorkers({
     maxWorkers: stateWorkerCount,
     maxRooms: stateWorkerRoomLimit,
@@ -125,6 +127,8 @@ function createGameServer({
   if (externalBoosterQueue && externalBoosterQueue.profiles !== profiles)
     throw new Error("External action queue belongs to another profile store");
   const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize });
+  joker.actions = boosterQueue;
+  joker.disabled = () => closing || maintenance.active || arenaTesting.active;
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
     now: wallNow,
   });
@@ -337,7 +341,7 @@ function createGameServer({
       );
     return profile;
   }
-  function durableLobbyAction(token, action, { allowArena = false, target, gift = false } = {}) {
+  function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck } = {}) {
     const profile = requireLobby(token, { allowArena });
     const check = () => {
       if (maintenance.active)
@@ -345,6 +349,7 @@ function createGameServer({
           code: "MAINTENANCE",
         });
       const current = requireLobby(token, { allowArena });
+      extraCheck?.();
       if (current.id !== profile.id)
         throw new BoosterError("Сессия изменилась. Открой лобби снова.", 409);
     };
@@ -780,6 +785,29 @@ function createGameServer({
           return reply(200,ownerAccess.sendFeedback?await ownerAccess.sendFeedback(current,body):await feedback.submit(current,body));
         }
         requirePlayable(visitor, wallNow());
+        if (pathname === "/api/joker" && (req.method === "GET" || req.method === "POST")) {
+          const token = sessionToken(req), profile = requireLobby(token);
+          let chestReceipt;
+          if (req.method === "POST") {
+            const input = await playableBody(req);
+            if (input.action === "join") joker.join(profile,token);
+            else if (input.action === "leave") joker.leave(profile.id);
+            else if (input.action === "equip") {
+              await durableLobbyAction(token, batch => joker.equip(token, input, batch), { check: () => joker.canEquip(profile.id) });
+            }
+            else {
+              if (joker.positions.has(profile.id)) throw new BoosterError("Действие доступно после боя.",409);
+              const runId=joker.run()?.id;
+              if (["boost","buyChest"].includes(input.action) && runId!==input.runId)
+                throw new BoosterError("Обнови окно события.",409);
+              const result=await durableLobbyAction(token, batch => require("./events/joker-rewards").mutate(
+                profiles,token,input,joker.run()?.id,wallNow(),batch));
+              chestReceipt=result?.lastChest;
+            }
+          }
+          const current=profiles.find(token);
+          return reply(200,{...joker.state(current),lastChest:chestReceipt||current.joker?.lastChest||null});
+        }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля
         // и повторной обработки ожидающего сохранения по запросу клиента.
         if (req.url === "/api/arena/availability" && req.method === "GET") {
@@ -1209,6 +1237,9 @@ function createGameServer({
       return;
     }
     if (socket.destroyed) return;
+    if (req.url === "/ws/joker") {
+      joker.attach(req,socket,head,profiles.find(sessionToken(req)));return;
+    }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
     if (!rooms.has(roomId) || wss.clients.size >= arenaRooms.directory.policy.maximumArenaPlayers) {
@@ -1223,6 +1254,9 @@ function createGameServer({
     if (profile && profileConnections.has(profile.id)) {
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
       return;
+    }
+    if (profile && joker.occupied(profile.id)) {
+      socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
     }
     if (match) {
       const ticket = (req.headers["sec-websocket-protocol"] || "")
@@ -2162,6 +2196,7 @@ function createGameServer({
       return [];
     }
     observeArenaTurn(rateNow());
+    joker.tick();
     stateWorkers.drainMixed();
     // Единая очередь сохранения: отказ записи останавливает шаги всех комнат,
     // следующий тик повторяет тот же пакет без повторной выдачи наград.
@@ -2367,6 +2402,7 @@ function createGameServer({
     clearTimeout(arenaTestingRetry);
     clearTimeout(maintenanceRetry);
     stopTicks?.();
+    joker.close();
     performanceMonitor.close();
     clearInterval(heartbeat);
     clearInterval(competitionTimer);

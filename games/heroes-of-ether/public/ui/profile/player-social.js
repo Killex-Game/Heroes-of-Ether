@@ -540,7 +540,7 @@
         privacy.append(anonymous, el("span", "", "Подарить анонимно"));
         const message = el("textarea", "gift-message");
         message.setAttribute("aria-label", "Сообщение к подарку");
-        message.placeholder = "Сообщение к подарку · до 120 символов";
+        message.placeholder = "Сообщение к подарку (до 120 символов)";
         message.rows = 2;
         message.oninput = () => {
           const letters = Array.from(message.value);

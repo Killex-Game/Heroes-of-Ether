@@ -89,7 +89,9 @@
       // Earned achievements stay above ordinary lobby windows without closing
       // those windows or discarding their forms. Required onboarding wins above.
       const achievement = document.getElementById("achievementNotice");
-      if (document.body.dataset.screen === "lobby" && achievement?.open && achievement !== dialog)
+      const chestReceipt=document.querySelector('#chestRewardDialog[open]:is([data-chest-theme="secret"],[data-chest-theme="joker"])');
+      if (chestReceipt && dialog === achievement) window.KillexWindows.open(chestReceipt);
+      else if (!chestReceipt && document.body.dataset.screen === "lobby" && achievement?.open && achievement !== dialog)
         window.KillexWindows.open(achievement);
     },
   });

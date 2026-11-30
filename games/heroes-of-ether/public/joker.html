@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Джокер и Фокусник | Герои Эфира</title><link rel="stylesheet" href="styles/theme/game-controls.css"><link rel="stylesheet" href="styles/components/quick-slot-editor.css"><link rel="stylesheet" href="ui/progression/joker.css">
+<link rel="stylesheet" href="styles/base/fonts.css"><link rel="stylesheet" href="styles/components/title-and-chest-panels.css?v=joker-chests"><link rel="stylesheet" href="styles/layout/dialog-and-menu-sizing.css"><link rel="stylesheet" href="styles/theme/prism-buttons.css"><script src="shared/control-state.js"></script></head>
+<body>
+<main id="lobby"><header><a href="./">‹ В лобби</a><div><span id="wallet">0</span><img class="ruby" src="assets/events/joker/ruby.webp" alt="драгоценных камней"><button id="sound" aria-label="Включить музыку">♫</button></div></header>
+<section class="stage"><div class="intro"><h1>Джокер<br><i>и Фокусник</i></h1>
+<p>Казна пуста. Джокер унёс королевские камни, а его сообщник уже тасует колоду. Перехвати беглеца на арене.</p>
+<section class="event-loadout" aria-labelledby="kit-heading"><h2 id="kit-heading">Бустеры в бой</h2><div class="joker-slots" id="equipment"></div></section><button class="primary" id="play">Играть</button><div id="queue" aria-live="polite"></div></div>
+<div class="portraits"><img class="duo" src="assets/events/joker/lobby-duo.webp" alt="Джокер с украденным рубином и Фокусник с картами"></div></section>
+<section class="panels"><article><h2>Укротители</h2><small>Камни за всё событие</small><ol id="leaders"></ol></article>
+<article class="progress"><img src="assets/events/joker/medal.webp" alt=""><div><h2>Победы над Джокером</h2><strong id="wins"></strong><progress id="bar" max="100" value="0"></progress><small>100 побед откроют регалию и картину в альбоме.</small></div></article>
+<article class="shop"><h2>Добыча беглецов</h2><button id="boost">Камни ×3 на 3 часа за 250 эфира</button><button id="chest"><img src="assets/events/joker/chest.webp" alt="">Сундук беглецов за 50 <img class="ruby" src="assets/events/joker/ruby.webp" alt="камней"></button><button id="scratch">Открыть скретч-набор</button></article></section></main>
+<section id="arena" hidden>
+  <canvas id="field" aria-label="Арена Джокера"></canvas>
+  <div class="arena-head"><button id="leave">‹ Выйти</button><div class="health"><strong id="healthLabel">Джокер</strong><span id="hp"></span><progress id="bossBar" max="384000"></progress></div></div>
+  <div id="omen" hidden><img src="assets/events/joker/magician.webp" alt="Фокусник"><b>Карта фокусника</b></div>
+  <div class="battle-top"><b>Урон по боссу</b><ol id="damage"></ol></div>
+  <div class="elixir-gauge" id="power" role="meter" aria-label="Эликсиры" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0">
+    <div class="elixir-heading"><span><img src="assets/events/ether-alchemy/v1/potion-strength.webp" alt="">Эликсиры</span><strong id="elixirDamage">Урон ×1</strong></div>
+    <div class="elixir-scale" aria-hidden="true">
+      <span>×1</span><span>×2</span><span>×3</span><span>×4</span><span>×5</span>
+      <div class="elixir-track"><div class="elixir-fill"></div></div>
+    </div>
+  </div>
+  <button id="split" aria-label="Деление, пробел">Деление</button>
+  <div class="arena-foot"><span id="effects"></span><div id="weapons" class="joker-slots" aria-label="Слоты арены"></div></div>
+</section>
+<dialog id="bag"><header><h2 id="bagTitle">Инвентарь</h2><button id="bagClose" aria-label="Закрыть">×</button></header><div id="bagItems"></div><button id="unequip">Освободить слот</button></dialog>
+<dialog id="notice"><h2 id="noticeTitle"></h2><div id="noticeText"></div><div class="choices" id="actions"></div></dialog>
+<dialog id="scratchLayer" aria-labelledby="scratchTitle"><section class="scratch-stage"><h2 id="scratchTitle">Выбери одну карту</h2><div class="deck" id="deck"></div><p id="scratchHint" aria-live="polite"></p><button id="done" hidden>Готово</button></section></dialog>
+<script src="ui/progression/greatness-label.js"></script>
+<audio id="music" loop preload="none"></audio><script src="shared/platform-contract.js"></script><script src="shared/arena-backgrounds.js"></script><script src="arena/food-and-frame-renderer.js"></script><script src="shared/projectile-renderer.js"></script><script src="shared/quick-slot-rules.js"></script><script src="shared/art-revision.js"></script><script src="ui/layout/modal-stack.js"></script><script src="ui/layout/dialog-content-layout.js"></script><script src="ui/progression/chest-opening-dialog.js?v=joker-chests"></script><script src="ui/progression/joker-slots.js"></script><script src="ui/progression/joker.js"></script></body></html>

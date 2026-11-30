@@ -874,7 +874,7 @@
       const c = this.owner.profile?.clanChests;
       if (!c) return;
       const profile = this.owner.profile;
-      const key = JSON.stringify([c, profile.honors, profile.quests?.pending, profile.easter?.chests, profile.fridayChests,
+      const key = JSON.stringify([c, profile.honors, profile.quests?.pending, profile.easter?.chests, profile.fridayChests,profile.jokerChests,
         (profile.account?.vipUntil || 0) > Date.now(), (profile.account?.premiumUntil || 0) > Date.now(),
         this.busy, this.owner.purchasesBlocked()]);
       if (key === this.renderKey) return;
@@ -897,7 +897,7 @@
         easterChests.length +
         queuedClans.length +
         friday.length -
-        fridayChests.length + queuedTitles.length;
+        fridayChests.length + queuedTitles.length + (profile.jokerChests||[]).filter(item=>!item.stored).length;
       const storedChests = c.items.filter((item) => item.stored);
       const head = el("div", "clan-chest-inventory-heading");
       head.append(
@@ -909,6 +909,13 @@
         ),
       );
       const grid = el("div", "clan-owned-chests");
+      for(const item of profile.jokerChests||[]){
+        const card=el("article","clan-owned-chest");card.dataset.chestId=item.id;
+        card.append(art("assets/events/joker/chest.webp","clan-prize-art"),el("strong","","Сундук беглецов"),
+          el("small","",item.stored?"В сокровищнице":"До "+new Date(item.expiresAt).toLocaleString("ru-RU")),
+          button("Открыть",()=>this.owner.chests.openFugitive(item.id)));
+        grid.append(card);
+      }
       for (const item of titleChests) {
         const card = el("article", "clan-owned-chest title-treasury-chest");
         card.dataset.chestId = item.id;
@@ -1010,6 +1017,7 @@
       }
       if (
         !storedChests.length &&
+        !profile.jokerChests?.length &&
         !questChests.length &&
         !easterChests.length &&
         !fridayChests.length &&

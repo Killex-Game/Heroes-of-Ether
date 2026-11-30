@@ -61,7 +61,7 @@
     if (changed) {
       key = newKey; started = at;
       period = offers.length || promos.length ? 12000 : 120000;
-      entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция · " + window.KillexVirtualProducts.votesLabel(p.votes),
+      entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.votesLabel(p.votes),
         image:"assets/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
       product.replaceChildren(...entries.map(makeSlide));
       current = null;

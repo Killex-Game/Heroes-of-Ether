@@ -9,6 +9,10 @@
   };
   const number = (n) => n.toLocaleString("ru-RU");
   const dayForms = new Intl.PluralRules("ru");
+  const special = {
+    secret: {chestName:"Секретный сундук", sourceName:"Обменник", theme:"secret", icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret"},
+    joker: {chestName:"Сундук беглецов", sourceName:"Джокер и Фокусник", theme:"joker", icon:"assets/events/joker/chest.webp"}
+  };
   class ChestUI {
     constructor(owner) {
       this.owner = owner;
@@ -26,7 +30,7 @@
       const actions = el("div", "chest-modal-actions"),
         yes = el("button", "sf-button", "Да"),
         no = el("button", "sf-button sf-tertiary", "Нет");
-      yes.onclick = () => this.confirmOpening();
+      yes.onclick = () => this.confirmChoice ? this.confirm.close("yes") : this.confirmOpening();
       no.onclick = () => this.confirm.close();
       actions.append(yes, no);
       this.confirm.append(this.confirmIcon, this.confirmText, actions, this.confirm.message);
@@ -235,7 +239,7 @@
       });
       if (destination === "open") {
         this.open(id);
-        this.confirmOpening();
+        if (chest.tier !== "secret") this.confirmOpening();
       } else if (destination === "store") {
         const key = "store:" + id;
         const requestId = this.requests[key] ||= window.KillexRequestIds.create();
@@ -258,12 +262,48 @@
       const title = this.title(id);
       if (!title) return;
       this.selectedBattleClan = title.battleClaim ? title.sourceClanId : null;
-      this.confirm.dataset.chestTheme = title.art || id;
+      this.displayConfirmation(title, id);
+    }
+    displayConfirmation(title, id) {
+      this.confirm.dataset.chestTheme = title.theme || (title.tier === "secret" ? "secret" : title.art || id);
       this.confirmIcon.src = window.KillexArtRevision.url(title.icon || window.KillexProgressionArt.chest(title.art || id, 256));
       this.confirmText.textContent = `Вы уверены что хотите открыть «${title.chestName}»?`;
       this.confirm.message.textContent = "";
       window.KillexWindows.open(this.confirm);
       this.no.focus();
+    }
+    askToOpen(kind) {
+      if(this.busy || this.confirm.open || this.confirmChoice)return Promise.resolve(false);
+      this.selectedBattleClan=null;
+      this.confirm.returnValue="";
+      this.confirmChoice=true;
+      return new Promise(resolve=>{
+        const closed=()=>{
+          this.confirmChoice=false;
+          resolve(this.confirm.returnValue==="yes");
+        };
+        this.confirm.addEventListener("close",closed,{once:true});
+        this.displayConfirmation(special[kind],kind);
+        if(!this.confirm.open){
+          this.confirm.removeEventListener("close",closed);this.confirmChoice=false;resolve(false);
+        }
+      });
+    }
+    showSpecial(kind,reward,requestId) {
+      const offer=special[kind];
+      this.showReceived({...reward,requestId},{...offer,receiptTitle:`Открыв «${offer.chestName}», вы нашли:`});
+    }
+    async openFugitive(id) {
+      if (!(await this.askToOpen("joker"))) return;
+      const key="joker:"+id,requestId=this.requests[key] ||= window.KillexRequestIds.create();
+      try {
+        const res=await fetch("/api/joker",{method:"POST",headers:{"Content-Type":"application/json"},
+          body:JSON.stringify({action:"openChest",chestId:id,requestId}),signal:AbortSignal.timeout(12000)});
+        const result=await res.json();if(!res.ok)throw Error(result.error);
+        delete this.requests[key];
+        this.showSpecial("joker",result.lastChest,requestId);
+        await this.owner.load(true);
+      } catch(error){this.owner.status(error.message,true);}
     }
     confirmOpening() {
       if (this.busy || this.owner.purchasesBlocked()) return;
@@ -291,7 +331,7 @@
       const title = received
         ? { source: "friday", name: offer.sourceName || "Лавка Мани", icon: offer.icon }
         : this.title(r.id);
-      this.reward.dataset.chestTheme = title.art || r.id;
+      this.reward.dataset.chestTheme = offer?.theme || (title.tier==="secret" ? "secret" : title.art || r.id);
       this.reward.dataset.state = "opened";
       this.rewardRank.textContent = ["easter", "friday"].includes(title.source)
         ? title.name

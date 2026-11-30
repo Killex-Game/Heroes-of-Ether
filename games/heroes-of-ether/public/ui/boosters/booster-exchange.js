@@ -12,8 +12,9 @@
   const picture = src => { const img = el("img"); img.src = window.KillexArtRevision.url(src); img.alt = ""; return img; };
   const units = {coins:"монет", crystals:"кристаллов"};
   class BoosterExchange {
-    constructor(updateProfile) {
+    constructor(updateProfile,chests) {
       this.updateProfile = updateProfile;
+      this.chests = chests;
       this.selected = new Map(); this.visit = 0;
       const dialog = this.dialog = el("dialog","booster-dialog exchange-dialog");
       dialog.id = "boosterExchangeDialog"; dialog.setAttribute("aria-labelledby","exchangeTitle");
@@ -100,7 +101,7 @@
         }
         tile.append(art,el("strong","",item.name),el("small","",price));
         offers.append(tile);
-        picker.add(new Option(item.name + " · " + price,item.id));
+        picker.add(new Option(item.name + " - " + price,item.id));
       }
       const item = data.offers.find(o => o.id === this.active) || data.offers[0];
       if (!data.offers.some(o => o.id === this.active)) offers.firstChild.setAttribute("aria-pressed","true");
@@ -111,7 +112,7 @@
       if (item.chances) {
         const list = el("details"), title = el("summary","",item.chanceTitle || "Шансы выпадения"); list.append(title);
         const chances = el("div","exchange-chances");
-        for (const prize of item.chances) chances.append(el("div","exchange-chance",prize.chance+"% · "+prize.label));
+        for (const prize of item.chances) chances.append(el("div","exchange-chance",prize.chance+"% - "+prize.label));
         if (item.chanceNote) chances.append(el("p","exchange-help",item.chanceNote));
         list.append(chances);
         details.append(list);
@@ -126,8 +127,8 @@
         const n = selectedTotal();
         const currencyReward = variable ? Object.keys(item.reward)[0] : null;
         const claimed = item.reward?.chest && data.chestDay === data.day;
-        cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" · Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
-          variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" · К получению: "+(Math.floor(n/amount)*item.reward[currencyReward]).toLocaleString("ru-RU")+" "+units[currencyReward] :
+        cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" - Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
+          variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" - К получению: "+(Math.floor(n/amount)*item.reward[currencyReward]).toLocaleString("ru-RU")+" "+units[currencyReward] :
           "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
         confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : variable ? n < amount || n % amount !== 0 : n !== amount));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
@@ -156,8 +157,8 @@
             refresh();
           };
           const minus = button("−",()=>change(-step)), count = el("output"), plus = button("+",()=>change(step));
-          minus.setAttribute("aria-label","Убрать "+step+" · "+stock.name);
-          plus.setAttribute("aria-label","Добавить "+step+" · "+stock.name);
+          minus.setAttribute("aria-label","Убрать "+step+" - "+stock.name);
+          plus.setAttribute("aria-label","Добавить "+step+" - "+stock.name);
           plus.dataset.value = step * worth(stock); plus.dataset.step = step; plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
           const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+step>stock.count || (!variable && selectedTotal() + step * worth(stock) > amount); };
           update(); row.append(picture(stock.icon),name,minus,count,plus); grid.append(row);
@@ -177,6 +178,8 @@
       if (!this.pending && (item.id === "secret" || item.reward?.chest)) {
         destination = await window.KillexChestDestination.choose(item.name, {secret:item.id === "secret", full:this.data.full});
         if (!destination || !this.dialog.open || this.busy) return;
+        if (item.id==="secret" && destination==="open" && !(await this.chests.askToOpen("secret")))return;
+        if (!this.dialog.open || this.busy)return;
       }
       this.busy = true;
       const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,
@@ -195,7 +198,10 @@
         this.updateProfile(result.profile);
         this.selected.clear();
         const openedSecret = input.offerId === "secret" && input.destination === "open";
-        window.KillexWindows.notice(this.dialog,openedSecret ? "Секретный сундук открыт" : "Обмен завершён",result.rewardText);
+        if(openedSecret){
+          const {coins,crystals,greatness,vipHours,...items}=result.reward;
+          this.chests.showSpecial("secret",{coins,crystals,greatness,vipMs:(vipHours||0)*3600000,items},input.requestId);
+        }else window.KillexWindows.notice(this.dialog,"Обмен завершён",result.rewardText);
       } catch (error) {
         if (!window.KillexChestDestination.showIfFull(error.message))
           window.KillexWindows.notice(this.dialog,"Обмен не завершён",this.pending ? "Ответ задерживается. Повтори запрос, чтобы узнать результат." : error.message);

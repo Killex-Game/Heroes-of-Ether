@@ -14,6 +14,7 @@ function waitingHours(p, at) {
 }
 function entries(p) {
   return [
+    ...(p.joker?.chests || []).map(chest=>({chest,kind:"joker"})),
     ...(p.clanChests?.items || []).map((chest) => ({ chest, kind: "clan" })),
     ...(p.quests?.pending || []).map((chest) => ({ chest, kind: "quest" })),
     ...(p.easter?.chests || []).map((chest) => ({ chest, kind: "easter" })),
@@ -177,6 +178,7 @@ function fill(p, at) {
     }
     if (p.easter) p.easter.chests = p.easter.chests.filter((c) => !ids.has(c.id));
     if (p.blackFriday?.chests) p.blackFriday.chests = p.blackFriday.chests.filter(c => !ids.has(c.id));
+    if (p.joker?.chests) p.joker.chests = p.joker.chests.filter(c => !ids.has(c.id));
     const clan = (p.clanChests ||= { items: [], notices: [] });
     if (ids.has(clan.battleReward?.chestId)) {
       clan.battleReward.status = "expired";
@@ -247,7 +249,7 @@ function fill(p, at) {
 function needsFill(p, at) {
   if (titleStorageDue(p)) return true;
   const sources = [p.clanChests?.items, p.quests?.pending, p.easter?.chests, p.blackFriday?.chests,
-    Object.values(p.honors?.storage || {})];
+    Object.values(p.honors?.storage || {}),p.joker?.chests];
   if (!sources.some(rows => rows?.length)) return false;
   const a = accounts.benefits(p, at),
     limit = a.premium ? 12 : a.vip ? 10 : 7,
@@ -286,7 +288,7 @@ function needsFill(p, at) {
 }
 function fillDetached(p, at) {
   if (!needsFill(p, at)) return false;
-  for (const [field, rows] of [["clanChests","items"],["quests","pending"],["easter","chests"],["blackFriday","chests"]])
+  for (const [field, rows] of [["clanChests","items"],["quests","pending"],["easter","chests"],["blackFriday","chests"],["joker","chests"]])
     if (p[field]?.[rows]) p[field] = {...p[field], [rows]:p[field][rows].map(c=>({...c}))};
   if (p.clanChests?.battleReward) p.clanChests.battleReward = {...p.clanChests.battleReward};
   return fill(p, at);

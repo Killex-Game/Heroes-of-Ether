@@ -1,0 +1,368 @@
+"use strict";
+const { randomUUID } = require("node:crypto");
+const { JokerTactics,eligible }=require("./joker-tactics");
+
+const sandbox = require("../arena/arena-names").groups.find(group=>group.id==="sandbox").world;
+const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.height*33/34), HP = 384000, MASS_CAP = 10000;
+const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
+const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../arena/arena-simulation");
+const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
+const { BOOSTERS } = require("../boosters/booster-catalog");
+const SHOTS = require("./joker-weapons");
+const abilities = require("./joker-abilities");
+const NEGATIVES = Object.freeze({ freeze: 10000, poison: 10000, stone: 5000, web: 3500, lock: 7000 });
+const limit = (x,min,max) => Math.min(max,Math.max(min,x));
+const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
+const massForBoss = health => Math.min(20000,Math.max(0,health)/3);
+const parts = require("./joker-player-parts");
+const {radius} = parts;
+const strength = p => Math.max(1,p.stacks);
+function collect(p) {
+  if(p.stacks>=ELIXIR.max)return false;
+  p.stacks++;
+  return true;
+}
+function damage(battle,p,amount) {
+  const taken = Math.min(battle.hp,Math.max(0,Math.round(amount)));
+  battle.hp -= taken;
+  p.damage += taken;
+}
+function spawnPoint(index,count) {
+  const a=2*Math.PI*index/count;
+  const dx=Math.cos(a),dy=Math.sin(a),margin=radius(1400)+18;
+  const distance=Math.min((WIDTH/2-margin)/Math.abs(dx),(HEIGHT/2-margin)/Math.abs(dy));
+  return {x:WIDTH/2+dx*distance,y:HEIGHT/2+dy*distance};
+}
+function newActor(person,index,count) {
+  const {x,y}=spawnPoint(index,count);
+  return {...person,x,y,aimX:x,aimY:y,mass:1400,damage:0,stacks:0,ready:0,
+    effects:{},itemReady:{},uses:{},nextContact:0,botChoice:index,abandoned:false,life:1,spawnSerial:1};
+}
+class JokerBattle {
+  constructor(people,start,rng=Math.random) {
+    this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start;
+    this.width=WIDTH;this.height=HEIGHT;
+    this.hp=HP; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+30000;this.castNumber=0;
+    this.players=people.map((p,i)=>newActor(p,i,people.length));
+    this.shots=[];this.burns=[];this.end=0;this.sequence=0;
+    this.tactics=new JokerTactics(this,start);
+    this.elixirs=Array.from({length:ELIXIR.count},(_,i)=>this.pickup(i,ELIXIR.count));
+    this.food=Array.from({length:ETHER_COUNT},(_,i)=>this.naturalPickup(i));
+    this.etherMap=JSON.stringify({etherMap:this.food.map(({x,y,radius,value,color})=>({x,y,radius,value,color}))});
+  }
+  pickup(i,count) {
+    const cols=count===ELIXIR.count?4:8,rows=Math.ceil(count/cols);
+    return {x:80+((i%cols)+.15+.7*this.rng())*(WIDTH-160)/cols,
+      y:80+(Math.floor(i/cols)+.15+.7*this.rng())*(HEIGHT-160)/rows,returnsAt:0};
+  }
+  naturalPickup(i){
+    const grade=(i*9+8)%20;
+    const type=ETHER_TYPES[grade<5?0:grade<10?1:grade<16?2:3];
+    const x=Math.round((i%ETHER_COLS+.2+.6*this.rng())*WIDTH/ETHER_COLS);
+    const y=Math.round((Math.floor(i/ETHER_COLS)+.2+.6*this.rng())*HEIGHT/ETHER_ROWS);
+    return {x,y,value:type.value,radius:type.radius,color:ETHER_COLORS[i%ETHER_COLORS.length],returnsAt:0};
+  }
+  collectFood(p,now){
+    if(p.effects.lock>now)return;
+    const cells=this.bodies(p),picked=new Map();
+    let natural=0;
+    for(const cell of cells){
+      const r=radius(cell.mass),reach=r+9;
+      const xmin=Math.max(0,Math.floor((cell.x-reach)*ETHER_COLS/WIDTH)),xmax=Math.min(ETHER_COLS-1,Math.floor((cell.x+reach)*ETHER_COLS/WIDTH));
+      const ymin=Math.max(0,Math.floor((cell.y-reach)*ETHER_ROWS/HEIGHT)),ymax=Math.min(ETHER_ROWS-1,Math.floor((cell.y+reach)*ETHER_ROWS/HEIGHT));
+      for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
+        const f=this.food[y*ETHER_COLS+x];
+        if(!f || f.returnsAt>now || picked.has(f) || dist(cell,f)>=r+f.radius)continue;
+        picked.set(f,cell);natural+=f.value;
+      }
+      for(let i=ETHER_COUNT;i<this.food.length;i++){
+        const f=this.food[i];if(!picked.has(f)&&dist(cell,f)<r+7)picked.set(f,cell);
+      }
+    }
+    if(natural && !p.bot && this.creditNatural && !this.creditNatural(p,natural))return;
+    for(const [f,cell] of picked){
+      this.gainMass(p,f.amount||f.value,cell);
+      if(f.amount){this.food.splice(this.food.indexOf(f),1);}else f.returnsAt=now+(this.forming?3000:6000);
+    }
+  }
+  addPlayer(person){
+    const player=newActor(person,this.players.length,15);
+    this.players.push(player);return player;
+  }
+  begin(now){
+    this.forming=false;this.start=now;this.last=now;this.castAt=now+30000;
+    this.tactics=new JokerTactics(this,now);
+    for(const p of this.players)p.guardUntil=now+4500;
+  }
+  collectElixirs(p,now){
+    for(let i=0;i<this.elixirs.length;i++){
+      const e=this.elixirs[i];
+      if(e.returnsAt && e.returnsAt<=now)this.elixirs[i]=this.pickup(i,ELIXIR.count);
+      else if(!e.returnsAt && this.bodies(p).some(body=>dist(body,e)<radius(body.mass)+13)){
+        collect(p); e.returnsAt=now+ELIXIR.respawn;
+      }
+    }
+  }
+  aim(p,x,y) {
+    if(Number.isFinite(x)&&Number.isFinite(y)){p.aimX=limit(x,0,WIDTH);p.aimY=limit(y,0,HEIGHT);}
+  }
+  canUse(p,id,now,x=p.aimX,y=p.aimY) {
+    const item=abilities.itemFor(id), shot=SHOTS[id];
+    if(!item || this.forming || this.end || p.abandoned || p.respawnAt>now || p.itemReady[id]>now || (p.bot && p.ready>now))return false;
+    if(item.kind==="mass")return p.mass<MASS_CAP;
+    if(id==="sponge")return !!p.parts;
+    if(item.kind==="shield")return !(p.shieldUntil>now);
+    if(item.kind==="speed")return !(p.effects.speed>now);
+    if(id==="easter_egg")return !(p.effects.easter_egg>now);
+    if(["nut","cake","rose"].includes(id))return Math.hypot(x-p.x,y-p.y)>=1;
+    return !!shot && (shot.channel || Math.hypot(x-p.x,y-p.y)>=1);
+  }
+  shoot(p,id,now,x=p.aimX,y=p.aimY,temporary=false) {
+    if(!this.canUse(p,id,now,x,y))return false;
+    const item=abilities.itemFor(id),s=SHOTS[id],multiplier=strength(p);
+    p.itemReady[id]=now+(s?.cooldown??item.cooldownMs);
+    if(p.bot)p.ready=p.itemReady[id];
+    if(!temporary)p.uses[id]=(p.uses[id]||0)+1;
+    if(s && multiplier>1)p.stacks--;
+    if(item.kind==="mass"){this.gainMass(p,item.amount);return true;}
+    if(id==="sponge"){delete p.parts;return true;}
+    const origin=parts.nearest(p,x,y);
+    if(item.kind==="speed"){p.effects.speed=now+item.durationMs;return true;}
+    if(id==="easter_egg"){p.effects[id]=now+item.durationMs;p.growthAt=now+item.tickMs;return true;}
+    if(["nut","cake","rose"].includes(id)){
+      const a=Math.atan2(y-origin.y,x-origin.x);
+      this.shots.push({id:++this.sequence,kind:id,owner:p,x:origin.x,y:origin.y,dx:Math.cos(a),dy:Math.sin(a),
+        left:item.maxDistance,speed:item.flightSpeed});return true;
+    }
+    if(item.kind==="shield"){
+      p.shield=id;p.shieldUntil=now+item.durationMs;p.effects[id]=p.shieldUntil;p.icePower=multiplier;p.iceContacts=new Set();return true;
+    }
+    if(s.channel){
+      p.channels||={};p.channels[id]={until:now+item.durationMs,next:now+s.period,power:multiplier,originId:origin.bodyId||0};
+      return true;
+    }
+    const count=s.fan||1,angle=Math.atan2(y-origin.y,x-origin.x);
+    for(let i=0;i<count;i++){
+      const heading=angle+(count>1?(i/(count-1)-.5)*s.spread:0);
+      this.shots.push({id:++this.sequence,kind:id,owner:p,x:origin.x,y:origin.y,dx:Math.cos(heading),dy:Math.sin(heading),
+        left:s.reach??item.maxDistance??470,speed:s.speed??item.flightSpeed??400,damage:s.damage*multiplier,until:now+18000});
+    }
+    return true;
+  }
+  cast(now) {
+    this.castNumber++;this.castAt+=30000;
+    for(const p of this.players){
+      if(p.abandoned||p.respawnAt>now||p.shield==="clan_shield"&&p.shieldUntil>now)continue;
+      const options=Object.keys(NEGATIVES);
+      for(let i=0;i<3;i++){
+        const [effect]=options.splice(Math.floor(this.rng()*options.length),1);
+        p.effects[effect]=now+NEGATIVES[effect];
+      }
+    }
+  }
+  step(now) {
+    if(this.end)return;
+    // Substeps preserve contact and projectile flight on a late server tick.
+    while(this.last<now && !this.end){
+      const next=Math.min(this.last+100,now);
+      this.advance(next,(next-this.last)/1000);this.last=next;
+    }
+  }
+  advance(now,dt) {
+    const move=(o,x,y,speed)=>{const dx=x-o.x,dy=y-o.y,n=Math.hypot(dx,dy);if(n>1){
+      const shift=Math.min(speed*dt,n)/n;o.x=limit(o.x+dx*shift,12,WIDTH-12);o.y=limit(o.y+dy*shift,12,HEIGHT-12);}};
+    if(this.forming){
+      for(const p of this.players)if(!p.abandoned){parts.moveParts(p,p.aimX,p.aimY,225,dt,now,this);this.collectElixirs(p,now);this.collectFood(p,now);}
+      return;
+    }
+    if(now>=this.castAt)this.cast(now);
+    this.tactics.step(now,dt);
+    for(const p of this.players){
+      if(p.abandoned||p.respawnAt>now)continue;
+      if(p.respawnAt){
+        const choices=Array.from({length:16},(_,i)=>spawnPoint(i+p.botChoice,16));
+        const clearance=spot=>Math.min(...this.tactics.parts.map(b=>dist(spot,b)-this.tactics.radius(b)),...this.players.filter(o=>o!==p&&eligible(o,now)).flatMap(o=>this.bodies(o).map(c=>dist(spot,c)-radius(c.mass))));
+        const safe=choices.reduce((best,spot)=>clearance(spot)>clearance(best)?spot:best);
+        Object.assign(p,safe);p.mass=1400;p.guardUntil=now+4500;
+        p.aimX=p.x;p.aimY=p.y;delete p.respawnAt;delete p.pull;
+      }
+      const b=this.tactics.parts.reduce((a,t)=>dist(p,t)<dist(p,a)?t:a);
+      let ax=p.aimX,ay=p.aimY;
+      if(p.bot){
+        const angle=p.botChoice*2.4,range=massForBoss(this.hp)*b.share*1.32<p.mass?0:this.tactics.radius(b)+32;
+        ax=b.x+Math.cos(angle)*range;ay=b.y+Math.sin(angle)*range;
+        if(dist(p,b)-this.tactics.radius(b)<480){this.aim(p,b.x,b.y);this.shoot(p,p.botChoice%2?'rocket':'fire',now)}
+      }
+      if(p.effects.stone>now){const d=ax-p.x;ax=p.x-(ay-p.y);ay=p.y+d;}
+      if(p.turbo)abilities.turbo.update(p,now);
+      if(p.pet){
+        abilities.pets.tick(this,p,now);
+        if(!(p.shieldUntil>now)){
+          const granted=p.pet.stats.shieldId;
+          if(p.effects[granted]>now){p.shield=granted;p.shieldUntil=p.effects[granted];}
+        }
+      }
+      const speed=(p.effects.freeze>now?155:225)*(p.effects.speed>now?BOOSTERS.get("speed").multiplier:1)*(1+(p.turbo?.active?0.3:0)+abilities.pets.speed(p))*
+        (p.shield==="golden_shield"&&p.shieldUntil>now?1+BOOSTERS.get("golden_shield").speedBonus:1)*
+        (p.channels?.laser?.until>now?BOOSTERS.get("laser").speedMultiplier:1);
+      parts.moveParts(p,ax,ay,p.effects.web>now?0:speed,dt,now,this);
+      if(p.pull?.until>now){for(const body of this.bodies(p))move(body,body.x+p.pull.dx*100,body.y+p.pull.dy*100,470);parts.sync(p);}
+      if(p.effects.poison>now){const cells=this.bodies(p);for(const b of cells)b.mass=Math.max(2,b.mass-12*dt/cells.length);parts.sync(p);}
+      if(p.growthAt<=now && (p.effects.easter_egg>=now||p.effects.cake>=now)){
+        const egg=p.effects.easter_egg>=now;
+        this.gainMass(p,egg?50:Math.max(1,Math.floor(p.mass*.01)));
+        p.growthAt+=egg?2000:1000;
+      }
+      this.collectElixirs(p,now);
+      this.collectFood(p,now);
+      this.tickPowers(p,now);
+      for(const cell of [...this.bodies(p)]){
+        if(!this.hp || !eligible(p,now))break;
+        const current=this.bodies(p).find(b=>(b.bodyId||0)===(cell.bodyId||0));if(!current)continue;
+        for(const boss of this.tactics.parts){
+          if(!(p.effects.lock>now)&&this.tactics.bite(boss,p,current))break;
+          if(!(boss.lockUntil>now)&&massForBoss(this.hp)*boss.share>=1.32*current.mass&&dist(current,boss)<this.tactics.radius(boss)-radius(current.mass)*RULES.ABSORB_DEPTH){
+            this.tactics.eat(p,now,current);break;
+          }
+        }
+      }
+    }
+    if(this.hp)this.resolvePlayerBites(now);
+    this.shots=this.shots.filter(s=>{
+      if(!this.hp || s.owner.abandoned)return false;
+      const len=Math.min(dt*s.speed,s.left);
+      if(["nut","rose","cake"].includes(s.kind)){
+        s.x+=len*s.dx;s.y+=len*s.dy;s.left-=len;
+        const target=this.players.find(p=>p!==s.owner && !p.abandoned && !(p.respawnAt>now) && this.bodies(p).some(cell=>dist(cell,s)<radius(cell.mass)+8));
+        if(s.kind!=="nut"&&target){
+          if(s.kind==="rose"){delete target.effects.easter_egg;delete target.effects.cake;}
+          else{delete target.effects.rose;target.growthAt=now+1000;}
+          target.effects[s.kind]=now+BOOSTERS.get(s.kind).durationMs;return false;
+        }
+        if(s.kind==="nut"&&s.left<=0)for(let i=0;i<10;i++){
+          const a=i*2*Math.PI/10;
+          this.food.push({x:limit(s.x+36*Math.cos(a),12,WIDTH-12),y:limit(s.y+36*Math.sin(a),12,HEIGHT-12),amount:25});
+        }
+        return s.left>0;
+      }
+      const hit=this.tactics.parts.find(b=>{
+        const projection=limit((b.x-s.x)*s.dx+(b.y-s.y)*s.dy,0,len);
+        return Math.hypot(b.x-s.x-s.dx*projection,b.y-s.y-s.dy*projection)<=this.tactics.radius(b)+8;
+      });
+      if(hit){
+        this.impact(s,hit,now);return false;
+      }
+      s.left-=len;s.x+=len*s.dx;s.y+=len*s.dy;
+      return (s.left>0 || SHOTS[s.kind]?.trap && now<s.until) && s.x>=0&&s.x<=WIDTH&&s.y>=0&&s.y<=HEIGHT;
+    });
+    this.burns=this.burns.filter(t=>{
+      if(t.owner.abandoned)return false;
+      if(now>=t.next){damage(this,t.owner,t.damage);t.next+=t.period;t.remaining--;}
+      return t.remaining>0;
+    });
+    if(!this.hp)this.end=now;
+  }
+  bodies(p){return parts.bodies(p);}
+  loseCell(p,cell,now){
+    if(p.parts){p.parts=p.parts.filter(b=>b!==cell);parts.sync(p);return;}
+    p.respawnAt=now+3500;p.guardUntil=p.respawnAt+4500;
+    p.mass=2;p.effects={};p.shieldUntil=0;p.channels={};p.life++;p.spawnSerial=p.life;p.pull=null;
+    delete p.growthAt;
+    if(p.turbo)p.turbo.active=false;
+  }
+  resolvePlayerBites(now){
+    const cells=this.players.filter(p=>eligible(p,now)).flatMap(p=>this.bodies(p).map(cell=>({
+      id:p.id,p,bodyId:cell.bodyId||0,x:cell.x,y:cell.y,mass:cell.mass,radius:radius(cell.mass),effects:p.effects
+    }))).sort((a,b)=>b.mass-a.mass||a.id.localeCompare(b.id)||a.bodyId-b.bodyId);
+    if(!cells.length||cells[0].radius<=cells[cells.length-1].radius*RULES.ABSORB_SIZE_RATIO)return;
+    const live=row=>this.bodies(row.p).find(c=>(c.bodyId||0)===row.bodyId);
+    const consumed=new Set();
+    for(let i=0;i<cells.length;i++){
+      const eater=cells[i];if(consumed.has(eater))continue;
+      for(let j=i+1;j<cells.length;j++){
+        const victim=cells[j];
+        if(consumed.has(victim)||!canAbsorb(eater,victim,now))continue;
+        consumed.add(victim);
+        this.gainMass(eater.p,absorptionGain(victim.mass),live(eater));
+        this.loseCell(victim.p,live(victim),now);
+      }
+    }
+  }
+  split(p,now){return !this.end && parts.split(p,now);}
+  gainMass(p,amount,cell){return parts.gain(p,amount,MASS_CAP,cell);}
+  hasEffect(p,kind,now){return kind==="shield" && p.shieldUntil>now;}
+  impact(shot,b,now){
+    const rule=SHOTS[shot.kind], p=shot.owner;
+    if(rule.ticks){
+      this.burns.push({owner:p,damage:shot.damage,next:now+rule.period,period:rule.period,remaining:rule.ticks});
+      return;
+    }
+    damage(this,p,shot.damage);
+    if(rule.slow || rule.trick)b.slowUntil=now+(rule.slow||2000);
+    if(rule.root || rule.trick)b.rootUntil=now+(rule.root||600);
+    if(rule.lock || rule.trick)b.lockUntil=now+(rule.lock||2400);
+    if(rule.pull || rule.push){
+      const direction=rule.push||-rule.pull, r=this.tactics.radius(b);
+      b.x=limit(b.x+shot.dx*direction,r,WIDTH-r);b.y=limit(b.y+shot.dy*direction,r,HEIGHT-r);
+    }
+    if(rule.pullOwner)p.pull={dx:shot.dx,dy:shot.dy,until:now+600};
+  }
+  tickPowers(p,now){
+
+    if(p.shield==="ice_shield" && p.shieldUntil>now){
+      const nearby=new Set();
+      for(const part of this.tactics.parts){
+        if(!this.bodies(p).some(cell=>dist(cell,part)<=radius(cell.mass)+this.tactics.radius(part)+45))continue;
+        nearby.add(part.id);
+        if(!p.iceContacts.has(part.id)){
+          part.slowUntil=now+BOOSTERS.get("freeze").durationMs;
+          damage(this,p,SHOTS.ice_shield.damage*p.icePower);
+        }
+      }
+      p.iceContacts=nearby;
+    }
+    for(const [id,channel] of Object.entries(p.channels||{})){
+      if(now<channel.next)continue;
+      const rule=SHOTS[id],step=rule.period;
+      if(channel.next>channel.until){delete p.channels[id];continue;}
+      channel.next+=step;
+      const origin=this.bodies(p).find(b=>(b.bodyId||0)===(channel.originId||0));
+      if(!origin){delete p.channels[id];continue;}
+      const dx=p.aimX-origin.x,dy=p.aimY-origin.y,n=Math.hypot(dx,dy)||1,bodyRadius=radius(origin.mass);
+      channel.drainDistance=0;
+      for(const part of this.tactics.parts){
+        const r=this.tactics.radius(part);
+        if(id==="laser"){
+          const reach=bodyRadius+BOOSTERS.get(id).reach;
+          const t=limit(((part.x-origin.x)*dx+(part.y-origin.y)*dy)/n,bodyRadius,reach);
+          if(Math.hypot(origin.x+t*dx/n-part.x,origin.y+t*dy/n-part.y)>r+5)continue;
+          part.slowUntil=Math.max(part.slowUntil||0,now+step);
+          this.gainMass(p,Math.min(this.hp,rule.damage*channel.power),origin);
+          channel.drainDistance=Math.max(channel.drainDistance,Math.max(1,t-bodyRadius));
+        }else{
+          if(dist(origin,part)>bodyRadius+r+120)continue;
+          this.tactics.move(part,p.x,p.y,100,step/1000);
+        }
+        damage(this,p,rule.damage*channel.power);
+      }
+    }
+  }
+  laserView(p,now){
+    const beam=p.channels?.laser;if(!beam||beam.until<=now)return null;
+    const body=this.bodies(p).find(b=>(b.bodyId||0)===(beam.originId||0));if(!body)return null;
+    const a=Math.atan2(p.aimY-body.y,p.aimX-body.x),dx=Math.cos(a),dy=Math.sin(a),r=radius(body.mass);
+    return {boosterId:"laser",x:body.x+r*dx,y:body.y+r*dy,dx,dy,beamLength:BOOSTERS.get("laser").reach,drainDistance:beam.drainDistance||0};
+  }
+  ranking(){return this.players.filter(p=>!p.bot&&!p.abandoned).sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));}
+  view(now){
+    const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
+    for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
+    return {id:this.id,forming:!!this.forming,deadline:this.deadline,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
+      width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,portrait:p.portrait,bot:!!p.bot,x:p.x,y:p.y,
+        parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:c.bodyId||0})),splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
+        shield:p.shieldUntil>now?p.shield:null,beam:this.laserView(p,now),
+        vortex:p.channels?.vortex?.until>now,effects:Object.keys(p.effects).filter(k=>p.effects[k]>now)})),
+      shots:this.shots.map(({id,kind,x,y})=>({id,kind,x,y,icon:abilities.itemFor(kind)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:this.food.slice(ETHER_COUNT)};
+  }
+}
+module.exports={JokerBattle,WIDTH,HEIGHT,HP,MASS_CAP,ELIXIR,SHOTS,NEGATIVES,massForBoss,radius,collect,strength};

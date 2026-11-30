@@ -8,6 +8,10 @@ const object = value => value && typeof value === "object" && !Array.isArray(val
 const add = (a, b) => { if (!integer(a) || !integer(b) || !integer(a + b)) throw new BoosterError("Хранилище алхимии переполнено.", 409); return a + b; };
 const empty = Object.freeze({ version: 1, natural: 0, ingredients: Object.freeze({}), learned: Object.freeze([]), equipped: null });
 const runAt = (manager, at) => findRunAt(manager, at, rules.manifest.contentPack);
+function creditNatural(profile, amount) {
+  const saved = profile.alchemy || empty;
+  profile.alchemy = { ...saved, natural: add(saved.natural, amount) };
+}
 function view(profile, manager, at) {
   const saved = profile.alchemy || empty, run = runAt(manager, at);
   const queue = rules.availableQueue(profile);
@@ -133,4 +137,4 @@ function validate(profile) {
         (s.active.ids !== undefined && (!validIds(s.active.ids) || s.active.ids[0] !== s.active.id)))))
     throw Error("Повреждены данные алхимии.");
 }
-module.exports = { manifest: rules.manifest, rules, view, runAt, progress, mutate, validate };
+module.exports = { manifest: rules.manifest, rules, view, runAt, progress, mutate, validate, creditNatural };

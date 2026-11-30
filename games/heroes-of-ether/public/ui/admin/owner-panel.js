@@ -176,7 +176,7 @@
         ),
       );
       b.addEventListener("click", () => choose(p.id).catch(fail));
-      if(p.killReview?.status === 'new') b.append(node('span', 'Kill · На проверке', 'kill-review-badge'));
+      if(p.killReview?.status === 'new') b.append(node('span', 'Kill - На проверке', 'kill-review-badge'));
       $("players").append(b);
     }
     if (!value.players.length) $("players").append(node("p", "Ничего не найдено.", "muted"));
@@ -276,7 +276,7 @@
     if (a === "ban") {
       const catalog = window.KillexModerationCatalog;
       field("Вид нарушения / пункт регламента", "violationRule", [
-        ["", "Указать причину вручную"], ...catalog.rules.map(r => [r.id, r.id + " · " + r.name]),
+        ["", "Указать причину вручную"], ...catalog.rules.map(r => [r.id, r.id + " - " + r.name]),
       ]);
       field("Срок блокировки", "minutes", [
         [60, "1 час"],
@@ -615,18 +615,18 @@
         ["Обновления в секунду", fmt(value.updatesHz)],
         ["Работа такта, p95", fmt(value.tickWorkMs.p95) + " мс"],
         ["Интервал тактов, p95", fmt(value.tickIntervalMs.p95) + " мс",
-          timing.intervalExcess===null?null:"Цель: "+fmt(timing.target)+" мс · сверх цели: "+fmt(timing.intervalExcess)+" мс"],
+          timing.intervalExcess===null?null:"Цель: "+fmt(timing.target)+" мс - сверх цели: "+fmt(timing.intervalExcess)+" мс"],
         [
           "Ожидание цикла, p95",
           value.eventLoop ? fmt(value.eventLoop.p95Ms) + " мс" : "Нет замера",
-          timing.loopExcess===null?null:"Шаг замера: "+fmt(timing.resolution)+" мс · сверх шага: ≈ "+fmt(timing.loopExcess)+" мс",
+          timing.loopExcess===null?null:"Шаг замера: "+fmt(timing.resolution)+" мс - сверх шага: ≈ "+fmt(timing.loopExcess)+" мс",
         ],
         [
           "Очередь прогресса / действий",
           value.persistence.arenaBatches + " / " + value.persistence.queuedActions,
         ],
         ["Память всего процесса (RSS)", fmt(value.memoryMiB.resident) + " МиБ",
-          "Включая рабочие потоки"+(Number.isFinite(value.memoryMiB.heapUsed)?" · JS-куча главного потока: "+fmt(value.memoryMiB.heapUsed)+" МиБ":"")],
+          "Включая рабочие потоки"+(Number.isFinite(value.memoryMiB.heapUsed)?" - JS-куча главного потока: "+fmt(value.memoryMiB.heapUsed)+" МиБ":"")],
         [
           "Журнал до контрольной точки",
           fmt(Math.round(value.persistence.pendingWalBytes / 1024)) + " КиБ",

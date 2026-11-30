@@ -25,11 +25,11 @@
     if(serial!==p.serial)return;p.list.replaceChildren();
     for(const e of result.entries){
      const row=node('details',undefined,'audit-entry'),summary=node('summary');
-     const title=p.source==='security'?e.label:({maintenance:'Технические работы',failure:'Сбой',unavailable:'Недоступность'}[e.mode]||'Проверка')+' · '+(e.kind==='started'?'Начало':'Завершение');
+     const title=p.source==='security'?e.label:({maintenance:'Технические работы',failure:'Сбой',unavailable:'Недоступность'}[e.mode]||'Проверка')+' - '+(e.kind==='started'?'Начало':'Завершение');
      summary.append(node('strong',title),node('time',date(e.at)));row.append(summary);
      if(p.source==='security'){
       row.append(node('p','Кто: '+(e.actorName||e.actorId)),node('p','Учётная запись: '+(e.targetName||e.targetId)));
-      if(e.before?.login)row.append(node('p','Было: '+e.before.name+' · '+e.before.login),node('p','Стало: '+e.after.name+' · '+e.after.login));
+      if(e.before?.login)row.append(node('p','Было: '+e.before.name+' - '+e.before.login),node('p','Стало: '+e.after.name+' - '+e.after.login));
       if(e.passwordChanged)row.append(node('p','Пароль изменён.'));
      }
      if(e.reason)row.append(node('p',p.source==='security'?e.reason:window.KillexOwnerMonitoring.reason(e.reason)));

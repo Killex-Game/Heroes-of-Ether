@@ -23,7 +23,7 @@
       this.data=data;this.dirty=false;this.offerDirty=false;this.scheduleDirty=false;this.root.replaceChildren();
       const header=node('div',null,'friday-heading');header.append(node('h2','Пятничные акции'),button('Обновить',()=>this.load(true)));this.root.append(header);
       this.root.append(node('p','26 наборов: меняй название, цену, состав и лимит покупок. Расписание — по московскому времени. Сохранение сразу применяется в игре; ранее выданные награды сохраняются.'));
-      const state=node('p',!data.enabled?'Общий показ акций выключен в настройках игры.':!data.schedule.enabled?'Пятничные акции на паузе.':data.active?'Сейчас: '+data.offers.find(o=>o.id===data.active.offerId).name+' · до '+date(data.active.endsAt)+' МСК':'Показ включён. Ожидается ближайшая акция.','friday-state');this.root.append(state);
+      const state=node('p',!data.enabled?'Общий показ акций выключен в настройках игры.':!data.schedule.enabled?'Пятничные акции на паузе.':data.active?'Сейчас: '+data.offers.find(o=>o.id===data.active.offerId).name+' - до '+date(data.active.endsAt)+' МСК':'Показ включён. Ожидается ближайшая акция.','friday-state');this.root.append(state);
       this.status=node('p',null,'friday-message');this.status.setAttribute('role','status');this.root.append(this.status);
       const layout=node('div',null,'friday-columns');this.root.append(layout);
       this.renderOffers(layout,data);this.renderSchedule(layout,data);
@@ -33,7 +33,7 @@
     renderOffers(layout,data){
       const panel=node('section',null,'friday-editor');panel.append(node('h3','Содержимое набора'));
       const label=node('label','Набор'),select=node('select');select.setAttribute('aria-label','Набор');
-      data.offers.forEach((o,i)=>{const option=node('option',String(i+1).padStart(2,'0')+' · '+o.name);option.value=o.id;select.append(option);});
+      data.offers.forEach((o,i)=>{const option=node('option',String(i+1).padStart(2,'0')+' - '+o.name);option.value=o.id;select.append(option);});
       select.value=this.selected||data.offers[0].id;this.selected=select.value;label.append(select);panel.append(label);layout.append(panel);
       const area=node('div');panel.append(area);
       const draw=()=>{
@@ -95,8 +95,8 @@
       form.oninput=()=>{this.scheduleDirty=true;};form.onchange=()=>{this.scheduleDirty=true;};
       form.onsubmit=e=>{e.preventDefault();if(this.offerDirty&&!confirm('Набор тоже изменён. Сохранить только расписание и отменить изменения набора?'))return;
         this.save({action:'schedule',schedule:{enabled:enabled.checked,startsOn:start.value||null,startTime:time.value,durationHours:Number(duration.value),repeat:repeat.checked,offerIds:ids},reason:reason.value});};
-      panel.append(node('h3','Ближайшие показы · МСК'),node('p','По сохранённому расписанию'+(data.schedule.enabled?'':', показ на паузе')+'.','muted'));
-      const list=node('ul',null,'friday-upcoming');data.upcoming.forEach(p=>list.append(node('li',date(p.startsAt)+' — '+date(p.endsAt)+' · '+p.name+' · '+p.votes+' гол.')));panel.append(list);
+      panel.append(node('h3','Ближайшие показы - МСК'),node('p','По сохранённому расписанию'+(data.schedule.enabled?'':', показ на паузе')+'.','muted'));
+      const list=node('ul',null,'friday-upcoming');data.upcoming.forEach(p=>list.append(node('li',date(p.startsAt)+' — '+date(p.endsAt)+' - '+p.name+' - '+p.votes+' гол.')));panel.append(list);
     }
     async save(payload){
       if(this.busy)return;
