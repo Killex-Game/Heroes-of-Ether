@@ -29,7 +29,7 @@
           <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-192" y="-192" width="384" height="384"/></g>
         </g></g>`;
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
-      this.exchange = button("Создать 10 ", () => this.convert()); this.exchange.id = "alchemyExchange";
+      this.exchange = button(`Создать ${R.CONCENTRATED_PER_EXCHANGE} `, () => this.convert()); this.exchange.id = "alchemyExchange";
       const currency = el("img", "ether-generator-currency"); currency.src = "assets/menu-icons/128/currency_bucks.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
       gauge.append(el("span", "", "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
       this.dialog.append(head, main); document.body.append(this.dialog);
@@ -59,7 +59,7 @@
         this.requestId = null;
         if (this.owner.getProfile()?.id !== profileId) return;
         this.owner.updateProfile(data.profile);
-        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан","Получено 10 эфира",this.exchange.querySelector("img").src);
+        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан",`Получено ${R.CONCENTRATED_PER_EXCHANGE} эфира`,this.exchange.querySelector("img").src);
       } catch (error) {
         if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Обмен не завершён",error.name === "TimeoutError" || error instanceof TypeError ? "Ответ задерживается. Повтори обмен: повторного списания не будет." : error.message);
       } finally { this.busy = false; this.sync(); }

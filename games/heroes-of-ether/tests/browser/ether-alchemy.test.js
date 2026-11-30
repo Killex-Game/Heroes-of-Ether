@@ -78,8 +78,8 @@ const results=[];
     const box=await page.locator('#etherGeneratorDialog').evaluate(n=>({w:n.clientWidth,sw:n.scrollWidth,h:n.getBoundingClientRect().height,tail:n.getBoundingClientRect().bottom-n.querySelector('main').getBoundingClientRect().bottom}));
     assert(box.sw<=box.w+1&&box.h<=height&&box.tail<=26,JSON.stringify(box));
    }
-   await page.locator('#alchemyExchange').click();
-   await page.getByRole('dialog',{name:'Эфир создан'}).getByText('Получено 10 эфира').waitFor();
+   await page.getByRole('button',{name:'Создать 3 эфира',exact:true}).click();
+   await page.getByRole('dialog',{name:'Эфир создан'}).getByText('Получено 3 эфира').waitFor();
    await page.getByRole('dialog',{name:'Эфир создан'}).getByRole('button').click();
    assert.equal(f.p().alchemy.natural,50000);assert.match(await page.locator('.alchemy-natural').textContent(),/50\s000/);
    await page.evaluate(()=>document.getElementById('etherGeneratorDialog').close());

@@ -30,8 +30,9 @@ test("natural ether is permanent, cumulative and preserves overflow; exchange is
   const input = f.input("exchange"), before = f.p().wallet.bucks;
   f.act(input);
   assert.equal(f.view().natural, 50000);
-  assert.equal(f.p().wallet.bucks, before + 10);
+  assert.equal(f.p().wallet.bucks, before + 3);
   assert.equal(f.act(input).replay, true);
+  assert.equal(f.p().wallet.bucks, before + 3);
   assert.equal(f.view().natural, 50000);
   assert.throws(() => f.act(f.input("exchange")), /100 000/);
   const snapshot = JSON.stringify(f.p());
