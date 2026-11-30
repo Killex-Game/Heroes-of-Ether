@@ -128,12 +128,19 @@ function createGameServer({
     throw new Error("External action queue belongs to another profile store");
   const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize });
   joker.actions = boosterQueue;
+  joker.chatHistory = sendChatHistory;
+  joker.sendChat = sendArenaChat;
   joker.disabled = () => closing || maintenance.active || arenaTesting.active;
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
     now: wallNow,
   });
-  profiles.isOnline = (id) => profileConnections.has(id) || presence.isOnline(id);
-  profiles.clanArenaFor = (viewer, member) => !profileConnections.has(viewer) && arenaRooms.memberArena(viewer, member);
+  const inPlayerArena = id => profileConnections.has(id) || joker.occupied(id);
+  const onlineCounts = () => presence.counts(
+    [...profileConnections.keys(), ...joker.positions.keys()],
+    id => { const player = profiles.byId(id); return !!player && !player.testBot; },
+  );
+  profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
+  profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
   // Reads and unrelated lobby changes must not settle the day ahead of queued
   // arena progress. The ordinary flush/timer retries after durable publication.
   const clanQuestBoundary = require("./arena/clan-quest-boundary");
@@ -173,7 +180,7 @@ function createGameServer({
   const clans = new ClanService(profiles);
   let lobbyBots;
   const botAvailable = (id) =>
-    !profileConnections.has(id) &&
+    !inPlayerArena(id) &&
     !lobbyBots?.busy.has(id) &&
     ![...arenaRooms.rooms.values()].some((r) =>
       [...r.arena.players.values()].some((p) => p.profileId === id),
@@ -232,12 +239,15 @@ function createGameServer({
     let activePlayers = 0, parts = 0;
     for (const room of rooms.values()) for (const p of room.arena.players.values())
       if (!p.dead && !p.isRemnant) { activePlayers++; parts += p.parts?.length || 1; }
+    for (const room of joker.rooms) for (const player of room.physics.players.values()) {
+      if (!player.dead && !player.abandoned) { activePlayers++; parts += player.parts?.length || 1; }
+    }
     const memory = process.memoryUsage();
     const constrained = process.constrainedMemory?.() || 0;
     const memoryLimit = constrained > 0 ? Math.min(constrained, require("node:os").totalmem()) : null;
     return { ...performanceMonitor.snapshot(), capturedAt: wallNow(), uptimeSeconds: Math.floor(process.uptime()), targetTickMs: RULES.TICK_MS,
-      arena: { rooms: rooms.size, activePlayers, parts, connections: wss.clients.size },
-      online: presence.counts(profileConnections.keys(), id => { const p=profiles.byId(id); return !!p && !p.testBot; }),
+      arena: { rooms: rooms.size + joker.rooms.size, activePlayers, parts, connections: wss.clients.size + joker.peers.size },
+      online: onlineCounts(),
       memoryMiB: { resident: Math.round(memory.rss / 1048576), heapUsed: Math.round(memory.heapUsed / 1048576), limit: memoryLimit ? Math.floor(memoryLimit / 1048576) : null },
       persistence: { arenaBatches: arenaBatches.length, queuedActions: boosterQueue.waiting.length,
         paused: arenaProgressPaused(), staging: !!boosterQueue.staging,
@@ -261,11 +271,11 @@ function createGameServer({
     profiles,
     access: ownerAccess,
     now: wallNow,
-    inArena: (id) => profileConnections.has(id),
+    inArena: inPlayerArena,
   });
   const runId = randomUUID();
   const gameGrants = new (require('./admin/game-grants').GameGrants)({ profiles, access: ownerAccess,
-    inArena: id => !!profiles.byId(id)?.progress?.session, now: wallNow });
+    inArena: id => inPlayerArena(id) || !!profiles.byId(id)?.progress?.session, now: wallNow });
   let pendingProgress = null,
     progressErrorReported = false;
   const arenaBatches = [];
@@ -326,7 +336,7 @@ function createGameServer({
         retryAfter: result.retryAfter,
       });
   }
-  function requireLobby(token, { allowEndedRead = false, allowArena = false } = {}) {
+  function requireLobby(token, { allowEndedRead = false, allowArena = false, allowJoker = false } = {}) {
     requireRunning();
     const profile = profiles.find(token);
     if (!profile) throw new BoosterError("Сначала открой лобби.", 401);
@@ -334,7 +344,7 @@ function createGameServer({
     const connection = profileConnections.get(profile.id), player = connection?.arena.players.get(connection.playerId);
     const endedRead = allowEndedRead && connection?.lastLifeResult &&
       (!player || ((player.dead || player.isRemnant) && connection.lastLifeResult.id === player.lifeId));
-    if (connection && !endedRead && !allowArena)
+    if (!allowArena && ((connection && !endedRead) || (!allowJoker && joker.occupied(profile.id))))
       throw Object.assign(
         new BoosterError("Это действие доступно только в лобби. Профиль уже на арене.", 409),
         { code: "ARENA_ACTIVE" },
@@ -502,8 +512,8 @@ function createGameServer({
               throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
             requireRunning();
             if (
-              profileConnections.has(ownerAccess.ownerId) ||
-              (visitor && profileConnections.has(visitor.id))
+              inPlayerArena(ownerAccess.ownerId) ||
+              (visitor && inPlayerArena(visitor.id))
             )
               throw new BoosterError("Сначала выйди из арены в лобби.", 409);
             if (!commitProgress())
@@ -786,11 +796,14 @@ function createGameServer({
         }
         requirePlayable(visitor, wallNow());
         if (pathname === "/api/joker" && (req.method === "GET" || req.method === "POST")) {
-          const token = sessionToken(req), profile = requireLobby(token);
+          const token = sessionToken(req), profile = requireLobby(token, { allowJoker: true });
           let chestReceipt;
           if (req.method === "POST") {
             const input = await playableBody(req);
-            if (input.action === "join") joker.join(profile,token);
+            if (input.action === "join") {
+              if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
+              joker.join(profile,token);
+            }
             else if (input.action === "leave") joker.leave(profile.id);
             else if (input.action === "equip") {
               await durableLobbyAction(token, batch => joker.equip(token, input, batch), { check: () => joker.canEquip(profile.id) });
@@ -889,7 +902,7 @@ function createGameServer({
             profile: opened.profile,
             serverNow: wallNow(),
             catalog: publicCatalog(),
-            inArena: profileConnections.has(opened.profile.id),
+            inArena: inPlayerArena(opened.profile.id),
           });
         }
         const apiUrl = new URL(req.url, "http://localhost");
@@ -1277,6 +1290,55 @@ function createGameServer({
       socket.destroy();
     }
   });
+  function sendChatHistory(ws, profile, roomId) {
+    safeSend(ws, JSON.stringify({type:"chatHistory", chatModeration:chat.moderation.status(profile),
+      ...chat.history(null, "", roomId)}));
+  }
+  async function sendArenaChat(ws, profileId, roomId, message, valid, broadcast) {
+    try {
+      if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
+        throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
+      if (!valid()) return;
+      const author = profiles.byId(profileId);
+      const clan = author && profiles.data.clans[author.clanId];
+      const result = await chat.send(author, clan, null, message, roomId, () => {
+        if (!valid())
+          throw new BoosterError("Сеанс арены завершён. Сообщение не отправлено.", 409);
+        const current = profiles.byId(profileId);
+        if (!current) throw new BoosterError("Сначала войди в игру.", 401);
+        return { profile: current, clan: profiles.data.clans[current.clanId] || null };
+      });
+      if (!result.duplicate) {
+        const packet = JSON.stringify({
+          type: "chatMessage",
+          message: result.message,
+        });
+        broadcast(packet);
+      }
+      safeSend(
+        ws,
+        JSON.stringify({
+          type: "chatResult",
+          requestId: message.requestId,
+          ok: true,
+          message: result.message,
+        }),
+      );
+    } catch (error) {
+      safeSend(
+        ws,
+        JSON.stringify({
+          type: "chatResult",
+          requestId: message.requestId,
+          ok: false,
+          code: error.code,
+          chatModeration: error.chatModeration,
+          error:
+            error instanceof BoosterError ? error.message : "Не удалось отправить сообщение.",
+        }),
+      );
+    }
+  }
   function safeSend(ws, data) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > 1024 * 1024) {
@@ -1353,15 +1415,7 @@ function createGameServer({
       }),
     );
     ws.stateStream.publish(arenaSnapshot(arena, now()));
-    if (profile)
-      safeSend(
-        ws,
-        JSON.stringify({
-          type: "chatHistory",
-          chatModeration: chat.moderation.status(profile),
-          ...chat.history(null, "", room.id),
-        }),
-      );
+    if (profile) sendChatHistory(ws,profile,room.id);
     if (profile)
       safeSend(
         ws,
@@ -1443,51 +1497,12 @@ function createGameServer({
         return;
       }
       if (message?.type === "chatSend") {
-        try {
-          if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
-            throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
-          if (closing || removed || maintenance.active || arenaTesting.active) return;
-          const author = profile && profiles.byId(profile.id);
-          const clan = author && profiles.data.clans[author.clanId];
-          const result = await chat.send(author, clan, null, message, room.id, () => {
-            if (closing || removed || maintenance.active || arenaTesting.active)
-              throw new BoosterError("Сеанс арены завершён. Сообщение не отправлено.", 409);
-            const current = profiles.byId(profile.id);
-            if (!current) throw new BoosterError("Сначала войди в игру.", 401);
-            return { profile: current, clan: profiles.data.clans[current.clanId] || null };
-          });
-          if (!result.duplicate) {
-            const packet = JSON.stringify({
-              type: "chatMessage",
-              message: result.message,
-            });
+        await sendArenaChat(ws, profile?.id, room.id, message,
+          () => !closing && !removed && !maintenance.active && !arenaTesting.active,
+          packet => {
             for (const peer of wss.clients)
-              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId)
-                safeSend(peer, packet);
-          }
-          safeSend(
-            ws,
-            JSON.stringify({
-              type: "chatResult",
-              requestId: message.requestId,
-              ok: true,
-              message: result.message,
-            }),
-          );
-        } catch (error) {
-          safeSend(
-            ws,
-            JSON.stringify({
-              type: "chatResult",
-              requestId: message.requestId,
-              ok: false,
-              code: error.code,
-              chatModeration: error.chatModeration,
-              error:
-                error instanceof BoosterError ? error.message : "Не удалось отправить сообщение.",
-            }),
-          );
-        }
+              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId) safeSend(peer, packet);
+          });
         return;
       }
       if (message?.type === "leaveLife") {
@@ -2264,7 +2279,7 @@ function createGameServer({
     : null;
   const registrationCleanup = new (require("./runtime/registration-cleanup").RegistrationCleanup)({
     profiles, now: wallNow,
-    protectedPlayer: id => id === ownerAccess.ownerId || profileConnections.has(id) ||
+    protectedPlayer: id => id === ownerAccess.ownerId || inPlayerArena(id) ||
       profiles.residentRecoveryProfiles?.has(id) || !!ownerAccess.security?.account?.(id) ||
       [...gameGrants.previews.values()].some(p => p.expiresAt > wallNow() && p.targets.includes(id)),
     paused: () => !testRegistrationCleanup || closing || maintenance.active,
@@ -2281,6 +2296,7 @@ function createGameServer({
     const occupiedChatRooms = new Set();
     for (const ws of wss.clients)
       if (ws.readyState === WebSocket.OPEN && ws.arenaId) occupiedChatRooms.add(ws.arenaId);
+    for (const room of joker.rooms) if (room.tokens.size) occupiedChatRooms.add(room.id);
     chat.pruneEmptyArenas(occupiedChatRooms, wallNow());
     try {
       chat.syncProgress();
@@ -2304,7 +2320,7 @@ function createGameServer({
     occupied: (id) => !botAvailable(id),
     enabled: () =>
       !closing && !maintenance.active && !!httpServer.address() && !arenaProgressPaused() &&
-      presence.counts(profileConnections.keys(), id => { const p=profiles.byId(id); return !!p && !p.testBot; }).total>0,
+      onlineCounts().total>0,
   });
   lobbyBots.start();
   const heartbeat = setInterval(() => {

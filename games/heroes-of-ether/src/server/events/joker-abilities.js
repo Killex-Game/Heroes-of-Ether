@@ -47,18 +47,16 @@ function hud(p,profile,now) {
   });
   return [...special.filter(s=>s.key!=="T"),...list,...special.filter(s=>s.key==="T")];
 }
-function useSpecial(p,battle,key,item,now,x,y) {
+function useSpecial(p,key,item,now) {
   if(key==="E"){
-    battle.shoot(p,item.id,now,x,y,true);
     p.accessoryAbilities.stock.find(s=>s.count>0).count--;
   }else{
-    battle.shoot(p,item.id,now,x,y,true);
     p.pet.stock[item.kind]--;
     p.pet.readyAt[item.kind]=now+rules.ABILITY_COOLDOWN_MS;
     if(item.kind==="fire")p.itemReady.fire=p.pet.readyAt.fire;
   }
 }
-const petItems = new Map(Object.values(rules.abilities).map(item => [item.id,
-  {...item,kind:item.id==="pet_carrot"?"mass":"projectile",amount:500,flightSpeed:600,cooldownMs:rules.ABILITY_COOLDOWN_MS}]));
+const petItems = new Map(Object.entries(rules.abilities).map(([kind,item]) => [item.id,
+  {...item,...(kind==="carrot"?{kind:"mass",amount:500}:pets.projectile(kind)), cooldownMs:rules.ABILITY_COOLDOWN_MS}]));
 function itemFor(id){return BOOSTERS.get(id)||petItems.get(id);}
 module.exports = { start, limit, hud, specialSlots, useSpecial, itemFor, pets, turbo };

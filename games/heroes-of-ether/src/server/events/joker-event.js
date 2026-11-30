@@ -7,8 +7,11 @@ const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
 const rankings=require("../rankings/event-leaderboards");
 const identity=require("../../../public/shared/player-identity");
-function syncAppearance(actor,profile,store){
-  const skinId=store.arenaAppearance?.(profile).skinId || profile.skinId || "moon-dragon";
+function syncAppearance(actor,profile,store,now){
+  const appearance=store.arenaAppearance?.(profile);
+  actor.outfit=profile.outfit;
+  actor.giftModifiers=require("../profiles/gift-effects").modifiers(profile,now);
+  const skinId=appearance?.skinId || profile.skinId || "moon-dragon";
   if(actor.skinId!==skinId){actor.skinId=skinId;actor.portrait=identity.skinSource(skinId,128);}
   actor.level=profile.level || 1;
   actor.clanPrefix=store.data.clans?.[profile.clanId]?.prefix || "";
@@ -21,7 +24,8 @@ class JokerEvent {
   constructor(store,events,clock){
     this.store=store;this.events=events;this.clock=clock;
     this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
-    this.ws=new WebSocket.Server({noServer:true,maxPayload:512,perMessageDeflate:false});
+    this.ws=new WebSocket.Server({noServer:true,maxPayload:4096,perMessageDeflate:false});
+    this.emotes=new (require("../arena/emotes").ArenaEmotes)();
     this.topCache=null;this.nextStep=0;this.blocked=()=>false;
   }
   run(){const r=this.events.active(this.clock());return r?.manifest.contentPack==="joker-v1"?r:null;}
@@ -50,17 +54,18 @@ class JokerEvent {
       const rows=rankings.leaders(this.store.data,run,day).slice(0,100).map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
       this.topCache={id:run.id,day,until:at+5000,rows};
     }
-    return {now:at,active:!!run,id:p.id,runId:run?.id,queued:!!wait,count:queue?.forming?queue.players.length:0,
+    return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.forming?queue.players.length:0,
       deadline:queue?.forming?queue.deadline:0,
       room:room?.id||null,prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
   join(p,token){
+    if(p.testBot)throw new BoosterError("Эта арена доступна только игрокам.",403);
     const run=this.run(),at=this.clock();
     if(!run)throw new BoosterError("Событие сейчас закрыто.",409);
     if(this.occupied(p.id))return;
     let room=this.nextRoom(run.id,at);
     if(!room){
-      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+120000;
+      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+60000;
       room.creditNatural=(p,amount)=>{
         const seq=(p.etherSeq||0)+1;
         try{
@@ -73,10 +78,11 @@ class JokerEvent {
       this.rooms.add(room);this.formingRooms.add(room);
     }
     const actor=room.addPlayer({id:p.id,name:p.name,equipped:loadout.selected(p)});
-    syncAppearance(actor,p,this.store);
+    syncAppearance(actor,p,this.store,at);
     if(room.players.length===15)this.formingRooms.delete(room);
     actor.etherVisit=require("node:crypto").randomUUID();
     abilities.start(actor,p,at);
+    require("../arena/accessory-passives").start(room.physics,actor,at);
     room.tokens.set(p.id,token);this.positions.set(p.id,room);
     this.waiting.set(p.id,{at,seen:at,runId:run.id});
   }
@@ -84,7 +90,7 @@ class JokerEvent {
     this.waiting.delete(id);
     const room=this.positions.get(id);
     if(room && !room.end){
-      const player=room.players.find(p=>p.id===id);player.abandoned=true;
+      const player=room.players.find(p=>p.id===id);player.abandoned=true;room.physics.removePlayer(id);
       this.positions.delete(id);room.tokens.delete(id);
       if(room.forming){room.players=room.players.filter(p=>p!==player);if(room.players.length)this.formingRooms.add(room);else this.clean(room);}
     }
@@ -97,15 +103,42 @@ class JokerEvent {
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       this.peers.set(id,ws);let lastInput=-Infinity;
+      const joined=this.positions.get(id);
+      if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
+      let chatPending=false;
       ws.on("error",()=>ws.terminate());
       ws.on("message",raw=>{
         const room=this.positions.get(id),now=this.clock();
         if(!room || room.end || this.peers.get(id)!==ws)return;
         let msg;try{msg=JSON.parse(raw);}catch{return;}
-        if(!msg||!Number.isFinite(msg.x)||!Number.isFinite(msg.y))return;
+        if(msg?.type==="emote"){
+          const actor=room.players.find(p=>p.id===id);
+          if(!this.disabled?.()&&!this.blocked(id))
+            this.emotes.send(room,actor,msg,now,(peer,packet)=>peer.send(packet),actor.premiumUntil>now,id);
+          return;
+        }
+        if(msg?.type==="chatSend"){
+          const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
+            !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
+          if(valid()&&!chatPending && this.sendChat){
+            chatPending=true;
+            this.sendChat(ws,id,room.id,msg,valid,packet=>{
+              for(const peerId of room.tokens.keys()){
+                const peer=this.peers.get(peerId);
+                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536)peer.send(packet);
+              }
+            }).finally(()=>{chatPending=false;});
+          }
+          return;
+        }
         const actor=room.players.find(p=>p.id===id);
+        if(msg?.type==="stop"){
+          if(msg.room===room.id && actor.life===msg.life)room.physics.handleInput(id,{type:"stop",spawnSerial:actor.life},now);
+          return;
+        }
+        if(!msg||!Number.isFinite(msg.x)||!Number.isFinite(msg.y))return;
         if(!msg.key && now-lastInput<40)return;
-        lastInput=now;room.aim(actor,msg.x,msg.y);
+        lastInput=now;room.aim(actor,msg.x,msg.y,now,msg.keepDirection===true&&!msg.key);
         if(msg.key==="Space" || msg.key==="W"){
           if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.())return;
           if(msg.key==="Space")room.split(actor,now,msg.sequence);else room.feed(actor,now,msg.sequence);
@@ -114,6 +147,7 @@ class JokerEvent {
         if(msg.key)this.activate(room,actor,msg,ws);
       });
       ws.on("close",()=>{
+        if(joined)this.emotes.leave(joined,ws);
         if(this.peers.get(id)!==ws)return;
         this.peers.delete(id);const room=this.positions.get(id);
         if(room)room.players.find(p=>p.id===id).offline=this.clock();
@@ -127,16 +161,23 @@ class JokerEvent {
     const run=this.run();
     for(const [id,w] of this.waiting)if(w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000)this.leave(id);
     for(const room of this.rooms){
-      if(room.forming && room.players.length && (room.players.length>=10 || at>=room.deadline)){
+      if(room.forming && room.players.length && (room.players.length>=15 || at>=room.deadline)){
+        if(room.retryAt>at)continue;
+        try {
+          const players=room.ranking(), ids=players.map(p=>p.id);
+          this.store.transactWorld(room.tokens.get(ids[0]),"joker-start-"+room.id,"joker-start:"+room.id,
+            (_owner,_world,profiles)=>{
+              for(const profile of profiles)require("./joker-achievements").record(profile,{joker_pursuit:1});
+            },()=>({profileIds:ids,clanIds:[],profileDraft:"owned"}));
+        } catch(error) {
+          room.retryAt=at+2000;
+          console.error("Joker start settlement:",error.name);
+          continue;
+        }
         room.step(Math.min(at,room.deadline));
         for(const p of room.players){
           this.waiting.delete(p.id);
           if(!this.peers.has(p.id))p.offline=at;
-        }
-        while(room.players.length<10){
-          const i=room.players.length;
-          const skinId=["army-scout","army-commander","army-sapper"][i%3];
-          room.addPlayer({id:"bot-"+i,name:"Гвардеец "+(i+1),bot:true,skinId,portrait:identity.skinSource(skinId,128)});
         }
         this.formingRooms.delete(room);room.begin(at);
       }
@@ -162,7 +203,7 @@ class JokerEvent {
     if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>=65536||(!force&&ws.nextHud>now))return;
     ws.nextHud=now+250;
     const profile=this.store.find(room.tokens.get(actor.id));
-    if(profile)syncAppearance(actor,profile,this.store);
+    if(profile)syncAppearance(actor,profile,this.store,now);
     const hud=JSON.stringify(abilities.hud(actor,profile,now));
     if(ws.hud!==hud||force){ws.hud=hud;ws.send('{"hud":'+hud+'}');}
   }
@@ -171,20 +212,23 @@ class JokerEvent {
     const notify=(error)=>{if(ws.readyState===WebSocket.OPEN)
       ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));};
     if(typeof msg.requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(msg.requestId)||msg.room!==room.id)return;
+    let applyCast;
     const validate=()=>{
       const now=this.clock(),p=this.store.find(token);
       if(!p||this.disabled?.()||this.blocked(actor.id)||this.peers.get(actor.id)!==ws||
-          this.positions.get(actor.id)!==room||room.end||room.forming||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
+          this.positions.get(actor.id)!==room||room.end||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
         throw new BoosterError("Этот бой или жизнь уже завершились.",409);
       if(!special){
         const item=loadout.equippedItem(p,actor.equipped,index,now);
         if((actor.uses[item.id]||0)>=abilities.limit(p,now))throw new BoosterError("Запас слота на этот бой исчерпан.",409);
-        if(item.id!==msg.item||!room.canUse(actor,item.id,now,msg.x,msg.y))throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
+        if(item.id!==msg.item)throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
+        applyCast=room.prepareUse(actor,item.id,now,msg.x,msg.y);
         return item;
       }
       const slot=abilities.specialSlots(actor,now).find(s=>s.key===msg.key);
-      if(!slot || slot.id!==msg.item || !slot.count || slot.readyAt>now || (msg.key!=="T"&&!room.canUse(actor,slot.id,now,msg.x,msg.y)))
+      if(!slot || slot.id!==msg.item || !slot.count || slot.readyAt>now)
         throw new BoosterError("Способность сейчас недоступна.",409);
+      if(msg.key!=="T")applyCast=room.prepareUse(actor,slot.id,now,msg.x,msg.y,true);
       return slot;
     };
     const signature=JSON.stringify(["joker-use",room.id,msg.life,msg.key,msg.item]);
@@ -207,8 +251,8 @@ class JokerEvent {
       return {valid:result.replay?undefined:()=>{try{check();return true;}catch{return false;}},finish:()=>{
         const now=this.clock();
         if(!result.replay){
-          if(special)abilities.useSpecial(actor,room,msg.key,item,now,msg.x,msg.y);
-          else room.shoot(actor,item.id,now,msg.x,msg.y);
+          applyCast();
+          if(special)abilities.useSpecial(actor,msg.key,item,now);
         }
         this.updateHud(room,actor,now,true);notify();
       }};

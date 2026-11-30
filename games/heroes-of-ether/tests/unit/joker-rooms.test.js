@@ -35,7 +35,7 @@ test("tamer gems use Moscow days and the same three award tiers as Easter",()=>{
 test("3001 simultaneous entrants get isolated parties of fifteen and a room-local warmup clock",()=>{
   let now=1000;
   const run={id:"test",manifest:{contentPack:"joker-v1"}};
-  const service=new JokerEvent({data:{profiles:{}},transactProfile(){}},{active:()=>run},()=>now);
+  const service=new JokerEvent({data:{profiles:{}},transactWorld(){},transactProfile(){}},{active:()=>run},()=>now);
   const profile=i=>({id:"p"+i,name:"Player "+i,inventory:{},wallet:{}});
   try{
     for(let i=0;i<3001;i++){now+=1;service.join(profile(i),"t"+i);}
@@ -49,10 +49,17 @@ test("3001 simultaneous entrants get isolated parties of fifteen and a room-loca
     assert.equal(service.positions.size,3001);
     service.leave("p2");assert.equal(service.state(profile(3)).count,14);
     service.join(profile(3000),"t3000");assert.equal(last.players.length,1);
+    service.join(profile(3100),"t3100");
+    assert.equal(service.positions.get("p3100"),last);
+    service.join(profile(3101),"t3101");
+    assert.equal(service.positions.get("p3101"),last);
+    // First room regained its vacancy after the last room joined the forming pool.
+    for(let i=0;i<12;i++)service.join(profile(3200+i),"t"+(3200+i));
+    service.join(profile(3300),"t3300");
+    assert.equal(rooms[0].players.length,15);
     service.tick();
-    assert(rooms.slice(0,-1).every(r=>!r.forming));
-    assert(last.forming);assert.equal(service.state(profile(3100)).count,1);
-    assert.equal(service.waiting.size,1);
+    assert(rooms.every(r=>!r.forming));
+    assert.equal(service.waiting.size,0);
   }finally{service.close();}
 });
 test("one payment persists until a destination is chosen and retries after opening return the same loot",()=>{

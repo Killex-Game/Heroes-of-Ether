@@ -22,9 +22,12 @@
       copy = document.createElement("div");
     slide.className = "promo-slide";
     slide.dataset.tier = id;
+    slide.classList.toggle("promo-merchant", image === "assets/promotions/merchant-banner.webp");
     slide.style.backgroundImage = 'url("'+image+'")';
     copy.className = "promo-slide-copy";
     label(copy, "Игровые продукты", name, caption);
+    const pedestal = document.createElement("div");
+    pedestal.className = "promo-pedestal";
     if (rewards?.length) {
       const display = document.createElement("div");
       display.className = "promo-reward-display";
@@ -37,14 +40,22 @@
         item.append(image, count);
         display.append(item);
       }
-      slide.append(display);
+      pedestal.append(display);
     } else if (icon) {
       const emblem = new Image();
       emblem.className = "promo-product-emblem";
       emblem.alt = "";
       emblem.src = icon;
       slide.classList.add("promo-event-product");
-      slide.append(emblem);
+      pedestal.append(emblem);
+    }
+    if (pedestal.childElementCount) {
+      if (slide.classList.contains("promo-merchant")) {
+        const scene = document.createElement("div");
+        scene.className = "promo-merchant-scene";
+        scene.append(pedestal);
+        slide.append(scene);
+      } else slide.append(...pedestal.children);
     }
     slide.append(copy);
     return slide;

@@ -1012,6 +1012,7 @@ class ProfileStore {
           ...luckyWeek.view(profile, this.events, this.now()),
           ...easter.achievementView(profile, this.events, this.now()),
           ...blackFriday.achievementView(profile, this.events, this.now()),
+          ...require("../events/joker-achievements").view(profile, this.events, this.now()),
           ...require("../events/alchemy-achievements").view(profile, this.events, this.now()),
           ...progress.achievements,
         ],

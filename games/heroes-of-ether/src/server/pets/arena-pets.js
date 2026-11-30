@@ -61,9 +61,7 @@ function positiveFactor(p) {
   return active(p) && p.pet.id === "manya" && p.account?.vip ? 1.2 : 1;
 }
 function gainMassEvenly(arena, p, amount, now) {
-  const { massLimitForLevel } = require("../arena/arena-simulation"),
-    limit = massLimitForLevel(p.level),
-    parts = arena.bodies(p).filter((part) => part.mass < limit);
+  const parts = arena.bodies(p).filter(part => arena.massCapacity(p,part)>0);
   // Сначала учитываем части у лимита, чтобы их остаток поделить между остальными.
   parts.sort((a, b) => b.mass - a.mass);
   let remaining = amount;
@@ -153,17 +151,7 @@ function use(arena, p, message, now) {
     prepared = alchemy.prepare(p, { kind: "mass", amount: 500 }, now);
     apply = () => gainMassEvenly(arena, p, Math.floor(prepared.booster.amount * giftEffects.arena(p, "outgoing")), now);
   } else {
-    const standard = BOOSTERS.get(kind === "claw" ? "awl" : kind === "glove" ? "axe" : "fire");
-    const booster = {
-      id: rules.abilities[kind].id,
-      kind: kind === "fire" ? "fire" : kind === "claw" ? "awl" : "divide",
-      pieces: 2,
-      flightMs: standard.flightMs,
-      flightSpeed: kind === "fire" ? standard.flightSpeed : 200,
-      maxDistance: standard.maxDistance,
-      pet: true,
-      firePercent: pet.stats.firePercent,
-    };
+    const booster = projectile(kind,pet);
     prepared = alchemy.prepare(p, booster, now);
     apply = arena.combat.prepare(p, prepared.booster, message, now);
   }
@@ -205,7 +193,21 @@ function snapshot(p, now, includeHud = true) {
     cooldownMs: Math.max(0, readyAt(p, pet.id === "zaya" ? "carrot" : "glove") - now),
   };
 }
+function projectile(kind,pet) {
+  const standard = BOOSTERS.get(kind === "claw" ? "awl" : kind === "glove" ? "axe" : "fire");
+  return {
+    id: rules.abilities[kind].id,
+    kind: kind === "fire" ? "fire" : kind === "claw" ? "awl" : "divide",
+    pieces: 2,
+    flightMs: standard.flightMs,
+    flightSpeed: kind === "fire" ? standard.flightSpeed : 200,
+    maxDistance: standard.maxDistance,
+    pet: true,
+    firePercent: pet?.stats.firePercent,
+  };
+}
 module.exports = {
+  projectile,
   start,
   active,
   consumeThorn,

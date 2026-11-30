@@ -179,7 +179,6 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 }
 #feed{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom))}
 #arenaSettings,#feed{min-width:44px;min-height:44px;background:#34253c;color:white}
-#arenaSettings{border-radius:50%;font-size:22px}
 #split,#feed{display:none}
 @media(pointer:coarse){#split,#feed{display:block;bottom:max(74px,calc(env(safe-area-inset-bottom) + 69px))}#feed{left:100px}}
 #arena[data-large="true"] .booster-slot{width:clamp(32px,8vw,80px)}
@@ -188,15 +187,45 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 @media(max-width:850px){.combat-tray{grid-template-columns:clamp(100px,18vw,140px) minmax(0,max-content);gap:4px}.elixir-heading{font-size:11px}.combat-tray .elixir-gauge{padding:5px 8px 7px}}
 @media(pointer:coarse){.combat-tray{max-width:calc(100% - 16px)}}
 @media(max-width:550px){.combat-tray{grid-template-columns:90px minmax(0,max-content)}.elixir-heading>span{font-size:0}.elixir-heading img{width:16px;height:18px}.combat-tray #weapons{justify-content:start}.elixir-scale>span{font-size:9px}.elixir-scale{margin-right:5px}}
-.arena-settings-area{position:absolute;z-index:20;left:max(16px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom))}
-#arenaSettings{width:48px;height:48px;padding:0}
-#arenaPreferences{position:absolute;left:0;bottom:59px;width:min(308px,calc(100vw - 32px));max-height:calc(100dvh - 95px);overflow:auto;padding:16px;border:1px solid #796a83;border-radius:14px;background:#322438;color:#fff4e5;box-shadow:0 12px 40px #0007}
-#arenaPreferences h2{font-size:16px;margin:0}
-#arenaPreferences header{padding:0}
-@media(pointer:coarse){.arena-settings-area{left:max(12px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom))}.combat-tray{max-width:calc(100% - 76px);margin-left:58px}.arena-foot:has(.combat-tray){isolation:isolate}#split,#feed{bottom:max(80px,env(safe-area-inset-bottom))}}
+@media(pointer:coarse){.combat-tray{max-width:calc(100% - 76px);margin-left:58px}.arena-foot:has(.combat-tray){isolation:isolate}#split,#feed{bottom:max(80px,env(safe-area-inset-bottom))}}
 @media(pointer:coarse) and (max-width:550px){#split,#feed{bottom:max(142px,env(safe-area-inset-bottom))}}
-#arenaPreferences header{display:flex;align-items:center;justify-content:space-between}
-#arenaPreferences label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
-#arenaPreferences label input[type=range]{margin-left:auto;width:37%}
-#arenaPreferences output{min-width:4ch;text-align:right}
 #noticeClose {padding:0;display:grid;place-items:center;}
+
+#arenaEmoteHotkeys {position:absolute;top:0;left:100px;max-width:calc(50vw - 320px);}
+#arenaEmoteHotkeys img{max-width:100%;}
+#arenaChat {pointer-events:none;}
+#arenaChat :is(.arena-chat-toggle,.player-chat){pointer-events:auto;}
+#arenaChat .mobile-control-icon {display:none;}
+#arenaChat .menu-notification-dot {position:absolute;top:0;right:0;width:10px;height:10px;border-radius:50%;background:#ed3545;border:1px solid #fff2cd;}
+#arenaChat .arena-chat-toggle {position:relative;}
+@media(max-width:1400px){
+  #arenaEmoteHotkeys {top:49px;left:0;max-width:42vw;gap:1px}
+  #arenaEmoteHotkeys button{width:min(4.5vw,35px);height:38px}
+  #arenaEmoteHotkeys img{height:31px}
+}
+@media(pointer:coarse), (max-width:700px){
+  #arenaChat .arena-chat-toggle {width:44px;height:44px;padding:9px;}
+  #arenaChat .mobile-control-icon{display:block;width:26px;height:26px;}
+  #arenaChat .arena-chat-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+}
+
+@media (pointer:coarse) {
+  #joystick {display:block;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));width:96px;height:96px;z-index:5;}
+  #stick {left:28px;top:28px;}
+  .combat-tray {max-width:calc(100% - 180px);margin-right:104px;}
+}
+@media (pointer:coarse) and (max-width:550px) {
+  #joystick {bottom:max(108px,env(safe-area-inset-bottom));}
+  .combat-tray {max-width:calc(100% - 76px);margin-right:0;}
+}
+
+#arena .leaderboard {
+  position: absolute;
+  top: var(--hud-top);
+  right: var(--hud-right);
+  max-width: 34vw;
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
+}
+#arena .leader-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
+#arena .settings-area { z-index: 20; }

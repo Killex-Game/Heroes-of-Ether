@@ -82,6 +82,7 @@
       const owned = event.items.filter((art) => art.owned).length;
       card.setAttribute("aria-label", `${event.title}: изображения ${owned} / ${event.items.length}`);
       cover.append(picture(event.banner + (event.banner.includes("?") ? "&" : "?") + "art=20261123-interface-art", ""));
+      cover.append(el("h2", "", event.title), el("span", "event-album-count", `Собрано ${owned} / ${event.items.length}`));
       for (const art of event.items) {
         const tile = el("button", "event-album-tile");
         tile.type = "button";

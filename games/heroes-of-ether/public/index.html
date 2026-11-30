@@ -14,7 +14,8 @@
       .game-booting body > :not(#gameLoading):not(script):not(noscript):not(#maintenanceDialog) { visibility: hidden !important; }
       #gameLoading { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #112f42; color: #fff1cf; }
     </style>
-    <link rel="stylesheet" href="styles/components/game-loading.css?v=20261123-startup-heroes" />
+    <link rel="stylesheet" href="styles/components/arena-joystick.css">
+    <link rel="stylesheet" href="styles/components/arena-emote-hotkeys.css"><link rel="stylesheet" href="styles/components/game-loading.css?v=20261123-startup-heroes" />
     <link
       rel="preload"
       href="assets/fonts/inter/InterVariable.woff2"
@@ -25,7 +26,7 @@
     <link rel="stylesheet" href="styles/base/fonts.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/player-feedback.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/maintenance.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/base/page-and-arena.css?v=20261124-status-natural" />
+    <link rel="stylesheet" href="styles/base/page-and-arena.css?v=20261130-joker-parity" />
     <link rel="stylesheet" href="styles/components/shop-and-quick-slots.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/theme/game-controls.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/clan-daily-quests.css?v=20261123-interface-art" />
@@ -112,7 +113,7 @@
     <link rel="stylesheet" href="/welcome/guide.css?v=20261128-beam-barter" />
     <script src="/welcome/guide-content.js?v=20261128-effi-entry"></script>
     <script src="/welcome/lobby-guide.js?v=20261128-currency-rose"></script>
-  </head>
+  <link rel="stylesheet" href="ui/progression/joker-transition.css"></head>
   <body data-screen="lobby">
     <script src="shared/gold-material.js?v=20261124-saturated-gold"></script>
     <dialog id="gameLoading" open aria-labelledby="gameLoadingTitle" aria-describedby="gameLoadingStatus">
@@ -586,83 +587,7 @@
       </div>
     </dialog>
 
-    <div class="settings-area" id="settingsArea">
-      <section
-        id="settingsMenu"
-        role="dialog"
-        aria-modal="false"
-        aria-labelledby="settingsTitle"
-        hidden
-      >
-        <div class="settings-heading">
-          <h2 id="settingsTitle">Настройки игры</h2>
-          <button id="closeSettings" type="button" aria-label="Закрыть настройки">×</button>
-        </div>
-        <div class="setting-row setting-audio-row">
-          <label for="musicVolume" class="setting-title">Музыка</label>
-          <div class="setting-volume">
-            <input id="musicVolume" type="range" min="0" max="100" step="1" value="100" aria-valuetext="100%">
-            <output id="musicVolumeValue" for="musicVolume">100%</output>
-          </div>
-        </div>
-        <div class="setting-row setting-audio-row">
-          <label for="soundVolume" class="setting-title">Звуки</label>
-          <div class="setting-volume">
-            <input id="soundVolume" type="range" min="0" max="100" step="1" value="100" aria-valuetext="100%">
-            <output id="soundVolumeValue" for="soundVolume">100%</output>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div>
-            <span id="massLabel" class="setting-title">Показывать массу</span
-            ><span class="setting-sub">Числа внутри шаров. Плашка массы видна всегда.</span>
-          </div>
-          <button
-            id="massToggle"
-            class="switch"
-            type="button"
-            role="switch"
-            aria-checked="true"
-            aria-labelledby="massLabel"
-          ></button>
-        </div>
-        <div class="setting-row">
-          <div>
-            <span id="boosterSizeLabel" class="setting-title">Увеличенные бустеры</span>
-            <span class="setting-sub">Размер плашек бустеров на арене</span>
-          </div>
-          <button id="boosterSizeToggle" class="switch" type="button" role="switch"
-            aria-checked="false" aria-labelledby="boosterSizeLabel"></button>
-        </div>
-        <div class="setting-row">
-          <div>
-            <span id="fullscreenLabel" class="setting-title">Полноэкранный режим</span
-            ><span id="fullscreenHelp" class="setting-sub">Выключи, чтобы вернуться в окно</span>
-          </div>
-          <button
-            id="fullscreenToggle"
-            class="switch"
-            type="button"
-            role="switch"
-            aria-checked="false"
-            aria-labelledby="fullscreenLabel"
-            aria-describedby="fullscreenHelp"
-          ></button>
-        </div>
-        <div class="setting-row settings-feedback-row"><button id="writeFeedback" type="button" class="sf-button sf-tertiary">Техническая поддержка</button></div>
-        <p class="future-chat">Чат арены можно свернуть кнопкой над сообщениями.</p>
-        <p id="settingsFeedback" role="status" aria-live="polite"></p>
-      </section>
-      <button
-        id="settingsButton"
-        type="button"
-        aria-label="Открыть настройки"
-        aria-expanded="false"
-        aria-controls="settingsMenu"
-      >
-        ⚙
-      </button>
-    </div>
+    <script src="ui/arena/arena-hud.js?v=20261201-hud"></script>
 
     <script src="ui/layout/game-interactions.js?v=20261123-interface-art"></script>
     <script src="ui/layout/modal-stack.js?v=20261130-joker-chests"></script>
@@ -695,7 +620,8 @@
     <script src="arena/alchemy-art.js?v=20261130-field-icons"></script>
     <script src="ui/progression/ether-generator.js?v=20261128-alchemy-welcome"></script>
     <script src="ui/progression/ether-alchemy.js?v=20261130-shelf-potions"></script>
-    <script src="ui/progression/events-page.js?v=20261130-joker-rooms"></script>
+    <script src="ui/progression/joker-transition.js"></script>
+    <script src="ui/progression/events-page.js?v=20261130-joker-parity"></script>
     <script src="shared/easter-rules.js?v=20261123-interface-art"></script>
     <script src="ui/progression/easter-hunt-page.js?v=20261128-treasury-gifts"></script>
     <script src="arena/easter-renderer.js?v=20261123-interface-art"></script>
@@ -713,7 +639,7 @@
     <script src="ui/shop/currency-purchase-dialog.js?v=20261125-friday-constructor"></script>
     <script src="shared/booster-cooldowns.js?v=20261123-interface-art"></script>
     <script src="ui/cosmetics/skin-and-wardrobe-dialogs.js?v=20261128-treasury-gifts"></script>
-    <script src="ui/cosmetics/league-appearance.js?v=20261130-joker-rooms"></script>
+    <script src="ui/cosmetics/league-appearance.js?v=20261130-joker-parity"></script>
     <script src="ui/lobby/sky-scene.js?v=20261123-interface-art"></script>
     <script src="shared/quick-slot-rules.js?v=20261128-tour"></script>
     <script src="ui/boosters/booster-tooltip.js?v=20261128-lobby-effects"></script>
@@ -765,7 +691,7 @@
     <script src="ui/layout/maintenance.js?v=20261128-currency-rose"></script>
     <link rel="stylesheet" href="styles/components/arena-transition.css?v=20261123-interface-art" />
     <script src="ui/layout/arena-transition.js?v=20261123-interface-art"></script>
-    <script src="ui/arena/touch-controls.js?v=20261123-interface-art"></script>
+    <script src="ui/arena/touch-controls.js?v=20261201-stick"></script>
     <script src="shared/release-notes.js?v=20261126-sphere-profile-ui"></script>
     <script src="ui/lobby/game-news.js?v=20261128-tour"></script>
     <script src="ui/lobby/promo-code.js?v=20261123-interface-art"></script>
@@ -776,7 +702,7 @@
     <script src="ui/arena/landscape-entry.js?v=20261128-exchange"></script>
     <script src="ui/progression/chest-destination.js?v=20261130-membership-notices"></script>
     <script src="ui/boosters/booster-exchange.js?v=20261130-joker-chests"></script>
-    <script src="game-client.js?v=20261130-shared-names"></script>
+    <script src="game-client.js?v=20261201-stick"></script>
     <script src="ui/layout/viewport-layout.js?v=20261123-interface-art"></script>
     <script src="ui/layout/dialog-content-layout.js?v=20261126-starter-heroes"></script>
     <script src="ui/layout/system-notifications.js?v=20261123-interface-art"></script>

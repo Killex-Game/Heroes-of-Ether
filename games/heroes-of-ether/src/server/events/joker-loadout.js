@@ -3,9 +3,7 @@ const slots = require("../../../public/shared/quick-slot-rules");
 const { BOOSTERS, BoosterError, boosterRarity } = require("../boosters/booster-catalog");
 const accounts = require("../accounts/account-benefits");
 
-const weapons = require("./joker-weapons");
-const items = [...BOOSTERS.values()].filter(item => item.ready &&
-  (Object.hasOwn(weapons, item.id) || ["mass", "speed", "shield"].includes(item.kind)));
+const items = [...BOOSTERS.values()].filter(item => item.ready && item.kind !== "potion");
 const catalog = new Map(items.map(item => [item.id, item]));
 
 function selected(profile) {

@@ -428,6 +428,7 @@
       const lucky = board.unit === "билетов";
       const friday = board.unit === "жетонов";
       const alchemy = board.unit === "зелий";
+      const joker = board.unit === "камней";
       const deadline = new Date(board.endsAt).toLocaleString("ru-RU", {
         day: "2-digit",
         month: "2-digit",
@@ -440,6 +441,7 @@
           "event-ranking-intro",
           board.settled
             ? `Итоги за ${board.dateLabel}. Призы начислены.`
+            : joker ? `Камни за победы над Джокером и за место по урону. Итоги за ${board.dateLabel} в 00:00 по Москве.`
             : alchemy ? `Топ за ${board.dateLabel}. Итоги в 00:00 по Москве. Считаются зелья, сваренные за день.`
             : lucky
               ? `Топ за ${board.dateLabel}. Итоги в 00:00 по Москве. Считаются использованные за день билеты.`
@@ -502,7 +504,7 @@
           el(
             "p",
             "",
-            alchemy ? "Свари зелье, чтобы попасть в Топ алхимиков." : lucky
+            joker ? "Победи Джокера и заработай первые камни." : alchemy ? "Свари зелье, чтобы попасть в Топ алхимиков." : lucky
               ? "Используй билет в рулетке и открой Топ счастливчиков."
               : friday
                 ? "Получи жетоны в Лавке Мани и открой Топ исполнителей."

@@ -890,6 +890,7 @@
       const queuedTitles = titles.filter(item => !item.stored);
       const queuedClans = c.items.filter((item) => !item.stored);
       const pendingBattles = queuedClans.filter(item => item.battleClaim).length;
+      const jokerChests = profile.jokerChests || [];
       const waiting =
         pending.length -
         questChests.length +
@@ -897,7 +898,7 @@
         easterChests.length +
         queuedClans.length +
         friday.length -
-        fridayChests.length + queuedTitles.length + (profile.jokerChests||[]).filter(item=>!item.stored).length;
+        fridayChests.length + queuedTitles.length + jokerChests.filter(item => !item.stored).length;
       const storedChests = c.items.filter((item) => item.stored);
       const head = el("div", "clan-chest-inventory-heading");
       head.append(
@@ -909,10 +910,9 @@
         ),
       );
       const grid = el("div", "clan-owned-chests");
-      for(const item of profile.jokerChests||[]){
+      for(const item of jokerChests.filter(chest => chest.stored)){
         const card=el("article","clan-owned-chest");card.dataset.chestId=item.id;
         card.append(art("assets/events/joker/chest.webp","clan-prize-art"),el("strong","","Сундук беглецов"),
-          el("small","",item.stored?"В сокровищнице":"До "+new Date(item.expiresAt).toLocaleString("ru-RU")),
           button("Открыть",()=>this.owner.chests.openFugitive(item.id)));
         grid.append(card);
       }
@@ -921,10 +921,8 @@
         card.dataset.chestId = item.id;
         const image = art(window.KillexProgressionArt.chest(item.id,256), "clan-prize-art");
         image.srcset = [128,256,512].map(size=>window.KillexArtRevision.url(window.KillexProgressionArt.chest(item.id,size))+" "+size+"w").join(", ");
-        image.sizes = "96px";
-        card.append(image,
-          el("strong", "", item.chestName), el("small", "", "За титул «"+item.name+"»"),
-          el("small", "", "Без срока открытия"));
+        image.sizes = "(max-height: 550px) 76px, 128px";
+        card.append(image, el("strong", "", item.chestName));
         const open = button(profile.honors.pending?.id === item.id ? "Забрать награду" : "Открыть",
           () => this.owner.chests.open(item.id));
         window.KillexControls.state(open,this.busy || this.owner.purchasesBlocked(),this.owner.purchasesBlocked());
@@ -936,8 +934,6 @@
         card.append(
           art("assets/events/black-friday/chest.webp?art=20261123-interface-art", "clan-prize-art"),
           el("strong", "", "Сундук Чёрной пятницы"),
-          el("small", "", "Лавка Мани"),
-          el("small", "", "Без срока открытия"),
         );
         window.KillexBoosterTooltip.attach(card.firstElementChild, {
           name: "Сундук Чёрной пятницы",
@@ -960,8 +956,6 @@
         card.append(
           art("assets/events/easter-hunt/chest.webp?art=20261123-interface-art", "clan-prize-art"),
           el("strong", "", "Пасхальный сундук"),
-          el("small", "", "Пасхальная охота"),
-          el("small", "", "Без срока открытия"),
         );
         const open = button(item.reward ? "Забрать награду" : "Открыть", () =>
           this.owner.chests.open(item.id),
@@ -980,8 +974,6 @@
         card.append(
           art(window.KillexProgressionArt.questChest(item.chest.art), "clan-prize-art"),
           el("strong", "", item.chest.name),
-          el("small", "", `За задание «${item.title}»`),
-          el("small", "", "Без срока открытия"),
         );
         card.firstChild.title = `${Object.values(item.items).reduce((sum, count) => sum + count, 0)} бустеров, ${item.coins} монет, ${item.crystals} кристаллов, ${item.greatness} величия${item.tickets ? `, ${item.tickets} бил. рулетки` : ""}`;
         const open = button("Открыть", () => this.owner.chests.open(item.id));
@@ -1001,8 +993,6 @@
         card.append(
           art(item.icon || window.KillexProgressionArt.clanChest(item.tier), "clan-prize-art"),
           el("strong", "", item.name),
-          el("small", "", "В Сокровищнице"),
-          el("small", "", "Без срока открытия"),
         );
         const open = button(item.reward ? "Забрать награду" : "Открыть", () =>
           this.owner.chests.open(item.id),
@@ -1017,7 +1007,7 @@
       }
       if (
         !storedChests.length &&
-        !profile.jokerChests?.length &&
+        !jokerChests.some(item => item.stored) &&
         !questChests.length &&
         !easterChests.length &&
         !fridayChests.length &&
@@ -1043,6 +1033,9 @@
           ),
         );
         const rows = [
+          ...jokerChests.filter(item => !item.stored).map(item => ({
+            id: item.id, kind: "joker", name: "Сундук беглецов", art: "assets/events/joker/chest.webp", until: item.expiresAt,
+          })),
           ...queuedTitles.map(c => ({id:c.id,kind:"title",name:c.chestName,
             prepared:profile.honors.pending?.id===c.id,
             art:window.KillexProgressionArt.chest(c.id,256),until:null})),
@@ -1088,7 +1081,9 @@
             el("span", "", item.until ? "Сгорит " + date(item.until) : item.battleClaim ? "До следующего боевого сундука" : "Без срока ожидания"),
           );
           {
-            const receive = button("Получить", () => this.owner.chests.receive(item.id));
+            const receive = item.kind === "joker"
+              ? button("Открыть", () => this.owner.chests.openFugitive(item.id))
+              : button("Получить", () => this.owner.chests.receive(item.id));
             window.KillexControls.state(
               receive,
               this.busy || this.owner.purchasesBlocked(),

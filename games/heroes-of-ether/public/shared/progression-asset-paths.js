@@ -85,6 +85,7 @@
   return Object.freeze({
     rankBounds: (id) => rankBounds[id] || null,
     achievement: (id, size = 128) =>
+      id.startsWith("joker_") ? `assets/achievements/illustrated-v2/${id}.webp` :
       id.startsWith("alchemy_potion_") ? `assets/events/ether-alchemy/v1/potion-${id.slice(15)}.webp?art=20261123-interface-art` :
       id === "alchemy_brews" ? "assets/events/ether-alchemy/v1/cauldron-v1.webp?art=20261123-interface-art" :
       id === "alchemy_ingredients" ? "assets/events/ether-alchemy/v1/book.webp?art=20261123-interface-art" :

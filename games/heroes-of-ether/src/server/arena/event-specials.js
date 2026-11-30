@@ -2,7 +2,6 @@
 const { BOOSTERS } = require("../boosters/booster-catalog");
 const { createNatural } = require("./food-snapshot");
 const { RULES, radiusForMass } = require("./arena-simulation");
-const { massLimitForLevel } = require("./player-limits");
 const passives = require("./accessory-passives");
 const alchemy = require("./alchemy-effects");
 const gifts = require("../profiles/gift-effects");
@@ -49,7 +48,7 @@ function laser(combat, shot, now) {
   shot.lastAt = until;
   const previous = shot.laserContacts;
   shot.laserContacts = new Map();
-  let capacity = Math.max(0, massLimitForLevel(owner.level) - source.mass);
+  let capacity = arena.massCapacity(owner, source);
   let gained = 0;
   const changed = new Set();
   for (const { player, part, key } of contacts) {
@@ -119,8 +118,8 @@ function rose(arena, p, now) {
 
 const hands = ["poison", "mega_poison", "cake", "easter_egg", "speed", "freeze", "lock", "stone", "web", "rose", "shield"];
 const shields = ["colorful_shield", "golden_shield", "sphere", "clan_shield", "ice_shield"];
-function deal(arena, target, now) {
-  const deck = hands.slice();
+function deal(arena, target, now, pool = hands) {
+  const deck = pool.slice();
   for (let i = 0; i < 3; i++) {
     const draw = i + Math.floor(arena.random() * (deck.length - i));
     [deck[i], deck[draw]] = [deck[draw], deck[i]];

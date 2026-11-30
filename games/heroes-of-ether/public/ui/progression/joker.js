@@ -7,11 +7,11 @@
   const gifts={axe:"Секира",knuckles:"Кастет",mega_poison:"Мега яд",harpoon:"Гарпун",stone:"Камень",magician_card:"Карта фокусника"};
   let state=null,ws=null,battle=null,loading=false,sending=false,deckId=null,chosen=false,scratchCycle=0,shownWin=null,seenCast=0,retryAt=0,rev=0;
   let prefs={};try{prefs=JSON.parse(localStorage.getItem(KillexPlatform.storageKey(".preferences.v1")))||{};}catch{}
-  let target=null,worldTransform=null,lastInput=0,hud=[],lastNow=0,turboSeq=0,musicMode="",musicEnabled=prefs.music!==false&&localStorage.getItem("joker-sound")!=="off";
+  let target=null,worldTransform=null,lastInput=0,hud=[],lastNow=0,turboSeq=0,musicMode="";
   const slots=JokerSlots((index,id)=>command("equip",{index,id}),send);
   const motion=new JokerMotion(),effectsAudio=new KillexAudio.Player({enabled:prefs.sound!==false,volume:(prefs.soundVolume??100)/100});
   let animation=0,lastPaint=0,feedSeq=0,lastPointer=null,feeding=false;
-  const modalOpen=()=>!$("arenaPreferences").hidden||!!document.querySelector("dialog[open]");
+  const modalOpen=()=>!$("settingsMenu").hidden||!!document.querySelector("dialog[open]");
   const prefKey=KillexPlatform.storageKey(".preferences.v1");
   function savePrefs(patch){
     try{prefs={...JSON.parse(localStorage.getItem(prefKey)||"{}"),...patch};localStorage.setItem(prefKey,JSON.stringify(prefs));}
@@ -20,43 +20,52 @@
   function preferences(){
     for(const key of ["sound","music"]){
       const value=prefs[key]===false?0:prefs[key+"Volume"]??100;
-      $(key+"Volume").value=value;$(key+"Value").value=value+"%";
+      $(key+"Volume").value=value;$(key+"VolumeValue").textContent=value+"%";
+      $(key+"Volume").setAttribute("aria-valuetext", value+"%");
     }
-    $("showMass").checked=prefs.showMass!==false;
-    $("largeBoosters").checked=!!prefs.largeBoosters;$("arena").dataset.large=String(!!prefs.largeBoosters);
-    $("fullscreen").checked=!!document.fullscreenElement;$("fullscreen").disabled=!document.fullscreenEnabled;
+    $("massToggle").setAttribute("aria-checked",String(prefs.showMass!==false));
+    $("boosterSizeToggle").setAttribute("aria-checked",String(!!prefs.largeBoosters));$("arena").dataset.large=String(!!prefs.largeBoosters);
+    $("fullscreenToggle").setAttribute("aria-checked", String(!!document.fullscreenElement));
+    $("fullscreenToggle").disabled=!document.fullscreenEnabled;
   }
   preferences();
   function setSettings(open,returnFocus=false){
-    const gear=$("arenaSettings");
-    $("arenaPreferences").hidden=!open;
+    const gear=$("settingsButton");
+    $("settingsMenu").hidden=!open;
     gear.setAttribute("aria-expanded",String(open));
     gear.setAttribute("aria-label",open?"Закрыть настройки":"Открыть настройки");
-    if(open){feeding=false;lastPointer=null;preferences();$("closeSettings").focus({preventScroll:true});}
+    if(open){feeding=false;stopSteering();preferences();$("closeSettings").focus({preventScroll:true});}
     else if(returnFocus)gear.focus({preventScroll:true});
   }
-  $("arenaSettings").onclick=()=>setSettings($("arenaPreferences").hidden);
+  $("settingsButton").onclick=()=>setSettings($("settingsMenu").hidden);
   $("closeSettings").onclick=()=>setSettings(false,true);
-  document.addEventListener("pointerdown",e=>{if(!$("arenaPreferences").hidden&&!e.target.closest(".arena-settings-area"))setSettings(false);});
-  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("arenaPreferences").hidden&&!document.querySelector("dialog[open]")){e.preventDefault();setSettings(false,true);}});
+  document.addEventListener("pointerdown",e=>{if(!$("settingsMenu").hidden&&!e.target.closest(".settings-area"))setSettings(false);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("settingsMenu").hidden&&!document.querySelector("dialog[open]")){e.preventDefault();setSettings(false,true);}});
   document.addEventListener("fullscreenchange",preferences);
-  $("fullscreen").onchange=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}finally{preferences();}};
-  for(const key of ["showMass","largeBoosters"])$(key).onchange=()=>{savePrefs({[key]:$(key).checked});preferences();};
+  $("fullscreenToggle").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}finally{preferences();}};
+  for (const [id,key] of [["massToggle","showMass"],["boosterSizeToggle","largeBoosters"]]) {
+    $(id).onclick=()=>{savePrefs({[key]:$(id).getAttribute("aria-checked")!=="true"});preferences();};
+  }
   for(const key of ["sound","music"])$(key+"Volume").oninput=()=>{
     const value=Number($(key+"Volume").value);savePrefs({[key]:value>0,[key+"Volume"]:value});
-    if(key==="music"){musicEnabled=value>0;localStorage.removeItem("joker-sound");music(musicMode||"lobby");}
+    if(key==="music"){music(musicMode||"lobby");}
     else{effectsAudio.setEnabled(value>0);effectsAudio.setVolume(value/100);}
     preferences();
   };
+  function combatStyle(active) {
+    document.body.dataset.screen = active ? "arena" : "event";
+    for (const link of document.querySelectorAll("link[data-combat-style]")) link.media = active ? "all" : "not all";
+    window.KillexUITheme.apply(active ? state?.uiTheme : "default");
+  }
   function music(mode){
     const a=$("music");if(mode!==musicMode){musicMode=mode;a.src=asset+mode+".wav";}a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;
-    if(musicEnabled && !document.hidden)a.play().catch(()=>{});else a.pause();
-    $("sound").setAttribute("aria-label",musicEnabled?"Выключить музыку":"Включить музыку");
-    $("sound").setAttribute("aria-pressed",String(musicEnabled));
+    if(document.hidden || prefs.music===false || !a.volume){a.pause();return;}
+    if(a.paused)a.play().catch(()=>{});
   }
-  $("sound").onclick=()=>{musicEnabled=!musicEnabled;savePrefs({music:musicEnabled,musicVolume:musicEnabled?(prefs.musicVolume||100):0});localStorage.removeItem("joker-sound");preferences();music(musicMode||"lobby")};
-  document.addEventListener("pointerdown",()=>music(musicMode||"lobby"),{once:true});
-  document.addEventListener("visibilitychange",()=>music(musicMode||"lobby"));
+  const resumeMusic=()=>music(musicMode||"lobby");
+  for(const event of ["pointerdown","click","keydown","visibilitychange"])
+    document.addEventListener(event,resumeMusic,{capture:true});
+  window.addEventListener("pageshow",resumeMusic);
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons){
@@ -71,7 +80,7 @@
     if(!dlg.open)dlg.showModal();
   }
   async function api(body){
-    const res=await fetch("/api/joker",{cache:"no-store",...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    const res=await fetch("/api/joker",{cache:"no-store",...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
     const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");return data;
   }
   async function command(action,args={}){
@@ -89,10 +98,14 @@
     finally{loading=false;}
   }
   function ranking(id,rows){
-    const list=$(id),key=JSON.stringify(rows.map(p=>[p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
+    const list=$(id),key=JSON.stringify(rows.map(p=>[p.id,p.clanPrefix,p.level,p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
+    if(id==="damage"){
+      $("onlineCount").textContent=String(rows.length)+" / 15";
+      KillexArenaHud.renderLeaders(list, rows, state.id, entry=>num(entry.damage));
+      return;
+    }
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
     rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
-      if(id==="damage")label.style.color=KillexIdentity.arenaNameColor(p.account);
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
   }
   function render(){
@@ -106,7 +119,7 @@
     $("chestCaption").textContent=s.pendingChest?"Получить купленный сундук":"Сундук беглецов за 50";$("chestPriceGem").hidden=!!s.pendingChest;
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
-    status.textContent=s.active?"Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", отряд от 10 игроков"):"Событие завершено";
+    status.textContent=s.active?"Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до 1 минуты"):"Событие завершено";
     if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
       const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
       $("dailyPrizes").append(line);
@@ -120,7 +133,9 @@
       shownWin=s.lastWin.id;
       if(sessionStorage.getItem("joker-win")!==shownWin){
         sessionStorage.setItem("joker-win",shownWin);const w=s.lastWin;
-        message("Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\nПолучено "+w.gems+" ♦ и один скретч-набор.",
+        const prize="Получено: "+num(w.gems)+" ♦ и один скретч-набор."+
+          (w.damage===0 && w.gems===0 ? "\nДля получения камней нужно нанести урон Джокеру." : "");
+        message("Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prize,
           [["Открыть набор",()=>command("scratch")],["В лобби события",null]]);
       }
     }
@@ -163,7 +178,7 @@
   function prize(r){
     if(r.kind==="empty")return ["Пусто",null];
     if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/illustrated-v2/vip.webp"];
-    if(r.kind==="boosters")return [(gifts[r.id]||r.id)+" ×"+r.amount,"assets/boosters/png/"+r.id+".png"];
+    if(r.kind==="boosters")return [(r.name||gifts[r.id]||r.id)+" ×"+r.amount,r.icon||"assets/boosters/png/"+r.id+".png"];
     return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+r.kind+".webp"];
   }
   function card(i){
@@ -203,15 +218,28 @@
   }
   function reopenResult(r){setupDeck(r.deck);reveal(r,true);}
   $("done").onclick=async()=>{const id=deckId;if(await command("dismiss",{deck:id})){deck.close();deckId=null;++scratchCycle;}};
+  const emotes=new KillexEmoteView.Renderer();
+  function sendEmote(index){
+    const me=battle?.players.find(p=>p.id===state.id);
+    if(me&&me.respawnAt<=lastNow&&!modalOpen()&&ws?.readyState===WebSocket.OPEN)
+      ws.send(JSON.stringify({type:"emote",index,spawnSerial:me.life}));
+  }
+  KillexEmoteHotkeys.setActivate(sendEmote);
+  const chat=new KillexChat.ArenaChat(packet=>{
+    if(ws?.readyState!==WebSocket.OPEN)return false;
+    ws.send(JSON.stringify(packet));return true;
+  },()=>{feeding=false;stopSteering();});
   function connect(){
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker");ws=socket;
+    chat.start(state.id);
+    socket.onopen=()=>{if(ws===socket)chat.connect();};
     let etherMap=[];
-    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.finished){exitArena();refresh();return;}
+    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
       if(m.etherMap){etherMap=m.etherMap;return;}
       if(m.hud){hud=m.hud;return;}
       if(m.error){message("Бустер",m.error);return;}
-      if(m.battle){if(!battle){seenCast=0;target=null;music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+      if(m.battle){if(!battle){seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){
           if(prior.life!==mine.life)effectsAudio.play("defeat");
@@ -225,9 +253,9 @@
         const mask=atob(battle.etherMask||"");
         battle.food.push(...etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
         updateHud(battle,mine,m.now);if(!animation)animation=requestAnimationFrame(frame);}};
-    socket.onclose=()=>{if(ws===socket){ws=null;retryAt=Date.now()+500;refresh();}};
+    socket.onclose=()=>{if(ws===socket){ws=null;chat.disconnect();retryAt=Date.now()+500;refresh();}};
   }
-  function exitArena(){cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  function exitArena(){combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","Если выйти до победы, награда пропадёт.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
@@ -263,9 +291,7 @@
   const projectileRenderer=new KillexProjectiles.Renderer();
   const knownIcons=new Set();
   function syncProjectiles(b,time){
-    const rocket="assets/boosters/png/rocket.png",hook="assets/boosters/png/hook.png";
-    const shots=[...b.shots.map(s=>({...s,boosterId:s.kind,id:"p"+s.id})),
-      ...b.hostile.map(s=>({...s,boosterId:s.type,id:"b"+s.id,icon:s.type==="hook"?hook:rocket}))];
+    const rocket="assets/boosters/png/rocket.png",shots=b.shots;
     for(const s of shots){
       if(!s.icon||knownIcons.has(s.boosterId))continue;
       knownIcons.add(s.boosterId);
@@ -273,13 +299,15 @@
     }
     projectileRenderer.sync(shots,time);
   }
+  const shields=new KillexShields.Renderer();
   const foodRenderer=new KillexArenaArt.FoodRenderer();
   function orb(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
   function frame(t){
     animation=0;if(!battle)return;
     if(!document.hidden){
       motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000));
-      if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
+      if(stickVector&&!modalOpen()&&t-lastInput>=80)steer();
+      else if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
       if(feeding&&!modalOpen()&&t-lastFeed>=200)feed();
     }
     lastPaint=t;animation=requestAnimationFrame(frame);
@@ -298,6 +326,7 @@
     }
     for(const e of b.elixirs){orb(e.x,e.y,29,"#86536d66");stamp("elixir",e.x,e.y,22);stamp("shell",e.x,e.y,30);}
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
+    if(emotes.active.size)emotes.prune(performance.now());
     const layers=b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
     if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
     layers.sort((a,b)=>a.r-b.r);
@@ -314,8 +343,11 @@
         KillexIdentity.drawSkin(ctx,skin,p.skinId,c.x-radius,c.y-radius,radius*2,1.13);
         ctx.restore();
       }
-      if(p.shield){ctx.strokeStyle=({ice_shield:"#a2ebff",golden_shield:"#ffe07a",clan_shield:"#c190f0",colorful_shield:"#ef9bc4",sphere:"#b3d5ff"})[p.shield];ctx.lineWidth=4;ctx.beginPath();ctx.arc(c.x,c.y,radius+1,0,Math.PI*2);ctx.stroke();}
-      if(p.vortex){ctx.strokeStyle="#d0b5ef";ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,radius+65,0,Math.PI*2);ctx.stroke();}
+      if(p.shield){
+        const body={x:c.x,y:c.y,radius};
+        if(p.shield==="sphere")KillexShields.drawSphere(ctx,body);
+        else shields.draw(ctx,{effects:[{id:p.shield,remainingMs:1}]},body);
+      }
       const labelX=x+c.x*scale,labelY=bodyArt.labelY(y+c.y*scale,radius,scale);
       ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign="center";ctx.textBaseline="middle";
       const nameSize=bodyArt.name(ctx,p,c,labelX,labelY,scale,w,dpr,titleImage);
@@ -325,20 +357,19 @@
         bodyArt.mass(ctx,num(c.mass),c,labelX,labelY,scale,dpr,nameSize,KillexEffects.layout(ids.length,radius,scale).height);
       }
       ctx.restore();
+      if(emotes.active.size)emotes.draw(ctx,p,c,scale,performance.now());
     }
-    const beams=b.players.flatMap(p=>p.beam?[p.beam]:[]);
 
     for(const r of b.ropes){ctx.strokeStyle="#d6ac70";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.tx,r.ty);ctx.stroke();}
-    if(b.rays){
+    if(b.rays && !b.rays.armed){
       const l=b.rays;
       for(let i=0;i<8;i++){
         const a=l.angle+i*Math.PI/4, dx=Math.cos(a),dy=Math.sin(a),x=l.x+l.r*dx,y=l.y+l.r*dy;
-        if(l.armed){beams.push({boosterId:"laser",dx,dy,x,y,beamLength:l.reach,drainDistance:l.contacts?.[i]||0});continue;}
         ctx.save();ctx.beginPath();ctx.setLineDash([12,10]);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=2;
         ctx.moveTo(x,y);ctx.lineTo(x+dx*l.reach,y+dy*l.reach);ctx.stroke();ctx.restore();
       }
     }
-    projectileRenderer.draw(ctx,{shots:[...projectileRenderer.motion.values(performance.now()),...beams],now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
+    projectileRenderer.draw(ctx,{shots:projectileRenderer.motion.values(performance.now()),now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
   }
   function updateHud(b,me,now){
     if(!me)return;
@@ -351,13 +382,14 @@
     $("omen").hidden=!(b.castNumber>0 && now<b.castAt-30000+3300);
     if(seenCast!==b.castNumber)seenCast=b.castNumber;
     ranking("damage",[...b.players].sort((a,b)=>b.damage-a.damage||Number(a.bot)-Number(b.bot)));
-    lastNow=now;slots.fight(hud,now,b.forming||me.respawnAt>now);
+    KillexEmoteHotkeys.update(me.account);
+    lastNow=now;slots.fight(hud,now,me.respawnAt>now);
   }
   function send(key){if(!ws||ws.readyState!==1||!battle)return;const p=target||battle.boss;
     const msg={x:p.x,y:p.y};
     if(key){
       const slot=hud.find(s=>s.key===key),me=battle.players.find(v=>v.id===state.id);
-      if(battle.forming||!me||me.respawnAt>lastNow||!slot?.count||slot.unlocked===false||slot.readyAt>lastNow)return;
+      if(!me||me.respawnAt>lastNow||!slot?.count||slot.unlocked===false||slot.readyAt>lastNow)return;
       Object.assign(msg,{key,item:slot.id,requestId:crypto.randomUUID(),room:battle.id,life:me.life});
       if(key==="T"){msg.sequence=Math.max(turboSeq+1,(slot.sequence||0)+1);turboSeq=msg.sequence;msg.active=!slot.active;}
     }
@@ -380,17 +412,55 @@
   $("feed").onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);feeding=true;feed();};
   $("feed").onlostpointercapture=()=>{feeding=false;};
   window.addEventListener("keyup",e=>{if(e.code==="KeyW")feeding=false;});
-  window.addEventListener("blur",()=>{feeding=false;});
+  window.addEventListener("blur",()=>{feeding=false;stopSteering();});
+  const joystick=$("joystick"),thumb=$("stick");
+  let stickId=null,stickVector=null;
+  function stopSteering(){
+    const id=stickId;stickId=null;stickVector=null;lastPointer=null;
+    thumb.style.transform="";
+    if(id!==null&&joystick.hasPointerCapture(id))joystick.releasePointerCapture(id);
+    const me=battle?.players.find(p=>p.id===state.id);
+    if(me&&ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:"stop",room:battle.id,life:me.life}));
+  }
+  function steer(){
+    const me=battle?.players.find(p=>p.id===state.id);
+    if(!me||!stickVector||ws?.readyState!==WebSocket.OPEN)return;
+    if(Math.hypot(stickVector.x,stickVector.y)<0.1){
+      ws.send(JSON.stringify({type:"stop",room:battle.id,life:me.life}));
+    }else{
+      target={x:Math.min(battle.width,Math.max(0,me.x+stickVector.x*220)),y:Math.min(battle.height,Math.max(0,me.y+stickVector.y*220))};
+      ws.send(JSON.stringify({...target,keepDirection:true,room:battle.id,life:me.life}));
+    }
+    lastInput=performance.now();
+  }
+  joystick.onpointerdown=e=>{
+    if(!battle||modalOpen()||stickId!==null)return;
+    e.preventDefault();stickId=e.pointerId;lastPointer=null;joystick.setPointerCapture(stickId);
+    stickVector=KillexTouchControls.readStick(joystick,thumb,e);steer();
+  };
+  joystick.onpointermove=e=>{if(e.pointerId===stickId)stickVector=KillexTouchControls.readStick(joystick,thumb,e);};
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])
+    joystick.addEventListener(name,e=>{if(e.pointerId===stickId)stopSteering();});
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopSteering();});
   function aim(e){if(!worldTransform)return;const rect=canvas.getBoundingClientRect();const me=battle?.players.find(p=>p.id===state.id);if(me&&motion.camera)target=KillexArenaView.movementTarget(me,{x:e.clientX-rect.left,y:e.clientY-rect.top},motion.camera,rect.width,rect.height,battle);}
   canvas.onpointermove=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);if(performance.now()-lastInput>100)send();};
   canvas.onpointerdown=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);send();};
   window.addEventListener("keydown",e=>{if(!battle||modalOpen()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(chat.root.contains(e.target)||e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
+    const emote=KillexEmotes.key(e);if(emote){e.preventDefault();sendEmote(emote);return;}
+    if(e.code==="Enter"||e.code==="NumpadEnter"){e.preventDefault();chat.expand(true);chat.panel.input.focus();return;}
     if(e.code==="KeyW"){e.preventDefault();feeding=true;feed();return;}
     if(e.code==="Space"){e.preventDefault();split();return;}
     const s=hud.find(v=>"Key"+v.key===e.code);if(s){e.preventDefault();send(s.key);}});
   async function start(){
-    try{state=await api();}catch(e){status.textContent=e.message;return;}
-    render();const chestId=new URLSearchParams(location.search).get("chest");
+    try{
+      state=await api();
+      render();
+      const duo=document.querySelector(".portraits .duo");
+      if(duo)await Promise.race([duo.decode().catch(()=>{}),sleep(1800)]);
+    }catch(e){JokerTransition.failed(start);return;}
+    JokerTransition.close();
+    const chestId=new URLSearchParams(location.search).get("chest");
     if(chestId)openChest("openChest",{chestId});
     setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);
   }

@@ -389,8 +389,11 @@ class Arena {
     this.syncParts(p);
     return gain;
   }
+  massCapacity(p, part) {
+    return Math.max(0, massLimitForLevel(p.level) - part.mass);
+  }
   gainBodyMass(p, part, amount, now = Infinity) {
-    const gain = Math.max(0, Math.min(amount, massLimitForLevel(p.level) - part.mass));
+    const gain = Math.max(0, Math.min(amount, this.massCapacity(p, part)));
     part.mass += gain;
     part.radius = radiusForMass(part.mass);
     if (!p.isRemnant && !(p.effects.web > now)) this.clampPlayer(part);
@@ -705,6 +708,40 @@ class Arena {
       if (!adjusted) break;
     }
   }
+  moveActivePlayer(p, now, fraction = 1) {
+    if (p.moveDirection) {
+      p.stopped = false;
+      p.targetX = clamp(p.x + p.moveDirection.x, 0, this.world.width);
+      p.targetY = clamp(p.y + p.moveDirection.y, 0, this.world.height);
+    } else if (!p.stopped && now - p.lastMoveAt > RULES.INPUT_TIMEOUT_MS) {
+      p.targetX = p.x;
+      p.targetY = p.y;
+      p.stopped = true;
+    }
+    for (const [id, until] of Object.entries(p.effects)) if (until <= now) delete p.effects[id];
+    for (const [id, until] of Object.entries(p.instantEffects))
+      if (until <= now) delete p.instantEffects[id];
+    const multiplier = this.hasEffect(p, "root", now)
+      ? 0
+      : (1 +
+          (this.hasEffect(p, "speed", now)
+            ? (p.effectStrengths?.speed ?? BOOSTERS.get("speed").multiplier) - 1
+            : 0) +
+          (p.effects.golden_shield > now
+            ? (p.effectStrengths?.golden_shield ?? BOOSTERS.get("golden_shield").speedBonus)
+            : 0) +
+          (p.turbo.active ? 0.3 : 0) +
+          arenaPets.speed(p) +
+          (alchemy.modifiers(p).speed || 0) +
+          accessoryPassives.speed(p, now)) *
+        (this.hasEffect(p, "slow", now)
+          ? (p.effectStrengths?.freeze ?? BOOSTERS.get("freeze").multiplier)
+          : 1) *
+        giftEffects.arena(p, "speed");
+    const partCount = this.combat.captureBladeTargets(p);
+    if (!this.combat.movePull(p, now)) this.moveParts(p, now, multiplier * fraction);
+    if (partCount) this.combat.resolveBladeCrossings(p, partCount, now);
+  }
   moveParts(p, now, multiplier) {
     // Web anchors every part, including merge/clamp corrections and old inertia.
     // Stone still permits impulses resolved by movePull before this method.
@@ -828,7 +865,7 @@ class Arena {
         boosterLimitForLevel(p.level) + (p.account?.slotBonus || 0)
     )
       throw new BoosterError("Лимит этого слота за этот вход на арену исчерпан.", 409);
-    if (booster.kind === "mass" && this.mainBody(p).mass >= massLimitForLevel(p.level))
+    if (booster.kind === "mass" && this.massCapacity(p,this.mainBody(p)) <= 0)
       throw new BoosterError(
         "Достигнут предел массы главного шара для вашего уровня. Предмет сохранён.",
         409,
@@ -1016,6 +1053,18 @@ class Arena {
       }
     }
   }
+  foodPickupFactor(p) {
+    return 1 + accessories.bonus(p.outfit, "foodRadius") / 100 + (alchemy.modifiers(p).pickupRadius || 0);
+  }
+  foodPercent(p) {
+    return 100 + accessories.bonus(p.outfit, "food");
+  }
+  naturalEtherCredit(p, value) {
+    return value * Math.max(1, accessories.bonus(p.outfit, "generatorFactor"));
+  }
+  foodMass(p, orb, percent) {
+    return orb.ejected ? orb.value : alchemy.food(p, orb.value, Math.floor(orb.value * percent / 100));
+  }
   collectEther(now = 0) {
     // Idle rooms, departed bodies and locked players cannot collect anything.
     // Keep food motion/expiry/replenishment in the normal step, but do not build
@@ -1041,8 +1090,8 @@ class Arena {
       if (p.effects.lock > now) continue;
       // Outfit does not change inside a simulation step. Resolve its bonuses
       // once per player, not for every food particle and every split part.
-      const foodRadius = 1 + accessories.bonus(p.outfit, "foodRadius") / 100 + (alchemy.modifiers(p).pickupRadius || 0);
-      const foodPercent = 100 + accessories.bonus(p.outfit, "food");
+      const foodRadius = this.foodPickupFactor(p);
+      const foodPercent = this.foodPercent(p);
       const naturalBefore = p.alchemyNatural || 0;
       const parts = this.bodies(p);
       // Split and unsplit bodies have different object shapes. Keep the hot
@@ -1087,13 +1136,13 @@ class Arena {
         if (hit >= 0) {
           const body = parts[hit];
           // Feeding transfers mass; the bow must not multiply it on repeated pickup.
-          this.gainBodyMass(p, body, orb.ejected ? orb.value : alchemy.food(p, orb.value, Math.floor((orb.value * foodPercent) / 100)), now);
+          this.gainBodyMass(p, body, this.foodMass(p, orb, foodPercent), now);
           const offset = hit * 4;
           bounds[offset] = body.x; bounds[offset + 1] = body.y;
           bounds[offset + 2] = body.radius * foodRadius; bounds[offset + 3] = body.radius;
           if (!orb.ejected) {
             p.questFoodCount++;
-            p.alchemyNatural = (p.alchemyNatural || 0) + orb.value * Math.max(1, accessories.bonus(p.outfit, "generatorFactor"));
+            p.alchemyNatural = (p.alchemyNatural || 0) + this.naturalEtherCredit(p, orb.value);
           }
           p.clanFoodCount++;
           removed[i] = 1;
@@ -1310,38 +1359,7 @@ class Arena {
       if (p.effects.ice_shield > now) require("./event-specials").iceAura(this, p, now);
       else if (p.iceNearby) p.iceNearby = null;
       this.decayMass(p, now);
-      if (p.moveDirection) {
-        p.stopped = false;
-        p.targetX = clamp(p.x + p.moveDirection.x, 0, this.world.width);
-        p.targetY = clamp(p.y + p.moveDirection.y, 0, this.world.height);
-      } else if (!p.stopped && now - p.lastMoveAt > RULES.INPUT_TIMEOUT_MS) {
-        p.targetX = p.x;
-        p.targetY = p.y;
-        p.stopped = true;
-      }
-      for (const [id, until] of Object.entries(p.effects)) if (until <= now) delete p.effects[id];
-      for (const [id, until] of Object.entries(p.instantEffects))
-        if (until <= now) delete p.instantEffects[id];
-      const multiplier = this.hasEffect(p, "root", now)
-        ? 0
-        : (1 +
-            (this.hasEffect(p, "speed", now)
-              ? (p.effectStrengths?.speed ?? BOOSTERS.get("speed").multiplier) - 1
-              : 0) +
-            (p.effects.golden_shield > now
-              ? (p.effectStrengths?.golden_shield ?? BOOSTERS.get("golden_shield").speedBonus)
-              : 0) +
-            (p.turbo.active ? 0.3 : 0) +
-            arenaPets.speed(p) +
-            (alchemy.modifiers(p).speed || 0) +
-            accessoryPassives.speed(p, now)) *
-          (this.hasEffect(p, "slow", now)
-            ? (p.effectStrengths?.freeze ?? BOOSTERS.get("freeze").multiplier)
-            : 1) *
-          giftEffects.arena(p, "speed");
-      const partCount = this.combat.captureBladeTargets(p);
-      if (!this.combat.movePull(p, now)) this.moveParts(p, now, multiplier);
-      if (partCount) this.combat.resolveBladeCrossings(p, partCount, now);
+      this.moveActivePlayer(p, now);
     }
     this.hazards?.collect(now);
     this.alchemyField.tick(now);

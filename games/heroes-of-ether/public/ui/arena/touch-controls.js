@@ -55,5 +55,15 @@
       if (!canFeed && this.pointer !== null) this.reset();
     }
   }
+  TouchControls.readStick = function (joystick, thumb, event) {
+    const rect = joystick.getBoundingClientRect();
+    const radius = Math.max(1, rect.width / 2 - 23);
+    const dx = event.clientX - rect.left - rect.width / 2;
+    const dy = event.clientY - rect.top - rect.height / 2;
+    const scale = Math.max(radius, Math.hypot(dx, dy));
+    const vector = { x: dx / scale, y: dy / scale };
+    thumb.style.transform = "translate(" + vector.x * radius + "px, " + vector.y * radius + "px)";
+    return vector;
+  };
   window.KillexTouchControls = TouchControls;
 })();

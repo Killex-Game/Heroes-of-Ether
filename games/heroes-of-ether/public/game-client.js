@@ -1111,26 +1111,7 @@
     const rankingKey = JSON.stringify([list, clanLeaderboard, myId, me?.clanId]);
     if (ui.leaders.dataset.rankingKey === rankingKey) return;
     ui.leaders.dataset.rankingKey = rankingKey;
-    const fragment = document.createDocumentFragment();
-    list.forEach((entry, i) => {
-      const row = document.createElement("div");
-      row.className = "leader-row" + (entry.id === myId ? " leader-self" : "");
-      const name = document.createElement("span");
-      name.className =
-        "leader-name" +
-        (entry.account?.premium ? " name-premium" : entry.account?.vip ? " name-vip" : "");
-      name.textContent = window.KillexIdentity.label(entry);
-      name.setAttribute("aria-label", name.textContent);
-      const rank = document.createElement("span");
-      rank.className = "leader-rank";
-      rank.textContent = String(i + 1);
-      const mass = document.createElement("span");
-      mass.className = "leader-mass";
-      mass.textContent = formatMass(entry.mass);
-      row.append(rank, name, mass);
-      fragment.append(row);
-    });
-    ui.leaders.replaceChildren(fragment);
+    KillexArenaHud.renderLeaders(ui.leaders, list, myId, entry => formatMass(entry.mass));
     const clans = document.createDocumentFragment();
     for (const entry of (Array.isArray(clanLeaderboard) ? clanLeaderboard : []).slice(0, 10)) {
       const row = document.createElement("div");
@@ -1441,17 +1422,7 @@
     if (event.code === "KeyW") feedHeld = false;
   });
   function updateStick(event) {
-    const rect = ui.joystick.getBoundingClientRect();
-    const max = rect.width / 2 - 23;
-    let x = event.clientX - rect.left - rect.width / 2;
-    let y = event.clientY - rect.top - rect.height / 2;
-    const distance = Math.hypot(x, y);
-    if (distance > max) {
-      x = (x / distance) * max;
-      y = (y / distance) * max;
-    }
-    stickVector = { x: x / max, y: y / max };
-    ui.stick.style.transform = `translate(${x}px, ${y}px)`;
+    stickVector = KillexTouchControls.readStick(ui.joystick, ui.stick, event);
   }
   ui.joystick.addEventListener("pointerdown", (event) => {
     if (lifeResult || $("leaveConfirmDialog").open) return;

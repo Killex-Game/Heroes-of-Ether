@@ -550,10 +550,10 @@
         lobbyBackground = active("lobbyBackground"),
         event = profile?.event,
         eventBackground =
-          (lobbyBackground === "default" || event?.contentPack === "joker-v1") && event?.startsAt <= now && now < event.endsAt
+          lobbyBackground === "default" && active("uiTheme") === "default" && event?.startsAt <= now && now < event.endsAt
             ? eventLobbyBackgrounds.get(event.contentPack)
             : null;
-      paintBackground(lobby, eventBackground==="joker"?"default":lobbyBackground, "lobby");
+      paintBackground(lobby, lobbyBackground, "lobby");
       if (eventBackground) lobby.dataset.eventBackground = eventBackground;
       else delete lobby.dataset.eventBackground;
       scheduleSceneAlignment();

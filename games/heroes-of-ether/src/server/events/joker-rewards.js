@@ -1,6 +1,7 @@
 "use strict";
 const { randomInt, randomUUID } = require("node:crypto");
-const { BoosterError } = require("../boosters/booster-catalog");
+const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
+const achievements = require("./joker-achievements");
 const accounts = require("../accounts/account-benefits");
 const bonuses = require("../progression/chest-bonuses");
 const receipts = require("../profiles/operation-receipts");
@@ -9,12 +10,46 @@ const manifest = require("../../../config/event-manifests/joker-and-magician.jso
 const art = "assets/events/joker/";
 const HOUR = 3600000, CHEST = 50, BOOST = 250;
 const CARD_ODDS = Object.freeze([["coins",30],["boosters",23],["crystals",20],["bucks",15],["vip",2],["empty",10]]);
-const rewardBoosters=["axe","knuckles","mega_poison","harpoon","stone"];
+const scratchTiers = [
+  {tier:"common", min:20, max:50},
+  {tier:"advanced", min:15, max:30},
+  {tier:"rare", min:5, max:20},
+].map(range => ({...range, items:[...BOOSTERS.values()].filter(item => item.ready && item.tier === range.tier)}));
+
+// Two distinct bonuses per chest. Marginal inclusion probabilities in basis points.
+const chestPool = [
+  {id:"magician_card", chance:9890, min:1, max:3},
+  {id:"common", chance:3869, min:20, max:30},
+  {id:"advanced", chance:2937, min:20, max:30},
+  {id:"rare", chance:2004, min:20, max:30},
+  {id:"scratchPacks", chance:1150},
+  {id:"vipMs", chance:150},
+];
+function chestBonuses(int) {
+  const rows=chestPool.slice();
+  for(let i=rows.length-1;i>0;i--){
+    const j=int(i+1);
+    [rows[i],rows[j]]=[rows[j],rows[i]];
+  }
+  // The intervals cover exactly 20,000 points. Both markers cannot hit the same row.
+  const first=int(10000);
+  let start=0;
+  return rows.filter(row=>{
+    const end=start+row.chance;
+    const selected=(start<=first && first<end) || (start<=first+10000 && first+10000<end);
+    start=end;
+    return selected;
+  });
+}
 function rollCard(int=randomInt){
   let ticket=int(100);
   for(const [kind,weight] of CARD_ODDS){
     if(ticket>=weight){ticket-=weight;continue;}
-    if(kind==="boosters")return {kind,id:rewardBoosters[int(rewardBoosters.length)],amount:15+int(16)};
+    if(kind==="boosters"){
+      const tier=scratchTiers[int(scratchTiers.length)];
+      const item=tier.items[int(tier.items.length)];
+      return {kind,id:item.id,amount:tier.min+int(tier.max-tier.min+1)};
+    }
     if(kind==="coins")return {kind,amount:30+int(121)};
     if(kind==="crystals")return {kind,amount:10+int(21)};
     if(kind==="bucks")return {kind,amount:1+int(3)};
@@ -32,10 +67,13 @@ function enter(p,id){
   return p.joker.runs[id] ||= emptyRun();
 }
 function payout(p,runId,rank,battle,damage){
-  const s=enter(p,runId), base=5+(damage>0?([3,2,1][rank-1]||0):0),factor=s.boostUntil>battle.end?3:1;
+  const s=enter(p,runId);
+  const base=damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
+  const factor=s.boostUntil>battle.end?3:1;
   const day=require("../rankings/event-leaderboards").dayAt(battle.end), gems=base*factor;
   s.dailyEarned ||= require("../rankings/event-leaderboards").jokerDays(p,runId,battle.runStartsAt);
-  s.dailyEarned[day]=(s.dailyEarned[day]||0)+gems;
+  if(gems>0)s.dailyEarned[day]=(s.dailyEarned[day]||0)+gems;
+  achievements.record(p, {joker_wins:1, joker_podium:Number(damage > 0 && rank >= 1 && rank <= 3), joker_gems:gems});
   s.wins++;s.gems+=gems;s.earned+=gems;p.joker.packs++;
   if(s.wins===100)s.medalAt=battle.end;
   p.joker.lastWin={id:battle.id,runId,gems,base,factor,rank,damage,at:battle.end};
@@ -50,18 +88,37 @@ function albumPictures(p){
 }
 function privateView(p,id){
   const j=p.joker,run=j?.runs?.[id]||emptyRun();
+  const last = j?.lastPrize;
+  const lastPrize = last && {...last,cards:last.cards.map(card=>{
+    const item=card.kind==="boosters" && BOOSTERS.get(card.id);
+    return item ? {...card,name:item.name,icon:item.icon} : card;
+  })};
   return {...run,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
-    lastPrize:j?.lastPrize||null,lastWin:j?.lastWin||null,medal:!!run.medalAt};
+    lastPrize:lastPrize||null,lastWin:j?.lastWin||null,medal:!!run.medalAt};
 }
-function rollChest(p,at){
-  const choice=randomInt(100);
-  const base=choice<35?{items:{magician_card:1+randomInt(3)}}:choice<65?{coins:400+randomInt(201)}:
-    choice<85?{crystals:30+randomInt(21)}:{items:{[rewardBoosters[randomInt(rewardBoosters.length)]]:20+randomInt(11)}};
-  return bonuses.scale(base,bonuses.multiplier(p,at));
+function rollChest(p,at,int=randomInt){
+  const base={items:{},coins:50+int(51),crystals:15+int(26),greatness:3};
+  for(const row of chestBonuses(int)){
+    if(row.id==="vipMs")base.vipMs=HOUR;
+    else if(row.id==="scratchPacks")base.scratchPacks=1;
+    else {
+      const tier=scratchTiers.find(t=>t.tier===row.id);
+      const id=tier ? tier.items[int(tier.items.length)].id : row.id;
+      base.items[id]=row.min+int(row.max-row.min+1);
+    }
+  }
+  return bonuses.scale(base,bonuses.multiplier(p,at),bonuses.greatnessMultiplier(p,at));
 }
 function openChest(p,reward,store,at){
   for(const k of ["coins","crystals"])p.wallet[k]+=reward[k]||0;
   for(const [id,n] of Object.entries(reward.items||{}))p.inventory[id]=(p.inventory[id]||0)+n;
+  achievements.record(p, {joker_chests:1});
+  p.greatness+=reward.greatness||0;
+  if(reward.scratchPacks)p.joker.packs+=reward.scratchPacks;
+  if(reward.vipMs){
+    p.account ||= accounts.fresh();
+    p.account.vipUntil=Math.max(at,p.account.vipUntil||0)+reward.vipMs;
+  }
   p.joker.lastChest=reward;
   bonuses.opened(p,store.rouletteConfig,at,store.events,"joker");
 }
@@ -108,6 +165,7 @@ function mutate(store,token,input,runId,at,batch){
         if(j?.deck)return;
         if(j?.lastPrize&&!j.lastPrize.seen)throw new BoosterError("Сначала посмотри открытые карты.",409);
         if(!j?.packs)throw new BoosterError("Скретч-наборы закончились.",409);
+        achievements.record(p, {joker_scratch:1});
         j.packs--;j.deck={id:randomUUID(),cards:Array.from({length:3},()=>rollCard())};return;
       }
       if(!j?.deck || j.deck.id!==deck || !Number.isInteger(slot)||slot<0||slot>2)
@@ -139,4 +197,4 @@ function mutate(store,token,input,runId,at,batch){
   },undefined,undefined,batch);
   return opening?{...result,lastChest:reward}:result;
 }
-module.exports={manifest,CARD_ODDS,rollCard,grantCard,payout,regalia,albumPictures,privateView,mutate,art};
+module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,payout,regalia,albumPictures,privateView,mutate,art};

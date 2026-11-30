@@ -110,6 +110,35 @@
   #lobby .promo-products .promo-reward-display { inset: auto 3% 7% auto; width: 30%; }
   .promo-reward-display small { display: none; }
 }
+/* Anchor the merchandise to the stand in the 840 x 520 illustration,
+   using the same cover scale and crop as the background. */
+#lobby .promo-merchant .promo-merchant-scene {
+  position: absolute;
+  inset: 0;
+  max-width: none;
+  container-type: size;
+  pointer-events: none;
+}
+#lobby .promo-merchant .promo-pedestal {
+  position: absolute;
+  width: max(100cqw, 161.5385cqh);
+  aspect-ratio: 840 / 520;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+#lobby .promo-products .promo-merchant .promo-product-emblem,
+#lobby .promo-products .promo-merchant .promo-reward-display {
+  inset: auto auto 37% 72%;
+  transform: translateX(-50%);
+  width: 27%;
+}
+#lobby .promo-products .promo-merchant .promo-product-emblem {
+  height: 33%;
+  object-position: center bottom;
+}
+.promo-merchant .promo-reward-display img { max-height: 24cqh; }
 #lobby .promo-slide::before {
   content: "";
   position: absolute;

@@ -24,17 +24,27 @@ test("event loadout enforces ownership, levels, swaps, Premium and excludes poti
   assert.throws(()=>kit.equippedItem(profile,kit.selected(profile),5,500));
 });
 
-test("instant warmup keeps positions and elixirs, starts at ten without waiting for timeout",()=>{
+test("instant warmup keeps positions and elixirs, keeps twelve entrants together until the deadline and opens another room",()=>{
   let at=1000;
-  const event=new JokerEvent({data:{profiles:{}}},{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>at);
+  const event=new JokerEvent({data:{profiles:{}},transactWorld(){},transactProfile(){}},{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>at);
   try {
     const join=i=>event.join({id:"p"+i,name:"hero "+i,level:1,inventory:{}},"token"+i);
     join(0);const room=event.positions.get("p0"),p=room.players[0];assert(room.forming);
     for(const vial of room.elixirs)vial.returnsAt=Infinity;
     room.elixirs[0]={x:p.x,y:p.y,returnsAt:0};const x=p.x;room.aim(p,x+250,p.y);at+=100;event.tick();
-    assert(p.x>x);assert.equal(p.stacks,1);assert.equal(p.damage,0);assert(!room.shoot(p,"rocket",at));
-    for(let i=1;i<10;i++)join(i);at+=100;event.tick();
-    assert(!room.forming);assert.equal(room.players.length,10);assert.equal(room.castAt,at+30000);
+    assert(p.x>x);assert.equal(p.stacks,1);assert.equal(p.damage,0);assert(room.shoot(p,"rocket",at));
+    for(let i=1;i<12;i++)join(i);
+    at+=100;event.tick();assert(room.forming);
+    assert.equal(event.nextRoom("one",at),room);
+    at=room.deadline;
+    for(const entry of event.waiting.values())entry.seen=at;
+    // The timer can expire between a join and the next simulation tick.
+    join(12);join(13);join(14);
+    const next=event.positions.get("p12");
+    assert.notEqual(next,room);assert.equal(next.players.length,3);
+    event.tick();
+    assert(next.forming);assert.equal(next.deadline,at+60000);
+    assert(!room.forming);assert.equal(room.players.length,12);assert.equal(room.castAt,at+30000);
     assert.equal(room.players[0],p);assert.equal(p.stacks,1);
   } finally {event.close();}
 });
@@ -56,7 +66,7 @@ test("inventory debit, action and record are idempotent across retries; specials
     assert.equal(store.find(token).inventory.candy,2);assert.equal(store.find(token).progress.boosterUses,record+1);assert.equal(actor.mass,initial+150);
     actor.accessoryAbilities.stock=[{accessoryId:"hat",boosterId:"rocket",count:1}];
     const temporary=send("E","rocket");ev.activate(room,actor,temporary,ws);ev.activate(room,actor,temporary,ws);
-    assert.equal(actor.accessoryAbilities.stock[0].count,0);assert.equal(room.shots.length,1);assert.equal(store.find(token).inventory.rocket,10);
+    assert.equal(actor.accessoryAbilities.stock[0].count,0);assert.equal(room.physics.combat.shots.length,1);assert.equal(store.find(token).inventory.rocket,10);
     ev.activate(room,actor,send("T","turbo",{sequence:1,active:true}),ws);assert(actor.turbo.active);
     now+=1500;abilities.turbo.update(actor,now);assert.equal(actor.turbo.usedMs,1500);
     ev.activate(room,actor,send("Z","alchemy_strength"),ws);assert(messages.at(-1).error);
@@ -68,10 +78,13 @@ test("every event weapon applies its configured boss damage or control under its
   assert.deepEqual(Object.fromEntries(Object.entries(SHOTS).map(([id,s])=>[id,s.damage])),expected);
   for(const [id,s] of Object.entries(SHOTS)){
     const b=new JokerBattle([{id:"a",name:"a"}],1000,()=>.5),p=b.players[0];
-    Object.assign(p,{x:b.boss.x-180,y:b.boss.y,guardUntil:200000,stacks:3});
-    b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,id,1100),id);assert.equal(p.stacks,s.damage?2:3,id);
-    b.advance(1200,.1);if(s.ticks)b.advance(2400,0);
-    if(s.channel)b.advance(1650,0);
+    Object.assign(p,{x:b.boss.x-180,y:b.boss.y,guardUntil:200000,stacks:3,level:120});
+    b.aim(p,id==="mine"?p.x-250:b.boss.x,b.boss.y);assert(b.shoot(p,id,1100),id);assert.equal(p.stacks,s.damage?2:3,id);
+    // Traps must finish their real flight and arm before the boss can trigger them.
+    for(let at=1150;at<=6500;at+=50){
+      if(s.trap){const fired=b.physics.combat.shots[0];if(fired){b.boss.x=fired.x;b.boss.y=fired.y;}}
+      b.advance(at,.05);
+    }
     assert.equal(p.damage>0,s.damage>0,id);
   }
 });

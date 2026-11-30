@@ -12,10 +12,10 @@ test("boss arena keeps sandbox proportions; pickups and escape anchors stay insi
  const p=b.tactics.escapeGoal;assert(p.x>=150&&p.x<=b.width-150&&p.y>=150&&p.y<=b.height-150);
 });
 test("elixir ladder, whole salvo, invalid inputs and last permanent charge",()=>{
- const b=make(),p=b.players[0];b.aim(p,0,0);
+ const b=make(),p=b.players[0];p.level=120;b.aim(p,0,0);
  for(let i=0;i<5;i++)assert(collect(p));assert.equal(collect(p),false);
- const fire=(id,at)=>{b.shots=[];assert(b.shoot(p,id,at));return b.shots.map(s=>s.damage);};
- assert.deepEqual(fire("warheads",1100),Array(SHOTS.warheads.fan).fill(5*SHOTS.warheads.damage));
+ const fire=(id,at)=>{b.physics.combat.shots=[];assert(b.shoot(p,id,at));return b.physics.combat.shots.map(s=>s.damage);};
+ assert.deepEqual(fire("warheads",1100),Array(require("../../src/server/boosters/booster-catalog").BOOSTERS.get("warheads").fan).fill(5*SHOTS.warheads.damage));
  assert.equal(p.stacks,4);assert.equal(b.shoot(p,"warheads",1110),false);assert.equal(p.stacks,4);
  assert.equal(fire("rocket",5000)[0],SHOTS.rocket.damage*4);assert.equal(p.stacks,3);
  assert(collect(p));assert.equal(p.stacks,4);
@@ -37,6 +37,7 @@ test("eight player parts share mass and elixirs, survive individual bites and me
  assert.equal(p.mass,1225);assert.equal(b.hp,200175);assert(!p.respawnAt);
  for(const c of p.parts)Object.assign(c,{x:500,y:500,vx:0,vy:0});
  for(const f of b.food)f.returnsAt=Infinity;
+ p.nextMassDecayAt=36000; // Isolate the merge from the ordinary timed loss of mass.
  b.aim(p,500,500);b.advance(35000,0);assert.equal(b.bodies(p).length,1);assert.equal(p.mass,1225);
 });
 test("natural ether is collected once in warmup and only after a confirmed credit",()=>{
@@ -63,9 +64,9 @@ test("boss can split only three times, consume a single fragment and heal only o
 test("close radial is conditional and signalled, rockets fan, single and multiple hooks, two escape pulls per match",()=>{
  const b=make(),p=b.players[0],t=b.tactics;Object.assign(p,{x:b.boss.x+180,y:b.boss.y});b.rng=()=>.1;
  t.fire(2000,[p]);assert(t.lasers);assert(!t.view(2100).rays.armed);assert(t.view(2800).rays.armed);
- b.rng=()=>.6;t.lasers=null;t.fire(3000,[p]);assert(!t.lasers);assert.equal(t.shots.filter(s=>s.type==="hook").length,1);
- b.rng=()=>.8;t.fire(3100,[p]);assert.equal(t.shots.filter(s=>s.type==="hook").length,6);
- p.x=300;b.rng=()=>.2;t.fire(3200,[p]);assert.equal(t.shots.filter(s=>s.type==="rocket").length,11);
+ b.rng=()=>.6;t.lasers=null;t.fire(3000,[p]);assert(!t.lasers);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="hook").length,1);
+ b.rng=()=>.8;t.fire(3100,[p]);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="hook").length,6);
+ p.x=300;b.rng=()=>.2;t.fire(3200,[p]);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="rocket").length,11);
  b.hp=20000;t.step(4000,.1);assert.equal(t.escapes,1);b.hp=40000;t.step(5999,.1);assert.equal(t.escapes,1);
  t.step(6000,.1);b.hp=19999;t.step(12000,.1);assert.equal(t.escapes,2);
 });
@@ -73,15 +74,16 @@ test("30 second hostile card draws three distinct debuffs per player",()=>{
  const b=make(3);b.cast(31000);assert.equal(b.castAt,61000);
  for(const p of b.players)assert.equal(Object.keys(p.effects).length,3);
 });
-test("queue caps, fresh ten immediately, grace then bots, and no bot rewards",()=>{
+test("queue caps, full room immediately, deadline with real players only, and test bot profiles cannot join",()=>{
  let now=2000;const run={id:"run",manifest:{contentPack:"joker-v1"}};
- const service=new JokerEvent({data:{profiles:{}},transactProfile:()=>({})},{active:()=>run},()=>now);
+ const service=new JokerEvent({data:{profiles:{}},transactWorld:()=>({}),transactProfile:()=>({})},{active:()=>run},()=>now);
  try{
   const join=id=>service.join({id,name:id,skinId:"moon-dragon"},id);
   for(let i=0;i<16;i++)join("p"+i);
   service.tick();const first=[...service.rooms][0];assert.equal(first.players.length,15);assert.equal(service.waiting.size,1);
-  service.waiting.get("p15").seen=now+119900;now+=119900;service.tick();assert.equal(service.waiting.size,1);
-  now+=100;service.tick();const filled=[...service.rooms].at(-1);assert.equal(filled.players.length,10);assert.equal(filled.ranking().length,1);
+  service.waiting.get("p15").seen=now+59900;now+=59900;service.tick();assert.equal(service.waiting.size,1);
+  now+=100;service.tick();const filled=[...service.rooms].at(-1);assert.equal(filled.players.length,1);assert.equal(filled.ranking().length,1);
+  assert(filled.players.every(p=>!p.bot));assert.throws(()=>service.join({id:"autobot",testBot:true},"fake"),/только игрокам/);
  }finally{service.close();}
 });
 test("scratch distribution has exact percentage widths across all 100 outcomes",()=>{
@@ -116,7 +118,7 @@ test("Joker's ordinary-arena radius matches bites, shots and safe starting posit
  const b=make(15),p=b.players[0],r=b.view(1000).bossParts[0].r;
  assert.equal(r,require("../../src/server/arena/arena-simulation").radiusForMass(20000));
  for(const actor of b.players)assert(Math.hypot(actor.x-b.boss.x,actor.y-b.boss.y)>r+45);
- b.hp=210000;b.boss.rootUntil=5000;
+ b.hp=210000;
  const at=x=>Object.assign(p,{x,aimX:x,y:b.boss.y,aimY:b.boss.y});
  at(b.boss.x+r+80);b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,"rocket",1100));b.step(1350);
  assert(p.damage>0);assert(!p.respawnAt);

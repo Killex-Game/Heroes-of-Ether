@@ -23,7 +23,7 @@
       this.page = 0;
       this.trigger = document.getElementById("eventsSection");
       this.jokerShortcut=document.getElementById("jokerShortcut");
-      this.jokerShortcut.onclick=()=>location.assign("joker.html");
+      this.jokerShortcut.onclick=()=>window.JokerTransition.enter();
       this.updateShortcut();
       this.dialog = el("dialog", "events-page");
       this.dialog.id = "eventsDialog";
@@ -181,7 +181,7 @@
         image.className="event-card-banner"; image.src="assets/events/joker/map-banner.webp";
         title.textContent="Джокер и Фокусник"; this.jokerStatus=status;
         card.append(el("span","event-card-action","Войти в лобби"));
-        card.onclick=()=>{if(!card.disabled)location.assign("joker.html")};
+        card.onclick=()=>{if(!card.disabled)window.JokerTransition.enter()};
       } else if (index) {
         window.KillexControls.state(card, true);
         card.setAttribute("aria-label", "Событие " + (index < 4 ? index + 1 : index) + ": недоступно");

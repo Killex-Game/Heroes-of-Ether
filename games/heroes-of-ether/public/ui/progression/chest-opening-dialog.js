@@ -384,6 +384,7 @@
         cell.firstElementChild.alt = "";
       }
       if (r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
+      if (r.scratchPacks) add("Скретч-набор", "assets/boosters/event-specials/magician_card.webp", r.scratchPacks);
       if (r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
       if (r.tickets) add("Билеты рулетки", "assets/roulette/ticket-v2.webp?art=20261123-interface-art", r.tickets);
       if (r.fridayTokens)

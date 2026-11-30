@@ -85,3 +85,43 @@ test("Два профиля и WebSocket-клиента играют вмест�
   assert.equal(reloaded.byId(a.profile.id).progress.session, null);
   assert.equal(reloaded.publicPlayer(a.profile.id).online, false);
 });
+
+test("Ожидание и бой с Джокером учитываются как арена в админке и онлайне", async t => {
+  const {EventManager}=require("../../src/server/events/event-manager");
+  const {manifest}=require("../../src/server/events/joker-rewards");
+  const {randomUUID}=require("node:crypto");
+  let now=Math.floor(Date.now()/60000)*60000;
+  const events=new EventManager({now:()=>now});
+  for(const [action,params] of [["upload",{manifest}],["start",{eventId:manifest.id}]])
+    events.apply("fixture",action,{...params,requestId:randomUUID(),revision:events.data.revision});
+  const profiles=new ProfileStore({persist:false,now:()=>now});
+  const app=createGameServer({profiles,events,autoTick:false,wallNow:()=>now,testBots:{enabled:false}});
+  app.httpServer.listen(0,"127.0.0.1");
+  await once(app.httpServer,"listening");
+  t.after(()=>app.close());
+  const url="http://127.0.0.1:"+app.httpServer.address().port;
+  const visit=await fetch(url+"/api/profile");
+  const {profile}=await visit.json();
+  const cookie=visit.headers.get("set-cookie").split(";")[0];
+  const state=async action=>{
+    const res=await fetch(url+"/api/joker",{method:action?"POST":"GET",
+      headers:{cookie,"Content-Type":"application/json"},body:action?JSON.stringify({action}):undefined});
+    const data=await res.json();
+    assert.equal(res.status,200,JSON.stringify(data));
+    return data;
+  };
+  const inArena=()=>app.owner.summary(profiles.byId(profile.id)).inArena;
+  assert(!inArena());
+  const waiting=await state("join");assert(waiting.queued && waiting.room);
+  assert(inArena());assert.deepEqual(app.performanceStatus().online,{arena:1,lobby:0,total:1});
+  const ws=new WebSocket(url.replace("http:","ws:")+"/ws/joker",{headers:{Cookie:cookie,Origin:url}});
+  await once(ws,"open");
+  t.after(()=>ws.terminate());
+  now=waiting.deadline;app.tick();
+  const active=await state();
+  assert.equal(active.room,waiting.room);assert(!active.queued);
+  assert(inArena());assert.deepEqual(app.performanceStatus().online,{arena:1,lobby:0,total:1});
+  await state("leave");assert(!inArena());
+  await fetch(url+"/api/presence",{headers:{cookie}});
+  assert.deepEqual(app.performanceStatus().online,{arena:0,lobby:1,total:1});
+});
