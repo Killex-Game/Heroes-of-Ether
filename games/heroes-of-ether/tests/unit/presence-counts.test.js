@@ -7,3 +7,12 @@ test('online counts deduplicate lobby tabs, prioritize arena, expire lobby, excl
   at=60000;assert.deepEqual(p.counts(['a'],humans),{arena:1,lobby:0,total:1});
   assert.deepEqual(p.counts([],humans),{arena:0,lobby:0,total:0});
 });
+
+test("event lobby refreshes count once, yield to an arena and expire after the last heartbeat",()=>{
+ let now=0;const p=new PlayerPresence({now:()=>now});
+ p.touch("p");now=59000;p.touch("p","joker-lobby");now=80000;
+ assert.equal(p.location("p"),"joker-lobby");assert.deepEqual(p.counts([]),{arena:0,lobby:1,total:1});
+ assert.deepEqual(p.counts(["p"]),{arena:1,lobby:0,total:1});
+ p.touch("p");assert.equal(p.location("p"),"lobby");
+ now+=60000;assert.equal(p.location("p"),null);assert.equal(p.counts([]).total,0);
+});

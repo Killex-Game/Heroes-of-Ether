@@ -85,7 +85,7 @@
       : ["#b48bea", "#7041af", "#3b2866"];
     if (colors) badge.style.setProperty("--achievement-background", `radial-gradient(ellipse at 32% 25%, ${colors[0]}, ${colors[1]} 50%, ${colors[2]} 100%)`);
     else badge.style.removeProperty("--achievement-background");
-    const src = illustrated.has(id)
+    const src = illustrated.has(id) || id.startsWith("joker_")
       ? `assets/achievements/illustrated-v2/${id}.webp${id.startsWith("friday_") ? "?v=20261109-complete" : ""}`
       : window.KillexProgressionArt.achievement(id);
     const image = badge.querySelector("img"), url = window.KillexArtRevision.url(src);
@@ -95,7 +95,7 @@
     image.src = url;
     const generation = (badge._paintGeneration || 0) + 1;
     badge._paintGeneration = generation;
-    Promise.all([...template, url].map(loaded)).then(() => {
+    Promise.all([loaded(url), ...template.map(src => loaded(src).catch(() => null))]).then(() => {
       if (badge._paintGeneration === generation) badge.dataset.ready = "true";
     }).catch(() => {
       if (badge._paintGeneration === generation) badge.dataset.ready = "error";

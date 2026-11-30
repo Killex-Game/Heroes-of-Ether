@@ -63,7 +63,7 @@ class JokerBattle {
     return {x,y,value:type.value,radius:type.radius,color:ETHER_COLORS[i%ETHER_COLORS.length],returnsAt:0};
   }
   collectFood(p,now){
-    if(p.effects.lock>now)return;
+    if(p.effects.lock>now || p.pickupPending)return;
     const cells=this.bodies(p),picked=new Map(),pickupRadius=this.physics.foodPickupFactor(p);
     let natural=0;
     for(const cell of cells){
@@ -72,15 +72,16 @@ class JokerBattle {
       const ymin=Math.max(0,Math.floor((cell.y-reach)*ETHER_ROWS/HEIGHT)),ymax=Math.min(ETHER_ROWS-1,Math.floor((cell.y+reach)*ETHER_ROWS/HEIGHT));
       for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
         const f=this.food[y*ETHER_COLS+x];
-        if(!f || f.returnsAt>now || picked.has(f) || dist(cell,f)>=r+f.radius)continue;
+        if(!f || f.reserved || f.returnsAt>now || picked.has(f) || dist(cell,f)>=r+f.radius)continue;
         picked.set(f,cell);natural+=f.value;
       }
       for(let i=ETHER_COUNT;i<this.food.length;i++){
-        const f=this.food[i];if(!picked.has(f)&&dist(cell,f)<r+7)picked.set(f,cell);
+        const f=this.food[i];if(!f.reserved&&!picked.has(f)&&dist(cell,f)<r+7)picked.set(f,cell);
       }
     }
     const loose=[];
     for(const orb of this.physics.ether){
+      if(orb.reserved)continue;
       if(orb.ejected&&orb.sourceId===p.id&&now<orb.sourcePickupAt)continue;
       const factor=orb.ejected?1:pickupRadius;
       const cell=cells.find(c=>dist(c,orb)<radius(c.mass)*factor+orb.radius);
@@ -88,17 +89,39 @@ class JokerBattle {
       loose.push(orb);picked.set(orb,cell);
       if(!orb.ejected)natural+=orb.value;
     }
-    if(natural && !p.bot && this.creditNatural && !this.creditNatural(p,this.physics.naturalEtherCredit(p,natural)))return;
-    if(loose.length){
-      const removed=new Set(loose);this.physics.ether=this.physics.ether.filter(f=>!removed.has(f));
+    if (!picked.size) return;
+    const life = p.life;
+    const foodPercent = this.physics.foodPercent(p);
+    const apply = () => {
+      const current = this.bodies(p);
+      if (loose.length) {
+        const removed = new Set(loose);
+        this.physics.ether = this.physics.ether.filter(f => !removed.has(f));
+      }
+      for (const [f, original] of picked) {
+        if (!p.abandoned && !p.dead && p.life === life) {
+          const cell = current.includes(original) ? original : this.physics.mainBody(p);
+          this.physics.gainMass(p, f.amount || this.physics.foodMass(p,f,foodPercent),cell,now);
+        }
+        if (f.amount) {
+          const index = this.food.indexOf(f);
+          if (index >= 0) this.food.splice(index,1);
+        } else if (f.returnsAt !== undefined) f.returnsAt = now + (this.forming ? 3000 : 6000);
+      }
+    };
+    if (!natural || p.bot || (!this.queueNatural && !this.creditNatural)) { apply(); return; }
+    const amount = this.physics.naturalEtherCredit(p,natural);
+    if (!this.queueNatural) {
+      if (this.creditNatural(p,amount)) apply();
+      return;
     }
-    if(!picked.size)return;
-    const foodPercent=this.physics.foodPercent(p);
-    for(const [f,cell] of picked){
-      this.physics.gainMass(p,f.amount||this.physics.foodMass(p,f,foodPercent),cell,now);
-      if(f.amount)this.food.splice(this.food.indexOf(f),1);
-      else if(f.returnsAt!==undefined)f.returnsAt=now+(this.forming?3000:6000);
-    }
+    p.pickupPending = true;
+    for (const f of picked.keys()) f.reserved = true;
+    this.queueNatural(p,amount,committed => {
+      p.pickupPending = false;
+      for (const f of picked.keys()) delete f.reserved;
+      if (committed) apply();
+    });
   }
   spawnFor(id){
     const occupants=this.physics.players;
@@ -188,7 +211,10 @@ class JokerBattle {
   }
   step(now) {
     if(this.end)return;
-    // Substeps preserve contact and projectile flight on a late server tick.
+    // Resume at the current wall clock after a long pause. Replaying an outage
+    // in full blocks every other room in this process. Deadlines use absolute time.
+    this.last=Math.max(this.last,now-6*RULES.TICK_MS);
+    // Short substeps preserve contact and projectile flight on a late server tick.
     while(this.last<now && !this.end){
       const next=Math.min(this.last+RULES.TICK_MS,now);
       this.advance(next,(next-this.last)/1000);this.last=next;
@@ -343,7 +369,7 @@ class JokerBattle {
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         shield:p.shieldUntil>now?p.shield:null,
-        vortex:p.effects.vortex>now,effects:Object.keys(p.effects).filter(k=>p.effects[k]>now)})),
+        vortex:p.effects.vortex>now,effects:[...new Set([...Object.keys(p.effects).filter(k=>p.effects[k]>now),...Object.keys(p.instantEffects||{}).filter(k=>p.instantEffects[k]>now),...(p.turbo?.active?["turbo"]:[])])]})),
       shots:this.physics.combat.snapshot().map(s=>({...s,kind:s.boosterId,icon:abilities.itemFor(s.boosterId)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value,artValue})=>({x,y,radius,color,value,artValue}))]};
   }
 }

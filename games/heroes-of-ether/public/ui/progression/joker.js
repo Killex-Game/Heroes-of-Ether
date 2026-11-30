@@ -234,11 +234,12 @@
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker");ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
-    let etherMap=[];
+    let etherMap=[], previousMask=null, availableFood=[];
     socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
       if(m.etherMap){etherMap=m.etherMap;return;}
-      if(m.hud){hud=m.hud;return;}
-      if(m.error){message("Бустер",m.error);return;}
+      if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
+      if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
+      if(m.error){warnInArena(m.error);return;}
       if(m.battle){if(!battle){seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){
@@ -250,12 +251,24 @@
         for(const player of battle.players)for(const cell of player.parts)cell.radius??=16+2.5*Math.sqrt(cell.mass);
         syncProjectiles(battle,performance.now());
         motion.accept(battle,m.now,performance.now());
-        const mask=atob(battle.etherMask||"");
-        battle.food.push(...etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
+        if (battle.etherMask !== previousMask) {
+          previousMask=battle.etherMask;
+          const mask=atob(previousMask||"");
+          availableFood=etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0);
+        }
+        battle.food=battle.food.length ? battle.food.concat(availableFood) : availableFood;
         updateHud(battle,mine,m.now);if(!animation)animation=requestAnimationFrame(frame);}};
     socket.onclose=()=>{if(ws===socket){ws=null;chat.disconnect();retryAt=Date.now()+500;refresh();}};
   }
-  function exitArena(){combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  let warningTimer;
+  function warnInArena(text) {
+    clearTimeout(warningTimer);
+    const node=$("arenaWarning");
+    node.textContent=text;
+    node.hidden=false;
+    warningTimer=setTimeout(()=>{node.hidden=true;node.textContent="";},3000);
+  }
+  function exitArena(){$("bossDirection").hidden=true;clearTimeout(warningTimer);$("arenaWarning").hidden=true;combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","Если выйти до победы, награда пропадёт.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
@@ -299,12 +312,29 @@
     }
     projectileRenderer.sync(shots,time);
   }
+  const directionMarker=$("bossDirection");
+  function pointToBoss(b,w,h) {
+    const small=w<700 || h<500;
+    const point=!b.forming && !b.end && JokerMotion.bossDirection(b.bossParts,worldTransform,w,h,{
+      side:small?38:48,top:small?95:100,bottom:small?98:108
+    });
+    directionMarker.hidden=!point;
+    if(!point)return;
+    directionMarker.style.transform="translate("+Math.round(point.x)+"px,"+Math.round(point.y)+"px) translate(-50%,-50%)";
+    directionMarker.style.setProperty("--heading",point.angle+"rad");
+    const sector=(Math.round(point.angle/(Math.PI/4))+8)%8;
+    if(directionMarker.dataset.sector!==String(sector)) {
+      directionMarker.dataset.sector=String(sector);
+      directionMarker.setAttribute("aria-label","Джокер "+["справа","справа внизу","внизу","слева внизу","слева","слева вверху","вверху","справа вверху"][sector]);
+    }
+  }
   const shields=new KillexShields.Renderer();
   const foodRenderer=new KillexArenaArt.FoodRenderer();
   function orb(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
   function frame(t){
     animation=0;if(!battle)return;
     if(!document.hidden){
+      slots.animate(motion.now+t-motion.time);
       motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000));
       if(stickVector&&!modalOpen()&&t-lastInput>=80)steer();
       else if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
@@ -318,6 +348,7 @@
     const me=b.players.find(p=>p.id===state.id);if(!me)return;
     const camera=motion.view(me,w,h,b,dt),scale=camera.scale;
     const x=w/2-camera.x*scale,y=h/2-camera.y*scale;worldTransform={x,y,scale};
+    pointToBoss(b,w,h);
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
     ground.draw(ctx,b,{left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale});
     for(const f of b.food){
@@ -331,6 +362,9 @@
     if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
     layers.sort((a,b)=>a.r-b.r);
     for(const layer of layers){
+      const body = layer.boss || layer.cell, margin = layer.r + 80/scale;
+      if (body.x+margin < -x/scale || body.x-margin > (w-x)/scale ||
+          body.y+margin < -y/scale || body.y-margin > (h-y)/scale) continue;
       if(layer.boss){
         const part=layer.boss;
         orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();stamp(portrait,part.x,part.y,part.r);ctx.restore();continue;

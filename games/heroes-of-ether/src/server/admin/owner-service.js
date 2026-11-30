@@ -46,6 +46,7 @@ class OwnerService {
       revision: p.revision,
       clan: clan ? `[${clan.prefix}] ${clan.name}` : null,
       online: !!this.profiles.isOnline?.(p.id),
+      onlineLocation: this.profiles.onlineLocation?.(p.id) || null,
       inArena: this.inArena(p.id),
       isOwner: this.access.isOwner(p),
       testBot: !!p.testBot,

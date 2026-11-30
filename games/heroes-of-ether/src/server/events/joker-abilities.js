@@ -23,7 +23,7 @@ function specialSlots(p, now) {
   const result = [], pet = p.pet;
   if (pet) {
     const add = (key, kind) => result.push({ ...rules.abilities[kind], key, count: pet.stock[kind],
-      readyAt: Math.max(pet.readyAt[kind] || 0, kind === "fire" ? p.itemReady.fire || 0 : 0), kind });
+      cooldownMs: rules.ABILITY_COOLDOWN_MS, readyAt: Math.max(pet.readyAt[kind] || 0, kind === "fire" ? p.itemReady.fire || 0 : 0), kind });
     if (["drakosha","manya"].includes(pet.id)) add("Q","fire");
     add("R",pet.id === "zaya" ? "carrot" : pet.stock.claw > 0 ? "claw" : "glove");
   }
@@ -31,7 +31,7 @@ function specialSlots(p, now) {
   const charge = stock.find(s=>s.count>0) || stock[0];
   if (charge) {
     const item = BOOSTERS.get(charge.boosterId);
-    result.push({ key:"E", id:item.id,name:item.name,icon:item.icon,count:charge.count,readyAt:p.itemReady[item.id]||0 });
+    result.push({ key:"E", id:item.id,name:item.name,icon:item.icon,count:charge.count,cooldownMs:item.cooldownMs,readyAt:p.itemReady[item.id]||0 });
   }
   const t = turbo.view(p,now);
   result.push({key:"T",id:"turbo",name:"Турбо",unlocked:t.totalMs>0,icon:"assets/boosters/turbo-bolt-v1.svg",
@@ -43,7 +43,7 @@ function hud(p,profile,now) {
   const list = equipment.slots.map((slot,i)=>{
     const item=equipment.items.find(v=>v.id===slot.id);
     return {...slot,...item,count:Math.min(item?.count||0,Math.max(0,max-(p.uses[slot.id]||0))),
-      readyAt:p.itemReady[slot.id]||0,index:i};
+      cooldownMs: BOOSTERS.get(slot.id)?.cooldownMs || 0, readyAt:p.itemReady[slot.id]||0,index:i};
   });
   return [...special.filter(s=>s.key!=="T"),...list,...special.filter(s=>s.key==="T")];
 }

@@ -21,7 +21,11 @@ window.JokerSlots = function (save, activate) {
     } else b.append(span("loadout-placeholder",slot.unlocked === false ? "" : combat ? "" : "+"));
     b.append(span("booster-slot-key",slot.key));
     if (slot.unlocked === false) b.append(span("loadout-lock",lockLabel));
-    if (slot.cooling) b.append(span("slot-time",slot.cooling));
+    if (combat && slot.readyAt > 0 && slot.cooldownMs > 0) {
+      const overlay=span("booster-slot-cooldown","");
+      overlay.append(span("booster-cooldown-seconds",""));
+      b.append(overlay);
+    }
     if (slot.active) b.setAttribute("aria-pressed","true");
     b.onclick = () => combat ? activate(slot.key) : open(slot.index);
     return b;
@@ -59,10 +63,33 @@ window.JokerSlots = function (save, activate) {
     }));
     if(bag.open)open(edited);
   }
-  function fight(slots,now,blocked){
-    const rows=slots.map(s=>({...s,cooling:Math.max(0,Math.ceil(((s.readyAt||0)-now)/1000))}));
-    const sig=JSON.stringify([rows,blocked]);if(sig===lastCombat)return;lastCombat=sig;
-    el("weapons").replaceChildren(...rows.map(s=>button(s,true,!blocked&&s.unlocked!==false&&s.count>0&&!s.cooling)));
+  let timers=[];
+  function animate(now) {
+    for (const {slot,button,overlay,enabled} of timers) {
+      const ms=Math.max(0,slot.readyAt-now);
+      overlay.hidden=!ms;
+      button.disabled=!enabled || ms>0;
+      button.dataset.cooldown=String(ms>0);
+      if (!ms) continue;
+      const angle=Math.round(360*Math.min(1,ms/slot.cooldownMs));
+      overlay.style.setProperty("--cooldown-sweep",angle+"deg");
+      const text=String(Math.ceil(ms/1000));
+      if(overlay.firstChild.textContent!==text)overlay.firstChild.textContent=text;
+    }
   }
-  return {lobby,fight};
+  function fight(rows,now,blocked){
+    const sig=JSON.stringify([rows,blocked]);
+    if(sig===lastCombat)return;
+    lastCombat=sig;timers=[];
+    const buttons=rows.map(slot=>{
+      const enabled=!blocked && slot.unlocked!==false && slot.count>0;
+      const node=button(slot,true,enabled);
+      const overlay=node.querySelector(".booster-slot-cooldown");
+      if(overlay)timers.push({slot,button:node,overlay,enabled});
+      return node;
+    });
+    el("weapons").replaceChildren(...buttons);
+    animate(now);
+  }
+  return {lobby,fight,animate};
 };

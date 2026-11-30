@@ -14,12 +14,12 @@ function connection(c){
  const e=parseEnv(fs.readFileSync(c.credentialsFile,'utf8'));if(!e.PGUSER||!e.PGPASSWORD)fail();
  return {host:c.host,port:c.port,database:c.database,user:e.PGUSER,password:e.PGPASSWORD,
    ssl:{ca:fs.readFileSync(c.caFile,'utf8'),rejectUnauthorized:true},max:2,idleTimeoutMillis:60000,
-   connectionTimeoutMillis:10000,statement_timeout:20000,application_name:'HeroEther-persistence'};
+   connectionTimeoutMillis:10000,statement_timeout:20000,idle_in_transaction_session_timeout:30000,application_name:'HeroEther-persistence'};
 }
 function safeError(error){
  const code=error?.code;if(typeof code==='string'&&/^(?:PG|DATABASE)_[A-Z_0-9]{1,45}$/.test(code))return code;
  if(code==='28P01')return 'PG_AUTH_FAILED';if(code==='42501')return 'PG_PERMISSION_DENIED';
- if(code==='57014')return 'PG_QUERY_TIMEOUT';if(code==='3D000')return 'PG_DATABASE_MISSING';
+ if(code==='57014')return 'PG_QUERY_TIMEOUT';if(code==='25P03')return 'PG_IDLE_TRANSACTION_TIMEOUT';if(code==='3D000')return 'PG_DATABASE_MISSING';
  if(['ECONNREFUSED','ETIMEDOUT','ENOTFOUND','ECONNRESET'].includes(code))return 'PG_CONNECTION_FAILED';
  return 'PG_OPERATION_FAILED';
 }

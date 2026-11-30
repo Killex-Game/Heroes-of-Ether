@@ -7,7 +7,7 @@ const items = [...BOOSTERS.values()].filter(item => item.ready && item.kind !== 
 const catalog = new Map(items.map(item => [item.id, item]));
 
 function selected(profile) {
-  const saved = profile.jokerSlots ?? profile.quickSlots ?? [];
+  const saved = profile.quickSlots ?? profile.jokerSlots ?? [];
   return slots.keys.map((_, i) => catalog.has(saved[i]) && profile.inventory?.[saved[i]] > 0 ? saved[i] : null);
 }
 
@@ -37,7 +37,8 @@ function equip(profile, index, id, at) {
     }
   }
   current[index] = id;
-  profile.jokerSlots = current;
+  profile.quickSlots = current;
+  delete profile.jokerSlots;
 }
 
 function equippedItem(profile, equipped, index, at) {

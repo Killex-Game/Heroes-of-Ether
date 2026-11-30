@@ -130,8 +130,8 @@
         const gift = event.sendingGift, unlocked = el("div", "event-album-gift");
         const info = el("div");
         info.append(el("strong", "", gift.name), el("p", "", gift.unlocked
-          ? `Теперь ты можешь дарить этот подарок игрокам за ${gift.price} кристаллов. Право дарить останется навсегда.`
-          : `${gift.unlockHint} После этого отправка подарка будет стоить ${gift.price} кристаллов.`));
+          ? "Теперь ты можешь дарить этот подарок другим игрокам."
+          : gift.unlockHint));
         unlocked.append(picture(gift.icon, ""), info); body.append(unlocked);
       }
       card.append(cover, body);

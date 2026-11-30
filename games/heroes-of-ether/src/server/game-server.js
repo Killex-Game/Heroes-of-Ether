@@ -139,6 +139,8 @@ function createGameServer({
     [...profileConnections.keys(), ...joker.positions.keys()],
     id => { const player = profiles.byId(id); return !!player && !player.testBot; },
   );
+  profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" :
+    profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" : null;
   profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
   profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
   // Reads and unrelated lobby changes must not settle the day ahead of queued
@@ -819,6 +821,10 @@ function createGameServer({
             }
           }
           const current=profiles.find(token);
+          if (!joker.occupied(current.id)) {
+            presence.touch(current.id,"joker-lobby");
+            registrationCleanup.touch(current.id);
+          }
           return reply(200,{...joker.state(current),lastChest:chestReceipt||current.joker?.lastChest||null});
         }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля

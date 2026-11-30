@@ -172,7 +172,7 @@
         node("strong", p.name),
         node(
           "small",
-          `Уровень ${p.level} - ${p.ban ? "Заблокирован" : p.inArena ? "На арене" : p.online ? "В лобби" : "Не в сети"}${p.isOwner ? ", владелец" : p.testBot ? ", тестовый бот" : ""}`,
+          `Уровень ${p.level} - ${p.ban ? "Заблокирован" : p.onlineLocation || (p.inArena ? "На арене" : p.online ? "В лобби" : "Не в сети")}${p.isOwner ? ", владелец" : p.testBot ? ", тестовый бот" : ""}`,
         ),
       );
       b.addEventListener("click", () => choose(p.id).catch(fail));

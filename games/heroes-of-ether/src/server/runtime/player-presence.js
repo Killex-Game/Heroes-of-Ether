@@ -6,18 +6,26 @@ class PlayerPresence {
     this.ttl = ttl;
     this.seen = new Map();
   }
-  touch(id) {
+  touch(id, location = "lobby") {
     const now = this.now();
-    for (const [key, at] of this.seen) if (now - at >= this.ttl) this.seen.delete(key);
-    this.seen.set(id, now);
+    // Refreshing moves the player to the end so only expired entries are visited.
+    for (const [key, entry] of this.seen) {
+      if (now-entry.at < this.ttl) break;
+      this.seen.delete(key);
+    }
+    this.seen.delete(id);
+    this.seen.set(id,{at:now,location});
   }
   isOnline(id) {
-    const at = this.seen.get(id);
-    return at !== undefined && this.now() - at < this.ttl;
+    return this.location(id)!==null;
+  }
+  location(id) {
+    const entry=this.seen.get(id);
+    return entry && this.now()-entry.at < this.ttl ? entry.location : null;
   }
   counts(arenaIds, isHuman = () => true) {
     const arena = new Set([...arenaIds].filter(isHuman)), lobby = new Set(), at = this.now();
-    for (const [id, seenAt] of this.seen) if (at - seenAt < this.ttl && !arena.has(id) && isHuman(id)) lobby.add(id);
+    for (const [id, entry] of this.seen) if (at - entry.at < this.ttl && !arena.has(id) && isHuman(id)) lobby.add(id);
     return { arena:arena.size, lobby:lobby.size, total:arena.size+lobby.size };
   }
 }

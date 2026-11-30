@@ -7,6 +7,9 @@ const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
 const rankings=require("../rankings/event-leaderboards");
 const identity=require("../../../public/shared/player-identity");
+const effectIcons = [...require("../boosters/booster-catalog").BOOSTERS.values()]
+  .map(({id,name,icon}) => ({id,name,icon}));
+effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-v1.svg"});
 function syncAppearance(actor,profile,store,now){
   const appearance=store.arenaAppearance?.(profile);
   actor.outfit=profile.outfit;
@@ -16,6 +19,7 @@ function syncAppearance(actor,profile,store,now){
   actor.level=profile.level || 1;
   actor.clanPrefix=store.data.clans?.[profile.clanId]?.prefix || "";
   actor.title=profile.honors ? require("../progression/title-chest-rewards").publicTitle(profile) : null;
+  actor.account = require("../accounts/account-benefits").benefits(profile,now);
   actor.vipUntil=profile.account?.vipUntil || 0;
   actor.premiumUntil=profile.account?.premiumUntil || 0;
 }
@@ -66,14 +70,17 @@ class JokerEvent {
     let room=this.nextRoom(run.id,at);
     if(!room){
       room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+60000;
-      room.creditNatural=(p,amount)=>{
-        const seq=(p.etherSeq||0)+1;
-        try{
-          this.store.transactProfile(room.tokens.get(p.id),"joker-ether-"+p.etherVisit+"-"+seq,
-            JSON.stringify(["joker-ether",room.id,amount]),profile=>require("./ether-alchemy").creditNatural(profile,amount),()=>null,
-            require("../profiles/profile-store").arenaCastDraft);
-        }catch(error){console.error("Joker ether pickup:",error.name);return false;}
-        p.etherSeq=seq;return true;
+      room.queueNatural = (actor,amount,complete) => {
+        const token = room.tokens.get(actor.id);
+        const requestId = "joker-ether-" + actor.etherVisit + "-" + ((actor.etherSeq || 0) + 1);
+        const command = {owner:actor.id, prepare:batch => {
+          this.store.transactProfile(token,requestId,JSON.stringify(["joker-ether",room.id,amount]),
+            profile => require("./ether-alchemy").creditNatural(profile,amount), () => null,
+            require("../profiles/profile-store").arenaCastDraft,batch);
+          return {finish:() => {actor.etherSeq=(actor.etherSeq||0)+1;complete(true);}};
+        }, fail:() => complete(false)};
+        if (this.actions) this.actions.use(command);
+        else try { command.prepare().finish(); } catch (error) { command.fail(error); }
       };
       this.rooms.add(room);this.formingRooms.add(room);
     }
@@ -104,6 +111,7 @@ class JokerEvent {
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       this.peers.set(id,ws);let lastInput=-Infinity;
       const joined=this.positions.get(id);
+      ws.send(JSON.stringify({effectIcons}));
       if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
       let chatPending=false;
       ws.on("error",()=>ws.terminate());

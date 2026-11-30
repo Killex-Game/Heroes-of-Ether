@@ -24,13 +24,13 @@ class JokerTactics {
     p.x=clamp(p.x+(x-p.x)*f,r,this.game.width-r);p.y=clamp(p.y+(y-p.y)*f,r,this.game.height-r);
   }
   split(now,target){
-    if(this.splitCount>=3)return;
+    if(this.splitCount>=3 || this.parts.length!==1)return;
     const p=this.parts.reduce((a,b)=>a.share>=b.share?a:b);
     const angle=target?direction(p,target):this.game.rng()*2*Math.PI;
     p.share/=2;this.splitCount++;
     const child={id:this.splitCount,share:p.share,x:p.x,y:p.y,launch:angle,launchUntil:now+650};
     p.launch=angle+Math.PI;p.launchUntil=now+350;
-    this.parts.push(child);this.nextSplit=now+22000;
+    this.parts.push(child);this.mergeAt=now+10000;this.nextSplit=now+22000;
   }
   eat(p,now,cell=p){
     if(!eligible(p,now))return;
@@ -90,6 +90,15 @@ class JokerTactics {
     this.ropes=this.ropes.filter(r=>now<r.until);
   }
   step(now,dt){
+    if (this.parts.length === 2 && now >= this.mergeAt) {
+      const [main, child] = this.parts;
+      const r = radiusForMass(Math.min(20000,this.game.hp/3));
+      main.x = clamp(main.x*main.share + child.x*child.share,r,this.game.width-r);
+      main.y = clamp(main.y*main.share + child.y*child.share,r,this.game.height-r);
+      main.share = 1;
+      this.parts = [main];
+      this.game.boss = main;
+    }
     const g=this.game,main=this.parts[0],targets=g.players.filter(p=>eligible(p,now)),near=closest(targets,main);
     if(g.hp<=20000)this.panic=true;
     if(this.panic && this.escapes<2 && now>=this.escapeReady)this.escape(now,near);
@@ -104,6 +113,13 @@ class JokerTactics {
       else if(this.target&&eligible(this.target,now)&&this.chaseUntil>now){
         this.move(p,this.target.x,this.target.y,160,moveTime);
       }else this.move(p,g.width*(.5+.27*Math.sin(phase*.083+p.id*1.3)),g.height*(.5+.25*Math.sin(phase*.119+p.id*1.4)),88,moveTime);
+    }
+    if (this.parts.length === 2 && this.mergeAt - now < 1800 && this.mergeAt > now) {
+      // Bring the two centres together before the authoritative merge.
+      const [a,b] = this.parts;
+      const blend = Math.min(.5, dt * 500 / Math.max(dt * 1000, this.mergeAt - now));
+      const dx = (b.x-a.x)*blend, dy = (b.y-a.y)*blend;
+      a.x += dx; a.y += dy; b.x -= dx; b.y -= dy;
     }
     if(now>=this.attackAt && targets.length)this.fire(now,targets);
     this.projectiles(now);

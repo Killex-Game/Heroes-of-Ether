@@ -55,3 +55,18 @@ test("Black Friday final reward grants permanent sending rights; receiving or cl
  assert.throws(()=>f.store.socialAction(b.token,{...input,targetId:f.p().id,unlocked:true,requestId:randomUUID()}),/Заверши/);
  assert.equal(unlocks.unlocked({blackFriday:{runs:{bad:{finalAt:null},missing:{}}}},gift),false);
 });
+
+test("Joker mask unlocks at 100 victories and can be gifted permanently for 100 crystals",t=>{
+ const filePath=path.join(temporary(t,"joker-gift"),"profiles.json");
+ const store=new ProfileStore({filePath,now:()=>at}),sender=store.open(),receiver=store.open();
+ const gift=require("../../src/server/profiles/gift-catalog").gifts.find(g=>g.id==="joker_mask");
+ const input={action:"gift",confirmed:true,giftId:gift.id,targetId:receiver.profile.id,requestId:randomUUID()};
+ store.transact(sender.token,randomUUID(),"past-battles",p=>{p.wallet.crystals=300;p.joker={runs:{past:{wins:99}}};});
+ assert.throws(()=>store.socialAction(sender.token,input),/100 побед/);
+ store.transact(sender.token,randomUUID(),"last-victory",p=>{p.joker.runs.past.wins=100;});
+ const live=new ProfileStore({filePath,now:()=>at});
+ assert(unlocks.unlocked(live.find(sender.token),gift));
+ live.socialAction(sender.token,input);live.socialAction(sender.token,input);
+ assert.equal(live.find(sender.token).wallet.crystals,200);
+ assert(!unlocks.unlocked(live.find(receiver.token),gift));
+});

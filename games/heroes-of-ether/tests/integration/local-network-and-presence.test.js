@@ -48,7 +48,11 @@ test("Два профиля и WebSocket-клиента играют вмест�
   clock += 60001;
   assert.equal(profiles.publicPlayer(a.profile.id).online, false);
   assert.deepEqual(app.performanceStatus().online,{arena:0,lobby:0,total:0});
+  assert.equal((await fetch(url + "/api/joker", { headers: { Cookie: a.cookie } })).status, 200);
+  assert.equal(profiles.onlineLocation(a.profile.id),"Лобби Джокера и Фокусника");
+  assert.deepEqual(app.performanceStatus().online,{arena:0,lobby:1,total:1});
   assert.equal((await fetch(url + "/api/presence", { headers: { Cookie: a.cookie } })).status, 200);
+  assert.equal(profiles.onlineLocation(a.profile.id), null);
   assert.equal(profiles.publicPlayer(a.profile.id).online, true);
   assert.equal((await fetch(url + "/api/presence")).status, 401);
   const connect = async (user) => {

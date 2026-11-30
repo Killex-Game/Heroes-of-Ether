@@ -75,7 +75,7 @@
             const date = el('time', p.registeredAt == null ? 'Дата не сохранена' : stamp(p.registeredAt));
             if (p.registeredAt != null) date.dateTime = new Date(p.registeredAt).toISOString();
             row.append(date, el('span','Уровень '+fmt(p.level)));
-          } else row.append(el('span','Уровень '+fmt(p.level)), el('span',p.inArena?'На арене':p.online?'В лобби':'Не в сети'));
+          } else row.append(el('span','Уровень '+fmt(p.level)), el('span',p.onlineLocation || (p.inArena?'На арене':p.online?'В лобби':'Не в сети')));
           if (view === 'violators') {
             const m = p.chatModeration, summary = el('span', [
               m.flood.strikes ? 'Флуд: '+m.flood.strikes+': п. 2.1' : '',

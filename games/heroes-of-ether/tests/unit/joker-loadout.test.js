@@ -15,7 +15,7 @@ test("event loadout enforces ownership, levels, swaps, Premium and excludes poti
   kit.equip(profile,1,"rocket",100);
   kit.equip(profile,0,"rocket",100);
   assert.deepEqual(kit.selected(profile).slice(0,2),["rocket","candy"]);
-  assert.deepEqual(profile.quickSlots,["candy"]);
+  assert.deepEqual(profile.quickSlots,kit.selected(profile));
   for(const args of [[2,"axe"],[2,"alchemy_strength"],[2,"fire"],[4,"rocket"],[5,"rocket"]])
     assert.throws(()=>kit.equip(profile,...args,100));
   profile.level=12;profile.account={vipUntil:10000,premiumUntil:0};kit.equip(profile,4,"fire",100);
@@ -52,7 +52,7 @@ test("instant warmup keeps positions and elixirs, keeps twelve entrants together
 test("inventory debit, action and record are idempotent across retries; specials do not use inventory",()=>{
   let now=50000;
   const store=new ProfileStore({now:()=>now}),{token}=store.open(),p=store.find(token);
-  p.inventory.candy=3;p.inventory.rocket=10;p.jokerSlots=["candy"];
+  p.inventory.candy=3;p.inventory.rocket=10;p.quickSlots=["candy"];
   p.account=require("../../src/server/accounts/account-benefits").fresh();p.account.vipUntil=now+100000;
   const ev=new JokerEvent(store,{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>now);
   ev.actions=new ArenaBoosterQueue(store);const messages=[];

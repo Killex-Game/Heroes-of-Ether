@@ -229,3 +229,71 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 }
 #arena .leader-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 #arena .settings-area { z-index: 20; }
+
+#lobby:not([hidden]) {
+  width:100%; height:100dvh; min-height:0; max-width:1380px; box-sizing:border-box;
+  padding:clamp(8px,2vh,24px) clamp(12px,3vw,44px);
+  display:grid;grid-template-rows:auto auto minmax(0,1fr); gap:clamp(4px,1.1vh,13px);
+}
+.event-title {text-align:center}
+.event-title h1 {font-size:clamp(27px,min(5.1vw,6vh),68px); margin:0}
+.event-title p {margin:.45em 0;color:#e5d3d4}
+.event-board {
+  display:grid;min-width:0;min-height:0;gap:clamp(6px,1.5vh,16px);
+  grid-template-columns:minmax(0,1.32fr) minmax(0,.9fr) minmax(0,1.05fr);
+  grid-template-rows:minmax(0,1fr) auto;
+  grid-template-areas:"duo duo top" "kit wins shop";
+}
+.event-board > :is(article,.event-loadout) {
+  box-sizing:border-box; min-width:0; width:auto; margin:0; padding:clamp(8px,1.7vh,20px);
+  border:1px solid #98738580;border-radius:14px;background:#261b2bf2;
+}
+.event-board h2 {font-size:clamp(15px,2.25vh,25px);line-height:1.1;margin:0 0 .38em}
+.event-board small,.event-board summary {font-size:clamp(11px,1.6vh,14px);color:#e4cbd3}
+.event-board .portraits {grid-area:duo;position:relative;inset:auto;width:100%;height:100%;min-height:0;align-self:stretch}
+.event-board .portraits .duo {height:100%;width:100%;display:block;object-fit:contain;object-position:center bottom}
+.event-board .tamers {grid-area:top;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.tamers details {margin:.4em 0;max-height:52%;overflow:auto;flex:none}
+.tamers summary {cursor:pointer}
+.tamers #dailyPrizes p {margin:4px 0;font-size:12px}
+.tamers #leaders {max-height:none;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;margin:.35em 0 0;padding:0}
+.tamers li {display:flex;justify-content:space-between;align-items:center;gap:.6em;padding:.38em 0;border-bottom:1px solid #98738544}
+.tamers li span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event-board .event-loadout {grid-area:kit;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.event-board .event-loadout .joker-slots {flex-wrap:nowrap;justify-content:center;gap:clamp(2px,.45vw,7px);width:100%}
+.event-board .loadout-slot {min-width:0;width:min(14%,55px);height:auto;aspect-ratio:1}
+.event-board #play {margin:.45em 0 0;min-width:0;width:min(100%,190px);padding:.35em .75em}
+.event-board #queue {margin:4px 0 0;text-align:center;min-height:1.2em}
+.event-board .progress {grid-area:wins;justify-content:center}
+.event-board .shop {grid-area:shop;display:flex;flex-direction:column;justify-content:center}
+.event-board .shop button {padding:.38em .6em}
+.arena-head .arena-left {display:flex;gap:10px;align-items:flex-start;justify-self:start;white-space:nowrap}
+.arena-left #leave {flex:none}
+.arena-left #arenaEmoteHotkeys {position:static;max-width:none}
+#arenaWarning {position:absolute;pointer-events:none;z-index:12;top:26%;left:50%;transform:translateX(-50%);width:max-content;max-width:90%;margin:0;text-align:center;font-weight:700;color:#fff9e9;text-shadow:0 1px 4px #160d17,0 0 6px #160d17;background:#211526da;border-radius:8px;padding:7px 13px}
+#weapons .booster-slot[aria-pressed=true] {outline:2px solid #ffda63;box-shadow:0 0 12px #ffac35}
+@media(max-width:1400px){.arena-head .arena-left{flex-direction:column;gap:4px}}
+@media(max-width:740px) and (orientation:portrait){
+  .event-board{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"duo top" "kit kit" "wins shop"}
+  .event-title p,.event-board #queue{font-size:12px}
+  .event-board .progress img{width:32px;height:32px}
+}
+@media(max-height:540px){
+  #lobby:not([hidden]){padding:4px 10px;gap:3px}
+  .event-title h1{font-size:24px}.event-title p{margin:2px 0;font-size:11px}
+  .event-board>.event-loadout,.event-board>article{padding:5px 8px}
+  .event-board .loadout-slot{max-width:36px}
+  .event-board #queue,.event-board small{font-size:10px}
+  .event-board .progress img{width:27px;height:27px}
+  .event-board .shop button{margin-top:3px;font-size:11px}
+  .event-board #play{font-size:14px;margin-top:3px}
+}
+
+#bossDirection:not([hidden]) {display:grid;place-items:center}
+#bossDirection {position:absolute;left:0;top:0;z-index:2;pointer-events:none;width:38px;height:38px;
+  border:2px solid #ffe0a0;border-radius:50%;background:#4c1d34;box-shadow:0 1px 5px #2c1421}
+#bossDirection img {width:100%;height:100%;border-radius:50%;object-fit:cover}
+#bossDirection span {position:absolute;inset:-10px;transform:rotate(var(--heading));}
+#bossDirection span::after {content:"";position:absolute;right:-2px;top:50%;transform:translateY(-50%);
+  border-block:6px solid transparent;border-left:10px solid #fff1bb;filter:drop-shadow(0 0 2px #381224)}
+@media(max-width:700px),(max-height:500px){#bossDirection{width:29px;height:29px}}

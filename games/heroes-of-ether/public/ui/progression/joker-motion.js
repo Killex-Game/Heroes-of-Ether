@@ -38,3 +38,20 @@ class JokerMotion {
     return cam;
   }
 }
+
+// The closest visible edge, rather than the centre, determines which half to track.
+JokerMotion.bossDirection = function(parts,transform,w,h,insets) {
+  let target=null,nearest=Infinity;
+  for (const part of parts) {
+    const x=transform.x+part.x*transform.scale, y=transform.y+part.y*transform.scale;
+    const r=part.r*transform.scale;
+    if (Math.hypot(x-Math.max(0,Math.min(w,x)),y-Math.max(0,Math.min(h,y)))<=r) return null;
+    const dx=x-w/2, dy=y-h/2, distance=Math.hypot(dx,dy)-r;
+    if(distance<nearest){nearest=distance;target={dx,dy};}
+  }
+  if(!target)return null;
+  const {dx,dy}=target;
+  const t=Math.min((w/2-insets.side)/Math.max(1,Math.abs(dx)),
+    (h/2-(dy<0?insets.top:insets.bottom))/Math.max(1,Math.abs(dy)));
+  return {x:w/2+dx*Math.max(0,t),y:h/2+dy*Math.max(0,t),angle:Math.atan2(dy,dx)};
+};

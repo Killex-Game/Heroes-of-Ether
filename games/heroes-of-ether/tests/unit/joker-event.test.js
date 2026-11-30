@@ -56,9 +56,12 @@ test("boss HP, radius, credited damage and absorb floor",()=>{
 });
 test("boss can split only three times, consume a single fragment and heal only once per player life",()=>{
  const b=make(),ai=b.tactics,p=b.players[0];for(let i=0;i<6;i++)ai.split(1000+i,p);
- assert.equal(ai.parts.length,4);assert.equal(ai.splitCount,3);assert.equal(ai.parts.reduce((s,v)=>s+v.share,0),1);
+ assert.equal(ai.parts.length,2);assert.equal(ai.splitCount,1);
+ ai.step(10999,0);assert.equal(ai.parts.length,2);ai.step(11000,0);assert.equal(ai.parts.length,1);
+ ai.split(11001,p);ai.step(21001,0);assert.equal(ai.parts.length,1);
+ ai.split(21002,p);assert.equal(ai.splitCount,3);assert.equal(ai.parts.reduce((s,v)=>s+v.share,0),1);
  b.hp=20000;Object.assign(p,{x:ai.parts[1].x,y:ai.parts[1].y,mass:10000});assert(ai.bite(ai.parts[1],p));
- assert.equal(ai.parts.length,3);assert(b.hp>0&&b.hp<20000);assert.equal(ai.parts.reduce((s,v)=>s+v.share,0),1);
+ assert.equal(ai.parts.length,1);ai.split(22000,p);assert.equal(ai.parts.length,1);assert(b.hp>0&&b.hp<20000);assert.equal(ai.parts.reduce((s,v)=>s+v.share,0),1);
  b.hp=HP-400;ai.eat(p,2000);assert.equal(b.hp,HP);assert.equal(ai.healed,400);ai.eat(p,2100);assert.equal(ai.healed,400);
 });
 test("close radial is conditional and signalled, rockets fan, single and multiple hooks, two escape pulls per match",()=>{
@@ -147,3 +150,18 @@ test("dense ether map is transmitted once per socket and a small availability ma
  assert.equal(frames.filter(row=>row.etherMap).length,1);assert.equal(frames.filter(row=>row.battle).length,2);
 });
 
+
+test("large stalls resume with at most six physics substeps and wall-clock deadlines",()=>{
+ const b=make();let steps=0;b.advance=()=>{steps++};const now=b.last+30000;b.step(now);
+ assert(steps>0&&steps<=6);assert.equal(b.last,now);
+});
+test("queued pickups are reserved, released on failure and credited exactly once after commit",()=>{
+ const b=make(),p=b.players[0],f=b.food[0];b.forming=true;
+ for(const food of b.food)food.returnsAt=Infinity;
+ f.returnsAt=0;Object.assign(p,{x:f.x,y:f.y});
+ let resolve,requests=0;b.queueNatural=(_p,amount,cb)=>{requests++;assert(amount>0);resolve=cb;};
+ b.collectFood(p,1000);b.collectFood(p,1010);assert.equal(requests,1);assert.equal(p.mass,1400);
+ resolve(false);assert(!f.reserved&&!f.returnsAt);
+ b.collectFood(p,1020);resolve(true);assert(p.mass>1400 && f.returnsAt>1020);
+ b.collectFood(p,1030);assert.equal(requests,2);
+});
