@@ -12,14 +12,15 @@ window.JokerSlots = function (save, activate) {
     b.type = "button"; b.dataset.key = slot.key; b.dataset.tier = slot.tier || "common";
     b.dataset.locked = String(slot.unlocked === false);
     b.disabled = !enabled;
+    const lockLabel=slot.key==="T"?"VIP":slot.key==="G"?"12 ур.":"Premium";
     b.setAttribute("aria-label", [slot.key, slot.name || "Пустой слот",slot.count != null ? slot.count : "",
-      slot.unlocked === false ? "Доступен с " + KillexLoadout.unlockLabel(slot.index) : ""].join(" ").trim());
+      slot.unlocked === false ? "Доступен с " + lockLabel : ""].join(" ").trim());
     if (slot.icon) {
       const im = new Image(); im.src = slot.icon; im.alt = ""; b.append(im);
-      b.append(span("booster-slot-count",slot.count));
+      if(slot.unlocked!==false)b.append(span("booster-slot-count",slot.count));
     } else b.append(span("loadout-placeholder",slot.unlocked === false ? "" : combat ? "" : "+"));
     b.append(span("booster-slot-key",slot.key));
-    if (slot.unlocked === false) b.append(span("loadout-lock",slot.key === "G" ? "12 ур." : "Premium"));
+    if (slot.unlocked === false) b.append(span("loadout-lock",lockLabel));
     if (slot.cooling) b.append(span("slot-time",slot.cooling));
     if (slot.active) b.setAttribute("aria-pressed","true");
     b.onclick = () => combat ? activate(slot.key) : open(slot.index);

@@ -1712,34 +1712,6 @@
       scale: camera.scale,
     });
   }
-  const nameMeasurements = new Map();
-  document.fonts?.addEventListener("loadingdone", () => nameMeasurements.clear());
-  function bodyNameLayout(player, displayed, x, scale) {
-    const name = window.KillexIdentity.label(player);
-    const medal = window.KillexIdentity.medalText(player);
-    const available = x > 0 && x < width ? Math.max(12, 2 * Math.min(x, width - x) - 8) : Infinity;
-    const layout = window.KillexArenaView.nameLayout(
-      name,
-      medal,
-      displayed.radius,
-      scale,
-      (text, size) => {
-        // Measure at one reference size. Camera/radius interpolation otherwise
-        // creates hundreds of distinct font measurements each second.
-        const font = "700 100px Inter, Arial, sans-serif",
-          key = text;
-        if (!nameMeasurements.has(key)) {
-          ctx.font = font;
-          nameMeasurements.set(key, ctx.measureText(text).width);
-          if (nameMeasurements.size > 1024)
-            nameMeasurements.delete(nameMeasurements.keys().next().value);
-        }
-        return (nameMeasurements.get(key) * size) / 100;
-      },
-      available,
-    );
-    return { name, medal, layout };
-  }
   // Подписи и значки принадлежат слою своей части: передний шар перекрывает их.
   function drawBodyLabels(player, part, displayed, now, elapsed) {
     const p = player,
@@ -1747,57 +1719,13 @@
       scale = camera.scale;
     const ids = window.KillexEffects.active(p, elapsed);
     const x = (d.x - camera.x) * scale + width / 2;
-    const y = (d.y - camera.y) * scale + height / 2 + d.radius * scale * 0.28;
+    const y = bodyArt.labelY((d.y-camera.y)*scale+height/2,d.radius,scale);
     ctx.save();
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     rotateScreen();
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    let nameSize = 0;
-    {
-      const { name, medal, layout } = bodyNameLayout(p, d, x, scale);
-      nameSize = layout.size;
-      const nameX = x + layout.textOffset;
-      const glow = p.account?.premium ? "#ef8cff" : p.account?.vip ? "#ffdb32" : null;
-      bodyArt.text(
-        ctx,
-        name,
-        nameX,
-        y,
-        nameSize,
-        layout.textWidth,
-        glow || "#fffaee",
-        0.2,
-        pixelRatio,
-      );
-      if (medal) {
-        const badgeRadius = layout.badgeRadius,
-          badgeX = x + layout.badgeOffset;
-        const badgeArt = titleImage(p.title?.id);
-        if (badgeArt?.complete && badgeArt.naturalWidth) {
-          ctx.drawImage(
-            badgeArt,
-            badgeX - badgeRadius,
-            y - badgeRadius,
-            badgeRadius * 2,
-            badgeRadius * 2,
-          );
-        } else {
-          ctx.save();
-          ctx.beginPath();
-          ctx.arc(badgeX, y, badgeRadius, 0, Math.PI * 2);
-          ctx.fillStyle = "#713b85";
-          ctx.fill();
-          ctx.strokeStyle = "#e2b75d";
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.font = `bold ${nameSize * 0.53}px Inter, Arial, sans-serif`;
-          ctx.fillStyle = "#fff5dd";
-          ctx.fillText(medal, badgeX, y);
-          ctx.restore();
-        }
-      }
-    }
+    const nameSize = bodyArt.name(ctx,p,d,x,y,scale,width,pixelRatio,titleImage);
     if (ids.length) {
       const effectY = y + nameSize * 0.5 + 4;
       effectsView.draw(ctx, ids, {
@@ -1814,24 +1742,17 @@
     if (player.id !== myId || !preferences.showMass) return;
     const scale = camera.scale,
       x = (displayed.x - camera.x) * scale + width / 2,
-      y = (displayed.y - camera.y) * scale + height / 2 + displayed.radius * scale * 0.28;
+      y = bodyArt.labelY((displayed.y-camera.y)*scale+height/2,displayed.radius,scale);
     ctx.save();
     ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     rotateScreen();
-    const nameSize = bodyNameLayout(player, displayed, x, scale).layout.size;
-    const massSize = Math.max(
-      8,
-      Math.min(22, window.KillexArenaView.nameSize(displayed.radius, scale) * 0.85),
-    );
+    const nameSize=bodyArt.nameLayout(ctx,player,displayed,x,scale,width).layout.size;
     const effectsHeight = window.KillexEffects.layout(
           window.KillexEffects.active(player, elapsed).length,
           displayed.radius,
           scale,
         ).height;
-    const massY = y + nameSize * 0.5 + massSize * 0.65 + 2 + (effectsHeight ? effectsHeight + 6 : 0);
-    const text = formatMass(part.mass),
-      maxWidth = Math.max(12, displayed.radius * scale * 1.65);
-    bodyArt.text(ctx, text, x, massY, massSize, maxWidth, "#fff1c7", 0.18, pixelRatio);
+    bodyArt.mass(ctx,formatMass(part.mass),displayed,x,y,scale,pixelRatio,nameSize,effectsHeight);
     ctx.restore();
   }
   let lastViewportAt = -Infinity;

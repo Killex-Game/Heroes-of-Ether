@@ -64,7 +64,7 @@ test("inventory debit, action and record are idempotent across retries; specials
 });
 
 test("every event weapon applies its configured boss damage or control under its own trigger",()=>{
-  const expected={"rocket":1000,"axe":4000,"fire":9000,"warheads":1000,"freeze":0,"stone":0,"web":0,"lock":0,"hook":0,"harpoon":0,"glove":0,"mine":3000,"knuckles":7000,"fire_sword":4500,"poison":2000,"mega_poison":3000,"laser":24,"vortex":0,"ice_shield":0,"awl":100,"magician_card":1000,"pet_fire":9000,"pet_claw":100,"pet_glove":3500};
+  const expected={"rocket":500,"axe":2000,"fire":4500,"warheads":500,"freeze":0,"stone":0,"web":0,"lock":0,"hook":0,"harpoon":0,"glove":0,"mine":1500,"knuckles":3500,"fire_sword":2250,"poison":1000,"mega_poison":1500,"laser":12,"vortex":0,"ice_shield":0,"awl":50,"magician_card":500,"pet_fire":4500,"pet_claw":50,"pet_glove":1750};
   assert.deepEqual(Object.fromEntries(Object.entries(SHOTS).map(([id,s])=>[id,s.damage])),expected);
   for(const [id,s] of Object.entries(SHOTS)){
     const b=new JokerBattle([{id:"a",name:"a"}],1000,()=>.5),p=b.players[0];

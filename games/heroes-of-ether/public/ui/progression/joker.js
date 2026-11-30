@@ -11,7 +11,7 @@
   const slots=JokerSlots((index,id)=>command("equip",{index,id}),send);
   const motion=new JokerMotion(),effectsAudio=new KillexAudio.Player({enabled:prefs.sound!==false,volume:(prefs.soundVolume??100)/100});
   let animation=0,lastPaint=0,feedSeq=0,lastPointer=null,feeding=false;
-  const modalOpen=()=>!!document.querySelector("dialog[open]");
+  const modalOpen=()=>!$("arenaPreferences").hidden||!!document.querySelector("dialog[open]");
   const prefKey=KillexPlatform.storageKey(".preferences.v1");
   function savePrefs(patch){
     try{prefs={...JSON.parse(localStorage.getItem(prefKey)||"{}"),...patch};localStorage.setItem(prefKey,JSON.stringify(prefs));}
@@ -27,8 +27,18 @@
     $("fullscreen").checked=!!document.fullscreenElement;$("fullscreen").disabled=!document.fullscreenEnabled;
   }
   preferences();
-  $("arenaSettings").onclick=()=>{feeding=false;preferences();$("arenaPreferences").showModal();};
-  $("closeSettings").onclick=()=>$("arenaPreferences").close();
+  function setSettings(open,returnFocus=false){
+    const gear=$("arenaSettings");
+    $("arenaPreferences").hidden=!open;
+    gear.setAttribute("aria-expanded",String(open));
+    gear.setAttribute("aria-label",open?"Закрыть настройки":"Открыть настройки");
+    if(open){feeding=false;lastPointer=null;preferences();$("closeSettings").focus({preventScroll:true});}
+    else if(returnFocus)gear.focus({preventScroll:true});
+  }
+  $("arenaSettings").onclick=()=>setSettings($("arenaPreferences").hidden);
+  $("closeSettings").onclick=()=>setSettings(false,true);
+  document.addEventListener("pointerdown",e=>{if(!$("arenaPreferences").hidden&&!e.target.closest(".arena-settings-area"))setSettings(false);});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("arenaPreferences").hidden&&!document.querySelector("dialog[open]")){e.preventDefault();setSettings(false,true);}});
   document.addEventListener("fullscreenchange",preferences);
   $("fullscreen").onchange=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}finally{preferences();}};
   for(const key of ["showMass","largeBoosters"])$(key).onchange=()=>{savePrefs({[key]:$(key).checked});preferences();};
@@ -79,9 +89,10 @@
     finally{loading=false;}
   }
   function ranking(id,rows){
-    const list=$(id),key=JSON.stringify(rows.map(p=>[p.name,p.score??p.damage]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
+    const list=$(id),key=JSON.stringify(rows.map(p=>[p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
     rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
+      if(id==="damage")label.style.color=KillexIdentity.arenaNameColor(p.account);
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
   }
   function render(){
@@ -96,6 +107,10 @@
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
     status.textContent=s.active?"Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", отряд от 10 игроков"):"Событие завершено";
+    if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
+      const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
+      $("dailyPrizes").append(line);
+    }
     ranking("leaders",s.top);
     if(s.room||s.queued)connect();
     if(!s.room && battle)exitArena();
@@ -205,16 +220,17 @@
         }
         battle=m.battle;
         for(const player of battle.players)for(const cell of player.parts)cell.radius??=16+2.5*Math.sqrt(cell.mass);
+        syncProjectiles(battle,performance.now());
         motion.accept(battle,m.now,performance.now());
         const mask=atob(battle.etherMask||"");
         battle.food.push(...etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
         updateHud(battle,mine,m.now);if(!animation)animation=requestAnimationFrame(frame);}};
     socket.onclose=()=>{if(ws===socket){ws=null;retryAt=Date.now()+500;refresh();}};
   }
-  function exitArena(){cancelAnimationFrame(animation);animation=0;motion.reset();lastPointer=null;feeding=false;if($("arenaPreferences").open)$("arenaPreferences").close();battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
-  $("leave").onclick=()=>message("Покинуть бой?","При выходе до победы награда за этот бой пропадёт.",
+  function exitArena(){cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  $("leave").onclick=()=>message("Покинуть бой?","Если выйти до победы, награда пропадёт.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
-  const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new Map();
+  const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
   const ground=new KillexArenaBackgrounds.Renderer(["joker-wheat"]);ground.select("joker-wheat");
   for(const [k,path] of Object.entries({joker:asset+"joker.webp",wounded:asset+"joker-wounded.webp",elixir:"assets/events/ether-alchemy/v1/potion-strength.webp",
     shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/png/hook.png",rocket:"assets/boosters/png/rocket.png",axe:"assets/boosters/png/axe.png",fire:"assets/boosters/clan-v2/64/fire.webp"})){
@@ -232,7 +248,31 @@
     $("elixirDamage").textContent = "Урон ×" + multiplier;
     marks.forEach((mark, i) => mark.classList.toggle("current", i + 1 === count));
   }
+  const titleImages = new Map();
+  function titleImage(id) {
+    const src = window.KillexProgressionArt.rank(id, 128);
+    if (!src) return null;
+    if (!titleImages.has(src)) {
+      const img = new Image();
+      img.src = src;
+      titleImages.set(src, img);
+    }
+    return titleImages.get(src);
+  }
+  const bodyArt=new KillexBodyArt.Renderer(),effectArt=new KillexEffects.Renderer();
   const projectileRenderer=new KillexProjectiles.Renderer();
+  const knownIcons=new Set();
+  function syncProjectiles(b,time){
+    const rocket="assets/boosters/png/rocket.png",hook="assets/boosters/png/hook.png";
+    const shots=[...b.shots.map(s=>({...s,boosterId:s.kind,id:"p"+s.id})),
+      ...b.hostile.map(s=>({...s,boosterId:s.type,id:"b"+s.id,icon:s.type==="hook"?hook:rocket}))];
+    for(const s of shots){
+      if(!s.icon||knownIcons.has(s.boosterId))continue;
+      knownIcons.add(s.boosterId);
+      projectileRenderer.setCatalog([{id:"rocket",target:"direction",icon:rocket},{id:s.boosterId,target:"direction",icon:s.icon}]);
+    }
+    projectileRenderer.sync(shots,time);
+  }
   const foodRenderer=new KillexArenaArt.FoodRenderer();
   function orb(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
   function frame(t){
@@ -268,20 +308,26 @@
       }
       const p=layer.player,c=layer.cell,radius=layer.r;
       orb(c.x,c.y,radius,p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7");
-      if(p.portrait){let im=portraits.get(p.portrait);if(!im){im=new Image();im.src=p.portrait;portraits.set(p.portrait,im);}
-        if(im.complete&&im.naturalWidth){ctx.save();ctx.clip();ctx.drawImage(im,c.x-radius,c.y-radius,radius*2,radius*2);ctx.restore();}}
+      const skin=portraits.get(p.skinId,radius*2*scale*dpr);
+      if(skin?.complete && skin.naturalWidth){
+        ctx.save();ctx.clip();
+        KillexIdentity.drawSkin(ctx,skin,p.skinId,c.x-radius,c.y-radius,radius*2,1.13);
+        ctx.restore();
+      }
       if(p.shield){ctx.strokeStyle=({ice_shield:"#a2ebff",golden_shield:"#ffe07a",clan_shield:"#c190f0",colorful_shield:"#ef9bc4",sphere:"#b3d5ff"})[p.shield];ctx.lineWidth=4;ctx.beginPath();ctx.arc(c.x,c.y,radius+1,0,Math.PI*2);ctx.stroke();}
       if(p.vortex){ctx.strokeStyle="#d0b5ef";ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,radius+65,0,Math.PI*2);ctx.stroke();}
-      ctx.font="bold 17px system-ui";ctx.textAlign="center";
-      ctx.fillStyle="#fffbec";ctx.strokeStyle="#322134";ctx.lineWidth=3;ctx.strokeText(p.name,c.x,c.y+6);ctx.fillText(p.name,c.x,c.y+6);
-      if(p.id===me.id&&prefs.showMass!==false){const mass=num(c.mass);ctx.strokeText(mass,c.x,c.y+24);ctx.fillText(mass,c.x,c.y+24);}}
-    const beams=b.players.flatMap(p=>p.beam?[p.beam]:[]);
-    for(const s of b.shots){
-      const id=s.kind==="warheads"?"rocket":s.kind;
-      if(!art[id]&&s.icon){const im=new Image();im.src=s.icon;art[id]=im;}
-      if(art[id]?.naturalWidth)stamp(id,s.x,s.y,15);else orb(s.x,s.y,8,"#efb984");
+      const labelX=x+c.x*scale,labelY=bodyArt.labelY(y+c.y*scale,radius,scale);
+      ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.textAlign="center";ctx.textBaseline="middle";
+      const nameSize=bodyArt.name(ctx,p,c,labelX,labelY,scale,w,dpr,titleImage);
+      const ids=p.effects || [];
+      if(ids.length)effectArt.draw(ctx,ids,{x:labelX,y:labelY+nameSize*.5+4,radius,scale,density:dpr});
+      if(p.id===me.id && prefs.showMass!==false){
+        bodyArt.mass(ctx,num(c.mass),c,labelX,labelY,scale,dpr,nameSize,KillexEffects.layout(ids.length,radius,scale).height);
+      }
+      ctx.restore();
     }
-    for(const s of b.hostile){ctx.save();ctx.translate(s.x,s.y);ctx.rotate(Math.atan2(s.dy,s.dx)+Math.PI/4);stamp(s.type,0,0,18);ctx.restore();}
+    const beams=b.players.flatMap(p=>p.beam?[p.beam]:[]);
+
     for(const r of b.ropes){ctx.strokeStyle="#d6ac70";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.tx,r.ty);ctx.stroke();}
     if(b.rays){
       const l=b.rays;
@@ -292,7 +338,7 @@
         ctx.moveTo(x,y);ctx.lineTo(x+dx*l.reach,y+dy*l.reach);ctx.stroke();ctx.restore();
       }
     }
-    projectileRenderer.draw(ctx,{shots:beams,now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
+    projectileRenderer.draw(ctx,{shots:[...projectileRenderer.motion.values(performance.now()),...beams],now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
   }
   function updateHud(b,me,now){
     if(!me)return;

@@ -18,7 +18,7 @@ class JokerMotion {
       const prefix="p:"+p.id+":"+p.life+":";
       for(const cell of p.parts)track(prefix+cell.id,cell);
     }
-    for(const [name,rows] of [["boss",battle.bossParts],["shot",battle.shots],["hostile",battle.hostile]])
+    for(const [name,rows] of [["boss",battle.bossParts]])
       for(const body of rows)if(body.id!=null)track(name+body.id,body);
     this.sample(t);
   }

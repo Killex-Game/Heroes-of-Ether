@@ -33,7 +33,10 @@ function enter(p,id){
 }
 function payout(p,runId,rank,battle,damage){
   const s=enter(p,runId), base=5+(damage>0?([3,2,1][rank-1]||0):0),factor=s.boostUntil>battle.end?3:1;
-  const gems=base*factor;s.wins++;s.gems+=gems;s.earned+=gems;p.joker.packs++;
+  const day=require("../rankings/event-leaderboards").dayAt(battle.end), gems=base*factor;
+  s.dailyEarned ||= require("../rankings/event-leaderboards").jokerDays(p,runId,battle.runStartsAt);
+  s.dailyEarned[day]=(s.dailyEarned[day]||0)+gems;
+  s.wins++;s.gems+=gems;s.earned+=gems;p.joker.packs++;
   if(s.wins===100)s.medalAt=battle.end;
   p.joker.lastWin={id:battle.id,runId,gems,base,factor,rank,damage,at:battle.end};
 }

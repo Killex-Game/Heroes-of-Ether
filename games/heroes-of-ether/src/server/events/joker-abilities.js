@@ -34,7 +34,7 @@ function specialSlots(p, now) {
     result.push({ key:"E", id:item.id,name:item.name,icon:item.icon,count:charge.count,readyAt:p.itemReady[item.id]||0 });
   }
   const t = turbo.view(p,now);
-  if (t.totalMs) result.push({key:"T",id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-v1.svg",
+  result.push({key:"T",id:"turbo",name:"Турбо",unlocked:t.totalMs>0,icon:"assets/boosters/turbo-bolt-v1.svg",
     count:Math.ceil(t.remainingMs/1000),active:t.active,sequence:t.sequence});
   return result;
 }

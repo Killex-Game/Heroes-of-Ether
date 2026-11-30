@@ -54,6 +54,20 @@ definitions["ether-alchemy-v1"] = {
   days:(p,id) => Object.keys(p.alchemy?.dailyBrewed?.[id] || {}).map(Number),
   prizes:definitions["black-friday-v1"].prizes,
 };
+function jokerDays(p,id,runStart){
+  const entry=p.joker?.runs?.[id];
+  if(entry?.dailyEarned)return entry.dailyEarned;
+  const last=p.joker?.lastWin;
+  if(!entry||last?.runId!==id||!Number.isFinite(last.at))return {};
+  const day=dayAt(last.at);
+  return {[day]:day===dayAt(runStart)?entry.earned:last.gems};
+}
+definitions["joker-v1"] = {
+  title:"Укротители", unit:"камней",
+  score:(p,id,day,run)=>jokerDays(p,id,run.startsAt)[day] || 0,
+  days:(p,id,run)=>Object.keys(jokerDays(p,id,run.startsAt)).map(Number),
+  prizes:definitions["easter-hunt-v1"].prizes,
+};
 const finish = (run) => Math.min(run.endsAt, run.stoppedAt ?? run.endsAt);
 const runs = (manager) =>
   (manager?.data.runs || []).filter(
@@ -63,7 +77,7 @@ function leaders(data, run, day) {
   const definition = definitions[run.manifest.contentPack];
   return Object.values(data.profiles)
     .filter((p) => !p.testBot)
-    .map((p) => ({ id: p.id, score: definition.score(p, run.id, day) }))
+    .map((p) => ({ id: p.id, score: definition.score(p, run.id, day, run) }))
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     .map((r, index) => ({ ...r, rank: index + 1 }));
@@ -104,7 +118,7 @@ function pendingPeriods(data, manager, at) {
       const days = new Set(
         Object.values(data.profiles)
           .filter((p) => !p.testBot)
-          .flatMap((p) => definition.days(p, run.id)),
+          .flatMap((p) => definition.days(p, run.id, run)),
       );
       return [...days]
         .sort((a, b) => a - b)
@@ -315,4 +329,4 @@ function validate(data) {
     }
   }
 }
-module.exports = { due, settle, view, validate, leaders, dayAt, dayEnd, resultKey };
+module.exports = { due, settle, view, validate, leaders, dayAt, dayEnd, resultKey, jokerDays, jokerPrizes:definitions["joker-v1"].prizes };

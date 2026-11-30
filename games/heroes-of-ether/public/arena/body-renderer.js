@@ -103,6 +103,8 @@
   class Renderer {
     constructor() {
       this.bodies = new BodyTiles(8 * 1024 * 1024, 1024 * 1024);
+      this.nameMeasurements=new Map();
+      globalThis.document?.fonts?.addEventListener("loadingdone",()=>this.nameMeasurements.clear());
       this.labels = new Tiles(4 * 1024 * 1024, 1024);
       this.fadeCanvas = null;
       globalThis.document?.fonts?.addEventListener("loadingdone", () => this.labels.clear());
@@ -153,6 +155,87 @@
         paintBody(ctx, size, skin, skinId, color, drawSkin, ready, giftVisual, overlay);
         ctx.restore();
       }
+    }
+  nameLayout(ctx, player, displayed, x, scale, width) {
+    const name = window.KillexIdentity.label(player);
+    const medal = window.KillexIdentity.medalText(player);
+    const available = x > 0 && x < width ? Math.max(12, 2 * Math.min(x, width - x) - 8) : Infinity;
+    const layout = window.KillexArenaView.nameLayout(
+      name,
+      medal,
+      displayed.radius,
+      scale,
+      (text, size) => {
+        // Measure at one reference size. Camera/radius interpolation otherwise
+        // creates hundreds of distinct font measurements each second.
+        const font = "700 100px Inter, Arial, sans-serif",
+          key = text;
+        if (!this.nameMeasurements.has(key)) {
+          ctx.font = font;
+          this.nameMeasurements.set(key, ctx.measureText(text).width);
+          if (this.nameMeasurements.size > 1024)
+            this.nameMeasurements.delete(this.nameMeasurements.keys().next().value);
+        }
+        return (this.nameMeasurements.get(key) * size) / 100;
+      },
+      available,
+    );
+    return { name, medal, layout };
+  }
+    labelY(centerY,radius,scale){return centerY+radius*scale*0.28;}
+    name(ctx,p,d,x,y,scale,width,pixelRatio,titleImage){
+      const { name, medal, layout } = this.nameLayout(ctx,p,d,x,scale,width);
+      const nameSize = layout.size;
+      const nameX = x + layout.textOffset;
+      this.text(
+        ctx,
+        name,
+        nameX,
+        y,
+        nameSize,
+        layout.textWidth,
+        window.KillexIdentity.arenaNameColor(p.account),
+        0.2,
+        pixelRatio,
+      );
+      if (medal) {
+        const badgeRadius = layout.badgeRadius,
+          badgeX = x + layout.badgeOffset;
+        const badgeArt = titleImage(p.title?.id);
+        if (badgeArt?.complete && badgeArt.naturalWidth) {
+          ctx.drawImage(
+            badgeArt,
+            badgeX - badgeRadius,
+            y - badgeRadius,
+            badgeRadius * 2,
+            badgeRadius * 2,
+          );
+        } else {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(badgeX, y, badgeRadius, 0, Math.PI * 2);
+          ctx.fillStyle = "#713b85";
+          ctx.fill();
+          ctx.strokeStyle = "#e2b75d";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.font = `bold ${nameSize * 0.53}px Inter, Arial, sans-serif`;
+          ctx.fillStyle = "#fff5dd";
+          ctx.fillText(medal, badgeX, y);
+          ctx.restore();
+        }
+      }
+      return nameSize;
+    }
+    mass(ctx,text,displayed,x,y,scale,pixelRatio,nameSize,effectsHeight){
+    const massSize = Math.max(
+      8,
+      Math.min(22, window.KillexArenaView.nameSize(displayed.radius, scale) * 0.85),
+    );
+    const massY = y + nameSize * 0.5 + massSize * 0.65 + 2 + (effectsHeight ? effectsHeight + 6 : 0);
+    const
+      maxWidth = Math.max(12, displayed.radius * scale * 1.65);
+    this.text(ctx, text, x, massY, massSize, maxWidth, "#fff1c7", 0.18, pixelRatio);
     }
     text(ctx, text, x, y, size, maxWidth, color, outline = 0.2, density = 1) {
       const reference = Math.max(32, Math.min(128, 2 ** Math.ceil(Math.log2(size * density)))),

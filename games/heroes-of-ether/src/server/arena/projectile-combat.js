@@ -9,6 +9,56 @@ const accessoryPassives = require("./accessory-passives");
 const vortexRadius = (part) => part.radius + Math.min(240, 100 + part.radius * 0.6);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
 
+function launchDirection(player,booster,aimX,aimY,bodies){
+  // Mines are thrown behind movement; standing still uses the opposite aim direction.
+  // Flight, arming, collision and lifetime rules below are shared and unchanged.
+  let rear = null;
+  if (booster.id === "mine") {
+    let mx = player.moveDirection?.x ?? player.targetX - player.x,
+      my = player.moveDirection?.y ?? player.targetY - player.y;
+    if (
+      player.stopped ||
+      !Number.isFinite(mx) ||
+      !Number.isFinite(my) ||
+      Math.hypot(mx, my) < 1
+    ) {
+      mx = aimX - player.x;
+      my = aimY - player.y;
+    }
+    const length = Math.hypot(mx, my);
+    if (length < 1) throw new BoosterError("Укажи направление движения или броска.");
+    rear = { x: -mx / length, y: -my / length };
+  }
+  // Closest edge to the cursor normally; rear outer edge for a mine.
+  const laserAim = booster.kind === "laser" ? require("./event-specials").laserAim(player, aimX, aimY, 1, 0) : null;
+  const body = laserAim?.body || bodies
+    .reduce((best, part) =>
+      rear
+        ? (part.x - best.x) * rear.x + (part.y - best.y) * rear.y + part.radius - best.radius > 0
+          ? part
+          : best
+        : Math.max(0, Math.hypot(aimX - part.x, aimY - part.y) - part.radius) <
+            Math.max(0, Math.hypot(aimX - best.x, aimY - best.y) - best.radius)
+          ? part
+          : best,
+    );
+  const dx = laserAim?.dx ?? (rear ? rear.x : aimX - body.x),
+    dy = laserAim?.dy ?? (rear ? rear.y : aimY - body.y);
+  const distance = Math.hypot(dx, dy);
+  if (!rear && !laserAim && distance < 1) throw new BoosterError("Направь курсор за пределы центра сферы.");
+  return {body,dx,dy,distance};
+}
+function launchOffset(body,nx,ny,world){
+  return Math.max(
+    0,
+    Math.min(
+      body.radius + R.PROJECTILE_RADIUS,
+      nx > 0 ? (world.width - body.x) / nx : nx < 0 ? -body.x / nx : Infinity,
+      ny > 0 ? (world.height - body.y) / ny : ny < 0 ? -body.y / ny : Infinity,
+    ),
+  );
+}
+
 // Первое пересечение отрезка с кругом: быстрый снаряд не пролетает сквозь малую часть.
 function intersection(ax, ay, bx, by, cx, cy, r) {
   // The swept segment cannot touch the circle if both endpoints lie beyond
@@ -90,43 +140,7 @@ class Combat {
     const world = this.arena.world;
     const aimX = clamp(message.aimX, 0, world.width),
       aimY = clamp(message.aimY, 0, world.height);
-    // Mines are thrown behind movement; standing still uses the opposite aim direction.
-    // Flight, arming, collision and lifetime rules below are shared and unchanged.
-    let rear = null;
-    if (booster.id === "mine") {
-      let mx = player.moveDirection?.x ?? player.targetX - player.x,
-        my = player.moveDirection?.y ?? player.targetY - player.y;
-      if (
-        player.stopped ||
-        !Number.isFinite(mx) ||
-        !Number.isFinite(my) ||
-        Math.hypot(mx, my) < 1
-      ) {
-        mx = aimX - player.x;
-        my = aimY - player.y;
-      }
-      const length = Math.hypot(mx, my);
-      if (length < 1) throw new BoosterError("Укажи направление движения или броска.");
-      rear = { x: -mx / length, y: -my / length };
-    }
-    // Closest edge to the cursor normally; rear outer edge for a mine.
-    const laserAim = booster.kind === "laser" ? require("./event-specials").laserAim(player, aimX, aimY, 1, 0) : null;
-    const body = laserAim?.body || this.arena
-      .bodies(player)
-      .reduce((best, part) =>
-        rear
-          ? (part.x - best.x) * rear.x + (part.y - best.y) * rear.y + part.radius - best.radius > 0
-            ? part
-            : best
-          : Math.max(0, Math.hypot(aimX - part.x, aimY - part.y) - part.radius) <
-              Math.max(0, Math.hypot(aimX - best.x, aimY - best.y) - best.radius)
-            ? part
-            : best,
-      );
-    const dx = laserAim?.dx ?? (rear ? rear.x : aimX - body.x),
-      dy = laserAim?.dy ?? (rear ? rear.y : aimY - body.y);
-    const distance = Math.hypot(dx, dy);
-    if (!rear && !laserAim && distance < 1) throw new BoosterError("Направь курсор за пределы центра сферы.");
+    const {body,dx,dy,distance}=launchDirection(player,booster,aimX,aimY,this.arena.bodies(player));
     // Ловушки переживают жизнь и переподключение: лимит привязан к профилю.
     // Считаем и летящие ловушки, чтобы несколько запусков не обходили предел.
     const ownerProfileId = player.profileId || player.id;
@@ -174,14 +188,7 @@ class Combat {
           ny = shot.dx * Math.sin(angle) + shot.dy * Math.cos(angle);
         // Каждый луч веера начинается с края выбранной части, снаружи её контура.
         // У стены сокращаем отступ вдоль луча, сохраняя направление.
-        const offset = Math.max(
-          0,
-          Math.min(
-            body.radius + R.PROJECTILE_RADIUS,
-            nx > 0 ? (world.width - body.x) / nx : nx < 0 ? -body.x / nx : Infinity,
-            ny > 0 ? (world.height - body.y) / ny : ny < 0 ? -body.y / ny : Infinity,
-          ),
-        );
+        const offset=launchOffset(body,nx,ny,world);
         this.shots.push({
           ...shot,
           id: randomUUID(),
@@ -1070,4 +1077,4 @@ class Combat {
     );
   }
 }
-module.exports = { Combat, intersection, vortexRadius };
+module.exports = { Combat, intersection, vortexRadius, launchDirection, launchOffset };

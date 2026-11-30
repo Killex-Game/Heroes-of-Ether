@@ -764,7 +764,9 @@
     node.title = `Медаль за титул ${p.title.name}`;
     return node;
   };
+  const arenaNameColor = (account) => account?.premium ? "#ef8cff" : account?.vip ? "#ffdb32" : "#fffaee";
   const identity = {
+    arenaNameColor,
     skins,
     accountSkins,
     themeSkinSets,

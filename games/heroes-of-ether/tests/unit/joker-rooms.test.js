@@ -2,6 +2,36 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {JokerEvent}=require("../../src/server/events/joker-event");
 const {JokerBattle}=require("../../src/server/events/joker-battle");
+test("Joker shares the arena skin and VIP or Premium name color on every part through expiration",()=>{
+  const colors=require("../../public/shared/player-identity");
+  const service=new JokerEvent({data:{profiles:{}}},{active:()=>({id:"test",manifest:{contentPack:"joker-v1"}})},()=>1000);
+  try{
+    const person={id:"hero",name:"Путник",skinId:"army-scout",account:{vipUntil:4000,premiumUntil:2000},inventory:{}};
+    service.join(person,"token");const room=service.positions.get("hero");
+    assert(room.split(room.players[0],1100));const player=t=>room.view(t).players[0];
+    assert.equal(player(1500).skinId,"army-scout");assert.equal(player(1500).parts.length,2);
+    assert.equal(colors.arenaNameColor(player(1500).account),"#ef8cff");
+    assert.equal(colors.arenaNameColor(player(2000).account),"#ffdb32");
+    assert.equal(colors.arenaNameColor(player(4000).account),"#fffaee");
+  }finally{service.close();}
+});
+test("T is visible for everyone and supplies the standard two minutes with VIP",()=>{
+  const abilities=require("../../src/server/events/joker-abilities");
+  for(const [account,unlocked,count] of [[{},false,0],[{premiumUntil:10000},false,0],[{vipUntil:10000},true,120]]){
+    const p=new JokerBattle([{id:"p"}],1000).players[0];abilities.start(p,{id:"p",level:2,account},1000);
+    const slot=abilities.specialSlots(p,1000).find(s=>s.key==="T");assert.equal(slot.unlocked,unlocked);assert.equal(slot.count,count);
+  }
+});
+test("tamer gems use Moscow days and the same three award tiers as Easter",()=>{
+  const rankings=require("../../src/server/rankings/event-leaderboards"), rewards=require("../../src/server/events/joker-rewards");
+  const at=Date.UTC(2026,10,30,20,59), day=rankings.dayAt(at),run={id:"r",startsAt:at-3600000,manifest:{contentPack:"joker-v1"}};
+  const p={id:"p",joker:{runs:{r:{earned:11,wins:2,gems:0,boostUntil:0}},lastWin:{runId:"r",at:at-1,gems:5},packs:0}};
+  assert.equal(rankings.leaders({profiles:{p}},run,day)[0].score,11);
+  rewards.payout(p,"r",1,{id:"test",end:at+60000,runStartsAt:run.startsAt},1);
+  assert.equal(rankings.leaders({profiles:{p}},run,day)[0].score,11);
+  assert.equal(rankings.leaders({profiles:{p}},run,day+1)[0].score,8);
+  assert.deepEqual(rankings.jokerPrizes.map(p=>[p.from,p.to,p.coins,p.crystals,p.bucks,p.tickets]),[[1,5,500,30,50,10],[6,20,250,15,25,5],[21,100,150,10,10,3]]);
+});
 test("3001 simultaneous entrants get isolated parties of fifteen and a room-local warmup clock",()=>{
   let now=1000;
   const run={id:"test",manifest:{contentPack:"joker-v1"}};

@@ -7,7 +7,7 @@ const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.heigh
 const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
 const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../arena/arena-simulation");
 const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
-const { BOOSTERS } = require("../boosters/booster-catalog");
+const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
 const SHOTS = require("./joker-weapons");
 const abilities = require("./joker-abilities");
 const NEGATIVES = Object.freeze({ freeze: 10000, poison: 10000, stone: 5000, web: 3500, lock: 7000 });
@@ -16,6 +16,7 @@ const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const massForBoss = health => Math.min(20000,Math.max(0,health)/3);
 const parts = require("./joker-player-parts");
 const {radius} = parts;
+const {launchDirection,launchOffset}=require("../arena/projectile-combat");
 const strength = p => Math.max(1,p.stacks);
 function collect(p) {
   if(p.stacks>=ELIXIR.max)return false;
@@ -133,8 +134,9 @@ class JokerBattle {
     if(item.kind==="shield")return !(p.shieldUntil>now);
     if(item.kind==="speed")return !(p.effects.speed>now);
     if(id==="easter_egg")return !(p.effects.easter_egg>now);
-    if(["nut","cake","rose"].includes(id))return Math.hypot(x-p.x,y-p.y)>=1;
-    return !!shot && (shot.channel || Math.hypot(x-p.x,y-p.y)>=1);
+    if(!shot && !["nut","cake","rose"].includes(id))return false;
+    if(id==="vortex")return true;
+    try{launchDirection(p,item,x,y,this.bodies(p));return true;}catch(e){if(e instanceof BoosterError)return false;throw e;}
   }
   shoot(p,id,now,x=p.aimX,y=p.aimY,temporary=false) {
     if(!this.canUse(p,id,now,x,y))return false;
@@ -145,26 +147,29 @@ class JokerBattle {
     if(s?.damage>0 && multiplier>1)p.stacks--;
     if(item.kind==="mass"){this.gainMass(p,item.amount);return true;}
     if(id==="sponge"){delete p.parts;return true;}
-    const origin=parts.nearest(p,x,y);
+
     if(item.kind==="speed"){p.effects.speed=now+item.durationMs;return true;}
     if(id==="easter_egg"){p.effects[id]=now+item.durationMs;p.growthAt=now+item.tickMs;return true;}
-    if(["nut","cake","rose"].includes(id)){
-      const a=Math.atan2(y-origin.y,x-origin.x);
-      this.shots.push({id:++this.sequence,kind:id,owner:p,x:origin.x,y:origin.y,dx:Math.cos(a),dy:Math.sin(a),
-        left:item.maxDistance,speed:item.flightSpeed});return true;
-    }
     if(item.kind==="shield"){
       p.shield=id;p.shieldUntil=now+item.durationMs;p.effects[id]=p.shieldUntil;p.icePower=multiplier;p.iceContacts=new Set();return true;
+    }
+    const direction=id==="vortex"?{body:p,dx:0,dy:0}:launchDirection(p,item,x,y,this.bodies(p)),origin=direction.body;
+    const angle=Math.atan2(direction.dy,direction.dx);
+    const emit=(heading,params)=>{
+      const dx=Math.cos(heading),dy=Math.sin(heading),offset=launchOffset(origin,dx,dy,this);
+      this.shots.push({id:++this.sequence,kind:id,owner:p,x:origin.x+dx*offset,y:origin.y+dy*offset,dx,dy,...params});
+    };
+    if(["nut","cake","rose"].includes(id)){
+      emit(angle,{left:item.maxDistance,speed:item.flightSpeed});return true;
     }
     if(s.channel){
       p.channels||={};p.channels[id]={until:now+item.durationMs,next:now+s.period,power:multiplier,originId:parts.bodyId(p,origin)};
       return true;
     }
-    const count=s.fan||1,angle=Math.atan2(y-origin.y,x-origin.x);
+    const count=s.fan||1;
     for(let i=0;i<count;i++){
       const heading=angle+(count>1?(i/(count-1)-.5)*s.spread:0);
-      this.shots.push({id:++this.sequence,kind:id,owner:p,x:origin.x,y:origin.y,dx:Math.cos(heading),dy:Math.sin(heading),
-        left:s.reach??item.maxDistance??470,speed:s.speed??item.flightSpeed??400,damage:s.damage*multiplier,until:now+18000});
+      emit(heading,{left:s.reach??item.maxDistance??470,speed:s.speed??item.flightSpeed??400,damage:s.damage*multiplier,until:now+18000});
     }
     return true;
   }
@@ -398,11 +403,11 @@ class JokerBattle {
     const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
     return {id:this.id,forming:!!this.forming,deadline:this.deadline,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
-      width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,portrait:p.portrait,bot:!!p.bot,x:p.x,y:p.y,
+      width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         shield:p.shieldUntil>now?p.shield:null,beam:this.laserView(p,now),
         vortex:p.channels?.vortex?.until>now,effects:Object.keys(p.effects).filter(k=>p.effects[k]>now)})),
-      shots:this.shots.map(({id,kind,x,y})=>({id,kind,x,y,icon:abilities.itemFor(kind)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value})=>({x,y,radius,color,value}))]};
+      shots:this.shots.map(({id,kind,x,y,dx,dy,left})=>({id,kind,x,y,dx,dy,landed:left<=1e-7&&!!SHOTS[kind]?.trap,icon:abilities.itemFor(kind)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value})=>({x,y,radius,color,value}))]};
   }
 }
 module.exports={JokerBattle,WIDTH,HEIGHT,HP,MASS_CAP,ELIXIR,SHOTS,NEGATIVES,massForBoss,radius,collect,strength};

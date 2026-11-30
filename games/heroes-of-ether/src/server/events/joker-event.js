@@ -5,6 +5,17 @@ const rewards=require("./joker-rewards");
 const {BoosterError}=require("../boosters/booster-catalog");
 const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
+const rankings=require("../rankings/event-leaderboards");
+const identity=require("../../../public/shared/player-identity");
+function syncAppearance(actor,profile,store){
+  const skinId=store.arenaAppearance?.(profile).skinId || profile.skinId || "moon-dragon";
+  if(actor.skinId!==skinId){actor.skinId=skinId;actor.portrait=identity.skinSource(skinId,128);}
+  actor.level=profile.level || 1;
+  actor.clanPrefix=store.data.clans?.[profile.clanId]?.prefix || "";
+  actor.title=profile.honors ? require("../progression/title-chest-rewards").publicTitle(profile) : null;
+  actor.vipUntil=profile.account?.vipUntil || 0;
+  actor.premiumUntil=profile.account?.premiumUntil || 0;
+}
 const keys=require("../../../public/shared/quick-slot-rules").keys;
 class JokerEvent {
   constructor(store,events,clock){
@@ -34,14 +45,14 @@ class JokerEvent {
     if(wait)wait.seen=at;
     const queue=room || (run && this.nextRoom(run.id,at));
     const standings=this.topCache;
-    if(run&&(!standings||standings.id!==run.id||standings.until<=at)){
-      const rows=Object.values(this.store.data.profiles).filter(x=>x.joker?.runs?.[run.id]?.earned>0)
-        .map(x=>({name:x.name,id:x.id,score:x.joker.runs[run.id].earned})).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
-      this.topCache={id:run.id,until:at+5000,rows:rows.slice(0,20)};
+    if(run&&(!standings||standings.id!==run.id||standings.day!==rankings.dayAt(at)||standings.until<=at)){
+      const day=rankings.dayAt(at);
+      const rows=rankings.leaders(this.store.data,run,day).slice(0,100).map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
+      this.topCache={id:run.id,day,until:at+5000,rows};
     }
     return {now:at,active:!!run,id:p.id,runId:run?.id,queued:!!wait,count:queue?.forming?queue.players.length:0,
       deadline:queue?.forming?queue.deadline:0,
-      room:room?.id||null,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
+      room:room?.id||null,prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
   join(p,token){
     const run=this.run(),at=this.clock();
@@ -49,7 +60,7 @@ class JokerEvent {
     if(this.occupied(p.id))return;
     let room=this.nextRoom(run.id,at);
     if(!room){
-      room=new JokerBattle([],at);room.runId=run.id;room.tokens=new Map();room.forming=true;room.deadline=at+120000;
+      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+120000;
       room.creditNatural=(p,amount)=>{
         const seq=(p.etherSeq||0)+1;
         try{
@@ -61,8 +72,8 @@ class JokerEvent {
       };
       this.rooms.add(room);this.formingRooms.add(room);
     }
-    const actor=room.addPlayer({id:p.id,name:p.name,skin:p.skinId,equipped:loadout.selected(p),
-      portrait:require("../../../public/shared/player-identity").skinSource(p.skinId||"moon-dragon",128)});
+    const actor=room.addPlayer({id:p.id,name:p.name,equipped:loadout.selected(p)});
+    syncAppearance(actor,p,this.store);
     if(room.players.length===15)this.formingRooms.delete(room);
     actor.etherVisit=require("node:crypto").randomUUID();
     abilities.start(actor,p,at);
@@ -124,8 +135,8 @@ class JokerEvent {
         }
         while(room.players.length<10){
           const i=room.players.length;
-          room.addPlayer({id:"bot-"+i,name:"Гвардеец "+(i+1),bot:true,
-            portrait:require("../../../public/shared/player-identity").skinSource(["army-scout","army-commander","army-sapper"][i%3],128)});
+          const skinId=["army-scout","army-commander","army-sapper"][i%3];
+          room.addPlayer({id:"bot-"+i,name:"Гвардеец "+(i+1),bot:true,skinId,portrait:identity.skinSource(skinId,128)});
         }
         this.formingRooms.delete(room);room.begin(at);
       }
@@ -151,6 +162,7 @@ class JokerEvent {
     if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>=65536||(!force&&ws.nextHud>now))return;
     ws.nextHud=now+250;
     const profile=this.store.find(room.tokens.get(actor.id));
+    if(profile)syncAppearance(actor,profile,this.store);
     const hud=JSON.stringify(abilities.hud(actor,profile,now));
     if(ws.hud!==hud||force){ws.hud=hud;ws.send('{"hud":'+hud+'}');}
   }
