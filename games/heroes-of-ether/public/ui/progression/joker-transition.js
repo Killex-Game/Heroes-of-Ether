@@ -121,7 +121,7 @@
     layer.setAttribute("aria-label","Джокер и Фокусник");
     layer.oncancel = e => e.preventDefault();
     frame = document.createElement("iframe");
-    frame.title = "Джокер и Фокусник"; frame.allow = "autoplay; fullscreen";
+    frame.setAttribute("aria-label","Джокер и Фокусник"); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
     if (chest) target.searchParams.set("chest",chest);
     frame.src = target.href;

@@ -67,12 +67,13 @@ window.JokerSlots = function (save, activate) {
   function animate(now) {
     for (const {slot,button,overlay,enabled} of timers) {
       const ms=Math.max(0,slot.readyAt-now);
-      overlay.hidden=!ms;
-      button.disabled=!enabled || ms>0;
-      button.dataset.cooldown=String(ms>0);
+      const cooling=ms>0;
+      if(overlay.hidden===cooling)overlay.hidden=!cooling;
+      if(button.disabled!==(!enabled || cooling))button.disabled=!enabled || cooling;
+      if(button.dataset.cooldown!==String(cooling))button.dataset.cooldown=String(cooling);
       if (!ms) continue;
       const angle=Math.round(360*Math.min(1,ms/slot.cooldownMs));
-      overlay.style.setProperty("--cooldown-sweep",angle+"deg");
+      if(overlay.sweep!==angle){overlay.sweep=angle;overlay.style.setProperty("--cooldown-sweep",angle+"deg");}
       const text=String(Math.ceil(ms/1000));
       if(overlay.firstChild.textContent!==text)overlay.firstChild.textContent=text;
     }

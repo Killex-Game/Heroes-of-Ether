@@ -299,3 +299,11 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 @media(max-width:700px),(max-height:500px){#bossDirection{width:29px;height:29px}}
 
 #fightCountdown:not([hidden]) { display: block; font-variant-numeric: tabular-nums; }
+
+#lobby, #lobby .event-board h2, #lobby button, #lobby .joker-slots span,
+#bag, #bag h2, #notice, #notice h2, #scratchLayer, #scratchLayer h2 {font-family:var(--game-font,Inter,Arial,sans-serif)}
+#lobby, #lobby img, #bag img, #scratchLayer img, #notice img {user-select:none;-webkit-user-drag:none}
+.event-board .milestone-art {display:flex;align-items:center;gap:6px}
+#arena #fieldGems {position:absolute;bottom:100%;right:0;white-space:nowrap;border-radius:6px;background:#241b29ed;padding:2px 6px;color:#fff1df;font-size:12px}
+#fieldGems img {width:1.2em;vertical-align:middle}
+#lobby .joker-slots, #notice {--game-font:Inter,Arial,sans-serif}

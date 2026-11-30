@@ -165,3 +165,18 @@ test("queued pickups are reserved, released on failure and credited exactly once
  b.collectFood(p,1020);resolve(true);assert(p.mass>1400 && f.returnsAt>1020);
  b.collectFood(p,1030);assert.equal(requests,2);
 });
+
+test("compact snapshots initialize new peers and replace the roster on splits",()=>{
+  const b=make(),p=b.players[0],frames=[];
+  const ws={readyState:1,bufferedAmount:0,compactJoker:true,send:s=>frames.push(JSON.parse(s))};
+  b.tokens=new Map([[p.id,"token"]]);
+  const send=()=>JokerEvent.prototype.send.call({peers:new Map([[p.id,ws]])},b,{now:1000},true);
+  send();send();assert.equal(frames.filter(f=>f.roster).length,1);
+  b.split(p,1200);send();assert.equal(frames.filter(f=>f.roster).length,2);
+  const wire=require("../../public/shared/joker-wire"), original=b.view(1000);
+  const restored=wire.expand(frames.at(-1).battleFrame,frames.filter(f=>f.roster).at(-1).roster);
+  assert.deepEqual(restored.players.map(p=>p.parts.map(c=>c.id)),original.players.map(p=>p.parts.map(c=>c.id)));
+  assert.equal(restored.hp,original.hp);
+  for(const [i,player] of original.players.entries())for(const [j,cell] of player.parts.entries())
+    assert(Math.abs(cell.x-restored.players[i].parts[j].x)<=.051);
+});

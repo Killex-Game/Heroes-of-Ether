@@ -11,14 +11,18 @@ function selected(profile) {
   return slots.keys.map((_, i) => catalog.has(saved[i]) && profile.inventory?.[saved[i]] > 0 ? saved[i] : null);
 }
 
+const rulesForItem = item => ({id:item.id,name:item.name,icon:item.icon,tier:boosterRarity(item),level:item.useLevel || 1});
+const descriptions = new Map(items.map(item=>[item.id,rulesForItem(item)]));
+function describe(item,profile) {
+  return {...descriptions.get(item.id),count:profile.inventory[item.id]||0,allowed:slots.itemAllowed(item,profile.level)};
+}
+function equippedSlots(profile,account,equipped) {
+  return slots.keys.map((key,i)=>({key,id:equipped[i]||null,unlocked:slots.unlocked(i,account,profile.level)}));
+}
 function view(profile, at, equipped = selected(profile)) {
-  const benefits = accounts.benefits(profile, at);
   return {
-    slots: slots.keys.map((key, i) => ({ key, id: equipped[i] || null,
-      unlocked: slots.unlocked(i, benefits, profile.level) })),
-    items: items.filter(item => profile.inventory?.[item.id] > 0 || equipped.includes(item.id))
-      .map(item => ({ id: item.id, name: item.name, icon: item.icon, tier: boosterRarity(item), count: profile.inventory[item.id] || 0,
-        allowed: slots.itemAllowed(item, profile.level), level: item.useLevel || 1 })),
+    slots:equippedSlots(profile,accounts.benefits(profile,at),equipped),
+    items:items.filter(item=>profile.inventory?.[item.id]>0 || equipped.includes(item.id)).map(item=>describe(item,profile)),
   };
 }
 
@@ -49,4 +53,4 @@ function equippedItem(profile, equipped, index, at) {
   return item;
 }
 
-module.exports = { catalog, selected, view, equip, equippedItem };
+module.exports = { catalog, selected, describe, equippedSlots, view, equip, equippedItem };

@@ -39,9 +39,11 @@ function specialSlots(p, now) {
   return result;
 }
 function hud(p,profile,now) {
-  const max = limit(profile,now), equipment = loadout.view(profile, now, p.equipped), special = specialSlots(p,now);
-  const list = equipment.slots.map((slot,i)=>{
-    const item=equipment.items.find(v=>v.id===slot.id);
+  const account=benefits(profile,now), max=boosterLimitForLevel(profile.level)+account.slotBonus;
+  const special=specialSlots(p,now);
+  const list=loadout.equippedSlots(profile,account,p.equipped).map((slot,i)=>{
+    const definition=loadout.catalog.get(slot.id);
+    const item=definition && loadout.describe(definition,profile);
     return {...slot,...item,count:Math.min(item?.count||0,Math.max(0,max-(p.uses[slot.id]||0))),
       cooldownMs: BOOSTERS.get(slot.id)?.cooldownMs || 0, readyAt:p.itemReady[slot.id]||0,index:i};
   });

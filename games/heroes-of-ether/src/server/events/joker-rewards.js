@@ -66,17 +66,31 @@ function enter(p,id){
   p.joker ||= {runs:{},chests:[],packs:0};
   return p.joker.runs[id] ||= emptyRun();
 }
+function creditGems(p,runId,amount,at,runStart) {
+  if (!amount) return;
+  const run=enter(p,runId);
+  const rankings=require("../rankings/event-leaderboards");
+  run.dailyEarned ||= rankings.jokerDays(p,runId,runStart);
+  const day=rankings.dayAt(at);
+  achievements.record(p,{joker_gems:amount});
+  run.dailyEarned[day]=(run.dailyEarned[day] || 0)+amount;
+  run.gems+=amount;
+  run.earned+=amount;
+}
 function payout(p,runId,rank,battle,damage){
   const s=enter(p,runId);
   const base=damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
   const factor=s.boostUntil>battle.end?3:1;
-  const day=require("../rankings/event-leaderboards").dayAt(battle.end), gems=base*factor;
-  s.dailyEarned ||= require("../rankings/event-leaderboards").jokerDays(p,runId,battle.runStartsAt);
-  if(gems>0)s.dailyEarned[day]=(s.dailyEarned[day]||0)+gems;
-  achievements.record(p, {joker_wins:1, joker_podium:Number(damage > 0 && rank >= 1 && rank <= 3), joker_gems:gems});
-  s.wins++;s.gems+=gems;s.earned+=gems;p.joker.packs++;
-  if(s.wins===100)s.medalAt=battle.end;
-  p.joker.lastWin={id:battle.id,runId,gems,base,factor,rank,damage,at:battle.end};
+  const gems=base*factor;
+  creditGems(p,runId,gems,battle.end,battle.runStartsAt);
+  const result={id:battle.id,runId,gems,base,factor,rank,damage,at:battle.end,timedOut:!!battle.timedOut};
+  p.joker.packs++;
+  p.joker.lastResult=result;
+  if (!battle.timedOut) {
+    achievements.record(p,{joker_wins:1,joker_podium:Number(damage>0 && rank>=1 && rank<=3)});
+    if (++s.wins===100) s.medalAt=battle.end;
+    p.joker.lastWin=result;
+  }
 }
 function regalia(p){
   return Object.entries(p.joker?.runs||{}).filter(([,r])=>r.medalAt!=null).map(([runId,r])=>({
@@ -94,7 +108,7 @@ function privateView(p,id){
     return item ? {...card,name:item.name,icon:item.icon} : card;
   })};
   return {...run,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
-    lastPrize:lastPrize||null,lastWin:j?.lastWin||null,medal:!!run.medalAt};
+    lastPrize:lastPrize||null,lastWin:j?.lastWin||null,lastResult:j?.lastResult||j?.lastWin||null,medal:!!run.medalAt};
 }
 function rollChest(p,at,int=randomInt){
   const base={items:{},coins:50+int(51),crystals:15+int(26),greatness:3};
@@ -197,4 +211,4 @@ function mutate(store,token,input,runId,at,batch){
   },undefined,undefined,batch);
   return opening?{...result,lastChest:reward}:result;
 }
-module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,payout,regalia,albumPictures,privateView,mutate,art};
+module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,creditGems,payout,regalia,albumPictures,privateView,mutate,art};

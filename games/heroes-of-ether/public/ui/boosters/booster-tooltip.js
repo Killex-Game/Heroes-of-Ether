@@ -32,6 +32,7 @@
   }
   function show(node) {
     clearTimeout(hideTimer);
+    if (window.JokerTransition?.active) { hide(); return; }
     if (node === anchor) return;
     hide();
     if (onArena()) {
@@ -164,6 +165,7 @@
     },
     true,
   );
+  document.addEventListener("killex:event-view",hide);
   window.addEventListener("resize", hide);
   document.addEventListener("visibilitychange", () => { if (document.hidden) hide(); });
   new MutationObserver(() => {

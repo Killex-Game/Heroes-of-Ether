@@ -13,7 +13,7 @@ class JokerTactics {
     this.game=battle;this.parts=[Object.assign(battle.boss,{id:0,share:1})];this.splitCount=0;
     this.lasers=null;this.ropes=[];this.escapes=0;this.escapeReady=0;this.panic=false;
     this.attackAt=start+4500;this.decisionAt=start+1500;this.chaseUntil=0;this.target=null;
-    this.nextShieldAt=start+45000;this.lastShield=null;
+    this.nextShieldAt=start+30000;this.lastShield=null;
     this.nextSplit=start+20000;this.healed=0;
   }
   shield(now) {
@@ -27,7 +27,7 @@ class JokerTactics {
     this.lastShield=id;
     delete effects.clan_shield; delete effects.golden_shield;
     effects[id]=now+BOOSTERS.get(id).durationMs;
-    this.nextShieldAt=now+70000;
+    this.nextShieldAt=now+30000;
   }
   radius(part){return radiusForMass(Math.min(20000,this.game.hp/3)*part.share);}
   canEat(part,cell){
@@ -86,7 +86,7 @@ class JokerTactics {
     if(!target)return;
     const d=distance(target,p);
     if(d<this.radius(p)+200 && this.game.rng()<.32){
-      this.lasers={part:p,angle:this.game.rng()*Math.PI,fire:now+700,until:now+1550,fired:false};
+      this.lasers={part:p,angle:this.game.rng()*Math.PI,fire:now+700,until:now+4700,fired:false};
       this.attackAt=now+6400;return;
     }
     const roll=this.game.rng();

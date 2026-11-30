@@ -43,11 +43,25 @@ test("Joker alternates standard shield types; shots reflect, pierce, or remove t
   hit("pet_glove",116020,"axe");assert(!b.tactics.shield(116020));
   b.tactics.equipShield(116100);hit("awl",116110);assert(!b.tactics.shield(116110));
 });
-test("one minute of gathering is separate from five minutes of combat and a timeout cannot pay victory rewards",()=>{
+test("one minute of gathering is separate from five minutes of combat and a timeout pays the battle reward without a victory",()=>{
   const b=new JokerBattle([{id:"a"}],1000);b.forming=true;
   assert.equal(b.view(60000).fightEndsAt,null);b.begin(61000);assert.equal(b.view(61000).fightEndsAt,361000);
   b.step(360999);assert(!b.end);b.step(361001);assert.equal(b.end,361000);assert(b.timedOut&&b.hp>0);
-  JokerEvent.prototype.settle.call({store:{transactWorld(){throw Error("reward on loss");}}},b);
+  const profile={id:"a",greatness:0};
+  b.runId="event";b.runStartsAt=1000;b.tokens=new Map([["a","token"]]);b.players[0].damage=300;
+  JokerEvent.prototype.settle.call({store:{transactWorld(token,id,sig,apply){apply(null,null,[profile]);}}},b);
+  assert.equal(profile.joker.runs.event.wins,0);
+  assert.equal(profile.joker.runs.event.gems,8);
+  assert.equal(profile.joker.packs,1);
+  assert.equal(profile.joker.achievements.joker_podium,0);
+  assert(profile.joker.lastResult.timedOut);assert(!profile.joker.lastWin);
+});
+test("a room tick fault does not stall the next room or replay the same tick",()=>{
+  const bad={id:"bad"},good={id:"good"},seen=[];
+  const service={rooms:new Set([bad,good]),waiting:new Map(),clock:()=>12000,nextStep:0,run:()=>null,
+    tickRoom(room){seen.push(room);if(room===bad)throw Error("test fault");}};
+  JokerEvent.prototype.tick.call(service);
+  assert.deepEqual(seen,[bad,good]);assert.equal(bad.last,12000);assert.equal(bad.resumeAt,13000);
 });
 test("stone turns sword, complete fan and laser by one quarter-turn choice per use on both arenas",()=>{
   for (const event of [false,true]) for(const [rng,angle] of [[.1,Math.PI/2],[.5,Math.PI],[.9,-Math.PI/2]]){

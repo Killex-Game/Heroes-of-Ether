@@ -13,6 +13,8 @@ const abilities = require("./joker-abilities");
 const NEGATIVES = Object.freeze(["freeze", "poison", "stone", "web", "lock"]);
 const { deal } = require("../arena/event-specials");
 const limit = (x,min,max) => Math.min(max,Math.max(min,x));
+const {CircleIndex}=require("../arena/spatial-collision-index");
+const within=(a,b,r)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r;
 const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const massForBoss = health => Math.min(20000,Math.max(0,health)/3);
 const parts = require("./joker-player-parts");
@@ -48,6 +50,9 @@ class JokerBattle {
     for(const person of people)this.addPlayer(person);
     this.elixirs=Array.from({length:ELIXIR.count},(_,i)=>this.pickup(i,ELIXIR.count));
     this.food=Array.from({length:ETHER_COUNT},(_,i)=>this.naturalPickup(i));
+    this.rubyCounts=new Map();
+    this.rubySequence=0;
+    this.ruby=this.spawnRuby();
     this.etherMap=JSON.stringify({etherMap:this.food.map(({x,y,radius,value,color})=>({x,y,radius,value,color}))});
   }
   pickup(i,count) {
@@ -62,6 +67,17 @@ class JokerBattle {
     const y=Math.round((Math.floor(i/ETHER_COLS)+.2+.6*this.rng())*HEIGHT/ETHER_ROWS);
     return {x,y,value:type.value,radius:type.radius,color:ETHER_COLORS[i%ETHER_COLORS.length],returnsAt:0};
   }
+  looseCandidates(cells,factor) {
+    const orbs=this.physics.ether;
+    if(orbs.length<48)return orbs;
+    if(this.etherIndexTick!==this.physics.tick || this.etherIndex?.bodies!==orbs || this.etherIndexSize!==orbs.length){
+      this.etherIndex=new CircleIndex(orbs);
+      this.etherIndexTick=this.physics.tick;
+      this.etherIndexSize=orbs.length;
+    }
+    const areas=cells.map(c=>({x:c.x,y:c.y,radius:radius(c.mass)*Math.max(1,factor)}));
+    return this.etherIndex.queryMany(areas);
+  }
   collectFood(p,now){
     if(p.effects.lock>now || p.pickupPending)return;
     const cells=this.bodies(p),picked=new Map(),pickupRadius=this.physics.foodPickupFactor(p);
@@ -72,19 +88,19 @@ class JokerBattle {
       const ymin=Math.max(0,Math.floor((cell.y-reach)*ETHER_ROWS/HEIGHT)),ymax=Math.min(ETHER_ROWS-1,Math.floor((cell.y+reach)*ETHER_ROWS/HEIGHT));
       for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){
         const f=this.food[y*ETHER_COLS+x];
-        if(!f || f.reserved || f.returnsAt>now || picked.has(f) || dist(cell,f)>=r+f.radius)continue;
+        if(!f || f.reserved || f.returnsAt>now || picked.has(f) || !within(cell,f,r+f.radius))continue;
         picked.set(f,cell);natural+=f.value;
       }
       for(let i=ETHER_COUNT;i<this.food.length;i++){
-        const f=this.food[i];if(!f.reserved&&!picked.has(f)&&dist(cell,f)<r+7)picked.set(f,cell);
+        const f=this.food[i];if(!f.reserved&&!picked.has(f)&&within(cell,f,r+7))picked.set(f,cell);
       }
     }
     const loose=[];
-    for(const orb of this.physics.ether){
+    for(const orb of this.looseCandidates(cells,pickupRadius)){
       if(orb.reserved)continue;
       if(orb.ejected&&orb.sourceId===p.id&&now<orb.sourcePickupAt)continue;
       const factor=orb.ejected?1:pickupRadius;
-      const cell=cells.find(c=>dist(c,orb)<radius(c.mass)*factor+orb.radius);
+      const cell=cells.find(c=>within(c,orb,radius(c.mass)*factor+orb.radius));
       if(!cell)continue;
       loose.push(orb);picked.set(orb,cell);
       if(!orb.ejected)natural+=orb.value;
@@ -157,11 +173,33 @@ class JokerBattle {
     }
     for(const p of this.players)p.guardUntil=now+4500;
   }
+  spawnRuby(previous) {
+    const coordinate=(size,last)=>{
+      if(last==null)return size*(.1+.8*this.rng());
+      return size*((last<size/2?.74:.08)+.18*this.rng());
+    };
+    return {x:coordinate(WIDTH,previous?.x),y:coordinate(HEIGHT,previous?.y)};
+  }
+  collectRuby(p,now) {
+    const ruby=this.ruby, count=this.rubyCounts.get(p.id)||0;
+    if(p.bot || p.dead || count>=3 || ruby.pending || p.effects.lock>now)return;
+    if(!this.bodies(p).some(cell=>within(cell,ruby,radius(cell.mass)+13)))return;
+    ruby.pending=true;
+    const complete=ok=>{
+      if(this.ruby!==ruby)return;
+      if(!ok){ruby.pending=false;return;}
+      this.rubyCounts.set(p.id,count+1);
+      this.rubySequence++;
+      this.ruby=this.spawnRuby(ruby);
+    };
+    if(this.queueRuby)this.queueRuby(p,this.rubySequence,complete);
+    else complete(true);
+  }
   collectElixirs(p,now){
     for(let i=0;i<this.elixirs.length;i++){
       const e=this.elixirs[i];
       if(e.returnsAt && e.returnsAt<=now)this.elixirs[i]=this.pickup(i,ELIXIR.count);
-      else if(!e.returnsAt && this.bodies(p).some(body=>dist(body,e)<radius(body.mass)+13)){
+      else if(!e.returnsAt && this.bodies(p).some(body=>within(body,e,radius(body.mass)+13))){
         collect(p); e.returnsAt=now+ELIXIR.respawn;
       }
     }
@@ -263,6 +301,7 @@ class JokerBattle {
       arena.decayMass(p,now);
       arena.moveActivePlayer(p,now,dt*1000/RULES.TICK_MS);
       this.collectElixirs(p,now);
+      this.collectRuby(p,now);
       this.collectFood(p,now);
       if(this.forming)continue;
       this.tickPowers(p,now);
@@ -379,8 +418,9 @@ class JokerBattle {
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         shield:p.shieldUntil>now?p.shield:null,
+        fieldGems:this.rubyCounts.get(p.id)||0,negativeUntil:Object.fromEntries(NEGATIVES.filter(id=>p.effects[id]>now).map(id=>[id,p.effects[id]])),
         vortex:p.effects.vortex>now,effects:[...new Set([...Object.keys(p.effects).filter(k=>p.effects[k]>now),...Object.keys(p.instantEffects||{}).filter(k=>p.instantEffects[k]>now),...(p.turbo?.active?["turbo"]:[])])]})),
-      shots:this.physics.combat.snapshot().map(s=>({...s,kind:s.boosterId,icon:abilities.itemFor(s.boosterId)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value,artValue})=>({x,y,radius,color,value,artValue}))]};
+      shots:this.physics.combat.snapshot().map(s=>({...s,kind:s.boosterId,icon:abilities.itemFor(s.boosterId)?.icon})),ruby:{x:this.ruby.x,y:this.ruby.y},elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value,artValue})=>({x,y,radius,color,value,artValue}))]};
   }
 }
 module.exports={JokerBattle,WIDTH,HEIGHT,HP,MASS_CAP,ELIXIR,SHOTS,NEGATIVES,massForBoss,radius,collect,strength};

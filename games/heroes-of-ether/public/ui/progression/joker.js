@@ -2,8 +2,12 @@
 (() => {
   if (!window.JokerTransition) return;
   const $=id=>document.getElementById(id),num=n=>Math.round(n||0).toLocaleString("ru-RU");
-  const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+  const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
   const asset="assets/events/joker/", status=$("queue");
+  document.addEventListener("dragstart",event=>{
+    if(event.target.closest?.("#lobby,#bag,#notice,#scratchLayer"))event.preventDefault();
+  });
   const negative={stone:"Камень",freeze:"Заморозка",web:"Паутина",lock:"Замок",poison:"Яд"};
   const gifts={axe:"Секира",knuckles:"Кастет",mega_poison:"Мега яд",harpoon:"Гарпун",stone:"Камень",magician_card:"Карта фокусника"};
   let state=null,ws=null,battle=null,loading=false,sending=false,deckId=null,chosen=false,scratchCycle=0,shownWin=null,seenCast=0,retryAt=0,rev=0;
@@ -133,13 +137,14 @@
     if(!s.room && battle)exitArena();
     if(s.deck && deckId!==s.deck)showDeck(s.deck);
     else if(s.lastPrize&&!s.lastPrize.seen && !deckId && !s.deck)reopenResult(s.lastPrize);
-    if(s.lastWin && s.lastWin.id!==shownWin && !s.room && !deckId){
-      shownWin=s.lastWin.id;
+    const result=s.lastResult || s.lastWin;
+    if(result && result.id!==shownWin && !s.room && !deckId){
+      shownWin=result.id;
       if(sessionStorage.getItem("joker-win")!==shownWin){
-        sessionStorage.setItem("joker-win",shownWin);const w=s.lastWin;
+        sessionStorage.setItem("joker-win",shownWin);const w=result;
         const prize="Получено: "+num(w.gems)+" ♦ и один скретч-набор."+
           (w.damage===0 && w.gems===0 ? "\nДля получения камней нужно нанести урон Джокеру." : "");
-        message("Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prize,
+        message(w.timedOut?"Время вышло. Джокер скрылся!":"Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prize,
           [["Открыть набор",()=>command("scratch")],["В лобби события",null]]);
       }
     }
@@ -235,11 +240,13 @@
   },()=>{feeding=false;stopSteering();});
   function connect(){
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
-    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker","view."+JokerTransition.view);ws=socket;
+    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",["view."+JokerTransition.view,"joker-frame-v1"]);ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
-    let etherMap=[], previousMask=null, availableFood=[];
-    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();if(m.timedOut)message("Джокер скрылся","Время боя истекло.");return;}
+    let roster=null, etherMap=[], previousMask=null, availableFood=[];
+    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
+      if(m.roster){roster=m.roster;return;}
+      if(m.battleFrame)m.battle=JokerWire.expand(m.battleFrame,roster);
       if(m.etherMap){etherMap=m.etherMap;return;}
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
@@ -273,15 +280,18 @@
     warningTimer=setTimeout(()=>{node.hidden=true;node.textContent="";},3000);
   }
   function exitArena(){$("bossDirection").hidden=true;clearTimeout(warningTimer);$("arenaWarning").hidden=true;combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
-  $("leave").onclick=()=>message("Покинуть бой?","Если выйти до победы, награда пропадёт.",
+  $("leave").onclick=()=>message("Покинуть бой?","Если выйти до конца боя, ты потеряешь награду за бой.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
   const ground=new KillexArenaBackgrounds.Renderer(["joker-wheat"]);ground.select("joker-wheat");
-  for(const [k,path] of Object.entries({joker:asset+"joker.webp",wounded:asset+"joker-wounded.webp",elixir:"assets/events/ether-alchemy/v1/potion-strength.webp",
+  for(const [k,path] of Object.entries({joker:asset+"boss-hd.webp",wounded:asset+"boss-wounded-hd.webp",ruby:asset+"ruby.webp",elixir:"assets/events/ether-alchemy/v1/potion-strength.webp",
     shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/png/hook.png",rocket:"assets/boosters/png/rocket.png",axe:"assets/boosters/png/axe.png",fire:"assets/boosters/clan-v2/64/fire.webp"})){
     const img=new Image();img.src=path;art[k]=img;
   }
   const stamp=(id,x,y,r)=>{const a=art[id];if(a?.complete&&a.naturalWidth)ctx.drawImage(a,x-r,y-r,2*r,2*r);};
+  function drawPickup(point,icon){
+    orb(point.x,point.y,29,"#86536d66");stamp(icon,point.x,point.y,22);stamp("shell",point.x,point.y,30);
+  }
   const gauge = $("power"), marks = [...gauge.querySelectorAll(".elixir-scale > span")];
   function showElixirs(count) {
     if (gauge.dataset.count === String(count)) return;
@@ -347,6 +357,7 @@
     lastPaint=t;animation=requestAnimationFrame(frame);
   }
   function draw(now,dt){
+    bodyArt.bodies.beginFrame();
     const b=battle,w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     const me=b.players.find(p=>p.id===state.id);if(!me)return;
@@ -359,19 +370,22 @@
       if((f.x+12)*scale+x<0||(f.x-12)*scale+x>w||(f.y+12)*scale+y<0||(f.y-12)*scale+y>h)continue;
       if(!foodRenderer.draw(ctx,f,scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
     }
-    for(const e of b.elixirs){orb(e.x,e.y,29,"#86536d66");stamp("elixir",e.x,e.y,22);stamp("shell",e.x,e.y,30);}
+    for(const e of b.elixirs)drawPickup(e,"elixir");
+    if(b.ruby)drawPickup(b.ruby,"ruby");
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
     if(emotes.active.size)emotes.prune(performance.now());
-    const layers=b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
-    if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
-    layers.sort((a,b)=>a.r-b.r);
+    const layers=b.drawLayers ||= b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
+    if(!b.layersSorted){
+      if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
+      layers.sort((a,b)=>a.r-b.r);b.layersSorted=true;
+    }
     for(const layer of layers){
       const body = layer.boss || layer.cell, margin = layer.r + 80/scale;
       if (body.x+margin < -x/scale || body.x-margin > (w-x)/scale ||
           body.y+margin < -y/scale || body.y-margin > (h-y)/scale) continue;
       if(layer.boss){
         const part=layer.boss;
-        orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();stamp(portrait,part.x,part.y,part.r);ctx.restore();
+        orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();ctx.imageSmoothingQuality="high";stamp(portrait,part.x,part.y,part.r);ctx.restore();
         if(b.bossShield)shields.draw(ctx,{effects:[{id:b.bossShield,remainingMs:1}]},{x:part.x,y:part.y,radius:part.r});
         if(b.bossControls?.length){
           ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -381,13 +395,9 @@
         continue;
       }
       const p=layer.player,c=layer.cell,radius=layer.r;
-      orb(c.x,c.y,radius,p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7");
       const skin=portraits.get(p.skinId,radius*2*scale*dpr);
-      if(skin?.complete && skin.naturalWidth){
-        ctx.save();ctx.clip();
-        KillexIdentity.drawSkin(ctx,skin,p.skinId,c.x-radius,c.y-radius,radius*2,1.13);
-        ctx.restore();
-      }
+      bodyArt.body(ctx,{x:c.x,y:c.y,radius,scale,density:dpr,skin,skinId:p.skinId,
+        color:p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7",drawSkin:KillexIdentity.drawSkin});
       if(p.shield){
         const body={x:c.x,y:c.y,radius};
         if(p.shield==="sphere")KillexShields.drawSphere(ctx,body);
@@ -425,7 +435,16 @@
     if (!$("fightCountdown").hidden) $("fightCountdown").textContent="До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000)));
     $("bossBar").hidden=b.forming;$("bossBar").value=b.hp;
     showElixirs(me.stacks);
-    $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>negative[id]||state.loadout.items.find(i=>i.id===id)?.name).filter(Boolean).join(", ");
+    $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{
+      const name=negative[id] || state.loadout.items.find(i=>i.id===id)?.name;
+      const until=me.negativeUntil?.[id];
+      return name && until>now ? name+" "+Math.ceil((until-now)/1000)+" с" : name;
+    }).filter(Boolean).join(", ");
+    const gems=$("fieldGems"), count=String(me.fieldGems||0);
+    if(gems.dataset.count!==count){
+      const icon=new Image();icon.src=asset+"ruby.webp";icon.alt="Камни";
+      gems.replaceChildren(icon," "+count+"/3");gems.dataset.count=count;
+    }
     $("omen").hidden=!(b.castNumber>0 && now<b.castAt-30000+3300);
     if(seenCast!==b.castNumber)seenCast=b.castNumber;
     ranking("damage",[...b.players].sort((a,b)=>b.damage-a.damage||Number(a.bot)-Number(b.bot)));
