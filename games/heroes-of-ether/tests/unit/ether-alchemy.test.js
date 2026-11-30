@@ -27,6 +27,7 @@ test("natural ether is permanent, cumulative and preserves overflow; exchange is
   f.progress({ type: "alchemyGather", natural: 150000 });
   f.progress({ type: "alchemyGather", natural: 149999 });
   assert.equal(f.view().natural, 150000);
+  assert.equal(f.view().exchangeYield, 3);
   const input = f.input("exchange"), before = f.p().wallet.bucks;
   f.act(input);
   assert.equal(f.view().natural, 50000);

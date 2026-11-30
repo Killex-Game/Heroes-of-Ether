@@ -17,6 +17,7 @@ function view(profile, manager, at) {
   const queue = rules.availableQueue(profile);
   return { active: !!run, runId: run?.id || null, endsAt: run ? Math.min(run.endsAt, run.stoppedAt ?? Infinity) : null,
     natural: saved.natural, exchangeCount: Math.floor(saved.natural / rules.NATURAL_PER_EXCHANGE),
+    exchangeYield: rules.CONCENTRATED_PER_EXCHANGE,
     ingredients: { ...saved.ingredients }, learned: [...saved.learned], equipped: queue[0] || null,
     queue,
     potions: Object.fromEntries(rules.potions.map(p => [p.id, profile.inventory[p.boosterId] || 0])),

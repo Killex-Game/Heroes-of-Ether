@@ -2,6 +2,8 @@
 "use strict";
 (() => {
   const R = window.KillexAlchemyRules;
+  // Older game servers pay ten and omit the rate from the profile.
+  const exchangeYield = profile => profile?.alchemy?.exchangeYield ?? 10;
   const el = (tag, cls, text) => { const n = document.createElement(tag); n.className = cls || ""; if (text !== undefined) n.textContent = text; return n; };
   const button = (text, action, cls = "sf-button") => { const n = el("button", cls, text); n.type = "button"; n.onclick = action; return n; };
   class EtherGenerator {
@@ -29,7 +31,8 @@
           <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-192" y="-192" width="384" height="384"/></g>
         </g></g>`;
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
-      this.exchange = button(`Создать ${R.CONCENTRATED_PER_EXCHANGE} `, () => this.convert()); this.exchange.id = "alchemyExchange";
+      this.exchange = button("", () => this.convert()); this.exchange.id = "alchemyExchange";
+      this.exchangeLabel = document.createTextNode(""); this.exchange.append(this.exchangeLabel);
       const currency = el("img", "ether-generator-currency"); currency.src = "assets/menu-icons/128/currency_bucks.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
       gauge.append(el("span", "", "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
       this.dialog.append(head, main); document.body.append(this.dialog);
@@ -43,7 +46,8 @@
     }
     sync() {
       if (!this.dialog.open) return;
-      const natural = this.owner.getProfile()?.alchemy?.natural || 0;
+      const profile = this.owner.getProfile(), natural = profile?.alchemy?.natural || 0;
+      this.exchangeLabel.textContent = `Создать ${exchangeYield(profile)} `;
       this.amount.textContent = natural.toLocaleString("ru-RU") + " / " + R.NATURAL_PER_EXCHANGE.toLocaleString("ru-RU");
       this.bar.value = Math.min(natural, R.NATURAL_PER_EXCHANGE); this.exchange.disabled = this.busy || (natural < R.NATURAL_PER_EXCHANGE && !this.requestId);
     }
@@ -59,7 +63,7 @@
         this.requestId = null;
         if (this.owner.getProfile()?.id !== profileId) return;
         this.owner.updateProfile(data.profile);
-        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан",`Получено ${R.CONCENTRATED_PER_EXCHANGE} эфира`,this.exchange.querySelector("img").src);
+        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан",`Получено ${exchangeYield(data.profile)} эфира`,this.exchange.querySelector("img").src);
       } catch (error) {
         if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Обмен не завершён",error.name === "TimeoutError" || error instanceof TypeError ? "Ответ задерживается. Повтори обмен: повторного списания не будет." : error.message);
       } finally { this.busy = false; this.sync(); }
