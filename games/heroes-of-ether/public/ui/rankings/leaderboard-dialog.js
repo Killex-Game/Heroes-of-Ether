@@ -158,7 +158,7 @@
           `${clan.privacy === "open" ? "Вступление в клан" : "Заявка на вступление в клан"} стоит ${number(this.owner.getData().rules.applicationCost)} монет.`,
         ),
       );
-      actions.append(confirm, cancel);
+      actions.append(cancel, confirm);
       body.append(actions, status);
       dialog.append(heading, body);
       this.joinDialog = dialog;

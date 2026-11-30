@@ -401,10 +401,10 @@
     confirm(text, action, fields) {
       const actions = el("div", "clan-confirm-actions");
       actions.append(
-        this.actionButton("Подтвердить", action, fields, "sf-button sf-danger"),
         button("Отмена", () => {
           this.confirmation.hidden = true;
         }),
+        this.actionButton("Подтвердить", action, fields, "sf-button sf-danger"),
       );
       this.confirmation.replaceChildren(el("p", "", text), actions);
       this.confirmation.hidden = false;
@@ -1038,8 +1038,8 @@
         yes.dataset.busy = "true";
         box.append(
           el("p", "", text),
-          yes,
           button("Отмена", () => box.remove()),
+          yes,
         );
         content.querySelector(".clan-confirm")?.remove();
         content.append(box);
@@ -1099,8 +1099,8 @@
         row.dataset.applicant = p.id;
         row.append(
           el("strong", "", window.KillexIdentity.label(p)),
-          this.actionButton("Принять", "accept", { clanId: clan.id, memberId: p.id }, "sf-button"),
           this.actionButton("Отклонить", "reject", { clanId: clan.id, memberId: p.id }),
+          this.actionButton("Принять", "accept", { clanId: clan.id, memberId: p.id }, "sf-button"),
         );
         list.append(row);
       }

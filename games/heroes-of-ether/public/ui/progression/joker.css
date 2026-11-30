@@ -158,3 +158,26 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 .chest-modal .chest-reward-heading {justify-content: flex-start;}
 .chest-modal .chest-reward-heading > div {display:block;}
 .chest-modal h2 {font-family:var(--game-font,system-ui,sans-serif);}
+#notice {position:fixed;width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 24px);overflow:auto;}
+#noticeTitle {margin:0 36px 12px;text-align:center;font:700 22px/1.25 var(--game-font,system-ui,sans-serif);}
+#noticeText {text-align:center;}
+#notice .choices {
+  justify-content: center;
+  align-items: stretch;
+  flex-wrap: nowrap;
+}
+#notice .choices button {
+  min-width: 0;
+  min-height: 44px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 440px) {
+  #notice { padding-inline: 12px; }
+  #notice .choices { gap: 6px; }
+  #notice .choices button {
+    padding-inline: 8px;
+    font-size: .875rem;
+  }
+}
+#noticeClose {padding:0;display:grid;place-items:center;}

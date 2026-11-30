@@ -19,6 +19,7 @@
   document.addEventListener("pointerdown",()=>music(musicMode||"lobby"),{once:true});
   document.addEventListener("visibilitychange",()=>music(musicMode||"lobby"));
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
+  $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons){
     const dlg=$("notice");$("noticeTitle").textContent=title;$("noticeText").textContent=copy;$("actions").replaceChildren();
     if(copy.includes("♦")){
@@ -81,7 +82,7 @@
   }
   $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
   $("boost").onclick=()=>message("Утроить камни?","250 эфира за 3 часа. Утраиваются камни за победу и за место по урону. Твой баланс: "+num(state.ether)+" эфира.",
-    [["Купить ×3",()=>command("boost")],["Отмена",null]]);
+    [["Купить ×3",()=>command("boost")]]);
   const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
     {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/event-specials/magician_card.webp":"assets/boosters/png/"+id+".png"}});
   async function openChest(action,args){
@@ -91,7 +92,7 @@
   }
   $("chest").onclick=()=>message("Сундук беглецов","Цена: 50 ♦. Внутри одна награда. Среди призов 1-3 Карты фокусника до бонусов статуса.",
     [["В сокровищницу",async()=>{if(await command("buyChest",{mode:"store"}))message("Сундук беглецов","Сундук помещён в сокровищницу.")}],
-     ["Открыть сразу",()=>openChest("buyChest",{mode:"open"})],["Отмена",null]]);
+     ["Открыть сразу",()=>openChest("buyChest",{mode:"open"})]]);
   $("scratch").onclick=()=>state?.deck?showDeck(state.deck):command("scratch");
   const deck=$("scratchLayer");
   deck.addEventListener("cancel",e=>e.preventDefault());
@@ -159,7 +160,7 @@
   }
   function exitArena(){battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","При выходе до победы награда за этот бой пропадёт.",
-    [["Выйти",async()=>{if(await command("leave"))exitArena()}],["Остаться",null]]);
+    [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new Map();
   const ground=new KillexArenaBackgrounds.Renderer(["joker-wheat"]);ground.select("joker-wheat");
   for(const [k,path] of Object.entries({joker:asset+"joker.webp",wounded:asset+"joker-wounded.webp",elixir:"assets/events/ether-alchemy/v1/potion-strength.webp",

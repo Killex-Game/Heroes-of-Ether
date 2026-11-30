@@ -32,7 +32,7 @@
         no = el("button", "sf-button sf-tertiary", "Нет");
       yes.onclick = () => this.confirmChoice ? this.confirm.close("yes") : this.confirmOpening();
       no.onclick = () => this.confirm.close();
-      actions.append(yes, no);
+      actions.append(no, yes);
       this.confirm.append(this.confirmIcon, this.confirmText, actions, this.confirm.message);
       document.addEventListener("killex:receive-chest", event => this.receive(event.detail));
       document.addEventListener("killex:profile", ({ detail }) => {

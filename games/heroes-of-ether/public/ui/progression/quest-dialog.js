@@ -79,12 +79,12 @@
       );
       const actions = el("div", "quest-confirm-actions");
       actions.append(
+        button("Оставить", () => this.confirm.close()),
         button("Сменить", () => {
           const input = this.confirmInput;
           this.confirm.close();
           this.begin(input);
         }),
-        button("Оставить", () => this.confirm.close()),
       );
       confirmBody.append(this.confirmName, this.confirmText, details, actions);
       this.confirm.append(confirmHead, confirmBody);

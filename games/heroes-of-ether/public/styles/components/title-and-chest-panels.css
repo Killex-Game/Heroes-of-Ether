@@ -298,6 +298,14 @@ img.title-medal {
 .chest-modal-actions button {
   min-width: 116px;
 }
+#renameConfirmDialog .personal-actions,
+#leaveConfirmDialog .life-result-actions,
+.quest-confirm .quest-confirm-actions,
+.clan-confirm .clan-confirm-actions,
+.pet-confirm-actions {
+  display: flex;
+  justify-content: center;
+}
 #chestRewardDialog[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;

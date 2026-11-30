@@ -324,8 +324,8 @@
         },
       );
     actions.append(
-      confirm,
       button("Отмена", () => box.dialog.close()),
+      confirm,
     );
     box.body.append(actions);
   }
@@ -472,7 +472,7 @@
         perform({ action: "decline", invitationId: i.id }, decline, box, () => {
           box.dialog.close();
         });
-      actions.append(accept, decline, button("Позже", () => box.dialog.close()));
+      actions.append(decline, button("Позже", () => box.dialog.close()), accept);
       box.body.append(actions);
       if (list.length > 1) {
         const pages = el("nav", "social-invitation-pages");
@@ -531,7 +531,7 @@
         gift.src = window.KillexArtRevision.url(item.icon);
         gift.alt = item.name;
         gift.width = gift.height = 96;
-        actions.append(send, back);
+        actions.append(back, send);
         const cost = el("p", "", "Стоимость: ");
         cost.append(giftPrice(item));
         const privacy = el("label", "social-gift-anonymous"),
