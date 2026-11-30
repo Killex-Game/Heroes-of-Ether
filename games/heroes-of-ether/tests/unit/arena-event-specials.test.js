@@ -62,10 +62,10 @@ test("Laser conserves mass, switches along the ray, and ends at the original dea
   arena.combat.update(5100);
   assert.equal(b.mass,990);
   for(let t=5150;t<=11000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1453, 547, 1000]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[1600, 400, 1000]);
   arena.handleInput(a.id,{type:"move",x:c.x,y:c.y},11000);
   for(let t=11050;t<=17000;t+=50) arena.combat.update(t);
-  assert.deepEqual([a.mass,b.mass,c.mass],[1906, 547, 547]);
+  assert.deepEqual([a.mass,b.mass,c.mass],[2200, 400, 400]);
   assert.equal(arena.combat.shots.length,0);
 });
 test("Laser locks only the intersected part and respects receiver capacity and protection",() => {
@@ -81,6 +81,19 @@ test("Laser locks only the intersected part and respects receiver capacity and p
   arena.handleInput(a.id,{type:"move",x:b.parts[1].x,y:b.parts[1].y},11000);
   b.effects.golden_shield=18000;arena.combat.update(17000);
   assert.equal(b.parts[1].mass,400);
+});
+test("Laser transfers available units down to two and caps its rate against large targets", () => {
+  for (const [mass, expected] of [[1,0],[2,0],[3,1],[9,7],[25,10],[1000,10],[6400,20],[24000,30]]) {
+    const { arena, a, b } = scene();
+    b.mass=mass; b.radius=radiusForMass(mass);
+    cast(arena,a,"laser",b.x,b.y);
+    arena.combat.update(5100);
+    assert.deepEqual([a.mass,b.mass],[1000+expected,mass-expected]);
+  }
+  const { arena,a,b } = scene();
+  cast(arena,a,"laser",b.x,b.y);
+  for(let time=5100;time<=15000;time+=100) arena.combat.update(time);
+  assert.deepEqual([a.mass,b.mass],[1998,2]);
 });
 test("Nut scatters exactly 250 natural mass once and uses the natural pickup counter", () => {
   const {arena,a,b}=scene(); b.x=3000;
@@ -105,7 +118,7 @@ test("A fixed-length laser pierces ordinary and clan shields; an ice shield stop
     assert.equal(shot.beamLength,210);
     assert.equal(shot.drainDistance>0,id!=="ice_shield");
     arena.combat.update(17000);
-    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1700, 300],id);
+    assert.deepEqual([a.mass,b.mass],id==="ice_shield"?[1000,1000]:[1998, 2],id);
   }
 });
 test("A magician card passes regular and ice shields; a clan shield reflects it", () => {
@@ -273,13 +286,13 @@ test("Laser keeps independent clocks for every intersected part across owners an
   cast(arena,a,"laser",1600,1000);
   arena.combat.update(5250);
   arena.combat.update(5500);
-  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1117,951,951,981]);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1120,950,950,980]);
   b.parts[0].y=1600;
   arena.combat.update(5750);
-  assert.deepEqual([a.mass,c.mass],[1165,951]);
+  assert.deepEqual([a.mass,c.mass],[1170,950]);
   b.parts[0].y=1000;
   arena.combat.update(6000);
-  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1229,933,905,933]);
+  assert.deepEqual([a.mass,b.parts[0].mass,b.parts[1].mass,c.mass],[1240,930,900,930]);
   assert.equal(a.mass+b.mass+c.mass,4000);
 });
 

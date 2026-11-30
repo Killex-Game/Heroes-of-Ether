@@ -24,7 +24,7 @@ const BOOSTER_RULES = Object.freeze({
   PULL_FOLLOW_THROUGH_MS: 400,
 });
 const eventSpecials = [
-  ["laser", "Лазер", "Луч выходит из одного шара и следует за прицелом до 12 секунд. Каждые 0,1 сек. ты получаешь 1% текущей массы каждой задетой части. Пока луч действует, ты движешься на 40% медленнее. Соперники замедляются на 40%, пока луч их касается. Когда луч гаснет, замедление снимается. Ледяной щит защищает от луча."],
+  ["laser", "Лазер", "Луч выходит из одного шара и следует за прицелом до 12 секунд. Каждые 0,1 сек. луч переносит тебе до 10 единиц массы с небольшой части противника, с крупной - до 30. У каждой части остаётся минимум 2 единицы. Пока луч действует, ты движешься на 40% медленнее. Соперники замедляются на 40%, пока луч их касается. Когда луч гаснет, замедление снимается. Ледяной щит защищает от луча."],
   ["nut", "Орехи", "Бросает один орех. При взрыве он рассыпает природный эфир общей массой 250."],
   ["ice_shield", "Ледяной щит", "Защищает на 20 секунд и замораживает приблизившихся соперников, замедляя их на 30%."],
   ["rose", "Роза", "Снимает эффекты Торта и Пасхального яйца. На 40 секунд превращает получателя в белого голубя и даёт +5% к опыту арены и положительным бустерам."],
@@ -32,7 +32,7 @@ const eventSpecials = [
 ].map(([id, name, effect]) => ({ id, name, effect, tier: "event",
   icon: "assets/boosters/event-specials/" + id + ".webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
-  laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 100, drainPercent: 1, speedMultiplier: 0.6 },
+  laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 100, minDrain: 10, maxDrain: 30, speedMultiplier: 0.6 },
   nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160 },
   ice_shield: { kind: "shield", target: "self", durationMs: 20000 },
   rose: { kind: "rose", target: "direction", durationMs: 40000, flightMs: 3600, maxDistance: 648, flightSpeed: 180 },

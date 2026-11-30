@@ -39,7 +39,7 @@ function laser(combat, shot, now) {
   if (active) combat.laserSlowed.add(owner);
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
-  const { reach, tickMs, drainPercent } = BOOSTERS.get("laser");
+  const { reach, tickMs, minDrain, maxDrain } = BOOSTERS.get("laser");
   const contacts = [];
   combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now, contacts);
   contacts.sort((a, b) => a.t - b.t || a.key.localeCompare(b.key));
@@ -64,9 +64,8 @@ function laser(combat, shot, now) {
     }
     while (clock.elapsed >= tickMs) {
       clock.elapsed -= tickMs;
-      const units = part.mass * drainPercent + clock.remainder;
-      const amount = Math.min(Math.floor(units / 100), part.mass - RULES.MIN_PART_MASS, capacity);
-      clock.remainder = units % 100;
+      const rate = Math.max(minDrain, Math.min(maxDrain, Math.ceil(Math.sqrt(part.mass) / 4)));
+      const amount = Math.min(rate, part.mass - RULES.MIN_PART_MASS, capacity);
       if (amount <= 0) continue;
       part.mass -= amount;
       part.radius = radiusForMass(part.mass);
