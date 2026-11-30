@@ -9,7 +9,7 @@ const keys=require("../../../public/shared/quick-slot-rules").keys;
 class JokerEvent {
   constructor(store,events,clock){
     this.store=store;this.events=events;this.clock=clock;
-    this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
+    this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
     this.ws=new WebSocket.Server({noServer:true,maxPayload:512,perMessageDeflate:false});
     this.topCache=null;this.nextStep=0;this.blocked=()=>false;
   }
@@ -23,24 +23,31 @@ class JokerEvent {
       this.canEquip(p.id);loadout.equip(p,input.index,input.id,this.clock());
     },undefined,undefined,batch);
   }
+  nextRoom(runId,now){
+    for(const room of this.formingRooms){
+      if(room.runId===runId && room.deadline>now && room.players.length<15)return room;
+    }
+    return null;
+  }
   state(p){
     const at=this.clock(),run=this.run(),wait=this.waiting.get(p.id),room=this.positions.get(p.id);
     if(wait)wait.seen=at;
+    const queue=room || (run && this.nextRoom(run.id,at));
     const standings=this.topCache;
     if(run&&(!standings||standings.id!==run.id||standings.until<=at)){
       const rows=Object.values(this.store.data.profiles).filter(x=>x.joker?.runs?.[run.id]?.earned>0)
         .map(x=>({name:x.name,id:x.id,score:x.joker.runs[run.id].earned})).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
       this.topCache={id:run.id,until:at+5000,rows:rows.slice(0,20)};
     }
-    return {now:at,active:!!run,id:p.id,runId:run?.id,queued:!!wait,count:this.waiting.size,
-      deadline:this.waiting.size?this.waiting.values().next().value.at+120000:0,
+    return {now:at,active:!!run,id:p.id,runId:run?.id,queued:!!wait,count:queue?.forming?queue.players.length:0,
+      deadline:queue?.forming?queue.deadline:0,
       room:room?.id||null,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
   join(p,token){
     const run=this.run(),at=this.clock();
     if(!run)throw new BoosterError("Событие сейчас закрыто.",409);
     if(this.occupied(p.id))return;
-    let room=[...this.rooms].find(r=>r.forming && r.runId===run.id && r.deadline>at && r.players.length<15);
+    let room=this.nextRoom(run.id,at);
     if(!room){
       room=new JokerBattle([],at);room.runId=run.id;room.tokens=new Map();room.forming=true;room.deadline=at+120000;
       room.creditNatural=(p,amount)=>{
@@ -52,10 +59,11 @@ class JokerEvent {
         }catch(error){console.error("Joker ether pickup:",error.name);return false;}
         p.etherSeq=seq;return true;
       };
-      this.rooms.add(room);
+      this.rooms.add(room);this.formingRooms.add(room);
     }
     const actor=room.addPlayer({id:p.id,name:p.name,skin:p.skinId,equipped:loadout.selected(p),
       portrait:require("../../../public/shared/player-identity").skinSource(p.skinId||"moon-dragon",128)});
+    if(room.players.length===15)this.formingRooms.delete(room);
     actor.etherVisit=require("node:crypto").randomUUID();
     abilities.start(actor,p,at);
     room.tokens.set(p.id,token);this.positions.set(p.id,room);
@@ -66,8 +74,8 @@ class JokerEvent {
     const room=this.positions.get(id);
     if(room && !room.end){
       const player=room.players.find(p=>p.id===id);player.abandoned=true;
-      this.positions.delete(id);
-      if(room.forming){room.players=room.players.filter(p=>p!==player);room.tokens.delete(id);}
+      this.positions.delete(id);room.tokens.delete(id);
+      if(room.forming){room.players=room.players.filter(p=>p!==player);if(room.players.length)this.formingRooms.add(room);else this.clean(room);}
     }
     const ws=this.peers.get(id);if(ws)ws.close(1000);
   }
@@ -87,9 +95,10 @@ class JokerEvent {
         const actor=room.players.find(p=>p.id===id);
         if(!msg.key && now-lastInput<40)return;
         lastInput=now;room.aim(actor,msg.x,msg.y);
-        if(msg.key==="Space"){
-          if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || msg.sequence<=(actor.splitSequence||0) || this.disabled?.())return;
-          actor.splitSequence=msg.sequence;room.split(actor,now);return;
+        if(msg.key==="Space" || msg.key==="W"){
+          if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.())return;
+          if(msg.key==="Space")room.split(actor,now,msg.sequence);else room.feed(actor,now,msg.sequence);
+          return;
         }
         if(msg.key)this.activate(room,actor,msg,ws);
       });
@@ -118,7 +127,7 @@ class JokerEvent {
           room.addPlayer({id:"bot-"+i,name:"Гвардеец "+(i+1),bot:true,
             portrait:require("../../../public/shared/player-identity").skinSource(["army-scout","army-commander","army-sapper"][i%3],128)});
         }
-        room.begin(at);
+        this.formingRooms.delete(room);room.begin(at);
       }
       for(const p of room.players){
         if(p.bot||p.abandoned||room.end)continue;
@@ -204,7 +213,7 @@ class JokerEvent {
   }
   clean(room){
     for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}
-    this.rooms.delete(room);
+    this.formingRooms.delete(room);this.rooms.delete(room);
   }
   settle(room){
     const ranked=room.ranking(),token=room.tokens.get(ranked[0].id),ids=ranked.map(p=>p.id);

@@ -27,25 +27,21 @@ function damage(battle,p,amount) {
   battle.hp -= taken;
   p.damage += taken;
 }
-function spawnPoint(index,count) {
-  const a=2*Math.PI*index/count;
-  const dx=Math.cos(a),dy=Math.sin(a),margin=radius(1400)+18;
-  const distance=Math.min((WIDTH/2-margin)/Math.abs(dx),(HEIGHT/2-margin)/Math.abs(dy));
-  return {x:WIDTH/2+dx*distance,y:HEIGHT/2+dy*distance};
-}
-function newActor(person,index,count) {
-  const {x,y}=spawnPoint(index,count);
+function newActor(person,index,{x,y}) {
   return {...person,x,y,aimX:x,aimY:y,mass:1400,damage:0,stacks:0,ready:0,
+    radius:radius(1400),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
     effects:{},itemReady:{},uses:{},nextContact:0,botChoice:index,abandoned:false,life:1,spawnSerial:1};
 }
 class JokerBattle {
   constructor(people,start,rng=Math.random) {
     this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start;
     this.width=WIDTH;this.height=HEIGHT;
+    this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng);
     this.hp=HP; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+30000;this.castNumber=0;
-    this.players=people.map((p,i)=>newActor(p,i,people.length));
+    this.players=[];
     this.shots=[];this.burns=[];this.end=0;this.sequence=0;
     this.tactics=new JokerTactics(this,start);
+    for(const person of people)this.addPlayer(person);
     this.elixirs=Array.from({length:ELIXIR.count},(_,i)=>this.pickup(i,ELIXIR.count));
     this.food=Array.from({length:ETHER_COUNT},(_,i)=>this.naturalPickup(i));
     this.etherMap=JSON.stringify({etherMap:this.food.map(({x,y,radius,value,color})=>({x,y,radius,value,color}))});
@@ -79,14 +75,37 @@ class JokerBattle {
         const f=this.food[i];if(!picked.has(f)&&dist(cell,f)<r+7)picked.set(f,cell);
       }
     }
+    for(let i=this.physics.ether.length-1;i>=0;i--){
+      const orb=this.physics.ether[i];
+      if(orb.sourceId===p.id&&now<orb.sourcePickupAt)continue;
+      const cell=cells.find(c=>dist(c,orb)<radius(c.mass)+orb.radius);
+      if(cell){this.gainMass(p,orb.value,cell);this.physics.ether.splice(i,1);}
+    }
     if(natural && !p.bot && this.creditNatural && !this.creditNatural(p,natural))return;
     for(const [f,cell] of picked){
       this.gainMass(p,f.amount||f.value,cell);
       if(f.amount){this.food.splice(this.food.indexOf(f),1);}else f.returnsAt=now+(this.forming?3000:6000);
     }
   }
+  spawnFor(id){
+    const occupants=this.physics.players;
+    occupants.clear();
+    for(const player of this.players)if(player.id!==id&&!player.abandoned&&!player.respawnAt)occupants.set(player.id,player);
+    const bossParts=this.tactics.parts.map(part=>({x:part.x,y:part.y,radius:this.tactics.radius(part)}));
+    occupants.set("boss",{id:"boss",parts:bossParts});
+    const radiusAtSpawn=radius(1400);
+    const clearance=point=>Math.min(...[...occupants.values()].flatMap(p=>this.bodies(p).map(c=>dist(c,point)-radiusAtSpawn-c.radius)));
+    let best=this.physics.chooseSpawn(id,1400),space=clearance(best);
+    if(space<RULES.SPAWN_MARGIN){
+      for(let y=1;y<=5;y++)for(let x=1;x<=7;x++){
+        const spot={x:x*WIDTH/8,y:y*HEIGHT/6},margin=clearance(spot);
+        if(margin>space){best=spot;space=margin;}
+      }
+    }
+    occupants.clear();return best;
+  }
   addPlayer(person){
-    const player=newActor(person,this.players.length,15);
+    const player=newActor(person,this.players.length,this.spawnFor(person.id));
     this.players.push(player);return player;
   }
   begin(now){
@@ -123,7 +142,7 @@ class JokerBattle {
     p.itemReady[id]=now+(s?.cooldown??item.cooldownMs);
     if(p.bot)p.ready=p.itemReady[id];
     if(!temporary)p.uses[id]=(p.uses[id]||0)+1;
-    if(s && multiplier>1)p.stacks--;
+    if(s?.damage>0 && multiplier>1)p.stacks--;
     if(item.kind==="mass"){this.gainMass(p,item.amount);return true;}
     if(id==="sponge"){delete p.parts;return true;}
     const origin=parts.nearest(p,x,y);
@@ -138,7 +157,7 @@ class JokerBattle {
       p.shield=id;p.shieldUntil=now+item.durationMs;p.effects[id]=p.shieldUntil;p.icePower=multiplier;p.iceContacts=new Set();return true;
     }
     if(s.channel){
-      p.channels||={};p.channels[id]={until:now+item.durationMs,next:now+s.period,power:multiplier,originId:origin.bodyId||0};
+      p.channels||={};p.channels[id]={until:now+item.durationMs,next:now+s.period,power:multiplier,originId:parts.bodyId(p,origin)};
       return true;
     }
     const count=s.fan||1,angle=Math.atan2(y-origin.y,x-origin.x);
@@ -164,15 +183,16 @@ class JokerBattle {
     if(this.end)return;
     // Substeps preserve contact and projectile flight on a late server tick.
     while(this.last<now && !this.end){
-      const next=Math.min(this.last+100,now);
+      const next=Math.min(this.last+RULES.TICK_MS,now);
       this.advance(next,(next-this.last)/1000);this.last=next;
     }
   }
   advance(now,dt) {
     const move=(o,x,y,speed)=>{const dx=x-o.x,dy=y-o.y,n=Math.hypot(dx,dy);if(n>1){
       const shift=Math.min(speed*dt,n)/n;o.x=limit(o.x+dx*shift,12,WIDTH-12);o.y=limit(o.y+dy*shift,12,HEIGHT-12);}};
+    this.physics.tick++;this.physics.moveFeed(now);
     if(this.forming){
-      for(const p of this.players)if(!p.abandoned){parts.moveParts(p,p.aimX,p.aimY,225,dt,now,this);this.collectElixirs(p,now);this.collectFood(p,now);}
+      for(const p of this.players)if(!p.abandoned){this.movePlayer(p,p.aimX,p.aimY,1,dt,now);this.collectElixirs(p,now);this.collectFood(p,now);}
       return;
     }
     if(now>=this.castAt)this.cast(now);
@@ -180,10 +200,8 @@ class JokerBattle {
     for(const p of this.players){
       if(p.abandoned||p.respawnAt>now)continue;
       if(p.respawnAt){
-        const choices=Array.from({length:16},(_,i)=>spawnPoint(i+p.botChoice,16));
-        const clearance=spot=>Math.min(...this.tactics.parts.map(b=>dist(spot,b)-this.tactics.radius(b)),...this.players.filter(o=>o!==p&&eligible(o,now)).flatMap(o=>this.bodies(o).map(c=>dist(spot,c)-radius(c.mass))));
-        const safe=choices.reduce((best,spot)=>clearance(spot)>clearance(best)?spot:best);
-        Object.assign(p,safe);p.mass=1400;p.guardUntil=now+4500;
+        const safe=this.spawnFor(p.id);
+        Object.assign(p,safe);p.mass=1400;p.radius=radius(p.mass);p.guardUntil=now+4500;
         p.aimX=p.x;p.aimY=p.y;delete p.respawnAt;delete p.pull;
       }
       const b=this.tactics.parts.reduce((a,t)=>dist(p,t)<dist(p,a)?t:a);
@@ -193,7 +211,6 @@ class JokerBattle {
         ax=b.x+Math.cos(angle)*range;ay=b.y+Math.sin(angle)*range;
         if(dist(p,b)-this.tactics.radius(b)<480){this.aim(p,b.x,b.y);this.shoot(p,p.botChoice%2?'rocket':'fire',now)}
       }
-      if(p.effects.stone>now){const d=ax-p.x;ax=p.x-(ay-p.y);ay=p.y+d;}
       if(p.turbo)abilities.turbo.update(p,now);
       if(p.pet){
         abilities.pets.tick(this,p,now);
@@ -202,10 +219,10 @@ class JokerBattle {
           if(p.effects[granted]>now){p.shield=granted;p.shieldUntil=p.effects[granted];}
         }
       }
-      const speed=(p.effects.freeze>now?155:225)*(p.effects.speed>now?BOOSTERS.get("speed").multiplier:1)*(1+(p.turbo?.active?0.3:0)+abilities.pets.speed(p))*
+      const speed=(p.effects.freeze>now?BOOSTERS.get("freeze").multiplier:1)*(p.effects.speed>now?BOOSTERS.get("speed").multiplier:1)*(1+(p.turbo?.active?0.3:0)+abilities.pets.speed(p))*
         (p.shield==="golden_shield"&&p.shieldUntil>now?1+BOOSTERS.get("golden_shield").speedBonus:1)*
         (p.channels?.laser?.until>now?BOOSTERS.get("laser").speedMultiplier:1);
-      parts.moveParts(p,ax,ay,p.effects.web>now?0:speed,dt,now,this);
+      this.movePlayer(p,ax,ay,speed,dt,now);
       if(p.pull?.until>now){for(const body of this.bodies(p))move(body,body.x+p.pull.dx*100,body.y+p.pull.dy*100,470);parts.sync(p);}
       if(p.effects.poison>now){const cells=this.bodies(p);for(const b of cells)b.mass=Math.max(2,b.mass-12*dt/cells.length);parts.sync(p);}
       if(p.growthAt<=now && (p.effects.easter_egg>=now||p.effects.cake>=now)){
@@ -218,19 +235,32 @@ class JokerBattle {
       this.tickPowers(p,now);
       for(const cell of [...this.bodies(p)]){
         if(!this.hp || !eligible(p,now))break;
-        const current=this.bodies(p).find(b=>(b.bodyId||0)===(cell.bodyId||0));if(!current)continue;
+        const current=this.bodies(p).find(b=>parts.bodyId(p,b)===parts.bodyId(p,cell));if(!current)continue;
         for(const boss of this.tactics.parts){
           if(!(p.effects.lock>now)&&this.tactics.bite(boss,p,current))break;
-          if(!(boss.lockUntil>now)&&massForBoss(this.hp)*boss.share>=1.32*current.mass&&dist(current,boss)<this.tactics.radius(boss)-radius(current.mass)*RULES.ABSORB_DEPTH){
+          if(!(boss.lockUntil>now)&&this.tactics.canEat(boss,current)){
             this.tactics.eat(p,now,current);break;
           }
         }
       }
     }
     if(this.hp)this.resolvePlayerBites(now);
-    this.shots=this.shots.filter(s=>{
-      if(!this.hp || s.owner.abandoned)return false;
-      const len=Math.min(dt*s.speed,s.left);
+    this.shots=this.shots.filter(s=>this.advanceShot(s,dt,now));
+    this.burns=this.burns.filter(t=>{
+      if(t.owner.abandoned)return false;
+      if(now>=t.next){damage(this,t.owner,t.damage);t.next+=t.period;t.remaining--;}
+      return t.remaining>0;
+    });
+    if(!this.hp)this.end=now;
+  }
+  advanceShot(s,dt,now){
+    if(!this.hp || s.owner.abandoned)return false;
+    let remaining=Math.min(dt*s.speed,s.left);
+    // Check each side of a wall rebound independently for contacts.
+    do{
+      const wallX=s.dx>0?(WIDTH-s.x)/s.dx:s.dx<0?-s.x/s.dx:Infinity;
+      const wallY=s.dy>0?(HEIGHT-s.y)/s.dy:s.dy<0?-s.y/s.dy:Infinity;
+      const len=Math.max(0,Math.min(remaining,wallX,wallY));
       if(["nut","rose","cake"].includes(s.kind)){
         s.x+=len*s.dx;s.y+=len*s.dy;s.left-=len;
         const target=this.players.find(p=>p!==s.owner && !p.abandoned && !(p.respawnAt>now) && this.bodies(p).some(cell=>dist(cell,s)<radius(cell.mass)+8));
@@ -243,8 +273,7 @@ class JokerBattle {
           const a=i*2*Math.PI/10;
           this.food.push({x:limit(s.x+36*Math.cos(a),12,WIDTH-12),y:limit(s.y+36*Math.sin(a),12,HEIGHT-12),amount:25});
         }
-        return s.left>0;
-      }
+      }else{
       const hit=this.tactics.parts.find(b=>{
         const projection=limit((b.x-s.x)*s.dx+(b.y-s.y)*s.dy,0,len);
         return Math.hypot(b.x-s.x-s.dx*projection,b.y-s.y-s.dy*projection)<=this.tactics.radius(b)+8;
@@ -253,14 +282,13 @@ class JokerBattle {
         this.impact(s,hit,now);return false;
       }
       s.left-=len;s.x+=len*s.dx;s.y+=len*s.dy;
-      return (s.left>0 || SHOTS[s.kind]?.trap && now<s.until) && s.x>=0&&s.x<=WIDTH&&s.y>=0&&s.y<=HEIGHT;
-    });
-    this.burns=this.burns.filter(t=>{
-      if(t.owner.abandoned)return false;
-      if(now>=t.next){damage(this,t.owner,t.damage);t.next+=t.period;t.remaining--;}
-      return t.remaining>0;
-    });
-    if(!this.hp)this.end=now;
+      }
+      s.x=limit(s.x,0,WIDTH);s.y=limit(s.y,0,HEIGHT);
+      if(wallX<=len+1e-8)s.dx*=-1;
+      if(wallY<=len+1e-8)s.dy*=-1;
+      remaining-=len;
+    }while(remaining>1e-7);
+    return s.left>1e-7 || (!!SHOTS[s.kind]?.trap && now<s.until);
   }
   bodies(p){return parts.bodies(p);}
   loseCell(p,cell,now){
@@ -272,10 +300,10 @@ class JokerBattle {
   }
   resolvePlayerBites(now){
     const cells=this.players.filter(p=>eligible(p,now)).flatMap(p=>this.bodies(p).map(cell=>({
-      id:p.id,p,bodyId:cell.bodyId||0,x:cell.x,y:cell.y,mass:cell.mass,radius:radius(cell.mass),effects:p.effects
-    }))).sort((a,b)=>b.mass-a.mass||a.id.localeCompare(b.id)||a.bodyId-b.bodyId);
+      id:p.id,p,bodyId:parts.bodyId(p,cell),x:cell.x,y:cell.y,mass:cell.mass,radius:radius(cell.mass),effects:p.effects
+    }))).sort((a,b)=>b.mass-a.mass||a.id.localeCompare(b.id)||String(a.bodyId).localeCompare(String(b.bodyId)));
     if(!cells.length||cells[0].radius<=cells[cells.length-1].radius*RULES.ABSORB_SIZE_RATIO)return;
-    const live=row=>this.bodies(row.p).find(c=>(c.bodyId||0)===row.bodyId);
+    const live=row=>this.bodies(row.p).find(c=>parts.bodyId(row.p,c)===row.bodyId);
     const consumed=new Set();
     for(let i=0;i<cells.length;i++){
       const eater=cells[i];if(consumed.has(eater))continue;
@@ -288,7 +316,19 @@ class JokerBattle {
       }
     }
   }
-  split(p,now){return !this.end && parts.split(p,now);}
+  movePlayer(p,x,y,multiplier,dt,now){
+    p.targetX=x;p.targetY=y;
+    this.physics.moveParts(p,now,multiplier*dt*1000/RULES.TICK_MS);
+  }
+  split(p,now,sequence=p.splitSequence+1){
+    if(this.end||p.abandoned||p.respawnAt>now)return false;
+    p.targetX=p.aimX;p.targetY=p.aimY;
+    return this.physics.splitPlayer(p,{spawnSerial:p.life,sequence},now);
+  }
+  feed(p,now,sequence){
+    if(this.end||p.abandoned||p.respawnAt>now)return false;
+    return this.physics.feedPlayer(p,{x:p.aimX,y:p.aimY,spawnSerial:p.life,sequence},now);
+  }
   gainMass(p,amount,cell){return parts.gain(p,amount,MASS_CAP,cell);}
   hasEffect(p,kind,now){return kind==="shield" && p.shieldUntil>now;}
   impact(shot,b,now){
@@ -326,7 +366,7 @@ class JokerBattle {
       const rule=SHOTS[id],step=rule.period;
       if(channel.next>channel.until){delete p.channels[id];continue;}
       channel.next+=step;
-      const origin=this.bodies(p).find(b=>(b.bodyId||0)===(channel.originId||0));
+      const origin=this.bodies(p).find(b=>parts.bodyId(p,b)===channel.originId);
       if(!origin){delete p.channels[id];continue;}
       const dx=p.aimX-origin.x,dy=p.aimY-origin.y,n=Math.hypot(dx,dy)||1,bodyRadius=radius(origin.mass);
       channel.drainDistance=0;
@@ -349,7 +389,7 @@ class JokerBattle {
   }
   laserView(p,now){
     const beam=p.channels?.laser;if(!beam||beam.until<=now)return null;
-    const body=this.bodies(p).find(b=>(b.bodyId||0)===(beam.originId||0));if(!body)return null;
+    const body=this.bodies(p).find(b=>parts.bodyId(p,b)===beam.originId);if(!body)return null;
     const a=Math.atan2(p.aimY-body.y,p.aimX-body.x),dx=Math.cos(a),dy=Math.sin(a),r=radius(body.mass);
     return {boosterId:"laser",x:body.x+r*dx,y:body.y+r*dy,dx,dy,beamLength:BOOSTERS.get("laser").reach,drainDistance:beam.drainDistance||0};
   }
@@ -359,10 +399,10 @@ class JokerBattle {
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
     return {id:this.id,forming:!!this.forming,deadline:this.deadline,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,portrait:p.portrait,bot:!!p.bot,x:p.x,y:p.y,
-        parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:c.bodyId||0})),splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
+        parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         shield:p.shieldUntil>now?p.shield:null,beam:this.laserView(p,now),
         vortex:p.channels?.vortex?.until>now,effects:Object.keys(p.effects).filter(k=>p.effects[k]>now)})),
-      shots:this.shots.map(({id,kind,x,y})=>({id,kind,x,y,icon:abilities.itemFor(kind)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:this.food.slice(ETHER_COUNT)};
+      shots:this.shots.map(({id,kind,x,y})=>({id,kind,x,y,icon:abilities.itemFor(kind)?.icon})),elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value})=>({x,y,radius,color,value}))]};
   }
 }
 module.exports={JokerBattle,WIDTH,HEIGHT,HP,MASS_CAP,ELIXIR,SHOTS,NEGATIVES,massForBoss,radius,collect,strength};

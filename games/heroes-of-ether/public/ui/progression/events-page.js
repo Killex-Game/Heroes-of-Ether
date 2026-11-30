@@ -22,6 +22,9 @@
       this.profile = owner.getProfile();
       this.page = 0;
       this.trigger = document.getElementById("eventsSection");
+      this.jokerShortcut=document.getElementById("jokerShortcut");
+      this.jokerShortcut.onclick=()=>location.assign("joker.html");
+      this.updateShortcut();
       this.dialog = el("dialog", "events-page");
       this.dialog.id = "eventsDialog";
       this.dialog.dataset.layout = "fullscreen";
@@ -106,6 +109,7 @@
       window.addEventListener("resize", () => this.scheduleLayout());
       document.addEventListener("killex:profile", (event) => {
         this.profile = event.detail;
+        this.updateShortcut();
         if (this.dialog.open) this.update();
       });
       document.addEventListener("visibilitychange", () => {
@@ -196,6 +200,10 @@
       card.classList.toggle("event-card-lucky", image.classList.contains("event-card-banner"));
       return card;
     }
+    updateShortcut(){
+      const event=this.profile?.event, now=window.KillexAppearance?.now?.()??Date.now();
+      this.jokerShortcut.hidden=!(event?.contentPack==="joker-v1"&&event.startsAt<=now&&now<event.endsAt);
+    }
     open() {
       if (!this.owner.isLobby()) return;
       this.page = 0;
@@ -232,10 +240,10 @@
       this.cards[4].dataset.available='true';window.KillexControls.state(this.cards[4],false);
       const card = this.cards[0];
       const jokerOpen=event?.contentPack==="joker-v1" && event.startsAt<=now && now<event.endsAt;
-      const remainingPacks=!!this.profile?.jokerPacks;
+      const remainingPacks=!!(this.profile?.jokerPacks || this.profile?.jokerPendingChest);
       window.KillexControls.state(this.cards[5],!jokerOpen&&!remainingPacks);
       this.cards[5].dataset.available=String(jokerOpen||remainingPacks);
-      this.jokerStatus.textContent=jokerOpen?"Идёт охота":remainingPacks?"Открыть скретч-набор":"Ожидает начала";
+      this.jokerStatus.textContent=jokerOpen?"Идёт охота":this.profile?.jokerPendingChest?"Получить сундук":remainingPacks?"Открыть скретч-набор":"Ожидает начала";
       const shopActive = !!(
         this.profile?.blackFriday?.active && this.profile.blackFriday.endsAt > now
       );
@@ -328,7 +336,12 @@
       place(this.cards[0], fullRing ? cx : cardWidth * 1.5 + gap, centerY);
       place(this.cards[4], fullRing ? cx - cardWidth - gap : cardWidth / 2, centerY);
       const outer = [];
-      this.cards.slice(1).filter(card => card !== this.cards[4]).forEach((card, index) => {
+      const ringCards=this.cards.slice(1).filter(card=>card!==this.cards[4]);
+      if(!fullRing){
+        const active=ringCards.findIndex(card=>!card.disabled);
+        if(active>0)ringCards.unshift(ringCards.splice(active,1)[0]);
+      }
+      ringCards.forEach((card, index) => {
         const local = index - this.page * pageSize;
         card.hidden = local < 0 || local >= pageSize;
         if (card.hidden) return;

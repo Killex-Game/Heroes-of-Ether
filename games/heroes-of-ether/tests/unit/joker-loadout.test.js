@@ -30,6 +30,7 @@ test("instant warmup keeps positions and elixirs, starts at ten without waiting 
   try {
     const join=i=>event.join({id:"p"+i,name:"hero "+i,level:1,inventory:{}},"token"+i);
     join(0);const room=event.positions.get("p0"),p=room.players[0];assert(room.forming);
+    for(const vial of room.elixirs)vial.returnsAt=Infinity;
     room.elixirs[0]={x:p.x,y:p.y,returnsAt:0};const x=p.x;room.aim(p,x+250,p.y);at+=100;event.tick();
     assert(p.x>x);assert.equal(p.stacks,1);assert.equal(p.damage,0);assert(!room.shoot(p,"rocket",at));
     for(let i=1;i<10;i++)join(i);at+=100;event.tick();
@@ -62,14 +63,15 @@ test("inventory debit, action and record are idempotent across retries; specials
   } finally {ev.close();}
 });
 
-test("every attack has a distinct damage value and reaches the boss under its own trigger",()=>{
-  const rules=Object.values(SHOTS);assert.equal(new Set(rules.map(r=>r.damage)).size,rules.length);
+test("every event weapon applies its configured boss damage or control under its own trigger",()=>{
+  const expected={"rocket":1000,"axe":4000,"fire":9000,"warheads":1000,"freeze":0,"stone":0,"web":0,"lock":0,"hook":0,"harpoon":0,"glove":0,"mine":3000,"knuckles":7000,"fire_sword":4500,"poison":2000,"mega_poison":3000,"laser":24,"vortex":0,"ice_shield":0,"awl":100,"magician_card":1000,"pet_fire":9000,"pet_claw":100,"pet_glove":3500};
+  assert.deepEqual(Object.fromEntries(Object.entries(SHOTS).map(([id,s])=>[id,s.damage])),expected);
   for(const [id,s] of Object.entries(SHOTS)){
     const b=new JokerBattle([{id:"a",name:"a"}],1000,()=>.5),p=b.players[0];
     Object.assign(p,{x:b.boss.x-180,y:b.boss.y,guardUntil:200000,stacks:3});
-    b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,id,1100),id);assert.equal(p.stacks,2,id);
+    b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,id,1100),id);assert.equal(p.stacks,s.damage?2:3,id);
     b.advance(1200,.1);if(s.ticks)b.advance(2400,0);
     if(s.channel)b.advance(1650,0);
-    assert(p.damage>0,id);
+    assert.equal(p.damage>0,s.damage>0,id);
   }
 });

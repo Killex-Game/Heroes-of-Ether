@@ -31,8 +31,8 @@ body[data-screen="lobby"] #lobby[data-event-background="black-friday"]
   text-shadow: 0 1px 2px #090f17;
 }
 body[data-screen="lobby"] #lobby[data-event-background="joker"]:not(.has-league-background) {
-  background: url("../../assets/events/joker/lobby-pattern.svg") center top / 360px 300px repeat,
-    radial-gradient(ellipse at 20% 15%, #553044, transparent 60%), linear-gradient(120deg,#291b32,#32213d 56%,#231929);
+  background: url("../../assets/events/joker/main-lobby-pattern.svg") center top / 384px 296px repeat,
+    radial-gradient(ellipse at 46% 42%, #744458 0%, transparent 62%), linear-gradient(126deg,#532633,#39243d 59%,#261c32);
 }
 body[data-screen="lobby"] #lobby[data-event-background="joker"] :is(.skin-note,.loadout-heading,.loadout-summary) {
   color:#f7e7d8; text-shadow:0 1px 2px #211328;

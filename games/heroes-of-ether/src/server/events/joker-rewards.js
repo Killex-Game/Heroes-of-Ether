@@ -15,9 +15,9 @@ function rollCard(int=randomInt){
   for(const [kind,weight] of CARD_ODDS){
     if(ticket>=weight){ticket-=weight;continue;}
     if(kind==="boosters")return {kind,id:rewardBoosters[int(rewardBoosters.length)],amount:15+int(16)};
-    if(kind==="coins")return {kind,amount:300+int(301)};
-    if(kind==="crystals")return {kind,amount:20+int(21)};
-    if(kind==="bucks")return {kind,amount:10+int(11)};
+    if(kind==="coins")return {kind,amount:30+int(121)};
+    if(kind==="crystals")return {kind,amount:10+int(21)};
+    if(kind==="bucks")return {kind,amount:1+int(3)};
     return {kind,amount:kind==="vip"?HOUR:0};
   }
 }
@@ -47,7 +47,7 @@ function albumPictures(p){
 }
 function privateView(p,id){
   const j=p.joker,run=j?.runs?.[id]||emptyRun();
-  return {...run,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
+  return {...run,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
     lastPrize:j?.lastPrize||null,lastWin:j?.lastWin||null,medal:!!run.medalAt};
 }
 function rollChest(p,at){
@@ -64,8 +64,8 @@ function openChest(p,reward,store,at){
 }
 function mutate(store,token,input,runId,at,batch){
   const {action,requestId,deck,slot,chestId,mode}=input;
-  const opening=action==="openChest" || action==="buyChest" && mode==="open";
-  const identity=["joker",action,action==="openChest"?null:runId,deck,slot,chestId,mode];
+  const opening=action==="openChest" || (action==="buyChest" || action==="claimPurchase") && mode==="open";
+  const identity=["joker",action,action==="openChest"||action==="claimPurchase"?null:runId,deck,slot,chestId,mode];
   let reward,signature=JSON.stringify(identity);
   if(opening){
     const player=store.find(token,batch?.next);
@@ -84,6 +84,16 @@ function mutate(store,token,input,runId,at,batch){
       if(!c||c.expiresAt!=null&&c.expiresAt<=at)throw new BoosterError("Сундук недоступен.",409);
       openChest(p,reward,store,at);
       p.joker.chests=p.joker.chests.filter(x=>x.id!==chestId);return;
+    }
+    if(action==="claimPurchase"){
+      const c=p.joker?.pendingChest;
+      if(!c || c.id!==chestId)throw new BoosterError("Этот сундук уже получен.",409);
+      if(mode==="open")openChest(p,reward,store,at);
+      else if(mode==="store"){
+        p.joker.chests.push({...c,stored:false,awaitingClaim:true,expiresAt:null});
+        treasury.receive(p,c.id,at);
+      }else throw new BoosterError("Выбери, как получить сундук.");
+      delete p.joker.pendingChest;return;
     }
     if(action==="scratch"||action==="choose"||action==="dismiss"){
       const j=p.joker;
@@ -110,10 +120,12 @@ function mutate(store,token,input,runId,at,batch){
       p.wallet.bucks-=BOOST;s.boostUntil=at+3*HOUR;return;
     }
     if(action==="buyChest"){
-      if(!["open","store"].includes(mode))throw new BoosterError("Выбери, как получить сундук.");
+      if(mode==="reserve" && p.joker.pendingChest)return;
+      if(!["reserve","open","store"].includes(mode))throw new BoosterError("Выбери, как получить сундук.");
       if(s.gems<CHEST)throw new BoosterError("Нужно 50 драгоценных камней.",409);
       s.gems-=CHEST;
-      if(mode==="open")openChest(p,reward,store,at);
+      if(mode==="reserve")p.joker.pendingChest={id:"joker-"+randomUUID(),runId,at};
+      else if(mode==="open")openChest(p,reward,store,at);
       else {
         const c={id:"joker-"+randomUUID(),runId,at,stored:false,awaitingClaim:true,expiresAt:null};
         p.joker.chests.push(c);treasury.receive(p,c.id,at);

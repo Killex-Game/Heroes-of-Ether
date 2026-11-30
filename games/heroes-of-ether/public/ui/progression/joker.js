@@ -9,13 +9,42 @@
   let prefs={};try{prefs=JSON.parse(localStorage.getItem(KillexPlatform.storageKey(".preferences.v1")))||{};}catch{}
   let target=null,worldTransform=null,lastInput=0,hud=[],lastNow=0,turboSeq=0,musicMode="",musicEnabled=prefs.music!==false&&localStorage.getItem("joker-sound")!=="off";
   const slots=JokerSlots((index,id)=>command("equip",{index,id}),send);
+  const motion=new JokerMotion(),effectsAudio=new KillexAudio.Player({enabled:prefs.sound!==false,volume:(prefs.soundVolume??100)/100});
+  let animation=0,lastPaint=0,feedSeq=0,lastPointer=null,feeding=false;
+  const modalOpen=()=>!!document.querySelector("dialog[open]");
+  const prefKey=KillexPlatform.storageKey(".preferences.v1");
+  function savePrefs(patch){
+    try{prefs={...JSON.parse(localStorage.getItem(prefKey)||"{}"),...patch};localStorage.setItem(prefKey,JSON.stringify(prefs));}
+    catch{Object.assign(prefs,patch);}
+  }
+  function preferences(){
+    for(const key of ["sound","music"]){
+      const value=prefs[key]===false?0:prefs[key+"Volume"]??100;
+      $(key+"Volume").value=value;$(key+"Value").value=value+"%";
+    }
+    $("showMass").checked=prefs.showMass!==false;
+    $("largeBoosters").checked=!!prefs.largeBoosters;$("arena").dataset.large=String(!!prefs.largeBoosters);
+    $("fullscreen").checked=!!document.fullscreenElement;$("fullscreen").disabled=!document.fullscreenEnabled;
+  }
+  preferences();
+  $("arenaSettings").onclick=()=>{feeding=false;preferences();$("arenaPreferences").showModal();};
+  $("closeSettings").onclick=()=>$("arenaPreferences").close();
+  document.addEventListener("fullscreenchange",preferences);
+  $("fullscreen").onchange=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}finally{preferences();}};
+  for(const key of ["showMass","largeBoosters"])$(key).onchange=()=>{savePrefs({[key]:$(key).checked});preferences();};
+  for(const key of ["sound","music"])$(key+"Volume").oninput=()=>{
+    const value=Number($(key+"Volume").value);savePrefs({[key]:value>0,[key+"Volume"]:value});
+    if(key==="music"){musicEnabled=value>0;localStorage.removeItem("joker-sound");music(musicMode||"lobby");}
+    else{effectsAudio.setEnabled(value>0);effectsAudio.setVolume(value/100);}
+    preferences();
+  };
   function music(mode){
-    const a=$("music");if(mode!==musicMode){musicMode=mode;a.src=asset+mode+".wav";a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;}
+    const a=$("music");if(mode!==musicMode){musicMode=mode;a.src=asset+mode+".wav";}a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;
     if(musicEnabled && !document.hidden)a.play().catch(()=>{});else a.pause();
     $("sound").setAttribute("aria-label",musicEnabled?"Выключить музыку":"Включить музыку");
     $("sound").setAttribute("aria-pressed",String(musicEnabled));
   }
-  $("sound").onclick=()=>{musicEnabled=!musicEnabled;localStorage.setItem("joker-sound",musicEnabled?"on":"off");music(musicMode||"lobby")};
+  $("sound").onclick=()=>{musicEnabled=!musicEnabled;savePrefs({music:musicEnabled,musicVolume:musicEnabled?(prefs.musicVolume||100):0});localStorage.removeItem("joker-sound");preferences();music(musicMode||"lobby")};
   document.addEventListener("pointerdown",()=>music(musicMode||"lobby"),{once:true});
   document.addEventListener("visibilitychange",()=>music(musicMode||"lobby"));
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
@@ -50,7 +79,7 @@
     finally{loading=false;}
   }
   function ranking(id,rows){
-    const list=$(id);list.replaceChildren();
+    const list=$(id),key=JSON.stringify(rows.map(p=>[p.name,p.score??p.damage]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
     rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
@@ -62,9 +91,11 @@
     $("boost").disabled=!s.active||ms>0;
     $("boost").textContent=ms?"Камни ×3 ещё "+Math.ceil(ms/60000)+" мин.":"Камни ×3 на 3 часа за 250 эфира";
     $("play").disabled=!s.active&&!s.room;$("play").textContent=s.queued?"Отменить поиск":s.room?"Вернуться в бой":"Играть";
-    $("chest").disabled=!s.active;$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
+    $("chest").disabled=!(s.active||s.pendingChest);
+    $("chestCaption").textContent=s.pendingChest?"Получить купленный сундук":"Сундук беглецов за 50";$("chestPriceGem").hidden=!!s.pendingChest;
+    if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
-    status.textContent=s.active?"В очереди "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", отряд от 10 игроков"):"Событие завершено";
+    status.textContent=s.active?"Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", отряд от 10 игроков"):"Событие завершено";
     ranking("leaders",s.top);
     if(s.room||s.queued)connect();
     if(!s.room && battle)exitArena();
@@ -81,18 +112,32 @@
     if(!battle)music("lobby");
   }
   $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
-  $("boost").onclick=()=>message("Утроить камни?","250 эфира за 3 часа. Утраиваются камни за победу и за место по урону. Твой баланс: "+num(state.ether)+" эфира.",
-    [["Купить ×3",()=>command("boost")]]);
+  $("boost").onclick=()=>message("Покупка множителя","Купить тройной множитель драгоценных камней на 3 часа за 250 эфира?",
+    [["Нет",null],["Да",()=>command("boost")]]);
   const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
     {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/event-specials/magician_card.webp":"assets/boosters/png/"+id+".png"}});
+  let promptedPurchase=null;
+  function canBuyChest(){
+    if(state?.active && state.gems>=50)return true;
+    message("Джокер и Фокусник",state?.active?"Нужно 50 драгоценных камней.":"Событие сейчас закрыто.");
+    return false;
+  }
   async function openChest(action,args){
     if(!(await chests.askToOpen("joker")))return;
     const result=await command(action,args);
     if(result?.lastChest)chests.showSpecial("joker",result.lastChest,result.lastChest.requestId||args.chestId||"joker");
   }
-  $("chest").onclick=()=>message("Сундук беглецов","Цена: 50 ♦. Внутри одна награда. Среди призов 1-3 Карты фокусника до бонусов статуса.",
-    [["В сокровищницу",async()=>{if(await command("buyChest",{mode:"store"}))message("Сундук беглецов","Сундук помещён в сокровищницу.")}],
-     ["Открыть сразу",()=>openChest("buyChest",{mode:"open"})]]);
+  function chooseChest(id){
+    promptedPurchase=id;
+    message("Сундук беглецов","Куда отправить купленный сундук?",[
+      ["В сокровищницу",async()=>{if(await command("claimPurchase",{mode:"store",chestId:id}))message("Сундук беглецов","Сундук помещён в сокровищницу.");}],
+      ["Открыть сразу",async()=>{const s=await command("claimPurchase",{mode:"open",chestId:id});if(s?.lastChest)chests.showSpecial("joker",s.lastChest,s.lastChest.requestId||id);}]
+    ]);
+  }
+  $("chest").onclick=async()=>{
+    if(state?.pendingChest){chooseChest(state.pendingChest);return;}
+    if(canBuyChest())await command("buyChest",{mode:"reserve"});
+  };
   $("scratch").onclick=()=>state?.deck?showDeck(state.deck):command("scratch");
   const deck=$("scratchLayer");
   deck.addEventListener("cancel",e=>e.preventDefault());
@@ -152,13 +197,21 @@
       if(m.hud){hud=m.hud;return;}
       if(m.error){message("Бустер",m.error);return;}
       if(m.battle){if(!battle){seenCast=0;target=null;music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+        const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
+        if(prior&&mine){
+          if(prior.life!==mine.life)effectsAudio.play("defeat");
+          else if(mine.parts.length<prior.parts.length&&mine.mass>=prior.mass-1)effectsAudio.play("merge");
+          if(mine.shield&&!prior.shield)effectsAudio.play("shield");
+        }
         battle=m.battle;
+        for(const player of battle.players)for(const cell of player.parts)cell.radius??=16+2.5*Math.sqrt(cell.mass);
+        motion.accept(battle,m.now,performance.now());
         const mask=atob(battle.etherMask||"");
         battle.food.push(...etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
-        draw(m.now);}};
+        updateHud(battle,mine,m.now);if(!animation)animation=requestAnimationFrame(frame);}};
     socket.onclose=()=>{if(ws===socket){ws=null;retryAt=Date.now()+500;refresh();}};
   }
-  function exitArena(){battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  function exitArena(){cancelAnimationFrame(animation);animation=0;motion.reset();lastPointer=null;feeding=false;if($("arenaPreferences").open)$("arenaPreferences").close();battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","При выходе до победы награда за этот бой пропадёт.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new Map();
@@ -182,22 +235,30 @@
   const projectileRenderer=new KillexProjectiles.Renderer();
   const foodRenderer=new KillexArenaArt.FoodRenderer();
   function orb(x,y,r,color){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();}
-  function draw(now){
+  function frame(t){
+    animation=0;if(!battle)return;
+    if(!document.hidden){
+      motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000));
+      if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
+      if(feeding&&!modalOpen()&&t-lastFeed>=200)feed();
+    }
+    lastPaint=t;animation=requestAnimationFrame(frame);
+  }
+  function draw(now,dt){
     const b=battle,w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     const me=b.players.find(p=>p.id===state.id);if(!me)return;
-    const scale=Math.max(Math.min(w/b.width,h/b.height),Math.min(w/1180,h/800));
-    const offset=(size,whole,center)=>whole*scale<=size?(size-whole*scale)/2:Math.max(size-whole*scale,Math.min(0,size/2-center*scale));
-    const x=offset(w,b.width,me.x),y=offset(h,b.height,me.y);worldTransform={x,y,scale};
+    const camera=motion.view(me,w,h,b,dt),scale=camera.scale;
+    const x=w/2-camera.x*scale,y=h/2-camera.y*scale;worldTransform={x,y,scale};
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
     ground.draw(ctx,b,{left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale});
     for(const f of b.food){
       if((f.x+12)*scale+x<0||(f.x-12)*scale+x>w||(f.y+12)*scale+y<0||(f.y-12)*scale+y>h)continue;
-      if(!foodRenderer.draw(ctx,{...f,radius:f.radius||6,value:f.value||5},scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
+      if(!foodRenderer.draw(ctx,f,scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
     }
     for(const e of b.elixirs){orb(e.x,e.y,29,"#86536d66");stamp("elixir",e.x,e.y,22);stamp("shell",e.x,e.y,30);}
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
-    const layers=b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:10+1.15*Math.sqrt(cell.mass)})));
+    const layers=b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
     if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
     layers.sort((a,b)=>a.r-b.r);
     for(const layer of layers){
@@ -212,7 +273,8 @@
       if(p.shield){ctx.strokeStyle=({ice_shield:"#a2ebff",golden_shield:"#ffe07a",clan_shield:"#c190f0",colorful_shield:"#ef9bc4",sphere:"#b3d5ff"})[p.shield];ctx.lineWidth=4;ctx.beginPath();ctx.arc(c.x,c.y,radius+1,0,Math.PI*2);ctx.stroke();}
       if(p.vortex){ctx.strokeStyle="#d0b5ef";ctx.lineWidth=2;ctx.beginPath();ctx.arc(c.x,c.y,radius+65,0,Math.PI*2);ctx.stroke();}
       ctx.font="bold 17px system-ui";ctx.textAlign="center";
-      ctx.fillStyle="#fffbec";ctx.strokeStyle="#322134";ctx.lineWidth=3;ctx.strokeText(p.name,c.x,c.y+6);ctx.fillText(p.name,c.x,c.y+6);}
+      ctx.fillStyle="#fffbec";ctx.strokeStyle="#322134";ctx.lineWidth=3;ctx.strokeText(p.name,c.x,c.y+6);ctx.fillText(p.name,c.x,c.y+6);
+      if(p.id===me.id&&prefs.showMass!==false){const mass=num(c.mass);ctx.strokeText(mass,c.x,c.y+24);ctx.fillText(mass,c.x,c.y+24);}}
     const beams=b.players.flatMap(p=>p.beam?[p.beam]:[]);
     for(const s of b.shots){
       const id=s.kind==="warheads"?"rocket":s.kind;
@@ -231,6 +293,9 @@
       }
     }
     projectileRenderer.draw(ctx,{shots:beams,now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
+  }
+  function updateHud(b,me,now){
+    if(!me)return;
     $("split").disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
     $("healthLabel").textContent=b.forming?"До начала боя":"Джокер";
     $("hp").textContent=b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000";
@@ -259,10 +324,22 @@
     ws.send(JSON.stringify({key:"Space",x:point.x,y:point.y,life:me.life,sequence:splitSeq,room:battle.id}));
   }
   $("split").onclick=split;
-  function aim(e){if(!worldTransform)return;const t=worldTransform,rect=canvas.getBoundingClientRect();target={x:(e.clientX-rect.left-t.x)/t.scale,y:(e.clientY-rect.top-t.y)/t.scale};}
-  canvas.onpointermove=e=>{aim(e);if(performance.now()-lastInput>100)send();};
-  canvas.onpointerdown=e=>{aim(e);send();};
-  window.addEventListener("keydown",e=>{if(!battle||$("notice").open||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+  let lastFeed=-Infinity;
+  function feed(){
+    if(!battle || ws?.readyState!==1 || modalOpen())return;
+    const p=battle.players.find(p=>p.id===state.id);if(!p||p.respawnAt>lastNow)return;
+    const point=target||battle.boss;feedSeq=Math.max(feedSeq,p.feedSequence||0)+1;lastFeed=performance.now();
+    ws.send(JSON.stringify({key:"W",room:battle.id,life:p.life,sequence:feedSeq,x:point.x,y:point.y}));
+  }
+  $("feed").onpointerdown=e=>{e.currentTarget.setPointerCapture(e.pointerId);feeding=true;feed();};
+  $("feed").onlostpointercapture=()=>{feeding=false;};
+  window.addEventListener("keyup",e=>{if(e.code==="KeyW")feeding=false;});
+  window.addEventListener("blur",()=>{feeding=false;});
+  function aim(e){if(!worldTransform)return;const rect=canvas.getBoundingClientRect();const me=battle?.players.find(p=>p.id===state.id);if(me&&motion.camera)target=KillexArenaView.movementTarget(me,{x:e.clientX-rect.left,y:e.clientY-rect.top},motion.camera,rect.width,rect.height,battle);}
+  canvas.onpointermove=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);if(performance.now()-lastInput>100)send();};
+  canvas.onpointerdown=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);send();};
+  window.addEventListener("keydown",e=>{if(!battle||modalOpen()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+    if(e.code==="KeyW"){e.preventDefault();feeding=true;feed();return;}
     if(e.code==="Space"){e.preventDefault();split();return;}
     const s=hud.find(v=>"Key"+v.key===e.code);if(s){e.preventDefault();send(s.key);}});
   async function start(){

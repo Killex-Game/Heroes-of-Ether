@@ -1100,11 +1100,11 @@ body #donationDialog[data-black-friday="true"] .booster-close {
 /* Ready markers stay clear of the compact claim captions. */
 .manya-content .menu-notification-dot { width: 9px; height: 9px; right: 4px; top: 3px; }
 
-#lobby .lobby-event-actions :is(#rouletteButton,#blackFridayButton,#alchemyButton):not([hidden]) {
+#lobby .lobby-event-actions :is(#rouletteButton,#blackFridayButton,#alchemyButton,#jokerShortcut):not([hidden]) {
   display:grid; grid-template-columns:var(--event-icon,32px) minmax(0,auto);
   align-items:center; justify-content:center; column-gap:6px; font-weight:600; font-size:12px; line-height:1.15;
 }
-#lobby .lobby-event-actions :is(#rouletteButton,#blackFridayButton,#alchemyButton)>img,
+#lobby .lobby-event-actions :is(#rouletteButton,#blackFridayButton,#alchemyButton,#jokerShortcut)>img,
 #lobby .lobby-event-actions #rouletteButton .roulette-lock { grid-area:1 / 1; width:var(--event-icon,32px); height:var(--event-icon,32px); object-fit:contain; }
 #lobby .lobby-event-actions>button>span:not(.roulette-lock) { grid-area:1 / 2; }
 @media (pointer:coarse) and (max-width:1100px) {

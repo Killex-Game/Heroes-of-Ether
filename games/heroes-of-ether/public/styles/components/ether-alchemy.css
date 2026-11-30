@@ -1,6 +1,6 @@
-#lobby .lobby-event-actions #alchemyButton { display:flex; align-items:center; justify-content:center; width:100%; height:46px; min-height:46px; margin:0; padding:4px 8px; gap:6px; font-size:12px; }
-#lobby #alchemyButton img { width:38px; height:38px; object-fit:contain; }
-#lobby #alchemyButton[hidden], #etherGeneratorButton[hidden] { display:none!important; }
+#lobby .lobby-event-actions :is(#alchemyButton,#jokerShortcut) { display:flex; align-items:center; justify-content:center; width:100%; height:46px; min-height:46px; margin:0; padding:4px 8px; gap:6px; font-size:12px; }
+#lobby :is(#alchemyButton,#jokerShortcut) img { width:38px; height:38px; object-fit:contain; }
+#lobby :is(#alchemyButton,#jokerShortcut)[hidden], #etherGeneratorButton[hidden] { display:none!important; }
 /* Background decoration has no work to do behind the full laboratory. */
 body:has(#alchemyDialog[open]) #lobby *,
 body:has(#alchemyDialog[open]) #lobby *::before,

@@ -1,4 +1,6 @@
 "use strict";
+const {radiusForMass,canAbsorbSize,absorptionDistance}=require("../arena/arena-simulation");
+function envelops(a,b){return canAbsorbSize(a,b)&&distance(a,b)<absorptionDistance(a,b);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const closest=(items,obj)=>items.reduce((best,it)=>!best||distance(it,obj)<distance(best,obj)?it:best,null);
@@ -11,7 +13,10 @@ class JokerTactics {
     this.attackAt=start+4500;this.decisionAt=start+1500;this.chaseUntil=0;this.target=null;
     this.nextSplit=start+20000;this.healed=0;
   }
-  radius(part){return 5*(10+1.15*Math.sqrt(Math.min(20000,this.game.hp/3)*part.share));}
+  radius(part){return radiusForMass(Math.min(20000,this.game.hp/3)*part.share);}
+  canEat(part,cell){
+    return envelops({...part,radius:this.radius(part)},{...cell,radius:radiusForMass(cell.mass)});
+  }
   move(p,x,y,speed,dt){
     const r=this.radius(p),d=Math.hypot(x-p.x,y-p.y),f=d?Math.min(1,speed*dt/d):0;
     p.x=clamp(p.x+(x-p.x)*f,r,this.game.width-r);p.y=clamp(p.y+(y-p.y)*f,r,this.game.height-r);
@@ -34,7 +39,7 @@ class JokerTactics {
   }
   bite(part,p,cell=p){
     const g=this.game;
-    if(g.hp>60000 || p.effects.lock>g.last || cell.mass<1.32*(g.hp/3)*part.share || distance(part,cell)>Math.max(10+1.15*Math.sqrt(cell.mass),this.radius(part)))return false;
+    if(g.hp>60000 || p.effects.lock>g.last || !envelops({...cell,radius:radiusForMass(cell.mass)},{...part,radius:this.radius(part)}))return false;
     if(this.parts.length===1){p.damage+=g.hp;g.hp=0;return true;}
     const taken=Math.min(g.hp,Math.ceil(g.hp*part.share));
     p.damage+=taken;g.hp-=taken;
@@ -80,7 +85,7 @@ class JokerTactics {
       let first=null,impact=null,best=Infinity;
       for(const owner of targets)for(const player of this.game.bodies(owner)){
         const t=clamp((player.x-s.x)*s.dx+(player.y-s.y)*s.dy,0,step);
-        if(t<best && Math.hypot(s.x+t*s.dx-player.x,s.y+t*s.dy-player.y)<r+10+1.15*Math.sqrt(player.mass)){best=t;first=owner;impact=player;}
+        if(t<best && Math.hypot(s.x+t*s.dx-player.x,s.y+t*s.dy-player.y)<r+radiusForMass(player.mass)){best=t;first=owner;impact=player;}
       }
       if(first){
         if(first.shieldUntil>now){
@@ -108,7 +113,7 @@ class JokerTactics {
         if(p.shield==="ice_shield"&&p.shieldUntil>now)continue;
         for(const cell of this.game.bodies(p)){
         const d=distance(l.part,cell),angle=direction(l.part,cell)-l.angle,delta=angle-Math.round(angle/(Math.PI/4))*(Math.PI/4);
-        if(d<r+260 && Math.abs(Math.sin(delta))*d<13+1.15*Math.sqrt(cell.mass)){
+        if(d<r+260 && Math.abs(Math.sin(delta))*d<3+radiusForMass(cell.mass)){
           const ray=(Math.round(angle/(Math.PI/4))+8)%8;
           l.contacts[ray]=Math.max(l.contacts[ray],clamp(d-r,1,260));
           if(!l.hit.has(p.id)){l.hit.add(p.id);cell.mass=Math.max(2,cell.mass*.77);require("./joker-player-parts").sync(p);}
@@ -140,7 +145,7 @@ class JokerTactics {
   }
   view(now){
     const l=this.lasers;
-    return {bossParts:this.parts.map(p=>({x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),hostile:this.shots.map(({x,y,type,dx,dy})=>({x,y,type,dx,dy})),
+    return {bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),hostile:this.shots.map(({id,x,y,type,dx,dy})=>({id,x,y,type,dx,dy})),
       rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,armed:now>=l.fire,reach:260,contacts:l.contacts}:null,ropes:this.ropes,
       splits:this.splitCount,escapes:this.escapes};
   }

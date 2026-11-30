@@ -180,4 +180,14 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
     font-size: .875rem;
   }
 }
+#arenaSettings,#feed{position:absolute;left:12px;bottom:max(12px,env(safe-area-inset-bottom));min-width:44px;min-height:44px;background:#34253c;color:white}
+#arenaSettings{border-radius:50%;font-size:22px}
+#split,#feed{display:none}
+@media(pointer:coarse){#split,#feed{display:block;bottom:max(74px,calc(env(safe-area-inset-bottom) + 69px))}#feed{left:100px}#arenaSettings{top:9px;bottom:auto;left:100px}}
+#arena[data-large="true"] .booster-slot{width:clamp(32px,8vw,80px)}
+#arenaPreferences{width:min(360px,92vw);max-height:85dvh;overflow:auto}
+#arenaPreferences header{display:flex;align-items:center;justify-content:space-between}
+#arenaPreferences label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+#arenaPreferences label input[type=range]{margin-left:auto;width:37%}
+#arenaPreferences output{min-width:4ch;text-align:right}
 #noticeClose {padding:0;display:grid;place-items:center;}

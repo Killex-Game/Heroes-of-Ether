@@ -29,7 +29,7 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 .gift-message-received { overflow-wrap:anywhere; white-space:pre-wrap; }
 @media (min-width:1101px) and (pointer:fine) {
   #lobby .lobby-wallet-tools :is(.lobby-wallet-actions,.lobby-event-actions) { display:grid; grid-template-rows:repeat(2,44px); grid-auto-rows:44px; align-self:start; align-content:start; gap:6px; padding-block:0; margin-block:0; }
-  #lobby .lobby-wallet-tools :is(.lobby-wallet-actions,.lobby-event-actions) > :is(#accountButton,#promotionsButton,#rouletteButton,#blackFridayButton,#alchemyButton):not([hidden]) { box-sizing:border-box; align-self:stretch; height:44px; min-height:44px; max-height:44px; margin:0; }
+  #lobby .lobby-wallet-tools :is(.lobby-wallet-actions,.lobby-event-actions) > :is(#accountButton,#promotionsButton,#rouletteButton,#blackFridayButton,#alchemyButton,#jokerShortcut):not([hidden]) { box-sizing:border-box; align-self:stretch; height:44px; min-height:44px; max-height:44px; margin:0; }
 }
 .exchange-status:empty { display:none; }
 .arena-rotate-dialog { border:2px solid #bf9857; border-radius:16px; padding:22px; background:#fff3d6; color:#293e49; text-align:center; }

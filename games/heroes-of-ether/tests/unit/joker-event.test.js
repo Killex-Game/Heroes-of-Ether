@@ -36,10 +36,12 @@ test("eight player parts share mass and elixirs, survive individual bites and me
  b.hp=200000;b.tactics.eat(p,1600,detached);assert.equal(p.parts.length,7);
  assert.equal(p.mass,1225);assert.equal(b.hp,200175);assert(!p.respawnAt);
  for(const c of p.parts)Object.assign(c,{x:500,y:500,vx:0,vy:0});
+ for(const f of b.food)f.returnsAt=Infinity;
  b.aim(p,500,500);b.advance(35000,0);assert.equal(b.bodies(p).length,1);assert.equal(p.mass,1225);
 });
 test("natural ether is collected once in warmup and only after a confirmed credit",()=>{
  const b=make(),p=b.players[0],f=b.food[39];b.forming=true;
+ for(const other of b.food)if(other!==f)other.returnsAt=Infinity;
  Object.assign(p,{x:f.x,y:f.y,aimX:f.x,aimY:f.y});let total=0;
  b.creditNatural=()=>false;b.advance(1100,0);assert(!f.returnsAt);assert.equal(p.mass,1400);
  b.creditNatural=(_p,n)=>{total+=n;return true;};
@@ -73,7 +75,7 @@ test("30 second hostile card draws three distinct debuffs per player",()=>{
 });
 test("queue caps, fresh ten immediately, grace then bots, and no bot rewards",()=>{
  let now=2000;const run={id:"run",manifest:{contentPack:"joker-v1"}};
- const service=new JokerEvent({data:{profiles:{}}},{active:()=>run},()=>now);
+ const service=new JokerEvent({data:{profiles:{}},transactProfile:()=>({})},{active:()=>run},()=>now);
  try{
   const join=id=>service.join({id,name:id,skinId:"moon-dragon"},id);
   for(let i=0;i<16;i++)join("p"+i);
@@ -85,6 +87,14 @@ test("queue caps, fresh ten immediately, grace then bots, and no bot rewards",()
 test("scratch distribution has exact percentage widths across all 100 outcomes",()=>{
  const tally={};for(let i=0;i<100;i++){let n=0;const r=rollCard(max=>n++?0:i);tally[r.kind]=(tally[r.kind]||0)+1;}
  assert.deepEqual(tally,{coins:30,boosters:23,crystals:20,bucks:15,vip:2,empty:10});
+});
+test("scratch currency ranges include both endpoints and VIP always grants one hour",()=>{
+ for(const [roll,kind,min,max] of [[0,"coins",30,150],[53,"crystals",10,30],[73,"bucks",1,3],[88,"vip",3600000,3600000]]){
+   for(const upper of [false,true]){
+     let first=true;const card=rollCard(n=>{if(first){first=false;return roll;}return upper?n-1:0;});
+     assert.deepEqual(card,{kind,amount:upper?max:min});
+   }
+ }
 });
 test("one selected card is credited including empty, other two are revealed only after committing",()=>{
  const p={wallet:{bucks:0,coins:0,crystals:0},inventory:{},joker:{runs:{r:{wins:0,gems:0,earned:0}},packs:1,chests:[]}};
@@ -102,15 +112,15 @@ test("victory ×3 includes personal podium, expires after three hours, 100 wins 
  payout(p,"r",2,{id:"b",end:10801000},90);assert.equal(u.gems,31);assert.equal(u.earned,31);
  assert.equal(regalia(p).length,1);assert.equal(albumPictures(p)[0].progress,100);
 });
-test("Joker's displayed fivefold radius matches bites, shots and safe starting positions",()=>{
+test("Joker's ordinary-arena radius matches bites, shots and safe starting positions",()=>{
  const b=make(15),p=b.players[0],r=b.view(1000).bossParts[0].r;
- assert.equal(r,5*(10+1.15*Math.sqrt(20000)));
+ assert.equal(r,require("../../src/server/arena/arena-simulation").radiusForMass(20000));
  for(const actor of b.players)assert(Math.hypot(actor.x-b.boss.x,actor.y-b.boss.y)>r+45);
  b.hp=210000;b.boss.rootUntil=5000;
  const at=x=>Object.assign(p,{x,aimX:x,y:b.boss.y,aimY:b.boss.y});
  at(b.boss.x+r+80);b.aim(p,b.boss.x,b.boss.y);assert(b.shoot(p,"rocket",1100));b.step(1350);
  assert(p.damage>0);assert(!p.respawnAt);
- at(b.boss.x+r-40);b.advance(1400,0);assert(p.respawnAt>1400);
+ at(b.boss.x+r-60);b.advance(1400,0);assert(p.respawnAt>1400);
 });
 test("PvP uses each part, honours spawn protection and grants mass without boss damage",()=>{
  const b=make(2),[e,v]=b.players;
@@ -125,6 +135,7 @@ test("dense ether map is transmitted once per socket and a small availability ma
  const b=make(),p=b.players[0],f=b.food[39];b.forming=true;
  const map=JSON.parse(b.etherMap).etherMap;assert.equal(map.length,480);
  assert(map.every(x=>x.value>0));assert.equal(b.view(1000).etherMask.length,80);
+ for(const other of b.food)if(other!==f)other.returnsAt=Infinity;
  Object.assign(p,{x:f.x,y:f.y,aimX:f.x,aimY:f.y});b.collectFood(p,1200);
  const present=now=>(Buffer.from(b.view(now).etherMask,"base64")[39>>3]&(1<<(39%8)))!==0;
  assert(!present(1200));assert(present(4200));assert.equal(p.mass,1410);

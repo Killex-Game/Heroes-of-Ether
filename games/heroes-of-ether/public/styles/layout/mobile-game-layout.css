@@ -70,7 +70,7 @@
   @container lobby-wallet (max-width: 350px) {
     #lobby .lobby-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  #lobby .lobby-wallet-tools :is(#accountButton, #promotionsButton, #rouletteButton, #blackFridayButton, #alchemyButton):not([hidden]) {
+  #lobby .lobby-wallet-tools :is(#accountButton, #promotionsButton, #rouletteButton, #blackFridayButton, #alchemyButton,#jokerShortcut):not([hidden]) {
     --event-icon: 21px;
     box-sizing: border-box; display: grid; grid-template-columns: auto minmax(0, max-content);
     align-content: center; align-items: center; justify-content: center;
@@ -81,10 +81,10 @@
     box-shadow: inset 0 1px 1px #ffffff80, inset 0 -2px 0 #19334833 !important;
   }
   /* Paint the rim on the button so every face ends at the edge of the same grid track. */
-  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #blackFridayButton) {
+  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #jokerShortcut, #blackFridayButton) {
     background: linear-gradient(145deg, var(--prism-face-top), var(--prism-face-bottom)) !important;
   }
-  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #blackFridayButton)::before {
+  #lobby .lobby-wallet-tools :is(#promotionsButton, #alchemyButton, #jokerShortcut, #blackFridayButton)::before {
     content: none;
   }
   #lobby .lobby-wallet-tools #rouletteButton:has(#rouletteTicketBadge:not([hidden])) {
@@ -94,7 +94,7 @@
     position: static; grid-area: 2 / 1 / 3 / -1; justify-self: center;
     min-width: 18px; padding: 0 4px; line-height: 10px; font-size: 9px;
   }
-  #lobby .lobby-shortcuts :is(#promotionsButton, #rouletteButton, #blackFridayButton, #alchemyButton) > img,
+  #lobby .lobby-shortcuts :is(#promotionsButton, #rouletteButton, #blackFridayButton, #alchemyButton,#jokerShortcut) > img,
   #lobby .lobby-shortcuts #rouletteButton .roulette-lock {
     width: var(--event-icon); height: var(--event-icon); object-fit: contain; grid-area: 1 / 1;
   }
