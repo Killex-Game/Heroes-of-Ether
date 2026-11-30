@@ -381,7 +381,7 @@
     for (const e of value.entries) {
       const n = node("details", undefined, "audit-entry"),
         changes = node("div", undefined, "audit-change");
-      const summary=node('summary');summary.append(node('strong',e.label+' — '+e.targetName),node('time',new Date(e.at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК'));n.append(summary);
+      const summary=node('summary');summary.append(node('strong',e.label+' — '+e.targetName),node('time',new Date(e.at).toLocaleString('ru-RU')));n.append(summary);
       n.append(
         node("p", e.reason),
         node("p", "Кто выполнил: " + (e.actorName || e.actorId || "Система"), "muted identifier"),

@@ -57,7 +57,7 @@
       if (!this.active || !['online','violators','registrations','kill'].includes(this.view)) return;
       const serial = ++this.serial, view = this.view, [sort, order] = this.sort.value.split(':');
       this.heading.textContent = view === 'registrations' ? 'Регистрации' : view === 'online' ? 'Игроки онлайн' : 'Игроки нарушители';
-      this.hint.textContent = view === 'registrations' ? 'Реальные аккаунты. Время: МСК. Для старых аккаунтов дата восстановлена по первым сохранениям.' : view === 'online' ? 'Реальные игроки в лобби и на арене.' : 'Действующие страйки, ограничения чата и блокировки.';
+      this.hint.textContent = view === 'registrations' ? 'Реальные аккаунты. Для старых аккаунтов дата восстановлена по первым сохранениям.' : view === 'online' ? 'Реальные игроки в лобби и на арене.' : 'Действующие страйки, ограничения чата и блокировки.';
       if(view==='kill'){this.heading.textContent='Kill: проверка подозрений';this.hint.textContent='Ритм команд и серии отправки подарков служат поводом для проверки, а не доказательством. Отклоняйте случаи, вызванные задержками сети или обычной игрой. Подтверждение скрипта блокирует аккаунт на 180 дней по п. 3.2.';}
       this.rows.replaceChildren();
       this.directoryStatus.textContent = '';

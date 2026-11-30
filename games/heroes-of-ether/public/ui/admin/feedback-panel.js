@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
-  const date=at=>new Date(at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК';
+  const date=at=>new Date(at).toLocaleString('ru-RU');
   class FeedbackPanel {
     constructor({api}) {
       this.api=api;this.page=1;this.serial=0;this.active=false;this.deadlineTimer=null;

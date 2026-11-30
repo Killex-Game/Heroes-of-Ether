@@ -85,11 +85,12 @@
   let phase = "lobby";
   function syncSceneAudio() {
     const cosmos = !!document.querySelector('dialog[data-cosmos="true"]');
-    const sound = preferences.sound && !cosmos;
+    const sound = preferences.sound && !cosmos && !window.JokerTransition?.active;
     if (gameAudio.enabled !== sound) gameAudio.setEnabled(sound);
     const playingArena = phase === "arena" && !lifeResult;
-    lobbyMusic.setActive(phase === "lobby" || playingArena, cosmos || playingArena);
+    lobbyMusic.setActive(!window.JokerTransition?.active && (phase === "lobby" || playingArena), cosmos || playingArena);
   }
+  document.addEventListener("killex:event-view", syncSceneAudio);
   document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
   addEventListener("pageshow", event => { if (event.persisted) syncSceneAudio(); });
   let lifeResult = null,

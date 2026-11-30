@@ -13,6 +13,7 @@
     try {
       const response = await fetch(url, {
         ...options,
+        headers: {...options.headers,...(document.body.hasAttribute("data-joker-entry") && window.JokerTransition ? {"X-Killex-Event-View":JokerTransition.view} : {})},
         cache: "no-store",
         signal: controller.signal,
       });

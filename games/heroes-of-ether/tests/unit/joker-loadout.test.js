@@ -24,7 +24,7 @@ test("event loadout enforces ownership, levels, swaps, Premium and excludes poti
   assert.throws(()=>kit.equippedItem(profile,kit.selected(profile),5,500));
 });
 
-test("instant warmup keeps positions and elixirs, keeps twelve entrants together until the deadline and opens another room",()=>{
+test("an ongoing fight admits late entrants until full and reopens a vacant seat",()=>{
   let at=1000;
   const event=new JokerEvent({data:{profiles:{}},transactWorld(){},transactProfile(){}},{active:()=>({id:"one",manifest:{contentPack:"joker-v1"}})},()=>at);
   try {
@@ -38,14 +38,19 @@ test("instant warmup keeps positions and elixirs, keeps twelve entrants together
     assert.equal(event.nextRoom("one",at),room);
     at=room.deadline;
     for(const entry of event.waiting.values())entry.seen=at;
-    // The timer can expire between a join and the next simulation tick.
-    join(12);join(13);join(14);
-    const next=event.positions.get("p12");
-    assert.notEqual(next,room);assert.equal(next.players.length,3);
+    // Keep this controlled pickup from respawning during the skipped minute.
+    room.elixirs[0].returnsAt=Infinity;
     event.tick();
-    assert(next.forming);assert.equal(next.deadline,at+60000);
     assert(!room.forming);assert.equal(room.players.length,12);assert.equal(room.castAt,at+30000);
+    const deadline=room.fightEndsAt, health=room.hp-3000;room.hp=health;
+    at+=1000;join(12);join(13);join(14);
+    assert.equal(event.positions.get("p12"),room);assert(!event.waiting.has("p12"));
+    assert.equal(room.players.length,15);assert.equal(room.hp,health);assert.equal(room.fightEndsAt,deadline);
+    assert.equal(room.players.at(-1).damage,0);assert.equal(room.players.at(-1).guardUntil,at+4500);
+    join(15);const next=event.positions.get("p15");assert.notEqual(next,room);assert(next.forming);
+    event.leave("p12");join(16);assert.equal(event.positions.get("p16"),room);
     assert.equal(room.players[0],p);assert.equal(p.stacks,1);
+    at=deadline;join(17);assert.notEqual(event.positions.get("p17"),room);
   } finally {event.close();}
 });
 

@@ -3,7 +3,7 @@
   "use strict";
   const tasks = new Set();
   let scheduled = false, closed = false;
-  const visible = () => !closed && !document.hidden;
+  const visible = () => !closed && !document.hidden && !window.JokerTransition?.active;
   function sync() {
     scheduled = false;
     for (const task of tasks) {

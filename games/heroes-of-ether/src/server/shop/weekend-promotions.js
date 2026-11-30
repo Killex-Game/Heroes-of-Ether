@@ -27,7 +27,7 @@ function current(config,at){
 }
 function requireActive(config,offerId,at){
   const active=current(config,at);
-  if(!active||active.offerId!==offerId){const error=Error('Акция доступна с пятницы 12:00 до конца воскресенья по Москве.');error.status=409;throw error;}
+  if(!active||active.offerId!==offerId){const error=Error('Сейчас эта акция недоступна.');error.status=409;throw error;}
   return active;
 }
 function version(config,at){const active=current(config||draft,at),base=active?active.offerId+':'+active.occurrenceId:'';return config?.revision?config.revision+':'+base:base;}

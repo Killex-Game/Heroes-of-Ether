@@ -17,8 +17,8 @@
   const builtinArt = new Set([...Object.values(banners).map(url=>url.split('?')[0]),
     'assets/events/black-friday/banner-v2.webp','assets/events/easter-hunt/banner.png','assets/events/ether-alchemy/v1/banner-v2.webp']);
   const imageSource = url => typeof url==='string' && builtinArt.has(url.split('?')[0]) ? url.split('?')[0]+'?art=20261123-interface-art' : url;
-  const day=value=>new Date(value).toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'});
-  const date=value=>new Date(value+'T12:00:00Z').toLocaleDateString('ru-RU',{year:'numeric',month:'long',day:'numeric'});
+  const day=value=>new Date(value).toLocaleDateString('sv-SE');
+  const date=value=>new Date(value+'T12:00:00Z').toLocaleDateString('ru-RU',{timeZone:'UTC',year:'numeric',month:'long',day:'numeric'});
   function sources(releases,event,scheduledEvent){
     const changes=releases.filter(Boolean).map(r=>({id:r.id,sourceId:r.id,category:'release',date:r.date,title:'Что нового в «Героях Эфира»',version:r.version,body:r.changes.map(text=>'• '+text).join('\n\n'),layout:defaultLayout,image:banners.release,visible:true}));
     const events=[[event,false],[scheduledEvent,true]].filter(([e])=>e).map(([e,future])=>{

@@ -1,7 +1,7 @@
 "use strict";
 (() => {
  const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
- const date=n=>new Date(n).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК';
+ const date=n=>new Date(n).toLocaleString('ru-RU');
  class JournalPanels {
   constructor({api}) {
    this.api=api;

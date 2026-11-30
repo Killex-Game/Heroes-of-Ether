@@ -12,10 +12,10 @@
     b.onclick = fn;
     return b;
   };
-  const date = (v) => new Date(v).toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК";
-  const dateInput = (v) => new Date(v + 3 * 3600000).toISOString().slice(0, 16);
+  const date = (v) => new Date(v).toLocaleString("ru-RU");
+  const dateInput = (v) => KillexLocalClock.input(v);
   const parseMinute = (v) =>
-    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v + ":00+03:00") : NaN;
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? Date.parse(v) : NaN;
   const duration = (n) =>
     n % 1440 === 0 ? `${n / 1440} дн.` : n % 60 === 0 ? `${n / 60} ч.` : `${n} мин.`;
   const labels = {
@@ -73,7 +73,7 @@
         ),
         node(
           "p",
-          "2. Выбери длительность или задай дни, часы и минуты, затем сохрани срок. Начало можно назначить на точную дату по Москве. Пустое поле означает ближайшую полную минуту после подтверждения паролем.",
+          "2. Выбери длительность или задай дни, часы и минуты, затем сохрани срок. Начало можно назначить на точную дату. Пустое поле означает ближайшую полную минуту после подтверждения паролем.",
         ),
         node(
           "p",
@@ -85,7 +85,7 @@
         ),
         node(
           "p",
-          "«Удачная неделя» уже подготовлена: рулетка, Lite и пять достижений. Срок по умолчанию - 7 дней, его можно изменить здесь. У активного события можно изменить дату окончания с подтверждением паролем. Все даты указаны по Москве.",
+          "«Удачная неделя» уже подготовлена: рулетка, Lite и пять достижений. Срок по умолчанию - 7 дней, его можно изменить здесь. У активного события можно изменить дату окончания с подтверждением паролем.",
         ),
         node(
           "p",
@@ -210,7 +210,7 @@
           );
           window.KillexControls.state(stop, disabled, false);
           const timing = node("form", undefined, "event-timing"),
-            label = node("label", "Дата и время окончания, МСК"),
+            label = node("label", "Дата и время окончания"),
             end = node("input");
           Object.assign(end, {
             type: "datetime-local",
@@ -267,7 +267,7 @@
               "muted",
             ),
           );
-          const startLabel = node("label", "Начало по Москве"),
+          const startLabel = node("label", "Начало"),
             startDate = node("input"),
             preview = node("p", "", "muted event-interval-preview");
           Object.assign(startDate, {

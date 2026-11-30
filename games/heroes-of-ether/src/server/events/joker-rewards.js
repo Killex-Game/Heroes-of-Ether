@@ -9,7 +9,7 @@ const treasury = require("../progression/treasury-capacity");
 const manifest = require("../../../config/event-manifests/joker-and-magician.json");
 const art = "assets/events/joker/";
 const HOUR = 3600000, CHEST = 50, BOOST = 250;
-const CARD_ODDS = Object.freeze([["coins",30],["boosters",23],["crystals",20],["bucks",15],["vip",2],["empty",10]]);
+const CARD_ODDS = Object.freeze([["coins",36],["boosters",27],["crystals",20],["bucks",5],["vip",2],["empty",10]]);
 const scratchTiers = [
   {tier:"common", min:20, max:50},
   {tier:"advanced", min:15, max:30},

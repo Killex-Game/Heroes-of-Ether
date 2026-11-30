@@ -180,6 +180,11 @@ class Combat {
     };
     shot.speed = booster.flightSpeed || R.FLIGHT_SPEED;
     return () => {
+      if (player.effects.stone>now) {
+        shot.stoneTurn=1+Math.floor(this.arena.random()*3);
+        const aim=require("./event-specials").turnAim(shot.dx,shot.dy,shot.stoneTurn);
+        shot.dx=aim.x;shot.dy=aim.y;
+      }
       const count = booster.fan || 1;
       for (let i = 0; i < count; i++) {
         const angle =
@@ -356,6 +361,12 @@ class Combat {
       y: shot.y,
     });
   }
+  removeShields(target, now, ownerId, shieldAt=now) {
+    for (const id of Object.keys(target.effects)) {
+      if (BOOSTERS.get(id)?.kind === "shield" && target.effects[id] > shieldAt) delete target.effects[id];
+    }
+    accessoryPassives.shieldBroken(target, now, ownerId);
+  }
   impact(shot, target, now, part = this.arena.mainBody(target), contacts, shieldAt = now) {
     // A hit can split, grow, burn or move bodies before the next projectile.
     // Never reuse their old broad-phase bounds, including any additional contacts.
@@ -400,13 +411,7 @@ class Combat {
     if (booster.kind === "awl") {
       const removed = arena.hasEffect(target, "shield", now);
       if (removed && accessoryPassives.chance(target, "shieldResistance", arena.random)) return;
-      for (const id of Object.keys(target.effects))
-        if (BOOSTERS.get(id)?.kind === "shield" && target.effects[id] > now) {
-          delete target.effects[id];
-        }
-      if (removed) {
-        accessoryPassives.shieldBroken(target, now, shot.ownerId);
-      }
+      if (removed) this.removeShields(target, now, shot.ownerId);
       return;
     }
     // Pet glove pierces ordinary shields and splits in this same contact.
@@ -415,10 +420,7 @@ class Combat {
         arena.hasEffect(target, "shield", shieldAt)) {
       this.shieldSound(shot, target, part);
       if (accessoryPassives.chance(target, "shieldResistance", arena.random)) return;
-      for (const id of Object.keys(target.effects))
-        if (BOOSTERS.get(id)?.kind === "shield" && target.effects[id] > shieldAt)
-          delete target.effects[id];
-      accessoryPassives.shieldBroken(target, now, shot.ownerId);
+      this.removeShields(target, now, shot.ownerId, shieldAt);
     }
     if (booster.kind === "rose") {
       require("./event-specials").rose(arena, target, now);

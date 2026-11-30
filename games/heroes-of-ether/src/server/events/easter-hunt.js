@@ -364,7 +364,7 @@ function act(p, manager, input, at, random = randomInt) {
     p.easter.etherExchangeDays ||= {};
     const used = p.easter.etherExchangeDays[day] || 0;
     if (used >= rules.etherDailyLimit)
-      throw new BoosterError("Лимит - 10 обменов в день. Новый лимит в 00:00 по Москве.", 409);
+      throw new BoosterError("Сегодня использованы все 10 обменов.", 409);
     // Сначала тратятся самые многочисленные виды, сохраняя баланс коллекции.
     spendEggs(s, 100);
     p.wallet.bucks = add(p.wallet.bucks, 5);

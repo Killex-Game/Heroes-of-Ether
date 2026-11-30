@@ -7,8 +7,8 @@
     return n;
   };
   const button = (text, click, cls) => { const n = el("button", text, cls); n.type = "button"; n.onclick = click; return n; };
-  const stamp = value => value ? new Date(value + 3 * 3600000).toISOString().slice(0, 16) : "";
-  const instant = value => value ? Date.parse(value + ":00+03:00") : 0;
+  const stamp = value => value ? KillexLocalClock.input(value) : "";
+  const instant = value => value ? Date.parse(value) : 0;
   class ContentManager {
     constructor({ api }) {
       this.api = api; this.busy = false; this.active = false; this.generation = 0;
@@ -162,8 +162,8 @@
         const code = field("code", "Промокод (3–48 латинских букв, цифр, - или _)", "text", item?.code || "");
         code.maxLength = 48; code.required = true; code.readOnly = !!item; code.autocomplete = "off";
         field("enabled", "Промокод включён", "checkbox", item?.enabled ?? true);
-        field("startsAt", "Начало, МСК (пусто — сразу)", "datetime-local", stamp(item?.startsAt));
-        field("endsAt", "Окончание, МСК (пусто — бессрочно)", "datetime-local", stamp(item?.endsAt));
+        field("startsAt", "Начало (пусто — сразу)", "datetime-local", stamp(item?.startsAt));
+        field("endsAt", "Окончание (пусто — бессрочно)", "datetime-local", stamp(item?.endsAt));
         const max = field("maxRedemptions", "Общий лимит активаций (0 — без ограничения)", "number", item?.maxRedemptions || 0);
         max.min = 0; max.max = 10000000; max.step = 1;
         p.form.append(el("p", "Каждый игрок получает награды только один раз. Существующий код нельзя переименовать или выдать заново. Изменение состава действует на будущие активации.", "muted"));
@@ -187,7 +187,7 @@
         for (const r of item?.rewards || [{ kind: "currency", id: "coins", amount: 100 }]) addReward(r);
         p.form.append(button("Добавить награду", () => { if (!this.busy) addReward(); }));
       } else {
-        const date = field("date", "Дата публикации (без времени)", "date", item?.date || new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Moscow" })); date.required = true;
+        const date = field("date", "Дата публикации (без времени)", "date", item?.date || new Date().toLocaleDateString("sv-SE")); date.required = true;
         const category = el("select"), label = el("label", "Раздел"); category.name = "category";
         for (const [id, name] of [["news", "Новости"], ["event", "События"], ["release", "Обновления"]]) { const option = el("option", name); option.value = id; category.append(option); }
         category.value = item?.category || "news"; label.append(category); p.form.append(label); fields.category = category;

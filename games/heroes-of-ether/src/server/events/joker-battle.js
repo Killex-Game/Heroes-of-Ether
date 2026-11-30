@@ -37,7 +37,7 @@ function newActor(person,index,{x,y}) {
 }
 class JokerBattle {
   constructor(people,start,rng=Math.random) {
-    this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start;
+    this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start; this.fightEndsAt=start+300000;
     this.width=WIDTH;this.height=HEIGHT;
     this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng);
     this.maxHp=HP;this.hp=HP; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+30000;this.castNumber=0;
@@ -149,7 +149,7 @@ class JokerBattle {
     this.players.push(player);return player;
   }
   begin(now){
-    this.forming=false;this.start=now;this.last=now;this.castAt=now+30000;
+    this.forming=false;this.start=now;this.fightEndsAt=now+300000;this.last=now;this.castAt=now+30000;
     this.tactics=new JokerTactics(this,now);
     for(const shot of this.physics.combat.shots){
       const rule=SHOTS[shot.boosterId];
@@ -173,7 +173,7 @@ class JokerBattle {
   }
   prepareUse(p,id,now,x=p.aimX,y=p.aimY,temporary=false){
     const item=abilities.itemFor(id),rule=SHOTS[id],arena=this.physics;
-    if(!item||this.end||p.abandoned||p.dead||p.respawnAt>now||p.itemReady[id]>now)
+    if(!item||this.end||(!this.forming && now>=this.fightEndsAt)||p.abandoned||p.dead||p.respawnAt>now||p.itemReady[id]>now)
       throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
     const message={boosterId:id,spawnSerial:p.spawnSerial,aimX:x,aimY:y};
     let apply;
@@ -211,6 +211,11 @@ class JokerBattle {
   }
   step(now) {
     if(this.end)return;
+    if (!this.forming && now >= this.fightEndsAt) {
+      this.end=this.fightEndsAt;
+      this.timedOut=this.hp>0;
+      return;
+    }
     // Resume at the current wall clock after a long pause. Replaying an outage
     // in full blocks every other room in this process. Deadlines use absolute time.
     this.last=Math.max(this.last,now-6*RULES.TICK_MS);
@@ -319,6 +324,11 @@ class JokerBattle {
   gainMass(p,amount,cell){return parts.gain(p,amount,MASS_CAP,cell);}
   impact(shot,b,now,p){
     const rule=SHOTS[shot.boosterId];
+    if (shot.boosterId==="stone" || shot.boosterId==="web") {
+      const combat=this.physics.combat, effects=combat.bossTarget.effects, id=shot.boosterId;
+      effects[id]=Math.max(effects[id] || 0,now+rule.durationMs);
+      if (id==="web") {combat.pulls.delete(combat.bossTarget.id);combat.completedPulls.delete(combat.bossTarget.id);}
+    }
     if(rule.ticks){
       this.burns.push({owner:p,damage:shot.damage,next:now+rule.period,period:rule.period,remaining:rule.ticks});
       return;
@@ -365,7 +375,7 @@ class JokerBattle {
   view(now){
     const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
-    return {id:this.id,forming:!!this.forming,deadline:this.deadline,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
+    return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         shield:p.shieldUntil>now?p.shield:null,

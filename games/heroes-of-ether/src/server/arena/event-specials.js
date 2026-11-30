@@ -20,6 +20,11 @@ function laserAim(owner, aimX, aimY, fallbackX, fallbackY) {
   const distance = Math.hypot(x, y);
   return { body, dx:x/distance, dy:y/distance };
 }
+function turnAim(x,y,quarters) {
+  if (quarters===1) return {x:-y,y:x};
+  if (quarters===2) return {x:-x,y:-y};
+  return {x:y,y:-x};
+}
 function laser(combat, shot, now) {
   const arena = combat.arena, owner = combat.alive(shot.ownerId, shot.ownerLife);
   if (!owner || owner.isRemnant) return false;
@@ -30,8 +35,9 @@ function laser(combat, shot, now) {
     const vy = owner.moveDirection?.y ?? owner.targetY - source.y;
     const length = Math.hypot(vx, vy);
     if (length > .001) {
-      shot.dx = vx / length;
-      shot.dy = vy / length;
+      const aim=shot.stoneTurn && owner.effects.stone>now ? turnAim(vx,vy,shot.stoneTurn) : {x:vx,y:vy};
+      shot.dx = aim.x / length;
+      shot.dy = aim.y / length;
     }
   }
   const active = now < shot.landsAt;
@@ -171,5 +177,5 @@ function iceAura(arena, owner, now) {
   }
   owner.iceNearby = near;
 }
-module.exports = { laserAim, laser, scatterNut, rose, deal, iceAura };
+module.exports = { turnAim, laserAim, laser, scatterNut, rose, deal, iceAura };
 

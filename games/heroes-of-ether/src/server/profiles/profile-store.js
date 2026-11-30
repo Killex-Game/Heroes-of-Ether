@@ -1719,7 +1719,7 @@ class ProfileStore {
             409,
           );
         if ((p.account.currencyClaims?.[kind]?.[currency] ?? -1) >= today)
-          throw new BoosterError("Этот бонус уже получен. Новый доступен после 00:00 МСК.", 409);
+          throw new BoosterError("Ты уже получил бонус за этот игровой день.", 409);
         const balance = p.wallet[currency] + rewards[kind][currency];
         if (!Number.isSafeInteger(balance))
           throw new BoosterError("Превышен допустимый баланс валюты.");

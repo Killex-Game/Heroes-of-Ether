@@ -131,6 +131,7 @@ function createGameServer({
   joker.chatHistory = sendChatHistory;
   joker.sendChat = sendArenaChat;
   joker.disabled = () => closing || maintenance.active || arenaTesting.active;
+  const eventViews = new (require("./runtime/event-lobby-views").EventLobbyViews)(wallNow);
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
     now: wallNow,
   });
@@ -797,11 +798,31 @@ function createGameServer({
           return reply(200,ownerAccess.sendFeedback?await ownerAccess.sendFeedback(current,body):await feedback.submit(current,body));
         }
         requirePlayable(visitor, wallNow());
+        const eventView = req.headers["x-killex-event-view"];
+        if (pathname === "/api/joker/lobby") {
+          const profile = requireLobby(sessionToken(req), { allowJoker:true, allowArena:true });
+          if (req.method === "GET") return reply(200,{busy:!!eventViews.current(profile.id)});
+          if (req.method !== "POST") return reply(405,{error:"Нужен POST-запрос."});
+          const input = await playableBody(req);
+          if (input.action === "leave") {
+            eventViews.leave(profile.id,input.view);
+            if (!eventViews.current(profile.id) && !inPlayerArena(profile.id)) presence.touch(profile.id);
+          } else if (input.action === "enter") {
+            if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
+            eventViews.enter(profile.id,input.view);
+            presence.touch(profile.id,"joker-lobby");
+          } else throw new BoosterError("Неизвестное действие.",400);
+          return reply(200,{ok:true});
+        }
+        if (visitor && req.method === "POST") eventViews.check(visitor.id,eventView);
         if (pathname === "/api/joker" && (req.method === "GET" || req.method === "POST")) {
           const token = sessionToken(req), profile = requireLobby(token, { allowJoker: true });
+          eventViews.check(profile.id,eventView);
+          if (eventView && !eventViews.current(profile.id)) throw Object.assign(new BoosterError("Открой событие снова.",409),{code:"EVENT_VIEW_EXPIRED"});
           let chestReceipt;
           if (req.method === "POST") {
             const input = await playableBody(req);
+            eventViews.check(profile.id,eventView);
             if (input.action === "join") {
               if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
               joker.join(profile,token);
@@ -836,7 +857,7 @@ function createGameServer({
         }
         if (visitor) {
           arenaRooms.enterLobby(visitor.id);
-          presence.touch(visitor.id);
+          if (!eventViews.current(visitor.id)) presence.touch(visitor.id);
           registrationCleanup.touch(visitor.id);
         }
         if (req.url === "/api/arenas" && req.method === "GET") {
@@ -874,6 +895,7 @@ function createGameServer({
           if (!visitor) throw new BoosterError("Сначала войди в игру.", 401);
           return reply(200, {
             online: true,
+            eventLobbyBusy: !!eventViews.current(visitor.id),
             eventVersion: events.stamp(),
             newsRevision: profiles.data.gameNews?.revision || 0,
             promotionVersion: require("./shop/weekend-promotions").version(profiles.promotionSettings().weekend, profiles.now()),
@@ -896,7 +918,7 @@ function createGameServer({
             throw new BoosterError("Сервер заполнен, попробуйте позже", 503);
           const opened = profiles.open(sessionToken(req));
           arenaRooms.enterLobby(opened.profile.id);
-          presence.touch(opened.profile.id);
+          if (!eventViews.current(opened.profile.id)) presence.touch(opened.profile.id);
           registrationCleanup.touch(opened.profile.id);
           opened.profile.online = true;
           if (opened.created)
@@ -1203,6 +1225,8 @@ function createGameServer({
               : "Не удалось сохранить профиль. Операция не выполнена.",
           code: [
             "ARENA_ACTIVE",
+            "EVENT_LOBBY_BUSY",
+            "EVENT_VIEW_EXPIRED",
             "ARENA_TEMPORARILY_CLOSED",
             "ACCOUNT_BANNED",
             "CHAT_MUTED",
@@ -1257,7 +1281,12 @@ function createGameServer({
     }
     if (socket.destroyed) return;
     if (req.url === "/ws/joker") {
-      joker.attach(req,socket,head,profiles.find(sessionToken(req)));return;
+      const profile=profiles.find(sessionToken(req));
+      const view=(req.headers["sec-websocket-protocol"] || "").split(",").map(s=>s.trim()).find(s=>s.startsWith("view."))?.slice(5);
+      if (profile && (eventViews.current(profile.id) || view) && eventViews.current(profile.id)!==view) {
+        socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
+      }
+      joker.attach(req,socket,head,profile);return;
     }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
@@ -1274,7 +1303,7 @@ function createGameServer({
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
       return;
     }
-    if (profile && joker.occupied(profile.id)) {
+    if (profile && (joker.occupied(profile.id) || eventViews.current(profile.id))) {
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
     }
     if (match) {
@@ -2368,7 +2397,7 @@ function createGameServer({
         ws.close(1012,'Game temporarily closed');
       }
       for(const room of rooms.values())for(const p of room.arena.players.values())if(p.isRemnant)room.arena.removePlayer(p.id);
-      arenaRooms.directory.players.clear();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();
+      arenaRooms.directory.players.clear();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();eventViews.views.clear();
       maintenance.release();
     })().catch(error=>{
       console.error('Завершение сеансов отложено до сохранения прогресса:',error.message);

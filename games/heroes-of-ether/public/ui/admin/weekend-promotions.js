@@ -2,7 +2,7 @@
 (() => {
   const node=(tag,text,className)=>{const n=document.createElement(tag);if(text)n.textContent=text;if(className)n.className=className;return n;};
   const button=(text,run)=>{const b=node('button',text);b.type='button';b.onclick=run;return b;};
-  const date=at=>new Date(at).toLocaleString('ru-RU',{timeZone:'Europe/Moscow',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+  const date=at=>new Date(at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
   const field=(form,label,type,value,min,max)=>{
     const wrap=node('label',label),input=node('input');input.type=type;input.value=value??'';
     if(min!==undefined)input.min=min;if(max!==undefined)input.max=max;
@@ -22,8 +22,8 @@
     render(data){
       this.data=data;this.dirty=false;this.offerDirty=false;this.scheduleDirty=false;this.root.replaceChildren();
       const header=node('div',null,'friday-heading');header.append(node('h2','Пятничные акции'),button('Обновить',()=>this.load(true)));this.root.append(header);
-      this.root.append(node('p','26 наборов: меняй название, цену, состав и лимит покупок. Расписание — по московскому времени. Сохранение сразу применяется в игре; ранее выданные награды сохраняются.'));
-      const state=node('p',!data.enabled?'Общий показ акций выключен в настройках игры.':!data.schedule.enabled?'Пятничные акции на паузе.':data.active?'Сейчас: '+data.offers.find(o=>o.id===data.active.offerId).name+' - до '+date(data.active.endsAt)+' МСК':'Показ включён. Ожидается ближайшая акция.','friday-state');this.root.append(state);
+      this.root.append(node('p','26 наборов: меняй название, цену, состав и лимит покупок. Сохранение сразу применяется в игре; ранее выданные награды сохраняются.'));
+      const state=node('p',!data.enabled?'Общий показ акций выключен в настройках игры.':!data.schedule.enabled?'Пятничные акции на паузе.':data.active?'Сейчас: '+data.offers.find(o=>o.id===data.active.offerId).name+' - до '+date(data.active.endsAt):'Показ включён. Ожидается ближайшая акция.','friday-state');this.root.append(state);
       this.status=node('p',null,'friday-message');this.status.setAttribute('role','status');this.root.append(this.status);
       const layout=node('div',null,'friday-columns');this.root.append(layout);
       this.renderOffers(layout,data);this.renderSchedule(layout,data);
@@ -76,7 +76,8 @@
       const panel=node('section',null,'friday-editor'),form=node('form',null,'friday-form');panel.append(node('h3','Расписание и порядок'),form);layout.append(panel);
       const enabled=field(form,'Показывать пятничные акции','checkbox',data.schedule.enabled);
       const timing=node('div',null,'friday-fields');form.append(timing);
-      const start=field(timing,'Первая пятница','date',data.schedule.startsOn),time=field(timing,'Начало, МСК','time',data.schedule.startTime),duration=field(timing,'Длительность, часы','number',data.schedule.durationHours,1,168);
+      const local=KillexLocalClock.offerInput(data.schedule.startsOn,data.schedule.startTime);
+      const start=field(timing,'Дата первого показа','date',local.date),time=field(timing,'Начало','time',local.time),duration=field(timing,'Длительность, часы','number',data.schedule.durationHours,1,168);
       const repeat=field(form,'Повторять цикл после последнего набора','checkbox',data.schedule.repeat);
       form.append(node('p','Один набор в неделю. Стрелки меняют порядок; убранный набор сохраняется в редакторе. Перенос первой пятницы начинает новый отсчёт показов и покупок.','muted'));
       let ids=[...data.schedule.offerIds];const order=node('ol',null,'friday-order');form.append(order);
@@ -94,8 +95,8 @@
       const save=node('button','Сохранить расписание');save.type='submit';form.append(save);
       form.oninput=()=>{this.scheduleDirty=true;};form.onchange=()=>{this.scheduleDirty=true;};
       form.onsubmit=e=>{e.preventDefault();if(this.offerDirty&&!confirm('Набор тоже изменён. Сохранить только расписание и отменить изменения набора?'))return;
-        this.save({action:'schedule',schedule:{enabled:enabled.checked,startsOn:start.value||null,startTime:time.value,durationHours:Number(duration.value),repeat:repeat.checked,offerIds:ids},reason:reason.value});};
-      panel.append(node('h3','Ближайшие показы - МСК'),node('p','По сохранённому расписанию'+(data.schedule.enabled?'':', показ на паузе')+'.','muted'));
+        this.save({action:'schedule',schedule:{enabled:enabled.checked,...KillexLocalClock.offerSchedule(start.value,time.value),durationHours:Number(duration.value),repeat:repeat.checked,offerIds:ids},reason:reason.value});};
+      panel.append(node('h3','Ближайшие показы'),node('p','По сохранённому расписанию'+(data.schedule.enabled?'':', показ на паузе')+'.','muted'));
       const list=node('ul',null,'friday-upcoming');data.upcoming.forEach(p=>list.append(node('li',date(p.startsAt)+' — '+date(p.endsAt)+' - '+p.name+' - '+p.votes+' гол.')));panel.append(list);
     }
     async save(payload){

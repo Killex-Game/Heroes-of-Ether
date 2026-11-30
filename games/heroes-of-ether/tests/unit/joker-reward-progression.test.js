@@ -16,7 +16,7 @@ test("every eligible scratch booster uses its tier's inclusive bounds", () => {
     const eligible = [...BOOSTERS.values()].filter(b => b.ready && b.tier === tier);
     for (const [index,b] of eligible.entries()) {
       for (const amount of [min,max]) {
-        const draws = [30,tierIndex,index,amount-min];
+        const draws = [36,tierIndex,index,amount-min];
         assert.deepEqual(rollCard(n => { const v=draws.shift(); assert(v>=0 && v<n); return v; }),{kind:"boosters",id:b.id,amount});
       }
     }
@@ -125,10 +125,10 @@ test("legacy confirmed wins and earned gems survive spent balances; staged rewar
   assert.equal(p.greatness,before);
 });
 
-test("booster contact on the boss applies measured damage alone and leaves physical absorption available",()=>{
+test("unlisted control effects leave the boss mobile and physical absorption available",()=>{
   const b=new JokerBattle([{id:"player"}],1000), p=b.players[0], part=b.tactics.parts[0];
   const before={...part};
-  for(const id of ["hook","glove","lock","stone","freeze","web","magician_card"])
+  for(const id of ["glove","lock","freeze","magician_card"])
     b.impact({boosterId:id,damage:SHOTS[id].damage},part,1100,p);
   assert.deepEqual(part,before);
   assert.equal(p.damage,SHOTS.magician_card.damage);

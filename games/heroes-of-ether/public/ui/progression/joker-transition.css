@@ -16,3 +16,10 @@ dialog.joker-transition[open] {
 @media (prefers-reduced-motion:reduce){.joker-loading-cards i{animation:none;}}
 .joker-loading-actions:not([hidden]) {display:flex;justify-content:center;gap:12px;margin-top:20px;}
 .joker-loading-actions :is(a,button) {padding:9px 14px;border-radius:8px;border:1px solid #b99469;background:#493043;color:#fff1df;text-decoration:none;font:600 15px system-ui;cursor:pointer;}
+
+dialog.joker-event-layer[open] {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  box-sizing: border-box; padding: 0; margin: 0; border: 0; border-radius: 0; overflow: hidden;
+  display: block; background: #302034;
+}
+.joker-event-layer iframe {display:block;width:100%;height:100%;border:0;}

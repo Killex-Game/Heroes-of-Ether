@@ -1,5 +1,6 @@
 "use strict";
 (() => {
+  if (!window.JokerTransition) return;
   const $=id=>document.getElementById(id),num=n=>Math.round(n||0).toLocaleString("ru-RU");
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
   const asset="assets/events/joker/", status=$("queue");
@@ -80,7 +81,7 @@
     if(!dlg.open)dlg.showModal();
   }
   async function api(body){
-    const res=await fetch("/api/joker",{cache:"no-store",...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{})});
+    const res=await fetch("/api/joker",{cache:"no-store",headers:{"X-Killex-Event-View":JokerTransition.view,...(body?{"Content-Type":"application/json"}:{})},...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",body:JSON.stringify(body)}:{})});
     const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");return data;
   }
   async function command(action,args={}){
@@ -108,9 +109,11 @@
     rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
   }
+  const rankingTime = new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   function render(){
     const s=state,ms=Math.max(0,s.boostUntil-s.now);
     slots.lobby(s);
+    if (Number.isFinite(s.rankingEndsAt)) $("rankingPeriod").textContent="Камни за день. Итоги "+rankingTime.format(s.rankingEndsAt)+".";
     $("wallet").textContent=num(s.gems);$("wins").textContent=num(s.wins)+" / 100";$("bar").value=s.wins;
     $("boost").disabled=!s.active||ms>0;
     $("boost").textContent=ms?"Камни ×3 ещё "+Math.ceil(ms/60000)+" мин.":"Камни ×3 на 3 часа за 250 эфира";
@@ -119,7 +122,8 @@
     $("chestCaption").textContent=s.pendingChest?"Получить купленный сундук":"Сундук беглецов за 50";$("chestPriceGem").hidden=!!s.pendingChest;
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
-    status.textContent=s.active?"Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до 1 минуты"):"Событие завершено";
+    status.textContent=!s.active?"Событие завершено":s.joiningFight?"В бою "+s.count+" / 15":
+      "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до 1 минуты");
     if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
       const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
       $("dailyPrizes").append(line);
@@ -231,11 +235,11 @@
   },()=>{feeding=false;stopSteering();});
   function connect(){
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
-    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker");ws=socket;
+    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker","view."+JokerTransition.view);ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
     let etherMap=[], previousMask=null, availableFood=[];
-    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
+    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();if(m.timedOut)message("Джокер скрылся","Время боя истекло.");return;}
       if(m.etherMap){etherMap=m.etherMap;return;}
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
@@ -367,7 +371,14 @@
           body.y+margin < -y/scale || body.y-margin > (h-y)/scale) continue;
       if(layer.boss){
         const part=layer.boss;
-        orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();stamp(portrait,part.x,part.y,part.r);ctx.restore();continue;
+        orb(part.x,part.y,part.r,"#6a293b");ctx.save();ctx.clip();stamp(portrait,part.x,part.y,part.r);ctx.restore();
+        if(b.bossShield)shields.draw(ctx,{effects:[{id:b.bossShield,remainingMs:1}]},{x:part.x,y:part.y,radius:part.r});
+        if(b.bossControls?.length){
+          ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+          effectArt.draw(ctx,b.bossControls,{x:x+part.x*scale,y:y+part.y*scale+part.r*scale*.4,radius:part.r,scale,density:dpr});
+          ctx.restore();
+        }
+        continue;
       }
       const p=layer.player,c=layer.cell,radius=layer.r;
       orb(c.x,c.y,radius,p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7");
@@ -410,6 +421,8 @@
     $("split").disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
     $("healthLabel").textContent=b.forming?"До начала боя":"Джокер";
     $("hp").textContent=b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000";
+    $("fightCountdown").hidden=b.forming || !b.fightEndsAt;
+    if (!$("fightCountdown").hidden) $("fightCountdown").textContent="До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000)));
     $("bossBar").hidden=b.forming;$("bossBar").value=b.hp;
     showElixirs(me.stacks);
     $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>negative[id]||state.loadout.items.find(i=>i.id===id)?.name).filter(Boolean).join(", ");

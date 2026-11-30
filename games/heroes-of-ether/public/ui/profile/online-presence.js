@@ -6,7 +6,7 @@
     eventVersion,
     profileRevision, newsRevision, promotionVersion;
   async function heartbeat() {
-    if (!ready || pending || document.hidden || document.body.dataset.screen !== 'lobby') return;
+    if (!ready || pending || window.JokerTransition?.active || document.hidden || document.body.dataset.screen !== 'lobby') return;
     pending = true;
     try {
       const response = await fetch("/api/presence", {
@@ -15,6 +15,7 @@
       });
       // Дочитываем тело, чтобы браузер завершил запрос до истечения тайм-аута.
       const value = await response.json();
+      if (response.ok && value.eventLobbyBusy) window.JokerTransition?.checkBusy();
       if(response.ok&&value.newsRevision!==undefined&&value.newsRevision!==newsRevision){newsRevision=value.newsRevision;document.dispatchEvent(new CustomEvent('killex:news-changed',{detail:newsRevision}));}
       if (response.ok && value.menuNotifications)
         document.dispatchEvent(

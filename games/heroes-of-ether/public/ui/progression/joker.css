@@ -297,3 +297,5 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 #bossDirection span::after {content:"";position:absolute;right:-2px;top:50%;transform:translateY(-50%);
   border-block:6px solid transparent;border-left:10px solid #fff1bb;filter:drop-shadow(0 0 2px #381224)}
 @media(max-width:700px),(max-height:500px){#bossDirection{width:29px;height:29px}}
+
+#fightCountdown:not([hidden]) { display: block; font-variant-numeric: tabular-nums; }

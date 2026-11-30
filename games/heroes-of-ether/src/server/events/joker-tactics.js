@@ -13,7 +13,21 @@ class JokerTactics {
     this.game=battle;this.parts=[Object.assign(battle.boss,{id:0,share:1})];this.splitCount=0;
     this.lasers=null;this.ropes=[];this.escapes=0;this.escapeReady=0;this.panic=false;
     this.attackAt=start+4500;this.decisionAt=start+1500;this.chaseUntil=0;this.target=null;
+    this.nextShieldAt=start+45000;this.lastShield=null;
     this.nextSplit=start+20000;this.healed=0;
+  }
+  shield(now) {
+    const effects=this.game.physics.combat.bossTarget.effects;
+    return ["clan_shield","golden_shield"].find(id=>effects[id]>now);
+  }
+  equipShield(now) {
+    const effects=this.game.physics.combat.bossTarget.effects;
+    const id=this.lastShield ? (this.lastShield==="clan_shield"?"golden_shield":"clan_shield")
+      : (this.game.rng()<.5?"clan_shield":"golden_shield");
+    this.lastShield=id;
+    delete effects.clan_shield; delete effects.golden_shield;
+    effects[id]=now+BOOSTERS.get(id).durationMs;
+    this.nextShieldAt=now+70000;
   }
   radius(part){return radiusForMass(Math.min(20000,this.game.hp/3)*part.share);}
   canEat(part,cell){
@@ -100,14 +114,24 @@ class JokerTactics {
       this.game.boss = main;
     }
     const g=this.game,main=this.parts[0],targets=g.players.filter(p=>eligible(p,now)),near=closest(targets,main);
+    const combat=g.physics.combat, actor=combat.bossTarget, effects=actor.effects;
+    if (now>=this.nextShieldAt) this.equipShield(now);
+    let pulled=false;
+    if (combat.pulls.has(actor.id)) {
+      combat.alive(actor.id,actor.lifeId);
+      pulled=combat.movePull(actor,now);
+    }
+    const rooted=effects.web>now;
     if(g.hp<=20000)this.panic=true;
-    if(this.panic && this.escapes<2 && now>=this.escapeReady)this.escape(now,near);
+    if(!rooted && !pulled && this.panic && this.escapes<2 && now>=this.escapeReady)this.escape(now,near);
     if(now>=this.decisionAt){this.target=near;this.chaseUntil=near&&this.game.rng()<.58?now+3200:0;this.decisionAt=now+6800;}
-    if(now>=this.nextSplit && this.splitCount<3){if(near && distance(main,near)<this.radius(main)+480 && g.rng()<.5)this.split(now,near);else this.nextSplit=now+5000;}
+    if(!rooted && !pulled && now>=this.nextSplit && this.splitCount<3){if(near && distance(main,near)<this.radius(main)+480 && g.rng()<.5)this.split(now,near);else this.nextSplit=now+5000;}
     const phase=(now-g.start)/1000;
     for(const p of this.parts){
-      const combat=g.physics.combat;
-      const moveTime=dt*(combat.laserSlowed.has(combat.bossTarget)?laser.speedMultiplier:1);
+      if (rooted || pulled) continue;
+      const stoneFactor=effects.stone>now?require("./joker-weapons").stone.speedFactor:1;
+      const shieldFactor=effects.golden_shield>now?1+BOOSTERS.get("golden_shield").speedBonus:1;
+      const moveTime=dt*stoneFactor*shieldFactor*(combat.laserSlowed.has(combat.bossTarget)?laser.speedMultiplier:1);
       if(this.escapeGoal&&now<this.escapeUntil){this.move(p,this.escapeGoal.x+(p.id%2)*70,this.escapeGoal.y+(p.id%3)*50,610,moveTime);}
       else if(now<p.launchUntil){this.move(p,p.x+Math.cos(p.launch)*120,p.y+Math.sin(p.launch)*120,380,moveTime);}
       else if(this.target&&eligible(this.target,now)&&this.chaseUntil>now){
@@ -126,7 +150,7 @@ class JokerTactics {
   }
   view(now){
     const l=this.lasers;
-    return {bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
+    return {bossShield:this.shield(now)||null,bossControls:["web","stone"].filter(id=>this.game.physics.combat.bossTarget.effects[id]>now),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
       rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,armed:now>=l.fire,reach:laser.reach}:null,ropes:this.ropes,
       splits:this.splitCount,escapes:this.escapes};
   }

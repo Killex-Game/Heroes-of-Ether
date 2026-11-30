@@ -27,7 +27,7 @@ const keys=require("../../../public/shared/quick-slot-rules").keys;
 class JokerEvent {
   constructor(store,events,clock){
     this.store=store;this.events=events;this.clock=clock;
-    this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
+    this.openFights=new Set();this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
     this.ws=new WebSocket.Server({noServer:true,maxPayload:4096,perMessageDeflate:false});
     this.emotes=new (require("../arena/emotes").ArenaEmotes)();
     this.topCache=null;this.nextStep=0;this.blocked=()=>false;
@@ -43,8 +43,11 @@ class JokerEvent {
     },undefined,undefined,batch);
   }
   nextRoom(runId,now){
+    for(const room of this.openFights){
+      if(room.runId===runId && !room.end && room.hp>0 && now<room.fightEndsAt && room.players.length<15)return room;
+    }
     for(const room of this.formingRooms){
-      if(room.runId===runId && room.deadline>now && room.players.length<15)return room;
+      if(room.runId===runId && room.players.length<15)return room;
     }
     return null;
   }
@@ -58,9 +61,9 @@ class JokerEvent {
       const rows=rankings.leaders(this.store.data,run,day).slice(0,100).map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
       this.topCache={id:run.id,day,until:at+5000,rows};
     }
-    return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.forming?queue.players.length:0,
+    return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
       deadline:queue?.forming?queue.deadline:0,
-      room:room?.id||null,prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
+      room:room?.id||null,rankingEndsAt:rankings.dayEnd(rankings.dayAt(at)),prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
   join(p,token){
     if(p.testBot)throw new BoosterError("Эта арена доступна только игрокам.",403);
@@ -69,7 +72,7 @@ class JokerEvent {
     if(this.occupied(p.id))return;
     let room=this.nextRoom(run.id,at);
     if(!room){
-      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+60000;
+      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.creditedEntrants=new Set();room.forming=true;room.deadline=at+60000;
       room.queueNatural = (actor,amount,complete) => {
         const token = room.tokens.get(actor.id);
         const requestId = "joker-ether-" + actor.etherVisit + "-" + ((actor.etherSeq || 0) + 1);
@@ -84,14 +87,21 @@ class JokerEvent {
       };
       this.rooms.add(room);this.formingRooms.add(room);
     }
+    if (!room.forming && !room.creditedEntrants.has(p.id)) {
+      this.store.transactWorld(token,"joker-late-"+room.id,"joker-late:"+room.id,
+        profile=>require("./joker-achievements").record(profile,{joker_pursuit:1}),
+        ()=>({profileIds:[p.id],clanIds:[],profileDraft:"owned"}));
+      room.creditedEntrants.add(p.id);
+    }
     const actor=room.addPlayer({id:p.id,name:p.name,equipped:loadout.selected(p)});
     syncAppearance(actor,p,this.store,at);
-    if(room.players.length===15)this.formingRooms.delete(room);
+    if (room.players.length===15) {this.formingRooms.delete(room);this.openFights.delete(room);}
+    if (!room.forming) actor.protectedUntil=actor.guardUntil=at+4500;
     actor.etherVisit=require("node:crypto").randomUUID();
     abilities.start(actor,p,at);
     require("../arena/accessory-passives").start(room.physics,actor,at);
     room.tokens.set(p.id,token);this.positions.set(p.id,room);
-    this.waiting.set(p.id,{at,seen:at,runId:run.id});
+    if (room.forming) this.waiting.set(p.id,{at,seen:at,runId:run.id});
   }
   leave(id){
     this.waiting.delete(id);
@@ -99,7 +109,10 @@ class JokerEvent {
     if(room && !room.end){
       const player=room.players.find(p=>p.id===id);player.abandoned=true;room.physics.removePlayer(id);
       this.positions.delete(id);room.tokens.delete(id);
-      if(room.forming){room.players=room.players.filter(p=>p!==player);if(room.players.length)this.formingRooms.add(room);else this.clean(room);}
+      room.players=room.players.filter(p=>p!==player);
+      if (!room.players.length) this.clean(room);
+      else if (room.forming) this.formingRooms.add(room);
+      else this.openFights.add(room);
     }
     const ws=this.peers.get(id);if(ws)ws.close(1000);
   }
@@ -184,10 +197,12 @@ class JokerEvent {
         }
         room.step(Math.min(at,room.deadline));
         for(const p of room.players){
+          room.creditedEntrants.add(p.id);
           this.waiting.delete(p.id);
           if(!this.peers.has(p.id))p.offline=at;
         }
         this.formingRooms.delete(room);room.begin(at);
+        if (room.players.length<15) this.openFights.add(room);
       }
       for(const p of room.players){
         if(p.bot||p.abandoned||room.end)continue;
@@ -199,7 +214,7 @@ class JokerEvent {
       if(room.end){
         if(room.retryAt>at)continue;
         try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error("Joker reward settlement:",e.name);continue;}
-        this.send(room,{finished:true});this.clean(room);this.topCache=null;
+        this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
       }else{
         this.send(room,{battle:room.view(at),now:at});
         for(const actor of room.ranking())this.updateHud(room,actor,at);
@@ -224,7 +239,7 @@ class JokerEvent {
     const validate=()=>{
       const now=this.clock(),p=this.store.find(token);
       if(!p||this.disabled?.()||this.blocked(actor.id)||this.peers.get(actor.id)!==ws||
-          this.positions.get(actor.id)!==room||room.end||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
+          this.positions.get(actor.id)!==room||room.end||(!room.forming && now>=room.fightEndsAt)||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
         throw new BoosterError("Этот бой или жизнь уже завершились.",409);
       if(!special){
         const item=loadout.equippedItem(p,actor.equipped,index,now);
@@ -277,9 +292,10 @@ class JokerEvent {
   }
   clean(room){
     for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}
-    this.formingRooms.delete(room);this.rooms.delete(room);
+    this.formingRooms.delete(room);this.openFights.delete(room);this.rooms.delete(room);
   }
   settle(room){
+    if (room.timedOut) return;
     const ranked=room.ranking(),token=room.tokens.get(ranked[0].id),ids=ranked.map(p=>p.id);
     this.store.transactWorld(token,"joker-win-"+room.id,"joker-win:"+room.id,(_p,_world,participants)=>{
       const byId=new Map(participants.map(p=>[p.id,p]));

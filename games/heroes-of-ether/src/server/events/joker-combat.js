@@ -26,7 +26,10 @@ class JokerCombat extends Combat {
     if(id!==this.bossTarget.id)return super.alive(id,life);
     if(life!==this.bossTarget.lifeId||this.battle.forming||!this.battle.hp)return null;
     const parts=this.battle.tactics.parts;
-    for(const part of parts)part.radius=this.battle.tactics.radius(part);
+    for(const part of parts){
+      part.radius=this.battle.tactics.radius(part);
+      part.mass=Math.min(20000,this.battle.hp/3)*part.share;
+    }
     return Object.assign(this.bossTarget,{parts,x:parts[0].x,y:parts[0].y,stopped:true});
   }
   bossCast(part,angle,id,now){
@@ -61,7 +64,19 @@ class JokerCombat extends Combat {
   impact(shot,target,now,part,...other){
     if(target!==this.bossTarget)return super.impact(shot,target,now,part,...other);
     const owner=this.arena.players.get(shot.ownerId);
-    if(owner&&!owner.abandoned)this.battle.impact(shot,part,now,owner);
+    if (!owner || owner.abandoned) return;
+    this.alive(target.id,target.lifeId);
+    const booster=shot.effectBooster || shot.petBooster || BOOSTERS.get(shot.boosterId);
+    const shield=this.battle.tactics.shield(now);
+    if (shield && (booster.kind==="awl" || (booster.id==="pet_glove" && shield==="golden_shield"))) {
+      this.shieldSound(shot,target,part);
+      this.removeShields(target,now,owner.id);
+    } else if (shield && booster.kind!=="fire" && booster.kind!=="cake" &&
+               (shield==="clan_shield" || !["sword","card"].includes(booster.kind))) {
+      return super.impact(shot,target,now,part,...other);
+    }
+    if (shot.boosterId==="hook") return super.impact(shot,target,now,part,...other);
+    this.battle.impact(shot,part,now,owner);
   }
   recordContact(shot,target){
     super.recordContact(shot,target===this.bossTarget?null:target);

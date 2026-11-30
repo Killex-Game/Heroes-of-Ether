@@ -2,13 +2,13 @@
 (() => {
   const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
   const date=n=>new Date(n).toLocaleString('ru-RU');
-  const inputDate=n=>new Date(n+3*3600000).toISOString().slice(0,16);
+  const inputDate=n=>KillexLocalClock.input(n);
   class ClanSeasons {
     constructor({api}){this.api=api;this.root=document.getElementById('clanSeasonsPanel');this.generation=0;}
     lock(){this.generation++;this.pending=null;this.root.replaceChildren();}
     async load(){const g=this.generation;try{const data=await this.api('clan-seasons');if(g===this.generation)this.render(data);}catch(e){if(g===this.generation)this.root.textContent=e.message;}}
     renderSchedule(data){
-      const range=s=>new Date(s.start+10800000).toLocaleDateString('ru-RU',{timeZone:'UTC'})+' - '+new Date(s.end-1+10800000).toLocaleDateString('ru-RU',{timeZone:'UTC'});
+      const range=s=>new Date(s.start).toLocaleDateString('ru-RU')+' - '+new Date(s.end-1).toLocaleDateString('ru-RU');
       this.root.append(node('p','Сейчас '+data.current.name.toLowerCase()+' с '+range(data.current)));
       this.root.append(node('p','В расписании выбирай тип будущих двухмесячных периодов. Досрочная смена ниже завершает текущий сезон и запускает новый до конца этого периода.'));
       this.renderSwitch(data);
@@ -58,9 +58,9 @@
     render(data){
       this.root.replaceChildren(node('h2','Сезоны кланов'));
       if(data.automatic){this.renderSchedule(data);return;}
-      this.root.append(node('p','Во время сезона клановые битвы и лиги заменяют ежедневные задания. После его окончания задания возвращаются, если ещё не наступило 20:00 МСК. Уже заработанные награды сохраняются.'));
+      this.root.append(node('p','Во время сезона клановые битвы и лиги заменяют ежедневные задания. После его окончания задания возвращаются, если время выдачи заданий ещё не истекло. Уже заработанные награды сохраняются.'));
       const form=node('form'), fields={};
-      for(const [key,label,type] of [['name','Название сезона','text'],['startsAt','Начало, МСК','datetime-local'],['endsAt','Окончание, МСК','datetime-local'],['reason','Причина для журнала','text']]){
+      for(const [key,label,type] of [['name','Название сезона','text'],['startsAt','Начало','datetime-local'],['endsAt','Окончание','datetime-local'],['reason','Причина для журнала','text']]){
         const l=node('label',label),input=node('input');input.type=type;input.required=true;input.maxLength=key==='name'?80:500;
         if(type==='datetime-local')input.value=inputDate(data.serverNow+(key==='endsAt'?7*86400000:3600000));
         l.append(input);form.append(l);fields[key]=input;
@@ -77,10 +77,10 @@
         catch(e){if(g===this.generation)status.textContent=e.message;}
         finally{this.busy=false;submit.disabled=false;}
       };
-      form.onsubmit=e=>{e.preventDefault();run({action:'announce',name:fields.name.value,reason:fields.reason.value,immediate:now.checked,startsAt:Date.parse(fields.startsAt.value+':00+03:00'),endsAt:Date.parse(fields.endsAt.value+':00+03:00')});};
+      form.onsubmit=e=>{e.preventDefault();run({action:'announce',name:fields.name.value,reason:fields.reason.value,immediate:now.checked,startsAt:Date.parse(fields.startsAt.value),endsAt:Date.parse(fields.endsAt.value)});};
       for(const s of [...data.seasons].reverse()){
         const row=node('article');row.className='clan-season-admin-row';
-        row.append(node('strong',s.name),node('p',`${date(s.startsAt)} — ${date(s.endsAt)} МСК`),node('p',s.cancelled?'Отменён':s.endsAt<=data.serverNow?'Завершён':s.startsAt<=data.serverNow?'Идёт сейчас':'Запланирован'));
+        row.append(node('strong',s.name),node('p',`${date(s.startsAt)} — ${date(s.endsAt)}`),node('p',s.cancelled?'Отменён':s.endsAt<=data.serverNow?'Завершён':s.startsAt<=data.serverNow?'Идёт сейчас':'Запланирован'));
         if(!s.cancelled && s.endsAt>data.serverNow){const stop=node('button',s.startsAt>data.serverNow?'Отменить сезон':'Завершить сезон');stop.type='button';stop.onclick=()=>{const reason=prompt('Причина изменения для журнала');if(reason?.trim().length>=3)run({action:'stop',id:s.id,reason});};row.append(stop);}
         this.root.append(row);
       }

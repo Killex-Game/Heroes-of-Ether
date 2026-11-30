@@ -1,8 +1,8 @@
 "use strict";
 (() => {
   const node=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
-  const stamp=ms=>ms===null?'':new Date(ms+3*3600000).toISOString().slice(0,16);
-  const instant=s=>s?Date.parse(s+':00+03:00'):null;
+  const stamp=ms=>ms===null?'':KillexLocalClock.input(ms);
+  const instant=s=>s?Date.parse(s):null;
   class MaintenancePanel {
     constructor({api}){this.api=api;this.generation=0;this.root=document.getElementById('maintenancePanel');}
     lock(){this.generation++;this.state=null;this.pending=null;this.root.replaceChildren();}
@@ -15,7 +15,7 @@
       const s=this.state;this.root.replaceChildren();
       const header=node('div');header.className='section-title';const title=node('h2','Технические работы'),refresh=node('button','Обновить');refresh.type='button';refresh.onclick=()=>this.load();header.append(title,refresh);
       const current=node('p');current.className='service-current';this.current=current;
-      const hint=node('p','Время указано по МСК. Выбранный режим действует с начала включительно до окончания. При закрытии прогресс сохраняется, игровые сеансы завершаются; админка остаётся доступна.');hint.className='muted';
+      const hint=node('p','Выбранный режим действует с начала включительно до окончания. При закрытии прогресс сохраняется, игровые сеансы завершаются; админка остаётся доступна.');hint.className='muted';
       const form=node('form');form.id='maintenanceForm';const rows=[];
       for(const mode of s.modes){
         const value=s.windows.find(w=>w.mode===mode.id),box=node('fieldset');box.className='service-mode';
@@ -23,7 +23,7 @@
         box.append(node('p','Заглушка: «'+mode.title+'»'));
         const grid=node('div');grid.className='service-dates';
         const inputs=['startsAt','endsAt'].map((key,i)=>{
-          const label=node('label',i?'До (МСК)':'С (МСК)'),input=node('input');input.type='datetime-local';input.id='service-'+mode.id+'-'+key;
+          const label=node('label',i?'До':'С'),input=node('input');input.type='datetime-local';input.id='service-'+mode.id+'-'+key;
           input.value=stamp(value[key]??(s.serverNow+i*3600000));label.append(input);grid.append(label);return input;
         });
         const automatic=node('p');automatic.className='service-automatic';box.append(automatic);
@@ -54,7 +54,7 @@
       for(const row of this.rows){
         const auto=row.mode==='failure'&&s.automatic?.active;
         row.check.checked=auto||row.manual;row.check.disabled=!!auto;
-        row.automatic.textContent=auto?'Обнаружен автоматически: '+s.automatic.faults.map(v=>window.KillexOwnerMonitoring.reason(v)).join(', ')+'. С '+new Date(s.automatic.since).toLocaleString('ru-RU',{timeZone:'Europe/Moscow'})+' МСК.':'';
+        row.automatic.textContent=auto?'Обнаружен автоматически: '+s.automatic.faults.map(v=>window.KillexOwnerMonitoring.reason(v)).join(', ')+'. С '+new Date(s.automatic.since).toLocaleString('ru-RU')+'.':'';
         row.automatic.hidden=!auto;
       }
     }
