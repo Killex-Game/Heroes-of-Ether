@@ -65,7 +65,7 @@
   const titleSets = Object.freeze([{"id":"novice","name":"Новичок","degree":1,"hat":"Шапка новичка","bow":"Бабочка новичка"},{"id":"experienced","name":"Опытный","degree":2,"hat":"Кепка следопыта","bow":"Узел следопыта"},{"id":"expert","name":"Знаток","degree":3,"hat":"Берет знатока","bow":"Сапфировый узел"},{"id":"sage","name":"Мудрец","degree":4,"hat":"Чалма мудреца","bow":"Лунный шёлк"},{"id":"master","name":"Мастер","degree":5,"hat":"Картуз мастера","bow":"Искусная работа"},{"id":"pro","name":"Профи","degree":6,"hat":"Треуголка профи","bow":"Изумрудный акцент"},{"id":"prince","name":"Принц","degree":7,"hat":"Венец принца","bow":"Княжеский шёлк"},{"id":"king","name":"Король","degree":8,"hat":"Королевский венец","bow":"Королевский узел"},{"id":"emperor","name":"Император","degree":9,"hat":"Диадема императора","bow":"Имперский бархат"},{"id":"boss","name":"Герой","degree":10,"hat":"Венец Эфира","bow":"Сияние Эфира"}].map(Object.freeze));
   const titleHatVersions = Object.freeze({
     expert: "v2", sage: "v3", master: "v2", pro: "v2",
-    prince: "v3", king: "v3", emperor: "v2", boss: "v2",
+    prince: "v3", king: "v3", emperor: "v4", boss: "v4",
   });
   const extraAbilities = {
     viking_hat: [["fire_sword", 3, "Меч"], ["meat", 3, "Мясо"]],
