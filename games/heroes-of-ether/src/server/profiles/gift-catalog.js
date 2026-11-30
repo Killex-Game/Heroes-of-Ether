@@ -55,8 +55,8 @@ const gifts = Object.freeze(
       icon: "assets/gifts/prism-v1/128/" + id + ".webp",
     }),
   ),
-  ...[["hex", "Чары", 10, 15, 30], ["infection", "Заражение", 20, 25, 45],
-    ["curse", "Проклятье", 25, 35, 60]].map(([id, name, bundlePercent, price, minutes]) => Object.freeze({
+  ...[["hex", "Чары", 10, 15, 60], ["infection", "Заражение", 20, 25, 45],
+    ["curse", "Проклятье", 25, 35, 30]].map(([id, name, bundlePercent, price, minutes]) => Object.freeze({
       id, name, bundlePercent, currency: "bucks", price, durationMs: minutes * 60000, category: "debuff",
       description: `−${bundlePercent}% к опыту\n−${bundlePercent}% к скорости\n−${bundlePercent}% к силе и длительности своих бустеров\n+${bundlePercent}% к урону и длительности вражеских бустеров`,
       icon: `assets/gifts/sets-v1/128/${id}.webp`,
