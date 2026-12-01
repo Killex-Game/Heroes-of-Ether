@@ -4,6 +4,7 @@ const { JokerTactics,eligible }=require("./joker-tactics");
 
 const sandbox = require("../arena/arena-names").groups.find(group=>group.id==="sandbox").world;
 const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.height*33/34), HP = 384000;
+const PLAYER_START_MASS = 1000;
 const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
 const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../arena/arena-simulation");
 const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
@@ -34,8 +35,8 @@ function damage(battle,p,amount) {
   p.damage += taken;
 }
 function newActor(person,index,{x,y}) {
-  return {...person,x,y,aimX:x,aimY:y,mass:1400,damage:0,stacks:0,ready:0,
-    radius:radius(1400),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
+  return {...person,x,y,aimX:x,aimY:y,mass:PLAYER_START_MASS,damage:0,stacks:0,ready:0,
+    radius:radius(PLAYER_START_MASS),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
     effects:{},itemReady:{},uses:{},nextContact:0,botChoice:index,abandoned:false,life:1,spawnSerial:1};
 }
 class JokerBattle {
@@ -143,14 +144,14 @@ class JokerBattle {
 
     const bossParts=this.tactics.parts.map(part=>({x:part.x,y:part.y,radius:this.tactics.radius(part)}));
     occupants.set("boss",{id:"boss",parts:bossParts});
-    const radiusAtSpawn=radius(1400);
+    const radiusAtSpawn=radius(PLAYER_START_MASS);
     const occupied=[...occupants.values()].filter(p=>p.id!==id&&!p.dead&&!p.abandoned).flatMap(p=>this.bodies(p));
     const clearance=point=>{
       let nearest=Infinity;
       for(const cell of occupied) nearest=Math.min(nearest,dist(cell,point)-radiusAtSpawn-cell.radius);
       return nearest;
     };
-    let best=this.physics.chooseSpawn(id,1400),space=clearance(best);
+    let best=this.physics.chooseSpawn(id,PLAYER_START_MASS),space=clearance(best);
     if(space<RULES.SPAWN_MARGIN){
       for(let y=1;y<=5;y++)for(let x=1;x<=7;x++){
         const spot={x:x*WIDTH/8,y:y*HEIGHT/6},margin=clearance(spot);
@@ -281,7 +282,7 @@ class JokerBattle {
       if(p.abandoned||p.respawnAt>now)continue;
       if(p.respawnAt){
         const safe=this.spawnFor(p.id);
-        Object.assign(p,safe);p.mass=1400;p.radius=radius(p.mass);p.protectedUntil=p.guardUntil=now+4500;p.dead=false;
+        Object.assign(p,safe);p.mass=PLAYER_START_MASS;p.radius=radius(p.mass);p.protectedUntil=p.guardUntil=now+4500;p.dead=false;
         p.aimX=p.x;p.aimY=p.y;delete p.respawnAt;passives.start(arena,p,now);
       }
       const b=this.tactics.parts.reduce((a,t)=>dist(p,t)<dist(p,a)?t:a);

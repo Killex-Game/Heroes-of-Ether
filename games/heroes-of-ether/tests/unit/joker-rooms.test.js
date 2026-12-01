@@ -117,9 +117,9 @@ test("one payment persists until a destination is chosen and retries after openi
 test("W uses ordinary per-part feed cost, cooldown and life sequence with isolated pellets",()=>{
   const b=new JokerBattle([{id:"p",name:"Hero"}],1000),p=b.players[0];b.forming=true;
   b.aim(p,100,100);
-  assert(b.split(p,1100));assert(b.feed(p,1200,1));assert.equal(p.mass,1390);
+  assert(b.split(p,1100));assert(b.feed(p,1200,1));assert.equal(p.mass,990);
   assert.equal(b.physics.ether.length,2);assert(!b.feed(p,1201,1));assert(!b.feed(p,1210,2));
-  assert(b.feed(p,1400,3));assert.equal(p.mass,1380);
+  assert(b.feed(p,1400,3));assert.equal(p.mass,980);
   const c=new JokerBattle([],1000);assert.equal(c.physics.ether.length,0);
   b.physics.moveFeed(63000);assert.equal(b.physics.ether.length,0);
 });

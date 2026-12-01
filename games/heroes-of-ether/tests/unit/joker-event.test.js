@@ -4,6 +4,19 @@ const {JokerBattle,ELIXIR,HP,collect,strength,SHOTS,massForBoss}=require("../../
 const {JokerEvent}=require("../../src/server/events/joker-event");
 const {rollCard,mutate,payout,privateView,albumPictures,regalia}=require("../../src/server/events/joker-rewards");
 const make=(n=1)=>new JokerBattle(Array.from({length:n},(_,i)=>({id:"p"+i,name:"Hero "+i})),1000,()=>.4);
+test("Joker starts new lives at 1000 and carries warmup mass into the fight",()=>{
+ const battle=make(), first=battle.players[0];
+ const {radius}=require("../../src/server/events/joker-player-parts");
+ assert.equal(first.mass,1000);assert.equal(first.radius,radius(1000));
+ for(const orb of battle.food)orb.returnsAt=Infinity;
+ first.mass=1250;first.radius=radius(first.mass);
+ battle.begin(2000);assert.equal(first.mass,1250);
+ const late=battle.addPlayer({id:"late",name:"Late"});
+ assert.equal(late.mass,1000);assert.equal(late.radius,radius(1000));
+ first.dead=true;first.respawnAt=2100;
+ battle.advance(2100,0);
+ assert.equal(first.mass,1000);assert.equal(first.radius,radius(1000));
+});
 test("boss arena keeps sandbox proportions; pickups and escape anchors stay inside the field",()=>{
  const b=make();assert.equal(b.width,2970);assert.equal(b.height,1980);
  for(const p of [...b.elixirs,...b.food])assert(p.x>0&&p.y>0&&p.x<b.width&&p.y<b.height);
@@ -29,25 +42,25 @@ test("elixir ladder, whole salvo, invalid inputs and last permanent charge",()=>
 test("eight player parts share mass and elixirs, survive individual bites and merge again",()=>{
  const b=make(),p=b.players[0];b.forming=true;b.aim(p,p.x+250,p.y);
  for(const at of [1100,1200,1300])assert(b.split(p,at));
- assert.equal(b.bodies(p).length,8);assert(!b.split(p,1500));assert.equal(p.mass,1400);
+ assert.equal(b.bodies(p).length,8);assert(!b.split(p,1500));assert.equal(p.mass,1000);
  const detached=p.parts[7];detached.x=100;detached.y=100;
  Object.assign(b.elixirs[0],{x:100,y:100,returnsAt:0});p.stacks=5;
  b.collectElixirs(p,1550);assert.equal(p.stacks,5);assert(b.elixirs[0].returnsAt>1550);
  b.hp=200000;b.tactics.eat(p,1600,detached);assert.equal(p.parts.length,7);
- assert.equal(p.mass,1225);assert.equal(b.hp,200175);assert(!p.respawnAt);
+ assert.equal(p.mass,875);assert.equal(b.hp,200125);assert(!p.respawnAt);
  for(const c of p.parts)Object.assign(c,{x:500,y:500,vx:0,vy:0});
  for(const f of b.food)f.returnsAt=Infinity;
  p.nextMassDecayAt=36000; // Isolate the merge from the ordinary timed loss of mass.
- b.aim(p,500,500);b.advance(35000,0);assert.equal(b.bodies(p).length,1);assert.equal(p.mass,1225);
+ b.aim(p,500,500);b.advance(35000,0);assert.equal(b.bodies(p).length,1);assert.equal(p.mass,875);
 });
 test("natural ether is collected once in warmup and only after a confirmed credit",()=>{
  const b=make(),p=b.players[0],f=b.food[39];b.forming=true;
  for(const other of b.food)if(other!==f)other.returnsAt=Infinity;
  Object.assign(p,{x:f.x,y:f.y,aimX:f.x,aimY:f.y});let total=0;
- b.creditNatural=()=>false;b.advance(1100,0);assert(!f.returnsAt);assert.equal(p.mass,1400);
+ b.creditNatural=()=>false;b.advance(1100,0);assert(!f.returnsAt);assert.equal(p.mass,1000);
  b.creditNatural=(_p,n)=>{total+=n;return true;};
  b.advance(1200,0);b.advance(1300,0);
- assert.equal(f.value,10);assert.equal(total,10);assert.equal(p.mass,1410);assert.equal(f.returnsAt,4200);
+ assert.equal(f.value,10);assert.equal(total,10);assert.equal(p.mass,1010);assert.equal(f.returnsAt,4200);
 });
 test("boss HP, radius, credited damage and absorb floor",()=>{
  const b=make();assert.equal(b.hp,384000);assert.equal(massForBoss(HP),20000);assert.equal(massForBoss(60000),20000);assert.equal(massForBoss(15000),5000);
@@ -133,7 +146,7 @@ test("PvP uses each part, honours spawn protection and grants mass without boss 
  assert(b.split(v,1100));const [first,other]=v.parts;
  Object.assign(e,{x:first.x,y:first.y,mass:9800});other.x=100;other.y=100;
  v.guardUntil=1200;b.resolvePlayerBites(1150);assert.equal(v.parts.length,2);
- b.resolvePlayerBites(1300);assert.equal(e.mass,10000);assert.equal(v.mass,700);assert(!v.parts&&!v.respawnAt);
+ b.resolvePlayerBites(1300);assert.equal(e.mass,10000);assert.equal(v.mass,500);assert(!v.parts&&!v.respawnAt);
  Object.assign(e,{x:v.x,y:v.y});b.resolvePlayerBites(1400);
  assert(v.respawnAt>1400);assert.equal(e.damage,0);assert.equal(b.hp,HP);
 });
@@ -144,7 +157,7 @@ test("dense ether map is transmitted once per socket and a small availability ma
  for(const other of b.food)if(other!==f)other.returnsAt=Infinity;
  Object.assign(p,{x:f.x,y:f.y,aimX:f.x,aimY:f.y});b.collectFood(p,1200);
  const present=now=>(Buffer.from(b.view(now).etherMask,"base64")[39>>3]&(1<<(39%8)))!==0;
- assert(!present(1200));assert(present(4200));assert.equal(p.mass,1410);
+ assert(!present(1200));assert(present(4200));assert.equal(p.mass,1010);
  const frames=[],ws={readyState:1,bufferedAmount:0,send:s=>frames.push(JSON.parse(s))};
  b.tokens=new Map([[p.id,"t"]]);const sender={peers:new Map([[p.id,ws]])};
  for(let i=0;i<2;i++)JokerEvent.prototype.send.call(sender,b,{battle:b.view(4200)});
@@ -161,9 +174,9 @@ test("queued pickups are reserved, released on failure and credited exactly once
  for(const food of b.food)food.returnsAt=Infinity;
  f.returnsAt=0;Object.assign(p,{x:f.x,y:f.y});
  let resolve,requests=0;b.queueNatural=(_p,amount,cb)=>{requests++;assert(amount>0);resolve=cb;};
- b.collectFood(p,1000);b.collectFood(p,1010);assert.equal(requests,1);assert.equal(p.mass,1400);
+ b.collectFood(p,1000);b.collectFood(p,1010);assert.equal(requests,1);assert.equal(p.mass,1000);
  resolve(false);assert(!f.reserved&&!f.returnsAt);
- b.collectFood(p,1020);resolve(true);assert(p.mass>1400 && f.returnsAt>1020);
+ b.collectFood(p,1020);resolve(true);assert(p.mass>1000 && f.returnsAt>1020);
  b.collectFood(p,1030);assert.equal(requests,2);
 });
 
