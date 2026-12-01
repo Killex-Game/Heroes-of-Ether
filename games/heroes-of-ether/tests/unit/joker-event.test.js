@@ -109,12 +109,13 @@ test("one selected card is credited including empty, other two are revealed only
  doIt("choose",{deck:id,slot:1});assert.equal(p.wallet.coins,0);assert.equal(p.account,undefined);assert.equal(p.joker.lastPrize.cards.length,3);
  assert.throws(()=>doIt("choose",{deck:id,slot:0}));doIt("dismiss",{deck:id});assert(p.joker.lastPrize.seen);
 });
-test("victory ×3 includes personal podium, expires after three hours, 100 wins unlock album and medal",()=>{
+test("victory ×3 includes personal podium, expires after one hour, 100 wins unlock album and medal",()=>{
  const p={wallet:{bucks:250},inventory:{}},store={transactProfile:(t,i,s,fn)=>fn(p)};
  mutate(store,"t",{action:"boost",requestId:randomUUID()},"r",1000);assert.equal(p.wallet.bucks,0);
- const u=p.joker.runs.r;assert.equal(u.boostUntil,10801000);u.wins=98;
- payout(p,"r",1,{id:"a",end:10800999},100);assert.equal(u.gems,24);
- payout(p,"r",2,{id:"b",end:10801000},90);assert.equal(u.gems,31);assert.equal(u.earned,31);
+ const u=p.joker.runs.r;assert.equal(u.boostUntil,3601000);u.wins=98;
+ assert.equal(privateView(p,"r").boostHours,1);
+ payout(p,"r",1,{id:"a",end:3600999},100);assert.equal(u.gems,24);
+ payout(p,"r",2,{id:"b",end:3601000},90);assert.equal(u.gems,31);assert.equal(u.earned,31);
  assert.equal(regalia(p).length,1);assert.equal(albumPictures(p)[0].progress,100);
 });
 test("Joker's ordinary-arena radius matches bites, shots and safe starting positions",()=>{

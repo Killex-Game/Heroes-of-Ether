@@ -107,7 +107,7 @@ function privateView(p,id){
     const item=card.kind==="boosters" && BOOSTERS.get(card.id);
     return item ? {...card,name:item.name,icon:item.icon} : card;
   })};
-  return {...run,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
+  return {...run,boostHours:1,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
     lastPrize:lastPrize||null,lastWin:j?.lastWin||null,lastResult:j?.lastResult||j?.lastWin||null,medal:!!run.medalAt};
 }
 function rollChest(p,at,int=randomInt){
@@ -192,7 +192,7 @@ function mutate(store,token,input,runId,at,batch){
     if(action==="boost"){
       if(s.boostUntil>at)throw new BoosterError("Множитель уже действует.",409);
       if(p.wallet.bucks<BOOST)throw new BoosterError("Нужно 250 эфира.",409);
-      p.wallet.bucks-=BOOST;s.boostUntil=at+3*HOUR;return;
+      p.wallet.bucks-=BOOST;s.boostUntil=at+HOUR;return;
     }
     if(action==="buyChest"){
       if(mode==="reserve" && p.joker.pendingChest)return;
