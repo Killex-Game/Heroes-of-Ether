@@ -491,7 +491,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.locator("#inventorySection").click();
       const inventory = page.locator(".booster-card[data-booster-id=easter_egg]");
       await inventory.waitFor();
-      assert.ok((await inventory.locator(".booster-expiry").textContent()).includes("00:00"));
+      assert.equal(await inventory.locator(".booster-expiry").count(), 0);
       await inventory.getByRole("button", { name: "В быстрые слоты" }).click();
       await page.evaluate(() =>
         document.querySelectorAll("dialog[open]").forEach((d) => d.close()),

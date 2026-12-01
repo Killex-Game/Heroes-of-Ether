@@ -141,22 +141,6 @@ class SettlementCache {
     this.lastTreasuryWorld = { profiles, from, until };
     return false;
   }
-  easterRefreshDue(profiles, at, inspect) {
-    const prior = this.lastEasterWorld;
-    const reusable = prior && at >= 0 && at < prior.until;
-    const changed = reusable ? tables.changedKeys(prior.profiles, profiles) : null;
-    let until = changed ? prior.until : Infinity;
-    for (const key of changed || Object.keys(profiles)) {
-      const profile = profiles[key];
-      if (!profile) continue;
-      if (inspect(profile, at)) return true;
-      for (const batch of profile.easter?.batches || [])
-        if (Number.isFinite(batch.expiresAt) && batch.expiresAt > at)
-          until = Math.min(until, batch.expiresAt);
-    }
-    this.lastEasterWorld = { profiles, at, until };
-    return false;
-  }
   known(world) {
     const saved = this.worlds.get(world.profiles);
     return !!saved && saved.clans === world.clans && saved.competition === world.competition;
@@ -198,7 +182,6 @@ class SettlementCache {
     include(profile.account?.vipUntil);
     include(profile.account?.premiumUntil);
     for (const value of Object.values(profile.appearance?.grants || {})) include(value);
-    for (const batch of profile.easter?.batches || []) include(batch.expiresAt);
     this.prepared.set(profile, {from:range.from, until:range.until});
   }
 }

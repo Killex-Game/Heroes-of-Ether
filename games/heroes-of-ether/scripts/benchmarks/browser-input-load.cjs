@@ -58,10 +58,6 @@ if (heldMass && process.env.INPUT_HISTORY === "1") {
   console.log("Synthetic profile KiB:", Math.round(Buffer.byteLength(JSON.stringify(p))/1024));
 }
 for (const id of p.quickSlots) p.inventory[id] = 1000;
-if (p.quickSlots.includes("easter_egg")) {
-  p.easter ||= { runs: {}, chests: [], batches: [], trophies: [] };
-  p.easter.batches.push({ count: 1000, expiresAt: require("../../src/server/events/easter-hunt").expiresAt(Date.now()) });
-}
 const app = createGameServer({ profiles, arena,
   stateWorkerCount: Number(process.env.LOAD_STATE_WORKERS || 0),
   testBots: { enabled: true, maxActive: 30, boostersEnabled: true } });

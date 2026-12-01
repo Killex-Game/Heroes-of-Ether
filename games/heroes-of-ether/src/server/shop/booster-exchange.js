@@ -3,7 +3,6 @@ const {createHash} = require("node:crypto");
 const {BOOSTERS, BoosterError} = require("../boosters/booster-catalog");
 const ledger = require("../profiles/operation-receipts");
 const activity = require("../progression/activity-achievements");
-const easter = require("../events/easter-hunt");
 const chests = require("../clans/clan-chest-rewards");
 const catalog = require("./exchange-catalog");
 const secretChest = require("./secret-chest");
@@ -13,8 +12,7 @@ function view(player, at) {
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
     const item = BOOSTERS.get(id);
-    const available = id === "easter_egg" ? easter.count(player, at) : count;
-    if (item?.ready && available >= stepFor(item)) items.push({id, name:item.name, icon:item.icon, count:available, step:stepFor(item), potion:item.tier === "potion"});
+    if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
   }
   return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
@@ -81,7 +79,6 @@ function exchange(store, token, input, batch) {
     }
     for (const [id,n] of rows) {
       if ((p.inventory[id] || 0) < n) fail("Запас бустеров изменился.",409);
-      if (id === "easter_egg") easter.consume(p,now,n);
       p.inventory[id] -= n;
     }
     require("../progression/exchange-achievements").record(p, false);
@@ -102,9 +99,6 @@ function exchange(store, token, input, batch) {
         p.account ||= require("../accounts/account-benefits").fresh();
         p.account.vipUntil = Math.max(now,p.account.vipUntil || 0);
         credit(p.account,"vipUntil",amount * 3600000);
-      } else if (id === "easter_egg") {
-        easter.expire(p,now);
-        require("../profiles/promo-codes").grant(p,[{kind:"booster",id,amount}],now);
       } else credit(p.inventory,id,amount);
     }
     const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));

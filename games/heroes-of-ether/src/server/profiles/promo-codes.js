@@ -79,16 +79,7 @@ function add(a, b) {
 function grant(p, list, at) {
   for (const r of list) {
     if (r.kind === "currency") p.wallet[r.id] = add(p.wallet[r.id] || 0, r.amount);
-    if (r.kind === "booster") {
-      p.inventory[r.id] = add(p.inventory[r.id] || 0, r.amount);
-      if (r.id === "easter_egg") {
-        p.easter ||= { runs: {}, chests: [], batches: [], trophies: [] };
-        const deadline = require("../events/easter-hunt").expiresAt(at);
-        const batch = p.easter.batches.find(b => b.expiresAt === deadline);
-        if (batch) batch.count = add(batch.count, r.amount);
-        else p.easter.batches.push({ count: r.amount, expiresAt: deadline });
-      }
-    }
+    if (r.kind === "booster") p.inventory[r.id] = add(p.inventory[r.id] || 0, r.amount);
     if (r.kind === "accessory" || r.kind === "skin") {
       const key = r.kind === "accessory" ? "grantedAccessories" : "grantedSkins";
       const id = r.kind === "skin" ? identity.currentSkinId(r.id) : r.id;
@@ -111,7 +102,6 @@ function redeem(store, token, input) {
     if (!item.enabled || item.startsAt > at || (item.endsAt && item.endsAt <= at))
       fail("Промокод сейчас недоступен.", 409);
     if (item.maxRedemptions && item.redeemed >= item.maxRedemptions) fail("Лимит активаций промокода исчерпан.", 409);
-    require("../events/easter-hunt").expire(p, at);
     grant(p, item.rewards, at);
     p.promoClaims = [...(p.promoClaims || []), { id: item.id, code, at, rewards: structuredClone(item.rewards) }];
     world.promoCodes = { ...world.promoCodes, revision: add(world.promoCodes.revision, 1),

@@ -9,7 +9,7 @@ const treasury = require("../progression/treasury-capacity");
 const manifest = require("../../../config/event-manifests/joker-and-magician.json");
 const art = "assets/events/joker/";
 const HOUR = 3600000, CHEST = 50, BOOST = 250;
-const CARD_ODDS = Object.freeze([["coins",30],["gems",3],["greatness",3],["boosters",27],["crystals",20],["bucks",5],["vip",2],["empty",10]]);
+const CARD_ODDS = Object.freeze([["coins",35],["gems",3],["greatness",3],["boosters",27],["crystals",20],["vip",2],["empty",10]]);
 const scratchTiers = [
   {tier:"common", min:20, max:50},
   {tier:"advanced", min:15, max:30},
@@ -41,6 +41,9 @@ function chestBonuses(int) {
     return selected;
   });
 }
+function coinCard(int=randomInt){
+  return {kind:"coins",amount:30+int(121)};
+}
 function rollCard(int=randomInt){
   let ticket=int(100);
   for(const [kind,weight] of CARD_ODDS){
@@ -50,11 +53,10 @@ function rollCard(int=randomInt){
       const item=tier.items[int(tier.items.length)];
       return {kind,id:item.id,amount:tier.min+int(tier.max-tier.min+1)};
     }
-    if(kind==="coins")return {kind,amount:30+int(121)};
+    if(kind==="coins")return coinCard(int);
     if(kind==="gems")return {kind,amount:3+int(3)};
     if(kind==="greatness")return {kind,amount:2+int(4)};
     if(kind==="crystals")return {kind,amount:10+int(21)};
-    if(kind==="bucks")return {kind,amount:1+int(3)};
     return {kind,amount:kind==="vip"?HOUR:0};
   }
 }
@@ -66,7 +68,7 @@ function grantCard(p,r,at,runId){
     if(runId)enter(p,runId).gems+=r.amount;
     else p.joker.pendingGems=(p.joker.pendingGems||0)+r.amount;
   }
-  else if(r.kind!=="empty")p.wallet[r.kind]+=r.amount;
+  else if(r.kind==="coins" || r.kind==="crystals")p.wallet[r.kind]+=r.amount;
 }
 const emptyRun=()=>({wins:0,earned:0,gems:0,boostUntil:0});
 function enter(p,id){
@@ -192,6 +194,11 @@ function mutate(store,token,input,runId,at,batch){
       }
       if(!j?.deck || j.deck.id!==deck || !Number.isInteger(slot)||slot<0||slot>2)
         throw new BoosterError("Выбери одну из трёх карт.",409);
+      // Unrevealed decks from older saves can still contain ether. Convert those
+      // cards before recording the choice so all three revealed faces agree.
+      for (let i=0;i<j.deck.cards.length;i++) {
+        if (j.deck.cards[i].kind==="bucks") j.deck.cards[i]=coinCard();
+      }
       const prize=j.deck.cards[slot];grantCard(p,prize,at,runId);
       j.lastPrize={deck,slot,cards:j.deck.cards,seen:false,...prize};delete j.deck;return;
     }

@@ -655,7 +655,7 @@
       if (accessoriesMode) this.renderAccessories();
       if (chestsMode || skinsMode || accessoriesMode) return;
       const gridKey = JSON.stringify([this.mode, this.catalog, this.profile.inventory, this.profile.level,
-        this.profile.wallet, this.profile.account, this.profile.easter?.batches, window.KillexAlchemyRules.equipped(this.profile.alchemy),
+        this.profile.wallet, this.profile.account, window.KillexAlchemyRules.equipped(this.profile.alchemy),
         this.slots, this.purchasesBlocked(), !!this.purchase, !!this.slotSaving, !!this.potionSaving]);
       if (gridKey === this.gridKey) return;
       this.gridKey = gridKey;
@@ -708,26 +708,6 @@
           head.append(quantity);
         }
         card.append(head, slot, make("h3", "", item.name));
-        if (item.id === "easter_egg") {
-          const deadline = Math.min(
-            ...(this.profile.easter?.batches || []).map((b) => b.expiresAt),
-          );
-          if (Number.isFinite(deadline))
-            card.append(
-              make(
-                "small",
-                "booster-expiry",
-                "До " +
-                  new Date(deadline).toLocaleString("ru-RU", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  }),
-              ),
-            );
-        }
         window.KillexBoosterTooltip.attach(card, item);
         if (this.mode === "shop" && (!item.ready || !item.purchasable))
           card.append(make("p", "booster-reason", item.unavailableReason));

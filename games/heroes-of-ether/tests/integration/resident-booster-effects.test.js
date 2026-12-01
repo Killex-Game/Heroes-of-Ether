@@ -20,7 +20,6 @@ async function fixture(t,id){
   p.level=600;p.progress=require('../../src/server/progression/experience-progression').freshProgress(600);
   p.inventory[id]=2;p.quickSlots=[id];p.account=require('../../src/server/accounts/account-benefits').fresh();
   p.account.vipUntil=p.account.premiumUntil=wall+86400000;
-  if(id==='easter_egg')p.easter={runs:{},chests:[],trophies:[],batches:[{count:2,expiresAt:require('../../src/server/events/easter-hunt').expiresAt(wall)}]};
  });
  const arena=new Arena({etherCount:0}),p=arena.addPlayer(at,'actor'),target=arena.addPlayer(at,'target');
  for(const [body,profile,x] of [[p,store.find(auth.token),1000],[target,store.find(other.token),1450]]){

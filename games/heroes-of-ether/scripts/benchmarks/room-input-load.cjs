@@ -517,10 +517,6 @@ if (process.env.LOAD_CLIENT === "1") {
         p.alchemy={version:1,natural:0,ingredients:{},learned:[potion.id],equipped:potion.id};
         p.inventory[potion.boosterId]=stock;
       }
-      if (p.quickSlots.includes("easter_egg")) {
-        p.easter ||= { runs: {}, chests: [], batches: [], trophies: [] };
-        p.easter.batches.push({ count: stock, expiresAt: require("../../src/server/events/easter-hunt").expiresAt(gameNow()) });
-      }
       const roomId = "arena-" + (Math.floor(i / perRoom) + 1),
         reservation =
           roomCount > 1 || coordinated

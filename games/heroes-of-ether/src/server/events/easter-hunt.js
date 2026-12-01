@@ -31,7 +31,7 @@ function runAt(manager, at) {
   return findRunAt(manager, at, manifest.contentPack);
 }
 function state(p, runId) {
-  p.easter ||= { runs: {}, chests: [], batches: [], trophies: [] };
+  p.easter ||= { runs: {}, chests: [], trophies: [] };
   return (p.easter.runs[runId] ||= {
     eggs: [0, 0, 0, 0],
     found: [0, 0, 0, 0],
@@ -135,52 +135,20 @@ function settleLife(p, lifeId) {
     s.life.pendingBonusEggs = [0, 0, 0, 0];
   }
 }
-// Два календарных месяца, затем ближайшая следующая полночь Москвы.
-function expiresAt(at) {
-  const date = new Date(at + MSK),
-    day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + 2);
-  const last = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(day, last));
-  return Math.ceil(date.getTime() / DAY) * DAY - MSK;
-}
-function count(p, at) {
-  return (p.easter?.batches || []).filter((b) => b.expiresAt > at).reduce((n, b) => n + b.count, 0);
-}
-function expire(p, at) {
-  if (!p.easter) return;
-  p.easter.batches = p.easter.batches.filter((b) => b.expiresAt > at && b.count > 0);
-  p.inventory.easter_egg = count(p, at);
-  if (!p.inventory.easter_egg && p.quickSlots)
-    p.quickSlots = p.quickSlots.map((id) => (id === "easter_egg" ? null : id));
-}
-function consume(p, at, amount = 1) {
-  expire(p, at);
-  if (!Number.isSafeInteger(amount) || amount < 1 || (p.inventory.easter_egg || 0) < amount)
-    throw new BoosterError("Срок хранения пасхального бустера закончился.", 409);
-  const batches = p.easter.batches.slice().sort((a, b) => a.expiresAt - b.expiresAt);
-  for (const batch of batches) {
-    const take = Math.min(batch.count, amount);
-    batch.count -= take;
-    amount -= take;
-    if (!amount) break;
-  }
-  p.easter.batches = p.easter.batches.filter(b => b.count > 0);
-}
-function capture(p, at) {
-  if (!refreshDue(p, at)) return p;
+function capture(p) {
+  if (!refreshDue(p)) return p;
   const next = copyProfile(p);
-  expire(next, at);
+  // The inventory count already includes all legacy lots. Drop only their dates.
+  delete next.easter.batches;
   const definition = rules.achievements.find((d) => d.id === "easter_collection");
   for (const s of Object.values(next.easter.runs)) award(next, s, [definition]);
   next.revision++;
   return next;
 }
-function refreshDue(p, at) {
+function refreshDue(p) {
   return (
     !!p.easter &&
-    (p.easter.batches.some((b) => b.expiresAt <= at) ||
+    (Object.hasOwn(p.easter, "batches") ||
       Object.values(p.easter.runs).some(
         (s) => completedCollections(s) > (s.claimed.easter_collection || 0),
       ))
@@ -271,11 +239,7 @@ function act(p, manager, input, at, random = randomInt) {
     for (const currency of ["coins", "crystals"])
       p.wallet[currency] = add(p.wallet[currency], reward[currency]);
     p.greatness = add(p.greatness, reward.greatness);
-    const boosterCount = reward.boosterCount ?? 1,
-      deadline = expiresAt(at),
-      batch = p.easter.batches.find((b) => b.expiresAt === deadline);
-    if (batch) batch.count = add(batch.count, boosterCount);
-    else p.easter.batches.push({ count: boosterCount, expiresAt: deadline });
+    const boosterCount = reward.boosterCount ?? 1;
     p.inventory.easter_egg = add(p.inventory.easter_egg || 0, boosterCount);
     const collection = state(p, chest.runId);
     collection.fragmentCounts = fragmentCounts(collection);
@@ -481,7 +445,6 @@ function view(p, manager, at, config, pictures) {
             )
           : null,
       })),
-    batches: (p.easter?.batches || []).filter((b) => b.expiresAt > at).map((b) => ({ ...b })),
     trophies: (p.easter?.trophies || []).map((t) => ({ ...t })),
   };
 }
@@ -504,7 +467,6 @@ function validate(p) {
     !object(e) ||
     !object(e.runs) ||
     !Array.isArray(e.chests) ||
-    !Array.isArray(e.batches) ||
     !Array.isArray(e.trophies)
   )
     throw Error("Повреждены данные Пасхальной охоты.");
@@ -611,11 +573,8 @@ function validate(p) {
       throw Error("Повреждён пасхальный сундук.");
     ids.add(c.id);
   }
-  for (const b of e.batches)
-    if (!integer(b.count) || b.count < 1 || !integer(b.expiresAt) || (b.expiresAt + MSK) % DAY)
-      throw Error("Повреждён срок пасхального бустера.");
   if (
-    e.batches.reduce((n, b) => n + b.count, 0) !== (p.inventory.easter_egg || 0) ||
+    !integer(p.inventory.easter_egg ?? 0) ||
     new Set(e.trophies.map((t) => t.runId)).size !== e.trophies.length ||
     e.trophies.some(
       (t) =>
@@ -642,10 +601,6 @@ module.exports = {
   arenaView,
   achievementView,
   validate,
-  expiresAt,
-  count,
-  expire,
-  consume,
   capture,
   refreshDue,
   drawFragment,

@@ -104,10 +104,10 @@ test("queue caps, full room immediately, deadline with real players only, and te
 });
 test("scratch distribution has exact percentage widths across all 100 outcomes",()=>{
  const tally={};for(let i=0;i<100;i++){let n=0;const r=rollCard(max=>n++?0:i);tally[r.kind]=(tally[r.kind]||0)+1;}
- assert.deepEqual(tally,{coins:30,gems:3,greatness:3,boosters:27,crystals:20,bucks:5,vip:2,empty:10});
+ assert.deepEqual(tally,{coins:35,gems:3,greatness:3,boosters:27,crystals:20,vip:2,empty:10});
 });
 test("scratch currency ranges include both endpoints and VIP always grants one hour",()=>{
- for(const [roll,kind,min,max] of [[0,"coins",30,150],[30,"gems",3,5],[33,"greatness",2,5],[63,"crystals",10,30],[83,"bucks",1,3],[88,"vip",3600000,3600000]]){
+ for(const [roll,kind,min,max] of [[0,"coins",30,150],[35,"gems",3,5],[38,"greatness",2,5],[68,"crystals",10,30],[88,"vip",3600000,3600000]]){
    for(const upper of [false,true]){
      let first=true;const card=rollCard(n=>{if(first){first=false;return roll;}return upper?n-1:0;});
      assert.deepEqual(card,{kind,amount:upper?max:min});

@@ -110,20 +110,20 @@ test('failed application fsync keeps reservation and cursor together, then retry
  assert.equal(f.store.byId(f.id).inventory.meat,4);
 });
 
-test('unapplied seasonal booster returns to its original lot and cannot renew an expired lifetime',async t=>{
+test('unapplied seasonal booster is refunded even past its former deadline',async t=>{
  for(const expired of [false,true]) {
-  const f=await fixture(t),deadline=require('../../src/server/events/easter-hunt').expiresAt(f.at());
+  const f=await fixture(t),deadline=f.at()+86400000;
   f.store.transact(f.auth.token,randomUUID(),'seasonal-fixture',p=>{
     p.inventory.easter_egg=2;p.easter={runs:{},chests:[],trophies:[],batches:[{count:2,expiresAt:deadline}]};p.quickSlots=['easter_egg'];
   });
   const tx=await f.ledger.reserve(f.child,f.auth.token,f.input({boosterId:'easter_egg'}));
-  assert.equal(tx.expiresAt,deadline);assert.equal(f.store.byId(f.id).inventory.easter_egg,1);
+  assert.equal(tx.expiresAt,undefined);assert.equal(f.store.byId(f.id).inventory.easter_egg,1);
   const box=await f.open();await box.close();await f.stop();await f.ledger.fenceStopped(f.identity,f.child);
   if(expired)f.setAt(deadline+1);
   await f.ledger.recoverStopped(await f.open(true),f.child);
-  const p=f.store.byId(f.id);assert.equal(p.inventory.easter_egg,expired?0:2);
-  assert.deepEqual(p.easter.batches,expired?[]:[{count:2,expiresAt:deadline}]);
-  assert.equal(records.read(p,tx.txId).status,'REFUNDED');assert.equal(records.read(p,tx.txId).expiresAt,deadline);
+  const p=f.store.byId(f.id);assert.equal(p.inventory.easter_egg,2);
+  assert.equal(p.easter.batches,undefined);
+  assert.equal(records.read(p,tx.txId).status,'REFUNDED');assert.equal(records.read(p,tx.txId).expiresAt,undefined);
  }
 });
 

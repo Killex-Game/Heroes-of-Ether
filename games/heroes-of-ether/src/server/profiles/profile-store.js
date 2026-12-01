@@ -691,7 +691,7 @@ class ProfileStore {
       if (cache && !cache.needs(next.profiles[key], previous.profiles[key], at)) continue;
       const p = next.profiles[key],
         updated = require("../events/alchemy-achievements").capture(
-          easter.capture(p, at), previous.profiles[key], this.events, at);
+          easter.capture(p), previous.profiles[key], this.events, at);
       if (updated === p) continue;
       if (capturedProfiles === next.profiles) capturedProfiles = copyRecord(capturedProfiles);
       capturedProfiles[key] = updated;
@@ -1032,7 +1032,7 @@ class ProfileStore {
       inventory: Object.fromEntries(
         [...BOOSTERS.keys()].map((id) => [
           id,
-          id === "easter_egg" ? easter.count(profile, this.now()) : profile.inventory[id] || 0,
+          profile.inventory[id] || 0,
         ]),
       ),
     };
@@ -1060,7 +1060,7 @@ class ProfileStore {
       inventory: Object.fromEntries(
         [...BOOSTERS.keys()].map((id) => [
           id,
-          id === "easter_egg" ? easter.count(profile, this.now()) : profile.inventory[id] || 0,
+          profile.inventory[id] || 0,
         ]),
       ),
     };
@@ -1880,7 +1880,6 @@ class ProfileStore {
     const draft = makeDraft(current);
     const at = this.now();
     activity.refreshCalendar(draft, at);
-    easter.expire(draft, at);
     const balance = transactions.snapshot(draft);
     transactions.record(draft, balance, at);
     change(draft);
@@ -1958,8 +1957,8 @@ class ProfileStore {
       blackFriday.recoveryDue(data, this.events, this.settlementCache) ||
       require("../events/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
       (this.settlementCache
-        ? this.settlementCache.easterRefreshDue(data.profiles, at, easter.refreshDue)
-        : Object.values(data.profiles).some((p) => easter.refreshDue(p, at)))
+        ? this.settlementCache.matchingProfiles("easter-capture", data.profiles, easter.refreshDue).size > 0
+        : Object.values(data.profiles).some(easter.refreshDue))
     );
   }
   refreshCompetition(at = this.now()) {
@@ -2161,7 +2160,6 @@ class ProfileStore {
           const ids = [...used, potionId];
           p.alchemy = { ...p.alchemy, active: { lifeId: prepared.lifeId, id: ids[0], ids } };
         }
-        if (id === "easter_egg") easter.consume(p, this.now());
         p.inventory[id]--;
         if (p.inventory[id] === 0 && p.quickSlots)
           p.quickSlots = p.quickSlots.map((slot) => (slot === id ? null : slot));

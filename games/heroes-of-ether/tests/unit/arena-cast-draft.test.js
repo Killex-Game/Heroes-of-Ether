@@ -14,7 +14,6 @@ test('all casts preserve frozen life, pet and absorption histories while awards 
   p.progress.recentVictims={victim:at-100};p.progress.absorptionVictims={victim:at-100};
   p.progress.session.splitVictims=['victim'];
   p.alchemy={version:1,natural:0,ingredients:{},learned:[],equipped:null};
-  p.easter={runs:{},chests:[],trophies:[],batches:[{count:10,expiresAt:require('../../src/server/events/easter-hunt').expiresAt(at)}]};
   const all=[...BOOSTERS.values()].filter(b=>b.ready);
   for(const b of all)p.inventory[b.id]=10;
   const base=freeze(store.data),original=structuredClone(base);

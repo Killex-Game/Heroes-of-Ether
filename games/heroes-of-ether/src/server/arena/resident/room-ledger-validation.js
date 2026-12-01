@@ -38,7 +38,7 @@ function validate(world) {
           tx.epoch!==room.epoch || !room.profiles.includes(p.id) || !txId.startsWith(p.id+'_') ||
           !records.keyOK(tx.lifeId) || !records.keyOK(tx.boosterId) || !integer(tx.createdAt) ||
           typeof tx.intent!=='string' || !tx.intent || tx.intent.length>4096 ||
-          (tx.boosterId==='easter_egg' && (!integer(tx.expiresAt) || (tx.expiresAt+10800000)%86400000)))
+          (tx.boosterId==='easter_egg' && tx.expiresAt!==undefined && (!integer(tx.expiresAt) || (tx.expiresAt+10800000)%86400000)))
         throw Error('Invalid durable resident reservation');
     }
   }

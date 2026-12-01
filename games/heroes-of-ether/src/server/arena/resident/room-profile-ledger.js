@@ -121,7 +121,6 @@ class RoomProfileLedger {
         if(!records.same(old,tx))throw Error('Conflicting resident cast replay');
         return {result:old};
       }
-      records.expiration(profile,tx,at);
       const batch={next:base};
       this.store.transact(token,tx.txId,records.encode(tx),p=>records.reserve(p,tx,at),
         undefined,arenaCastDraft,batch);
@@ -156,7 +155,6 @@ class RoomProfileLedger {
       used.add(cast.txId);
       const p=this.store.byId(cast.profileId,next),tx=records.read(p,cast.txId);
       if(!tx || tx.status!=='RESERVED' || !identity(room,tx) || tx.lifeId!==cast.lifeId || tx.boosterId!==cast.boosterId ||
-          (status==='APPLIED' && tx.boosterId==='easter_egg' && tx.expiresAt<=f.at) ||
           (status==='APPLIED' && p.progress.session?.id!==cast.lifeId) ||
           (cast.mass!==undefined && (!Number.isSafeInteger(cast.mass) || cast.mass<0)))
         throw Error('Resident applied cast conflicts with its reservation');

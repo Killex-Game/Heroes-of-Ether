@@ -168,7 +168,6 @@ class GameGrants {
       else {
         const p = copyProfile(current);
         try {
-          require('../events/easter-hunt').expire(p, at);
           rewards.grant(p, c.rewards.filter(r => r.kind !== 'account'), at);
           for (const r of c.rewards.filter(r => r.kind === 'account')) {
             p.account ||= accounts.fresh();

@@ -165,16 +165,16 @@ test("Crystal sale pays for complete mixed groups only and a replay cannot pay t
   assert.equal(f.p().wallet.crystals,before+100);
   assert.equal(f.p().inventory[other],0);
 });
-test("Saturday eggs become usable dated stock; Tuesday bundle credits both rewards", () => {
-  const f=setup(), saturday=monday+5*86400000, easter=require("../../src/server/events/easter-hunt");
+test("Saturday eggs remain usable after the event; Tuesday bundle credits both rewards", () => {
+  const f=setup(), saturday=monday+5*86400000;
   f.setTime(saturday);
   assert.throws(()=>f.run(f.input("5-0")));
   const purchase=f.input("v2-5-0");
   f.run(purchase);f.run(purchase);
-  assert.equal(easter.count(f.p(),saturday),250);
+  assert.equal(f.p().inventory.easter_egg,250);
   assert.equal(f.p().wallet.coins,500);
   assert.equal(view(f.p(),saturday).inventory.find(item=>item.id==="easter_egg").count,250);
-  assert.equal(easter.count(f.p(),easter.expiresAt(saturday)),0);
+  assert.equal(view(f.p(),saturday+366*86400000).inventory.find(item=>item.id==="easter_egg").count,250);
   f.setTime(monday+86400000);
   const candy=f.p().inventory.candy||0;
   f.run(f.input("v2-1-2",[{id:"freeze",count:300}]));

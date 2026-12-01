@@ -30,14 +30,6 @@ for (let i = 0; i < 12; i++) {
 }
 C.grant(p, "high", wall);
 for (const b of [...BOOSTERS.values()].filter((b) => b.ready)) p.inventory[b.id] = 30;
-p.easter = {
-  runs: {},
-  chests: [],
-  batches: [
-    { count: 30, expiresAt: require("../../src/server/events/easter-hunt").expiresAt(wall) },
-  ],
-  trophies: [],
-};
 p.loginReward = { date: accounts.loginRewardDay(wall), day: 1 };
 for (const n of p.clanChests.notices) n.notifiedAt = wall;
 profiles.save(profiles.data);

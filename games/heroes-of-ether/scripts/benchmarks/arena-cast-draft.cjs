@@ -14,7 +14,6 @@ const users=Array.from({length:35},()=>seed.open()),all=[...BOOSTERS.values()].f
 for(const [i,user]of users.entries()){
   seed.startLife(user.profile.id,'life-'+i);const p=seed.find(user.token);
   p.greatness=99;p.progress.boosterUses=99;
-  p.easter={runs:{},chests:[],trophies:[],batches:[{count:500,expiresAt:require('../../src/server/events/easter-hunt').expiresAt(at)}]};
   for(const b of all)p.inventory[b.id]=500;
 }
 const results=[];

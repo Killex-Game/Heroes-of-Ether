@@ -58,8 +58,7 @@ async function run(){
       p.quickSlots=Array.from({length:6},(_,j)=>boosters[(i*6+j)%boosters.length]);
       const stock=Math.max(200,Math.ceil(seconds/6)+100);
       for(const id of p.quickSlots)p.inventory[id]=stock;
-      if(p.quickSlots.includes('easter_egg'))p.easter={runs:{},chests:[],trophies:[],
-        batches:[{count:stock,expiresAt:require('../../../src/server/events/easter-hunt').expiresAt(Date.now())}]};
+
     }
     if(fresh)Object.assign(world.profiles,fresh.data.profiles);
   }

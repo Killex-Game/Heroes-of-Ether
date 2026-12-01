@@ -72,11 +72,11 @@ test("daily projections do not schedule a second personal capture for unchanged 
   full.save(full.data); fast.save(fast.data);
   assert.deepEqual(comparable(fast.data), comparable(full.data));
 });
-test("Easter due cache preserves collection rewards, egg expiry and backward time", () => {
+test("Easter capture cache tracks legacy lots and collection rewards across profile changes", () => {
   const cache=new SettlementCache(), easter=require("../../src/server/events/easter-hunt");
   const tables=require("../../src/server/profiles/immutable-table-delta");
   let rows={a:{easter:{batches:[{expiresAt:AT+30}],runs:{}}},b:{}};
-  const check=at=>assert.equal(cache.easterRefreshDue(rows,at,easter.refreshDue),
+  const check=at=>assert.equal(cache.matchingProfiles("easter-capture",rows,easter.refreshDue).size>0,
     Object.values(rows).some(p=>easter.refreshDue(p,at)));
   check(AT);check(AT+29);check(AT+30);
   let next={b:rows.b};tables.remember(next,rows,["a"]);rows=next;check(AT+31);
@@ -90,7 +90,7 @@ test("settlement cache respects exact expiry, midnight, clock reversal and chang
   assert.equal(cache.needs(p,p,AT),true);
   cache.remember(p,AT);
   assert.equal(cache.needs(p,p,AT+2),false);
-  assert.equal(cache.needs(p,p,AT+3),true);
+  assert.equal(cache.needs(p,p,AT+3),false);
   assert.equal(cache.needs(p,p,AT-1),false); // same validity interval, older room sample
   assert.equal(cache.needs(p,p,AT-86400000),true); // earlier calendar interval
   assert.equal(cache.needs({...p},p,AT+1),true);

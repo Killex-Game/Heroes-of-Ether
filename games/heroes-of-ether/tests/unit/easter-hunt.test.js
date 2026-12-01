@@ -2,6 +2,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto"),
+  fs = require("node:fs"),
   path = require("node:path");
 const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
@@ -670,38 +671,35 @@ test("старые ушки сохраняются; завершение чет�
   const restored = new ProfileStore({ filePath: file, now: () => f.now() });
   assert.ok(restored.view(restored.find(f.auth.token)).wardrobe.owned.includes("carrot_bow"));
 });
-test("срок: два календарных месяца, округление к полуночи, ранняя партия расходуется первой", () => {
-  assert.equal(
-    new Date(E.expiresAt(Date.UTC(2026, 0, 31, 12))).toISOString(),
-    "2026-03-31T21:00:00.000Z",
-  );
-  assert.equal(
-    new Date(E.expiresAt(Date.UTC(2026, 11, 30, 21))).toISOString(),
-    "2027-02-27T21:00:00.000Z",
-  );
-  const f = fixture();
-  collect(f, 80);
+test("legacy egg stock survives its old deadline, spending and a restart", t => {
+  const file = path.join(temporary(t, "permanent-boosters"), "profiles.json");
+  const f = fixture(file);
+  collect(f, 40);
   action(f, "exchange");
-  action(f, "exchange");
-  for (const c of [...f.get().easter.chests]) action(f, "open", { chestId: c.id });
-  const deadline = f.get().easter.batches[0].expiresAt;
-  f.get().inventory.easter_egg = 2;
-  f.get().easter.batches = [
-    { count: 1, expiresAt: deadline + 86400000 },
-    { count: 1, expiresAt: deadline },
-  ];
-  f.store.consume(f.auth.token, "easter_egg", randomUUID(), "easter-test", () => ({}));
-  assert.deepEqual(f.get().easter.batches, [{ count: 1, expiresAt: deadline + 86400000 }]);
-  f.get().quickSlots = ["easter_egg"];
-  f.set(deadline + 86400000);
-  f.store.refreshCompetition();
-  assert.equal(f.get().inventory.easter_egg, 0);
-  assert.equal(f.get().quickSlots[0], null);
-  assert.throws(
-    () => f.store.consume(f.auth.token, "easter_egg", randomUUID(), "expired", () => ({})),
-    /нет в инвентаре/,
-  );
+  action(f, "open", { chestId: f.get().easter.chests[0].id });
+  const stock = f.get().inventory.easter_egg;
+  assert.ok(stock > 1);
+  const oldDeadline = f.now() + 86400000;
+  const oldSave = structuredClone(f.store.data);
+  const saved = Object.values(oldSave.profiles).find(p => p.id === f.auth.profile.id);
+  saved.easter.batches = [{count:stock,expiresAt:oldDeadline}];
+  saved.inventory.magician_card = 7;
+  saved.quickSlots = ["easter_egg","magician_card",null,null,null,null];
+  fs.writeFileSync(file,JSON.stringify(oldSave));
+  const now = () => oldDeadline + 366 * 86400000;
+  const restored = new ProfileStore({filePath:file,now});
+  restored.refreshCompetition();
+  const p = restored.find(f.auth.token);
+  assert.equal(restored.arenaView(p).inventory.easter_egg,stock);
+  assert.equal(restored.view(p).inventory.magician_card,7);
+  assert.equal(p.quickSlots[0],"easter_egg");
+  assert.equal(p.easter.batches,undefined);
+  const request = randomUUID();
+  for (let i=0;i<2;i++) restored.consume(f.auth.token,"easter_egg",request,"egg",()=>({}));
+  const again = new ProfileStore({filePath:file,now});
+  assert.equal(again.find(f.auth.token).inventory.easter_egg,stock-1);
 });
+
 test("бустер даёт каждой части пять порций по 50 на 2/4/6/8/10 секундах без дублей", () => {
   const a = new Arena({ etherCount: 0 }),
     p = a.addPlayer(0, "test");

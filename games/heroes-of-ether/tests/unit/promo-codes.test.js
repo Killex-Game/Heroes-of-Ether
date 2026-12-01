@@ -86,7 +86,7 @@ test("all reward families become usable and survive restart without granting tit
   f.apply(f.command({ rewards })); f.redeem();
   const store = new ProfileStore({ filePath: f.filePath, now: f.now }), p = store.find(f.player.token);
   assert.equal(p.inventory.candy, 7); assert.equal(p.inventory.easter_egg, 3);
-  assert.equal(require("../../src/server/events/easter-hunt").count(p, f.now()), 3);
+  assert.equal(p.inventory.easter_egg, 3);
   assert.ok(require("../../src/server/profiles/accessory-access").isOwned(p, "title_king_hat"));
   assert.ok(store.view(p).wardrobe.owned.includes("gold_bow"));
   assert.deepEqual(p.honors, honors); assert.equal(store.view(p).account.premium, false);

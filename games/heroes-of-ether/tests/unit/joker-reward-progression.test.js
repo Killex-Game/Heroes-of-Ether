@@ -16,7 +16,7 @@ test("every eligible scratch booster uses its tier's inclusive bounds", () => {
     const eligible = [...BOOSTERS.values()].filter(b => b.ready && b.tier === tier);
     for (const [index,b] of eligible.entries()) {
       for (const amount of [min,max]) {
-        const draws = [36,tierIndex,index,amount-min];
+        const draws = [41,tierIndex,index,amount-min];
         assert.deepEqual(rollCard(n => { const v=draws.shift(); assert(v>=0 && v<n); return v; }),{kind:"boosters",id:b.id,amount});
       }
     }
@@ -48,6 +48,33 @@ test("scratch awards only the chosen currency once and gems can buy an event che
       assert(privateView(store.find(token),runId).pendingChest);
     }
   }
+});
+
+test("an unfinished legacy pack reveals coins instead of ether and persists the same prize on retry", t => {
+  const filePath = require("node:path").join(require("../temp").temporary(t,"legacy-scratch"),"profiles.json");
+  const store = new ProfileStore({filePath});
+  const {token} = store.open();
+  const deck = randomUUID(), at = Date.now();
+  const cards = [{kind:"bucks",amount:3},{kind:"crystals",amount:17},{kind:"bucks",amount:1}];
+  store.transactProfile(token,randomUUID(),"legacy-pack",p=>{
+    p.wallet.bucks = 9;
+    p.joker = {runs:{},chests:[],packs:0,deck:{id:deck,cards}};
+  });
+  const request = {action:"choose",deck,slot:0,requestId:randomUUID()};
+  const before = store.find(token).wallet.coins;
+  mutate(store,token,request,undefined,at);
+  const prize = store.find(token).joker.lastPrize;
+  for(const i of [0,2]){
+    assert.equal(prize.cards[i].kind,"coins");
+    assert.ok(prize.cards[i].amount>=30 && prize.cards[i].amount<=150);
+  }
+  assert.deepEqual(prize.cards[1],cards[1]);
+  const restored = new ProfileStore({filePath});
+  mutate(restored,token,request,undefined,at+500);
+  const p = restored.find(token);
+  assert.deepEqual(p.joker.lastPrize,prize);
+  assert.equal(p.wallet.coins,before+prize.cards[0].amount);
+  assert.equal(p.wallet.bucks,9);
 });
 
 test("two distinct bonus rows have their assigned inclusion odds, in every chest",()=>{
