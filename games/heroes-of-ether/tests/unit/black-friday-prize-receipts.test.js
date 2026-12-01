@@ -23,7 +23,7 @@ test("token purchases debit new prices, return exact booster draws, retry old re
   const after=structuredClone(f.p());
   const replay=B.mutate(f.store,f.user.token,first.input,()=>{throw Error("must not redraw");});
   assert.equal(replay.replay,true);assert.deepEqual(replay.reward,first.reward);assert.deepEqual(f.p(),after);
-  for(const [id,amount,price] of [["coins",250,10],["crystals",25,15],["bucks",5,20]]) {
+  for(const [id,amount,price] of [["coins",250,10],["crystals",25,15],["bucks",1,20]]) {
     const before=f.p().wallet[id],tokens=f.view().tokens,result=f.act("buy",id);
     assert.equal(result.reward,undefined);assert.equal(f.p().wallet[id]-before,amount);assert.equal(tokens-f.view().tokens,price);
   }
@@ -47,4 +47,15 @@ test("ten exchanges per currency each day, next day resets independently; ether 
   for(const id of ["coins","crystals"]){for(let i=0;i<10;i++)f.act("exchange",id);assert.throws(()=>f.act("exchange",id),/исчерпан/);}
   for(let i=0;i<11;i++)f.act("exchange","bucks");
   f.time(f.now()+86400000);assert.equal(f.view().exchanges[0].used,0);f.act("exchange","coins");f.act("exchange","crystals");B.validate(f.p());
+});
+
+
+test("старые покупки эфира сохраняют прежний вклад, новая добавляет единицу один раз",()=>{
+ const f=fixture();f.complete();
+ const state=()=>f.p().blackFriday.runs[f.run.id];
+ state().purchases.bucks=4;state().tokens=40;
+ const input=f.input("buy","bucks"),before=f.p().wallet.bucks;
+ B.mutate(f.store,f.user.token,input);B.mutate(f.store,f.user.token,input);
+ assert.equal(state().etherPurchased,21);assert.equal(state().purchases.bucks,5);
+ assert.equal(f.p().wallet.bucks,before+1);
 });

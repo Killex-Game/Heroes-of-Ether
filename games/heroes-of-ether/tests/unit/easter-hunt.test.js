@@ -296,7 +296,7 @@ test("четыре изображения: награда только за 48 �
   assert.equal(E.view(restored.find(f.auth.token), f.events, f.now()).album.length, 4);
 });
 
-test("Альбом: 100 эфира за новую картину, одна выдача через повторы, сбой записи и перезапуск", (t) => {
+test("Альбом: 50 эфира за новую картину, одна выдача через повторы, сбой записи и перезапуск", (t) => {
   const album = require("../../src/server/events/event-album"),
     filePath = path.join(temporary(t, "album-reward"), "profiles.json"),
     f = fixture(filePath),
@@ -322,7 +322,7 @@ test("Альбом: 100 эфира за новую картину, одна вы
   assert.equal(f.get().wallet.bucks, before);
   assert.equal(f.get().eventAlbumClaims, undefined);
   f.store.save = save;
-  assert.equal(claim(f.store, id).profile.wallet.bucks, before + 100);
+  assert.equal(claim(f.store, id).profile.wallet.bucks, before + 50);
   assert.equal(claim(f.store, id).replay, true);
   assert.throws(() => claim(), /Нет новых наград/);
   // Прежнее сохранение и получение после закрытия ивента.
@@ -333,9 +333,9 @@ test("Альбом: 100 эфира за новую картину, одна вы
   const restored = new ProfileStore({ filePath, now: f.now });
   const shelf = restored.view(restored.find(f.auth.token)).eventAlbum[0];
   assert.equal(shelf.items.filter((art) => art.claimed).length, 1);
-  assert.equal(shelf.available, 300);
+  assert.equal(shelf.available, 150);
   const result = claim(restored).profile;
-  assert.equal(result.wallet.bucks, before + 400);
+  assert.equal(result.wallet.bucks, before + 200);
   assert.ok(result.eventAlbum[0].items.every((art) => art.owned && art.claimed));
   assert.throws(() => claim(restored), /Нет новых наград/);
 });
@@ -884,12 +884,14 @@ test("новые степени для старой коллекции: преж
   s.stageSpent.easter_collection = 1;
   p.greatness = 500;
   const before = structuredClone(p),
-    next = E.capture(p, f.now());
+    next = E.capture(p, f.run());
+  assert.equal(E.capture(p, undefined), p);
+  assert.equal(E.capture(p, "another-event"), p);
   assert.deepEqual(p, before);
   assert.equal(next.greatness, 1250);
   assert.equal(next.easter.runs[f.run()].claimed.easter_collection, 4);
   E.validate(next);
-  assert.equal(E.capture(next, f.now()), next);
+  assert.equal(E.capture(next, f.run()), next);
 });
 
 test("обмен лишнего фрагмента: только готовая картина, десять яиц, сохранение картины и повтор запроса", (t) => {
@@ -1049,4 +1051,23 @@ test("массовый обмен не допускает переполнени
     };
   assert.throws(() => E.mutate(f.store, f.auth.token, input), /предел/);
   assert.deepEqual(f.get(), before);
+});
+
+
+test("сундук после события дополняет Альбом без выдачи степени даже при новом запуске и фоновом пересчёте",()=>{
+  for(const restart of [false,true]){
+    const f=fixture(),id=f.run();
+    collect(f,40);action(f,"exchange");
+    const prior=f.get().easter.runs[id];
+    prior.fragmentCounts=Array(48).fill(0);prior.fragmentCounts.fill(1,0,11);prior.fragments=11;
+    const chest=f.get().easter.chests[0];chest.reward.fragmentId=11;
+    const oldEggs=f.get().inventory.easter_egg||0;
+    f.set(f.events.active().endsAt+1);
+    if(restart)f.events.apply("test","start",{eventId:E.manifest.id,revision:f.events.data.revision,requestId:randomUUID()});
+    E.mutate(f.store,f.auth.token,{action:"open",chestId:chest.id,runId:id,requestId:randomUUID()});
+    f.store.refreshCompetition();
+    assert(f.get().inventory.easter_egg>oldEggs);
+    assert.equal(f.get().easter.runs[id].fragments,12);
+    assert.equal(f.get().easter.runs[id].claimed.easter_collection||0,0);
+  }
 });

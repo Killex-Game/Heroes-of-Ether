@@ -42,9 +42,9 @@ const definitions = {
     score: (p, runId, day) => p.easter?.runs[runId]?.dailyFound?.[day] || 0,
     days: (p, runId) => Object.keys(p.easter?.runs[runId]?.dailyFound || {}).map(Number),
     prizes: [
-      { from: 1, to: 5, bucks: 50, tickets: 10, coins: 500, crystals: 30 },
-      { from: 6, to: 20, bucks: 25, tickets: 5, coins: 250, crystals: 15 },
-      { from: 21, to: 100, bucks: 10, tickets: 3, coins: 150, crystals: 10 },
+      { from: 1, to: 5, bucks: 10, tickets: 10, coins: 500, crystals: 30 },
+      { from: 6, to: 20, bucks: 7, tickets: 5, coins: 250, crystals: 15 },
+      { from: 21, to: 100, bucks: 5, tickets: 3, coins: 150, crystals: 10 },
     ],
   },
 };

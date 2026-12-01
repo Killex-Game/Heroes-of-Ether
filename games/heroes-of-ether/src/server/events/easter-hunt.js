@@ -135,24 +135,26 @@ function settleLife(p, lifeId) {
     s.life.pendingBonusEggs = [0, 0, 0, 0];
   }
 }
-function capture(p) {
-  if (!refreshDue(p)) return p;
+function capture(p, runId) {
+  if (!refreshDue(p, runId)) return p;
   const next = copyProfile(p);
-  // The inventory count already includes all legacy lots. Drop only their dates.
   delete next.easter.batches;
-  const definition = rules.achievements.find((d) => d.id === "easter_collection");
-  for (const s of Object.values(next.easter.runs)) award(next, s, [definition]);
+  const run = runId && next.easter.runs[runId];
+  if (run) award(next, run, [rules.achievements.find(d => d.id === "easter_collection")]);
   next.revision++;
   return next;
 }
-function refreshDue(p) {
-  return (
-    !!p.easter &&
-    (Object.hasOwn(p.easter, "batches") ||
-      Object.values(p.easter.runs).some(
-        (s) => completedCollections(s) > (s.claimed.easter_collection || 0),
-      ))
-  );
+function refreshDue(p, runId) {
+  if (!p.easter) return false;
+  if (Object.hasOwn(p.easter, "batches")) return true;
+  const run = runId && p.easter.runs[runId];
+  return !!run && completedCollections(run) > (run.claimed.easter_collection || 0);
+}
+function recoveryDue(data, manager, at, cache) {
+  const runId = runAt(manager, at)?.id;
+  const inspect = p => refreshDue(p, runId);
+  return cache ? cache.matchingProfiles("easter-capture", data.profiles, inspect, runId).size > 0
+    : Object.values(data.profiles).some(inspect);
 }
 function fragmentCounts(s) {
   // Первые 12 позиций принадлежат прежнему золотому яйцу; история не сбрасывается.
@@ -253,7 +255,7 @@ function act(p, manager, input, at, random = randomInt) {
       if (trophy) trophy.collectionVersion = 2;
       else p.easter.trophies.push({ runId: chest.runId, at, collectionVersion: 2 });
     }
-    award(p, collection);
+    if (runAt(manager, at)?.id === chest.runId) award(p, collection);
     p.easter.chests = p.easter.chests.filter((c) => c !== chest);
     treasury.fill(p, at);
     return;
@@ -614,6 +616,7 @@ module.exports = {
   validate,
   capture,
   refreshDue,
+  recoveryDue,
   drawFragment,
   album,
   albumPictures,

@@ -44,7 +44,7 @@ test("bulk token receipt carries remainder and failed save never consumes a stag
   assert.equal(achievement(f, "friday_tokens").claimed, 3);
   assert.equal(achievement(f, "friday_tokens").value, 500);
   assert.equal(state(f).stageSpent.friday_tokens, 1000);
-  assert.equal(f.p().greatness - before.greatness, 85);
+  assert.equal(f.p().greatness - before.greatness, 25 + 50 + 75);
 });
 
 test("legacy degrees and greatness survive migration, with only unconsumed progress on next degree", () => {
@@ -66,7 +66,7 @@ test("legacy degrees and greatness survive migration, with only unconsumed progr
   credit(f, 1);
   assert.equal(achievement(f, "friday_tokens").claimed, 2);
   assert.equal(achievement(f, "friday_tokens").value, 0);
-  assert.equal(f.p().greatness - before, 25);
+  assert.equal(f.p().greatness - before, 50);
   const invalid = structuredClone(f.p());
   invalid.blackFriday.runs[f.run.id].stageSpent.friday_tokens = 401;
   assert.throws(() => B.validate(invalid), /прогресс степеней/);

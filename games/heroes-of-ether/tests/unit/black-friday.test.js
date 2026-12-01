@@ -115,7 +115,7 @@ test("unlimited ether exchange, fixed other limits, spent tokens stay in earned 
   assert.equal(f.p().activity.values.spendthrift_ii, 300, "Token purchases are not ether spending");
   B.validate(f.p());
 });
-test("50 orders: final once, permanent regalia and picture, single 100-ether album reward", () => {
+test("50 orders: final once, permanent regalia and picture, single 50-ether album reward", () => {
   const f = fixture();
   for (let d = 0; d < 5; d++) {
     if (d) f.time(f.now() + 86400000);
@@ -137,7 +137,7 @@ test("50 orders: final once, permanent regalia and picture, single 100-ether alb
     q = { eventId: B.manifest.id, requestId: randomUUID() };
   album.claim(f.store, f.user.token, q);
   album.claim(f.store, f.user.token, q);
-  assert.equal(f.p().wallet.bucks - old, 100);
+  assert.equal(f.p().wallet.bucks - old, 50);
   assert.throws(() => album.claim(f.store, f.user.token, { ...q, requestId: randomUUID() }));
   B.validate(f.p());
 });

@@ -61,11 +61,11 @@
       nextStart: midnight + (at < midnight + opening * HOUR ? 0 : DAY) + opening * HOUR };
   }
   const QUEST_PRIZES = Object.freeze([
-    [1, 3, "diamond", "Бриллиантовая", 250, 3000, 250, 100],
-    [4, 10, "platinum", "Платиновая", 200, 2500, 200, 75],
-    [11, 20, "gold", "Золотая", 150, 2000, 150, 50],
-    [21, 25, "silver", "Серебряная", 100, 1500, 100, 25],
-    [26, 30, "bronze", "Бронзовая", 50, 1000, 50, 10],
+    [1, 3, "diamond", "Бриллиантовая", 150, 3000, 250, 100],
+    [4, 10, "platinum", "Платиновая", 100, 2500, 200, 75],
+    [11, 20, "gold", "Золотая", 75, 2000, 150, 50],
+    [21, 25, "silver", "Серебряная", 50, 1500, 100, 25],
+    [26, 30, "bronze", "Бронзовая", 25, 1000, 50, 10],
   ].map(([from, to, id, name, bucks, coins, crystals, greatness]) => Object.freeze({from, to, id, name,
     reward: Object.freeze({bucks, coins, crystals, greatness})})));
   const questPrize = rank => QUEST_PRIZES.find(p => rank >= p.from && rank <= p.to) || null;

@@ -208,7 +208,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 500,
+        "amount": 50,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {
@@ -345,7 +345,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 2500,
+        "amount": 750,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {
@@ -374,7 +374,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 1000,
+        "amount": 250,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       }
     ]
@@ -527,7 +527,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 500,
+        "amount": 50,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {
@@ -628,7 +628,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 500,
+        "amount": 50,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {
@@ -764,7 +764,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 500,
+        "amount": 50,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {
@@ -807,7 +807,7 @@
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
-        "amount": 2000,
+        "amount": 500,
         "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
       },
       {

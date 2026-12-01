@@ -28,3 +28,16 @@ test('weekly offers: pending catalogue never opens; invalid anchors or incomplet
   for(const offerIds of [[],ids.slice(1),Array(26).fill('one')])assert.throws(()=>calendar.configuration({...config,offerIds}));
   assert.equal(calendar.current(config,NaN),null);assert.throws(()=>calendar.configuration({...config,repeat:false}));
 });
+
+
+test("семь пятничных наборов выдают эфир по обновлённому каталогу",()=>{
+ const expected={"Купеческий расчёт":50,"Пир победителя":50,"Тёмный эликсир":50,"Опора клана":50,"Запас казначея":250,"Большая ярмарка":500,"Клановый вклад":750};
+ const products=require("../../public/shared/weekend-promotion-catalog").products;
+ for(const [name,amount] of Object.entries(expected)){
+   const product=products.find(p=>p.name===name);
+   assert.equal(product.wallet.bucks,amount,name);
+   assert.equal(product.rewards.find(r=>r.kind==="currency" && r.id==="bucks").amount,amount,name);
+ }
+ const {questPrize}=require("../../public/shared/clan-season-calendar");
+ assert.deepEqual([1,3,4,10,11,20,21,25,26,30].map(rank=>questPrize(rank).reward.bucks),[150,150,100,100,75,75,50,50,25,25]);
+});

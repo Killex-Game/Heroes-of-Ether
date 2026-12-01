@@ -73,6 +73,7 @@ function grantCard(p,r,at,runId){
 const emptyRun=()=>({wins:0,earned:0,gems:0,boostUntil:0});
 function enter(p,id){
   p.joker ||= {runs:{},chests:[],packs:0};
+  achievements.migrate(p.joker);
   return p.joker.runs[id] ||= emptyRun();
 }
 function creditGems(p,runId,amount,at,runStart) {
@@ -81,23 +82,23 @@ function creditGems(p,runId,amount,at,runStart) {
   const rankings=require("../rankings/event-leaderboards");
   run.dailyEarned ||= rankings.jokerDays(p,runId,runStart);
   const day=rankings.dayAt(at);
-  achievements.record(p,{joker_gems:amount});
   run.dailyEarned[day]=(run.dailyEarned[day] || 0)+amount;
   run.gems+=amount;
   run.earned+=amount;
 }
-function payout(p,runId,rank,battle,damage,collected=0){
+function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId){
   const s=enter(p,runId);
   const base=damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
   const factor=s.boostUntil>battle.end?3:1;
   const fieldGems=damage>0 ? collected : 0;
   const gems=base*factor+fieldGems;
+  if (activeRunId===runId) achievements.record(p,s,{joker_pursuit:1,joker_wins:Number(!battle.timedOut),
+    joker_podium:Number(!battle.timedOut && damage>0 && rank>=1 && rank<=3),joker_gems:gems});
   creditGems(p,runId,gems,battle.end,battle.runStartsAt);
   const result={id:battle.id,runId,gems,base,factor,fieldGems,rank,damage,at:battle.end,timedOut:!!battle.timedOut};
   p.joker.packs++;
   p.joker.lastResult=result;
   if (!battle.timedOut) {
-    achievements.record(p,{joker_wins:1,joker_podium:Number(damage>0 && rank>=1 && rank<=3)});
     if (++s.wins===100) s.medalAt=battle.end;
     p.joker.lastWin=result;
   }
@@ -133,10 +134,10 @@ function rollChest(p,at,int=randomInt){
   }
   return bonuses.scale(base,bonuses.multiplier(p,at),bonuses.greatnessMultiplier(p,at));
 }
-function openChest(p,reward,store,at){
+function openChest(p,reward,store,at,sourceRunId,activeRunId){
   for(const k of ["coins","crystals"])p.wallet[k]+=reward[k]||0;
   for(const [id,n] of Object.entries(reward.items||{}))p.inventory[id]=(p.inventory[id]||0)+n;
-  achievements.record(p, {joker_chests:1});
+  if (activeRunId && activeRunId===sourceRunId) achievements.record(p,enter(p,activeRunId),{joker_chests:1});
   p.greatness+=reward.greatness||0;
   if(reward.scratchPacks)p.joker.packs+=reward.scratchPacks;
   if(reward.vipMs){
@@ -166,13 +167,13 @@ function mutate(store,token,input,runId,at,batch){
     if(action==="openChest"){
       const c=p.joker?.chests.find(x=>x.id===chestId);
       if(!c||c.expiresAt!=null&&c.expiresAt<=at)throw new BoosterError("Сундук недоступен.",409);
-      openChest(p,reward,store,at);
+      openChest(p,reward,store,at,c.runId,runId);
       p.joker.chests=p.joker.chests.filter(x=>x.id!==chestId);return;
     }
     if(action==="claimPurchase"){
       const c=p.joker?.pendingChest;
       if(!c || c.id!==chestId)throw new BoosterError("Этот сундук уже получен.",409);
-      if(mode==="open")openChest(p,reward,store,at);
+      if(mode==="open")openChest(p,reward,store,at,c.runId,runId);
       else if(mode==="store"){
         p.joker.chests.push({...c,stored:false,awaitingClaim:true,expiresAt:null});
         treasury.receive(p,c.id,at);
@@ -189,7 +190,7 @@ function mutate(store,token,input,runId,at,batch){
         if(j?.deck)return;
         if(j?.lastPrize&&!j.lastPrize.seen)throw new BoosterError("Сначала посмотри открытые карты.",409);
         if(!j?.packs)throw new BoosterError("Скретч-наборы закончились.",409);
-        achievements.record(p, {joker_scratch:1});
+        if (runId) achievements.record(p,enter(p,runId),{joker_scratch:1});
         j.packs--;j.deck={id:randomUUID(),cards:Array.from({length:3},()=>rollCard())};return;
       }
       if(!j?.deck || j.deck.id!==deck || !Number.isInteger(slot)||slot<0||slot>2)
@@ -208,7 +209,7 @@ function mutate(store,token,input,runId,at,batch){
       if(s.boostUntil>at)throw new BoosterError("Множитель уже действует.",409);
       if(p.wallet.bucks<BOOST)throw new BoosterError("Нужно 250 эфира.",409);
       p.wallet.bucks-=BOOST;s.boostUntil=at+HOUR;
-      achievements.record(p,{joker_multiplier:1});return;
+      achievements.record(p,s,{joker_multiplier:1});return;
     }
     if(action==="buyChest"){
       if(mode==="reserve" && p.joker.pendingChest)return;
@@ -218,7 +219,7 @@ function mutate(store,token,input,runId,at,batch){
       s.gems=available-CHEST;
       delete p.joker.pendingGems;
       if(mode==="reserve")p.joker.pendingChest={id:"joker-"+randomUUID(),runId,at};
-      else if(mode==="open")openChest(p,reward,store,at);
+      else if(mode==="open")openChest(p,reward,store,at,runId,runId);
       else {
         const c={id:"joker-"+randomUUID(),runId,at,stored:false,awaitingClaim:true,expiresAt:null};
         p.joker.chests.push(c);treasury.receive(p,c.id,at);

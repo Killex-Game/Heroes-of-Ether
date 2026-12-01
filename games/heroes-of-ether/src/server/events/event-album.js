@@ -15,7 +15,7 @@ const events = [
   { id: "joker-and-magician", title: "Джокер и Фокусник", banner: "assets/events/joker/map-banner.webp",
     pictures: p => require("./joker-rewards").albumPictures(p) },
 ];
-const rewardPerPicture = 100;
+const rewardPerPicture = 50;
 
 function shelf(profile, event, pictures = event.pictures(profile)) {
   const claimed = profile.eventAlbumClaims?.[event.id] || [];

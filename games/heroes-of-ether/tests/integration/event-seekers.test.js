@@ -226,12 +226,12 @@ test("event top: prize boundaries, fixed rewards with VIP/Premium, bots excluded
   f.setTime(R.dayEnd(R.dayAt(START)));
   f.store.refreshCompetition();
   for (const [rank, coins, crystals, bucks, tickets] of [
-    [1, 500, 30, 50, 10],
-    [5, 500, 30, 50, 10],
-    [6, 250, 15, 25, 5],
-    [20, 250, 15, 25, 5],
-    [21, 150, 10, 10, 3],
-    [100, 150, 10, 10, 3],
+    [1, 500, 30, 10, 10],
+    [5, 500, 30, 10, 10],
+    [6, 250, 15, 7, 5],
+    [20, 250, 15, 7, 5],
+    [21, 150, 10, 5, 3],
+    [100, 150, 10, 5, 3],
     [101, 0, 0, 0, 0],
   ]) {
     const p = f.store.byId(ids[rank - 1]),
@@ -277,7 +277,7 @@ test("settlement retries a disk failure, restores after restart, keeps separate 
   restored.events = f.events;
   restored.refreshCompetition();
   const result = restored.data.eventDailyRankingResults[R.resultKey(f.run.id, R.dayAt(START))];
-  assert.equal(result.entries[0].reward.bucks, 50);
+  assert.equal(result.entries[0].reward.bucks, 10);
   const wallet = { ...restored.byId(f.p().id).wallet };
   const again = new ProfileStore({ filePath, now: f.now });
   again.events = f.events;
@@ -382,7 +382,7 @@ test("daily seekers reset at Moscow midnight; same life and x3 give one score pe
   const bucks = f.p().wallet.bucks;
   f.setTime(midnight);
   f.store.refreshCompetition();
-  assert.equal(f.p().wallet.bucks, bucks + 50);
+  assert.equal(f.p().wallet.bucks, bucks + 10);
   assert.equal(R.view(f.store, f.p()).mine, null);
   assert.equal(R.view(f.store, f.p()).day, day + 1);
   f.progress("easterPickup", { lifeId: "across-midnight", runId: f.run.id, eggType: 1 });
@@ -390,7 +390,7 @@ test("daily seekers reset at Moscow midnight; same life and x3 give one score pe
   assert.deepEqual(f.p().easter.runs[f.run.id].life.eggs, [1, 1, 0, 0]);
   f.setTime(midnight + 86400000);
   f.store.refreshCompetition();
-  assert.equal(f.p().wallet.bucks, bucks + 100);
+  assert.equal(f.p().wallet.bucks, bucks + 20);
   assert.equal(Object.keys(f.store.data.eventDailyRankingResults).length, 2);
   assert.equal(R.view(f.store, f.p()).mine, null);
 });
@@ -419,7 +419,7 @@ test("last event day pays at midnight; pending pre-midnight pickup is included b
   const mine = result.entries.find((e) => e.id === f.p().id);
   assert.equal(result.settledAt, midnight);
   assert.equal(mine.score, 2);
-  assert.equal(mine.reward.bucks, 50);
+  assert.equal(mine.reward.bucks, 10);
 });
 
 test("old undated totals do not become today's score; multiple overdue days settle once after downtime", () => {
@@ -441,10 +441,10 @@ test("old undated totals do not become today's score; multiple overdue days sett
   const bucks = f.p().wallet.bucks;
   f.setTime(R.dayEnd(day + 2));
   f.store.refreshCompetition();
-  assert.equal(f.p().wallet.bucks, bucks + 150);
+  assert.equal(f.p().wallet.bucks, bucks + 30);
   assert.equal(Object.keys(f.store.data.eventDailyRankingResults).length, 3);
   f.store.refreshCompetition();
-  assert.equal(f.p().wallet.bucks, bucks + 150);
+  assert.equal(f.p().wallet.bucks, bucks + 30);
   E.validate(f.p());
   R.validate(f.store.data);
 });

@@ -63,7 +63,7 @@ test("tamer gems use Moscow days and the same three award tiers as Easter",()=>{
   rewards.payout(p,"r",1,{id:"test",end:at+60000,runStartsAt:run.startsAt},1);
   assert.equal(rankings.leaders({profiles:{p}},run,day)[0].score,11);
   assert.equal(rankings.leaders({profiles:{p}},run,day+1)[0].score,8);
-  assert.deepEqual(rankings.jokerPrizes.map(p=>[p.from,p.to,p.coins,p.crystals,p.bucks,p.tickets]),[[1,5,500,30,50,10],[6,20,250,15,25,5],[21,100,150,10,10,3]]);
+  assert.deepEqual(rankings.jokerPrizes.map(p=>[p.from,p.to,p.coins,p.crystals,p.bucks,p.tickets]),[[1,5,500,30,10,10],[6,20,250,15,7,5],[21,100,150,10,5,3]]);
 });
 test("3001 simultaneous entrants get isolated parties of fifteen and a room-local warmup clock",()=>{
   let now=1000;

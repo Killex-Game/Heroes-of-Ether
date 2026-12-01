@@ -686,12 +686,13 @@ class ProfileStore {
         }
       trackedProfiles = next.profiles;
     };
+    const easterRunId = easter.runAt(this.events, at)?.id;
     let capturedProfiles = next.profiles;
     for (const key of keys) {
       if (cache && !cache.needs(next.profiles[key], previous.profiles[key], at)) continue;
       const p = next.profiles[key],
         updated = require("../events/alchemy-achievements").capture(
-          easter.capture(p), previous.profiles[key], this.events, at);
+          easter.capture(p,easterRunId), previous.profiles[key], this.events, at);
       if (updated === p) continue;
       if (capturedProfiles === next.profiles) capturedProfiles = copyRecord(capturedProfiles);
       capturedProfiles[key] = updated;
@@ -1969,9 +1970,7 @@ class ProfileStore {
       luckyWeek.recoveryDue(data, this.events, this.settlementCache) ||
       blackFriday.recoveryDue(data, this.events, this.settlementCache) ||
       require("../events/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
-      (this.settlementCache
-        ? this.settlementCache.matchingProfiles("easter-capture", data.profiles, easter.refreshDue).size > 0
-        : Object.values(data.profiles).some(easter.refreshDue))
+      easter.recoveryDue(data,this.events,at,this.settlementCache)
     );
   }
   refreshCompetition(at = this.now()) {

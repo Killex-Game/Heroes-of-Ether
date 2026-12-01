@@ -74,7 +74,7 @@ class JokerEvent {
     if(this.occupied(p.id))return;
     let room=this.nextRoom(run.id,at);
     if(!room){
-      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.creditedEntrants=new Set();room.forming=true;room.deadline=at+60000;
+      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+60000;
       room.queueNatural = (actor,amount,complete) => {
         const token = room.tokens.get(actor.id);
         const requestId = "joker-ether-" + actor.etherVisit + "-" + ((actor.etherSeq || 0) + 1);
@@ -88,12 +88,6 @@ class JokerEvent {
         else try { command.prepare().finish(); } catch (error) { command.fail(error); }
       };
       this.rooms.add(room);this.formingRooms.add(room);
-    }
-    if (!room.forming && !room.creditedEntrants.has(p.id)) {
-      this.store.transactWorld(token,"joker-late-"+room.id,"joker-late:"+room.id,
-        profile=>require("./joker-achievements").record(profile,{joker_pursuit:1}),
-        ()=>({profileIds:[p.id],clanIds:[],profileDraft:"owned"}));
-      room.creditedEntrants.add(p.id);
     }
     const actor=room.addPlayer({id:p.id,profileId:p.id,name:p.name,equipped:loadout.selected(p)});
     syncAppearance(actor,p,this.store,at,room.runId);
@@ -208,21 +202,8 @@ class JokerEvent {
   }
   tickRoom(room,at){
     if(room.forming && room.players.length && (room.players.length>=15 || at>=room.deadline)){
-      if(room.retryAt>at)return;
-      try {
-        const players=room.ranking(), ids=players.map(p=>p.id);
-        this.store.transactWorld(room.tokens.get(ids[0]),"joker-start-"+room.id,"joker-start:"+room.id,
-          (_owner,_world,profiles)=>{
-            for(const profile of profiles)require("./joker-achievements").record(profile,{joker_pursuit:1});
-          },()=>({profileIds:ids,clanIds:[],profileDraft:"owned"}));
-      } catch(error) {
-        room.retryAt=at+2000;
-        console.error("Joker start settlement:",error.name);
-        return;
-      }
       room.step(Math.min(at,room.deadline));
       for(const p of room.players){
-        room.creditedEntrants.add(p.id);
         this.waiting.delete(p.id);
         if(!this.peers.has(p.id))p.offline=at;
       }
@@ -351,7 +332,8 @@ class JokerEvent {
     const ranked=room.ranking(),token=room.tokens.get(ranked[0].id),ids=ranked.map(p=>p.id);
     this.store.transactWorld(token,"joker-win-"+room.id,"joker-win:"+room.id,(_p,_world,participants)=>{
       const byId=new Map(participants.map(p=>[p.id,p]));
-      ranked.forEach((p,i)=>rewards.payout(byId.get(p.id),room.runId,i+1,room,p.damage,p.fieldGems));
+      const activeRunId=this.run()?.id || null;
+      ranked.forEach((p,i)=>rewards.payout(byId.get(p.id),room.runId,i+1,room,p.damage,p.fieldGems,activeRunId));
     },()=>({profileIds:ids,clanIds:[],profileDraft:"owned"}));
   }
   close(){for(const ws of this.ws.clients)ws.terminate();this.ws.close();}

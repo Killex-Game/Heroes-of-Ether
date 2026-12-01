@@ -15,7 +15,7 @@ test('Case consumes new stages of 1/3/5/10/15 committed openings, awards once wi
   total+=rewards.get(i)||0;if(rewards.has(i))claimed++;
   assert.equal(s().openedChests,i);assert.equal(s().achievementClaims.friday_case,claimed);
   // The 34th chest also crosses the first 100 earned-token threshold (3 per chest).
-  assert.equal(f.p().greatness-before,(rewards.get(i)||0)+(i===34?10:0));
+  assert.equal(f.p().greatness-before,(rewards.get(i)||0)+(i===34?25:0));
   if(rewards.has(i)&&i<34) assert.equal(f.view().achievements.find(a=>a.id==='friday_case').value,0);
   const saved=structuredClone(f.p());assert.equal(B.mutate(f.store,f.user.token,input).replay,true);
   assert.deepEqual(f.p(),saved);assert.throws(()=>f.act('open',id),/не найден/);

@@ -17,7 +17,7 @@ test("five independent purchases pay five degrees even across retries, at most 5
     assert.throws(()=>mutate(store,token,buy(),"r",now),/уже действует/);
     const p=store.find(token);
     assert.equal(p.greatness-initial,Math.min(i,5)*100);
-    assert.equal(achievements.view(p,null,now).find(x=>x.id==="joker_multiplier").claimed,Math.min(i,5));
+    assert.equal(achievements.view(p,{active:()=>({id:"r",manifest:{contentPack:"joker-v1"}})},now).find(x=>x.id==="joker_multiplier").claimed,Math.min(i,5));
     assert.equal(p.wallet.bucks,1500-250*i);now+=3600000;
   }
 });

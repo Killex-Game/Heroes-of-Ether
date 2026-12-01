@@ -101,10 +101,10 @@ const shop = [
   },
   {
     id: "bucks",
-    name: "5 эфира",
+    name: "1 эфир",
     tokens: 20,
     currency: "bucks",
-    count: 5,
+    count: 1,
     icon: "assets/menu-icons/128/currency_bucks.webp",
   },
   {
@@ -283,7 +283,7 @@ function metrics(s) {
     friday_shopper: Object.values(s?.purchases || {}).reduce((a, b) => a + b, 0),
     friday_levels: s?.arenaLevels || 0,
     ...Object.fromEntries(["common", "advanced", "rare", "clan"].map(t => ["friday_" + t, s?.purchases?.[t] || 0])),
-    friday_currency: (s?.purchases?.coins || 0) * 250 + (s?.purchases?.crystals || 0) * 25 + (s?.purchases?.bucks || 0) * 5,
+    friday_currency: (s?.purchases?.coins || 0) * 250 + (s?.purchases?.crystals || 0) * 25 + (s?.etherPurchased ?? (s?.purchases?.bucks || 0) * 5),
     friday_status: s?.purchases?.vip || 0,
     friday_case: s?.openedChests || 0,
   };
@@ -585,6 +585,7 @@ function mutate(store, token, input, random = randomInt) {
         if (!o || s.tokens < o.tokens || (limit && (s.purchases[o.id] || 0) >= limit))
           throw new BoosterError("Не хватает жетонов или достигнут лимит покупки.", 409);
         s.tokens -= o.tokens;
+        if (o.currency==="bucks") s.etherPurchased=add(s.etherPurchased ?? (s.purchases.bucks || 0)*5,o.count);
         s.purchases[o.id] = add(s.purchases[o.id] || 0, 1);
         if (o.chest) receivePurchase(p, run, store, input, at, random);
         if (o.currency) {
@@ -696,6 +697,7 @@ function validate(p) {
     }
     if ((s.couponAt !== undefined && !integer(s.couponAt)) ||
         (s.arenaLevels !== undefined && !integer(s.arenaLevels)) ||
+        (s.etherPurchased !== undefined && !integer(s.etherPurchased)) ||
         (s.openedChests !== undefined && !integer(s.openedChests))) throw Error("Повреждён купон или счётчики лавки.");
     const legacy = s.legacyAchievementClaims || {}, values = metrics(s);
     if (!validMap(legacy, achievements.map(a => a.id)) || achievements.some(a =>

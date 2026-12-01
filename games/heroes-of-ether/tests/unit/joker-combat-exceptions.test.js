@@ -49,11 +49,11 @@ test("one minute of gathering is separate from five minutes of combat and a time
   b.step(360999);assert(!b.end);b.step(361001);assert.equal(b.end,361000);assert(b.timedOut&&b.hp>0);
   const profile={id:"a",greatness:0};
   b.runId="event";b.runStartsAt=1000;b.tokens=new Map([["a","token"]]);b.players[0].damage=300;
-  JokerEvent.prototype.settle.call({store:{transactWorld(token,id,sig,apply){apply(null,null,[profile]);}}},b);
+  JokerEvent.prototype.settle.call({run:()=>({id:b.runId}),store:{transactWorld(token,id,sig,apply){apply(null,null,[profile]);}}},b);
   assert.equal(profile.joker.runs.event.wins,0);
   assert.equal(profile.joker.runs.event.gems,8);
   assert.equal(profile.joker.packs,1);
-  assert.equal(profile.joker.achievements.joker_podium,0);
+  assert.equal(profile.joker.runs.event.achievements.joker_podium,0);
   assert(profile.joker.lastResult.timedOut);assert(!profile.joker.lastWin);
 });
 test("a room tick fault does not stall the next room or replay the same tick",()=>{

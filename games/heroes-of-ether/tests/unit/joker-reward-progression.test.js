@@ -9,6 +9,7 @@ const { JokerBattle, SHOTS } = require("../../src/server/events/joker-battle");
 const { chestPool, chestBonuses, rollChest, rollCard, mutate, privateView } = require("../../src/server/events/joker-rewards");
 const achievements = require("../../src/server/events/joker-achievements");
 const { leaders, dayAt } = require("../../src/server/rankings/event-leaderboards");
+const active = id => ({active:()=>({id,manifest:{contentPack:"joker-v1"}})});
 const flat = reward => ({...reward.items, ...Object.fromEntries(["coins","crystals","greatness","scratchPacks","vipMs"].filter(k => k in reward).map(k => [k,reward[k]]))});
 
 test("every eligible scratch booster uses its tier's inclusive bounds", () => {
@@ -127,12 +128,13 @@ test("fresh profile, warmup, battle, payout, scratch and both chest routes are c
     for(const w of service.waiting.values())w.seen=now;
     service.tick();
     assert.equal(room.forming,false);
-    assert.equal(store.find(idle).joker.achievements.joker_pursuit,1);
+    assert.equal(store.find(idle).joker.runs[run.id].achievements.joker_pursuit,0);
     assert.equal(view(idle).packs,0);
     room.players.find(p=>p.id===store.find(winner).id).damage=1;
     room.hp=0; room.end=now+1000; now=room.end;
     service.settle(room);
     service.settle(room);
+    assert.equal(store.find(idle).joker.runs[run.id].achievements.joker_pursuit,1);
     assert.equal(view(winner).gems,8);
     assert.equal(view(idle).lastWin.rank,2);
     assert.equal(view(idle).lastWin.factor,3);
@@ -141,8 +143,8 @@ test("fresh profile, warmup, battle, payout, scratch and both chest routes are c
     assert.equal(view(idle).earned,0);
     assert.equal(view(idle).packs,1);
     assert.deepEqual(leaders(store.data,run,dayAt(now)).map(r=>r.score),[8]);
-    assert.equal(store.find(idle).joker.achievements.joker_podium,0);
-    assert.equal(store.find(winner).joker.achievements.joker_podium,1);
+    assert.equal(store.find(idle).joker.runs[run.id].achievements.joker_podium,0);
+    assert.equal(store.find(winner).joker.runs[run.id].achievements.joker_podium,1);
     const request=randomUUID();
     act(winner,"scratch",{},request);
     act(winner,"scratch",{},request);
@@ -150,32 +152,32 @@ test("fresh profile, warmup, battle, payout, scratch and both chest routes are c
     const deck=view(winner).deck;
     act(winner,"choose",{deck,slot:1});
     assert.equal(view(winner).packs,0);
-    assert.equal(store.find(winner).joker.achievements.joker_scratch,1);
+    assert.equal(store.find(winner).joker.runs[run.id].achievements.joker_scratch,1);
     store.transactProfile(winner,randomUUID(),"test-chest-funds",p=>{p.joker.runs[run.id].gems=100;});
     for(const mode of ["open","store"]){
       act(winner,"buyChest",{mode:"reserve"});
       const chestId=view(winner).pendingChest;
-      const progress=store.find(winner).joker.achievements.joker_chests;
+      const progress=store.find(winner).joker.runs[run.id].achievements.joker_chests;
       const id=randomUUID();
       const a=act(winner,"claimPurchase",{mode,chestId},id);
       const opened=mode==="open"?a:act(winner,"openChest",{chestId},id+"-open");
       const replay=mode==="open"?act(winner,"claimPurchase",{mode,chestId},id):act(winner,"openChest",{chestId},id+"-open");
       assert.equal(Object.keys(flat(opened.lastChest)).length,5);
       assert.deepEqual(opened.lastChest,replay.lastChest);
-      assert.equal(store.find(winner).joker.achievements.joker_chests,progress+1);
+      assert.equal(store.find(winner).joker.runs[run.id].achievements.joker_chests,progress+1);
     }
   }finally{service.close();}
 });
 
 test("legacy confirmed wins and earned gems survive spent balances; staged rewards pay only once",()=>{
   const p={greatness:20,joker:{runs:{old:{wins:5,earned:60,gems:0}},packs:0,chests:[]}};
-  achievements.record(p,{joker_pursuit:1});
-  const rows=achievements.view(p,null,0);
+  achievements.record(p,p.joker.runs.old,{joker_pursuit:1});
+  const rows=achievements.view(p,active("old"),0);
   assert.equal(rows.length,7);
   assert.equal(rows.find(r=>r.id==="joker_wins").claimed,1);
   assert.equal(rows.find(r=>r.id==="joker_gems").claimed,2);
   const before=p.greatness;
-  achievements.record(p,{});
+  achievements.record(p,p.joker.runs.old,{});
   assert.equal(p.greatness,before);
 });
 
@@ -192,11 +194,12 @@ test("unlisted control effects leave the boss mobile and physical absorption ava
 });
 
 test("existing degrees stay paid when thresholds move",()=>{
-  const p={greatness:75,joker:{runs:{},packs:0,chests:[],achievements:{joker_wins:5}}};
-  achievements.record(p,{joker_wins:3});
+  const p={greatness:75,joker:{runs:{old:{}},packs:0,chests:[],achievements:{joker_wins:5}}};
+  achievements.migrate(p.joker);
+  achievements.record(p,p.joker.runs.old,{joker_wins:3});
   assert.equal(p.greatness,75);
-  assert.equal(achievements.view(p,null,0).find(row=>row.id==="joker_wins").claimed,2);
-  achievements.record(p,{joker_wins:15});assert.equal(p.greatness,150);
+  assert.equal(achievements.view(p,active("old"),0).find(row=>row.id==="joker_wins").claimed,2);
+  achievements.record(p,p.joker.runs.old,{joker_wins:15});assert.equal(p.greatness,150);
 });
 test("a field ruby moves immediately, belongs to one participant and caps each visit at three",()=>{
   const b=new JokerBattle([{id:"a"},{id:"b"}],1000);
@@ -228,13 +231,51 @@ test("early exit drops all field gems and a rejoined player only earns new picku
     actor=room.players.find(p=>p.id===store.find(token).id);
     assert.equal(actor.fieldGems||0,0);
     for(const p of room.players){Object.assign(p,{x:room.ruby.x,y:room.ruby.y});room.collectRuby(p,now);}
-    assert.equal(store.find(token).joker?.achievements?.joker_gems||0,0);
+    assert.equal(store.find(token).joker?.runs[run.id]?.achievements?.joker_gems||0,0);
     room.end=++now;room.timedOut=true;actor.damage=10;
     service.settle(room);service.settle(room);
     const j=store.find(token).joker;
     assert.equal(j.runs[run.id].gems,9);assert.equal(j.runs[run.id].wins,0);
     assert.equal(j.lastResult.fieldGems,1);assert.equal(store.find(second).joker.runs[run.id].gems,0);
-    assert.equal(j.packs,1);assert.equal(j.achievements.joker_podium,0);
+    assert.equal(j.packs,1);assert.equal(j.runs[run.id].achievements.joker_podium,0);
+    assert.equal(j.runs[run.id].achievements.joker_gems,9);
+    assert.equal(j.runs[run.id].achievements.joker_pursuit,1);
     assert.deepEqual(Object.values(j.runs[run.id].dailyEarned),[9]);
   } finally {service.close();}
+});
+
+
+test("seasonal achievements reset, old chests retain real rewards and read notices are scoped to the run",()=>{
+  const store=new ProfileStore({persist:false}),{token}=store.open(),at=Date.now();
+  let runId="first";
+  const request=(action,args={})=>mutate(store,token,{action,requestId:randomUUID(),...args},runId,at);
+  const profile=()=>store.find(token);
+  store.transactProfile(token,randomUUID(),"legacy fixture",p=>{
+    p.wallet.bucks=500;p.greatness=125;
+    p.joker={runs:{first:{wins:0,earned:100,gems:100,boostUntil:0}},chests:[],packs:1,
+      achievements:{joker_chests:1},paidDegrees:{joker_chests:1}};
+  });
+  request("boost");
+  assert.equal(profile().greatness,225);
+  for(let i=0;i<2;i++)request("buyChest",{mode:"store"});
+  const prior=structuredClone(profile().joker.runs.first.achievements);
+  const [one,two]=profile().joker.chests.map(c=>c.id);
+  runId=undefined;
+  assert.deepEqual(achievements.view(profile(),{active:()=>null},at),[]);
+  const oldBalance=profile().wallet.coins;
+  request("openChest",{chestId:one});
+  assert(profile().wallet.coins>oldBalance);
+  request("scratch");
+  assert.deepEqual(profile().joker.runs.first.achievements,prior);
+  runId="next";
+  const fresh=()=>achievements.view(profile(),active(runId),at);
+  assert.equal(fresh().length,7);
+  assert(fresh().every(d=>d.value===0 && d.claimed===0 && d.eventRunId==="next"));
+  request("openChest",{chestId:two});
+  assert(fresh().every(d=>d.claimed===0 && d.value===0));
+  const before=profile().greatness;
+  request("boost");
+  assert.equal(profile().greatness,before+100);
+  assert.equal(fresh().find(d=>d.id==="joker_multiplier").claimed,1);
+  assert.deepEqual(profile().joker.runs.first.achievements,prior);
 });
