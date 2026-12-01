@@ -109,12 +109,11 @@
   let world = { width: 6120, height: 4080 };
   let players = [];
   let roomPlayerCount = 0;
-  let ether = [];
   let hazards = [];
-  const foodById = new Map();
   let aimPointer = null;
   const projectileView = new window.KillexProjectiles.Renderer();
   const foodView = new window.KillexArenaArt.FoodRenderer();
+  const foodState = new window.KillexArenaArt.FoodState(foodView);
   const effectsView = new window.KillexEffects.Renderer();
   const chaosSeeds = new Map();
   function distortionSeed(key) {
@@ -583,9 +582,7 @@
     resetInput(false);
     players = [];
     rebuildBodies();
-    ether = [];
-    foodById.clear();
-    foodView.sync([]);
+    foodState.clear();
     projectileView.clear();
     aimPointer = null;
     smoothPlayers.clear();
@@ -895,17 +892,7 @@
         Number.isFinite(p.radius) &&
         p.radius > 0,
     );
-    const validFood = (p) =>
-      p && typeof p.id === "string" && Number.isFinite(p.x) && Number.isFinite(p.y);
-    if (Array.isArray(message.ether)) {
-      foodById.clear();
-      for (const orb of message.ether) if (validFood(orb)) foodById.set(orb.id, orb);
-    } else if (message.etherDelta) {
-      for (const id of message.etherDelta.removed || []) foodById.delete(id);
-      for (const orb of message.etherDelta.upsert || [])
-        if (validFood(orb)) foodById.set(orb.id, orb);
-    }
-    ether = [...foodById.values()];
+    foodState.accept(message, message.tick * bodyMotion.tickMs);
     hazards = (Array.isArray(message.hazards) ? message.hazards : message.easterEggs || [])
       .slice(0, 128)
       .filter(
@@ -918,10 +905,6 @@
           p.radius > 0 &&
           (p.eggType === null || (Number.isInteger(p.eggType) && p.eggType >= 0 && p.eggType < 4)),
       );
-    foodView.sync(
-      ether.filter((orb) => !orb.ejected),
-      message.tick * bodyMotion.tickMs,
-    );
     projectileView.sync(
       Array.isArray(message.projectiles) ? message.projectiles : [],
       performance.now(),
@@ -999,14 +982,12 @@
     const contacts = (message.visualEvents || [])
       .filter((e) => e.type === "projectileContact")
       .flatMap((e) => (e.targets || []).map((target) => ({ ...target, tick: e.tick })));
-    const movingFood = ether
-      .filter((orb) => orb.ejected)
-      .map((part) => ({
-        key: "food:" + part.id,
-        player: { id: "food", spawnSerial: 0 },
-        part,
-        kind: "food",
-      }));
+    const movingFood = Array.from(foodState.moving.values(), (part) => ({
+      key: "food:" + part.id,
+      player: { id: "food", spawnSerial: 0 },
+      part,
+      kind: "food",
+    }));
     bodyMotion.sync(
       [
         ...bodies,

@@ -81,26 +81,35 @@
     </div>`;
   document.currentScript.replaceWith(panel.content);
   function renderLeaders(container, list, myId, score) {
-    const fragment = document.createDocumentFragment();
+    while (container.children.length > list.length) container.lastElementChild.remove();
     list.forEach((entry, i) => {
-      const row = document.createElement("div");
-      row.className = "leader-row" + (entry.id === myId ? " leader-self" : "");
-      const name = document.createElement("span");
-      name.className =
+      let row = container.children[i];
+      if (!row || !row.classList.contains("leader-row")) {
+        const previous = row;
+        row = document.createElement("div");
+        row.className = "leader-row";
+        const rank = document.createElement("span");
+        rank.className = "leader-rank";
+        rank.textContent = String(i + 1);
+        const mass = document.createElement("span");
+        mass.className = "leader-mass";
+        row.append(rank, document.createElement("span"), mass);
+        if (previous) previous.replaceWith(row);
+        else container.append(row);
+      }
+      row.classList.toggle("leader-self", entry.id === myId);
+      const name = row.children[1], mass = row.children[2];
+      const status =
         "leader-name" +
         (entry.account?.premium ? " name-premium" : entry.account?.vip ? " name-vip" : "");
-      name.textContent = window.KillexIdentity.label(entry);
-      name.setAttribute("aria-label", name.textContent);
-      const rank = document.createElement("span");
-      rank.className = "leader-rank";
-      rank.textContent = String(i + 1);
-      const mass = document.createElement("span");
-      mass.className = "leader-mass";
-      mass.textContent = score(entry);
-      row.append(rank, name, mass);
-      fragment.append(row);
+      if (name.className !== status) name.className = status;
+      const label = window.KillexIdentity.label(entry), value = String(score(entry));
+      if (name.getAttribute("aria-label") !== label) {
+        name.textContent = label;
+        name.setAttribute("aria-label", label);
+      }
+      if (mass.textContent !== value) mass.textContent = value;
     });
-    container.replaceChildren(fragment);
   }
   window.KillexArenaHud = { renderLeaders };
 })();

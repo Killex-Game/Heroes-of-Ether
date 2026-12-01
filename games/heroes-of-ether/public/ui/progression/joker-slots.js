@@ -2,7 +2,7 @@
 window.JokerSlots = function (save, activate) {
   const el = id => document.getElementById(id);
   const bag = el("bag");
-  let edited = null, loadout, locked, lastLobby = "", lastCombat = "";
+  let edited = null, loadout, locked, lastLobby = "", lastRows, lastBlocked;
   function span(name, text) {
     const s = document.createElement("span"); s.className = name; s.textContent = text; return s;
   }
@@ -79,9 +79,9 @@ window.JokerSlots = function (save, activate) {
     }
   }
   function fight(rows,now,blocked){
-    const sig=JSON.stringify([rows,blocked]);
-    if(sig===lastCombat)return;
-    lastCombat=sig;timers=[];
+      // A received HUD packet owns a fresh array. Movement frames reuse it.
+      if(rows===lastRows && blocked===lastBlocked)return;
+      lastRows=rows;lastBlocked=blocked;timers=[];
     const buttons=rows.map(slot=>{
       const enabled=!blocked && slot.unlocked!==false && slot.count>0;
       const node=button(slot,true,enabled);

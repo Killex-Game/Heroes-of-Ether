@@ -2,6 +2,44 @@
 "use strict";
 (() => {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  class FoodState {
+    constructor(renderer) {
+      this.renderer = renderer;
+      this.stationary = new Map();
+      this.moving = new Map();
+    }
+    clear() {
+      this.stationary.clear();
+      this.moving.clear();
+      this.renderer.sync([]);
+    }
+    accept(message, time) {
+      const full = Array.isArray(message.ether);
+      if (!full && !message.etherDelta) return;
+      let changed = full;
+      if (full) {
+        this.stationary.clear();
+        this.moving.clear();
+      } else {
+        for (const id of message.etherDelta.removed || []) {
+          if (this.stationary.delete(id)) changed = true;
+          this.moving.delete(id);
+        }
+      }
+      for (const orb of full ? message.ether : message.etherDelta.upsert || []) {
+        if (!orb || typeof orb.id !== "string" || !Number.isFinite(orb.x) || !Number.isFinite(orb.y)) continue;
+        if (orb.ejected) {
+          this.moving.set(orb.id, orb);
+          if (this.stationary.delete(orb.id)) changed = true;
+        } else {
+          this.moving.delete(orb.id);
+          this.stationary.set(orb.id, orb);
+          changed = true;
+        }
+      }
+      if (changed) this.renderer.sync(Array.from(this.stationary.values()), time);
+    }
+  }
   // Cached tiles are CPU-backed. Hundreds of GPU-backed source canvases can
   // trigger synchronous GPU readbacks when Chrome paints the main canvas.
   // The arena canvas itself still uses the browser's accelerated renderer.
@@ -108,7 +146,7 @@
       for (const [id, item] of this.food) if (!next.has(id)) remove(item);
       this.food = next;
     }
-    drawVisible(ctx, { left, top, right, bottom }) {
+    drawVisible(ctx, { left, top, right, bottom, spriteDensity = 2 }) {
       const size = this.cellSize,
         density = 2,
         maxPixels = 16 * 1024 * 1024;
@@ -116,7 +154,7 @@
       let cacheWorkMs = 0;
       const drawCell = (cell) => {
         for (const orb of cell.orbs.values()) {
-          if (this.draw(ctx, orb, density)) continue;
+          if (this.draw(ctx, orb, spriteDensity)) continue;
           ctx.fillStyle = "#edbd39";
           ctx.beginPath();
           ctx.arc(orb.x, orb.y, orb.radius || 5.5, 0, Math.PI * 2);
@@ -135,16 +173,21 @@
       }
       // Cache world-space tiles so stationary food needs only a few draw calls,
       // regardless of particle count. Moving/eaten food invalidates its tiles.
-      for (const [key, cell] of this.cells) {
+      let evictable, evictionIndex = 0;
+      for (const key of visible) {
+        const cell = this.cells.get(key);
+        if (cell.orbs.size < 8) {
+          const old = this.layers.get(key);
+          if (old) {
+            this.layerPixels -= old.width * old.height;
+            old.width = old.height = 0;
+            this.layers.delete(key);
+          }
+          drawCell(cell);
+          continue;
+        }
         const pad = cell.padding,
           extent = size + pad * 2;
-        if (
-          cell.x - pad > right ||
-          cell.y - pad > bottom ||
-          cell.x + size + pad < left ||
-          cell.y + size + pad < top
-        )
-          continue;
         let layer = this.layers.get(key);
         const pixels = Math.ceil(extent * density),
           area = pixels * pixels;
@@ -160,12 +203,13 @@
         // Keep the old memory ceiling. Never evict a tile visible in this frame:
         // otherwise a wide view could rebuild the same tiles on every frame.
         if (this.layerPixels - oldArea + area > maxPixels) {
-          for (const [oldest, tile] of this.layers) {
-            if (visible.has(oldest)) continue;
+          evictable ??= Array.from(this.layers.keys()).filter(id => !visible.has(id));
+          while (evictionIndex < evictable.length && this.layerPixels - oldArea + area > maxPixels) {
+            const oldest = evictable[evictionIndex++];
+            const tile = this.layers.get(oldest);
             this.layerPixels -= tile.width * tile.height;
             tile.width = tile.height = 0;
             this.layers.delete(oldest);
-            if (this.layerPixels - oldArea + area <= maxPixels) break;
           }
         }
         if (this.layerPixels - oldArea + area > maxPixels) {
@@ -673,6 +717,7 @@
     return ((tileRadius + 2 + rimWidth(tileRadius) / 2) * screenRadius) / tileRadius / scale;
   }
   window.KillexArenaArt = {
+    FoodState,
     FoodRenderer,
     accountFrame,
     leagueFrame,

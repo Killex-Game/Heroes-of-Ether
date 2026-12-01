@@ -103,12 +103,13 @@
     finally{loading=false;}
   }
   function ranking(id,rows){
-    const list=$(id),key=JSON.stringify(rows.map(p=>[p.id,p.clanPrefix,p.level,p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;list.replaceChildren();
+    const list=$(id),key=JSON.stringify(rows.map(p=>[p.id,p.clanPrefix,p.level,p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;
     if(id==="damage"){
       $("onlineCount").textContent=String(rows.length)+" / 15";
       KillexArenaHud.renderLeaders(list, rows, state.id, entry=>num(entry.damage));
       return;
     }
+    list.replaceChildren();
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
     rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
@@ -250,14 +251,26 @@
   },()=>{feeding=false;stopSteering();});
   function connect(){
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
-    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",["view."+JokerTransition.view,"joker-frame-v1"]);ws=socket;
+    const protocols=["view."+JokerTransition.view,"joker-frame-v1"];
+    if(typeof JokerWire.readUpdate==="function")protocols.push("joker-frame-v2");
+    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",protocols);ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
-    let roster=null, etherMap=[], previousMask=null, availableFood=[];
+    let roster=null, wireState=null, etherMap=[], previousMask=null;
     socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
-      if(m.roster){roster=m.roster;return;}
+      if(m.roster){roster=m.roster;wireState=null;return;}
+      if(m.battleUpdate){
+        wireState=JokerWire.readUpdate(m.battleUpdate,wireState);
+        if(!wireState || !roster){socket.close();return;}
+        m.battle=JokerWire.expand(wireState.frame,roster);
+      }
       if(m.battleFrame)m.battle=JokerWire.expand(m.battleFrame,roster);
-      if(m.etherMap){etherMap=m.etherMap;return;}
+      if(m.etherMap){
+        etherMap=m.etherMap.map((orb,i)=>({...orb,id:"joker-natural-"+i}));
+        previousMask=null;
+        foodRenderer.sync([]);
+        return;
+      }
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
       if(m.error){warnInArena(m.error);return;}
@@ -275,9 +288,8 @@
         if (battle.etherMask !== previousMask) {
           previousMask=battle.etherMask;
           const mask=atob(previousMask||"");
-          availableFood=etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0);
+          foodRenderer.sync(etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
         }
-        battle.food=battle.food.length ? battle.food.concat(availableFood) : availableFood;
         updateHud(battle,mine,m.now);if(!animation)animation=requestAnimationFrame(frame);}};
     socket.onclose=()=>{if(ws===socket){ws=null;chat.disconnect();retryAt=Date.now()+500;refresh();}};
   }
@@ -289,7 +301,7 @@
     node.hidden=false;
     warningTimer=setTimeout(()=>{node.hidden=true;node.textContent="";},3000);
   }
-  function exitArena(){$("bossDirection").hidden=true;clearTimeout(warningTimer);$("arenaWarning").hidden=true;combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
+  function exitArena(){$("bossDirection").hidden=true;clearTimeout(warningTimer);$("arenaWarning").hidden=true;combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();foodRenderer.sync([]);projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","Если выйти до конца боя, ты потеряешь награду за бой.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
@@ -336,13 +348,22 @@
     }
     projectileRenderer.sync(shots,time);
   }
+  let fieldBounds;
+  function invalidateBounds(){fieldBounds=null;}
+  function bounds(){
+    if(!fieldBounds || !fieldBounds.width || !fieldBounds.height) fieldBounds=canvas.getBoundingClientRect();
+    return fieldBounds;
+  }
+  new ResizeObserver(invalidateBounds).observe(canvas);
+  window.addEventListener("resize",invalidateBounds);
+  window.addEventListener("scroll",invalidateBounds,true);
   const directionMarker=$("bossDirection");
   function pointToBoss(b,w,h) {
     const small=w<700 || h<500;
     const point=!b.forming && !b.end && JokerMotion.bossDirection(b.bossParts,worldTransform,w,h,{
       side:small?38:48,top:small?95:100,bottom:small?98:108
     });
-    directionMarker.hidden=!point;
+    if(directionMarker.hidden!==!point)directionMarker.hidden=!point;
     if(!point)return;
     directionMarker.style.transform="translate("+Math.round(point.x)+"px,"+Math.round(point.y)+"px) translate(-50%,-50%)";
     directionMarker.style.setProperty("--heading",point.angle+"rad");
@@ -368,26 +389,30 @@
   }
   function draw(now,dt){
     bodyArt.bodies.beginFrame();
-    const b=battle,w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+    const {width:w,height:h}=bounds();
+    if(!w||!h)return;
+    const b=battle, actors=motion.presentation || b, dpr=Math.min(2,devicePixelRatio||1);
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
-    const me=b.players.find(p=>p.id===state.id);if(!me)return;
+    const me=actors.players.find(p=>p.id===state.id);if(!me)return;
     const camera=motion.view(me,w,h,b,dt),scale=camera.scale;
     const x=w/2-camera.x*scale,y=h/2-camera.y*scale;worldTransform={x,y,scale};
-    pointToBoss(b,w,h);
+    pointToBoss(actors,w,h);
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
-    ground.draw(ctx,b,{left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale});
+    const visible={left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale,spriteDensity:scale*dpr};
+    ground.draw(ctx,b,visible);
     for(const f of b.food){
       if((f.x+12)*scale+x<0||(f.x-12)*scale+x>w||(f.y+12)*scale+y<0||(f.y-12)*scale+y>h)continue;
       if(!foodRenderer.draw(ctx,f,scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
     }
+    foodRenderer.drawVisible(ctx,visible);
     for(const e of b.elixirs)drawPickup(e,"elixir");
     if(b.ruby)drawPickup(b.ruby,"ruby");
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
     if(emotes.active.size)emotes.prune(performance.now());
-    const layers=b.drawLayers ||= b.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
-    if(!b.layersSorted){
-      if(!b.forming)for(const boss of b.bossParts)layers.push({boss,r:boss.r});
-      layers.sort((a,b)=>a.r-b.r);b.layersSorted=true;
+    const layers=actors.drawLayers ||= actors.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
+    if(!actors.layersSorted){
+      if(!actors.forming)for(const boss of actors.bossParts)layers.push({boss,r:boss.r});
+      layers.sort((a,b)=>a.r-b.r);actors.layersSorted=true;
     }
     for(const layer of layers){
       const body = layer.boss || layer.cell, margin = layer.r + 80/scale;
@@ -518,7 +543,7 @@
   for(const name of ["pointerup","pointercancel","lostpointercapture"])
     joystick.addEventListener(name,e=>{if(e.pointerId===stickId)stopSteering();});
   document.addEventListener("visibilitychange",()=>{if(document.hidden)stopSteering();});
-  function aim(e){if(!worldTransform)return;const rect=canvas.getBoundingClientRect();const me=battle?.players.find(p=>p.id===state.id);if(me&&motion.camera)target=KillexArenaView.movementTarget(me,{x:e.clientX-rect.left,y:e.clientY-rect.top},motion.camera,rect.width,rect.height,battle);}
+  function aim(e){if(!worldTransform)return;const rect=bounds();const me=battle?.players.find(p=>p.id===state.id);if(me&&motion.camera)target=KillexArenaView.movementTarget(me,{x:e.clientX-rect.left,y:e.clientY-rect.top},motion.camera,rect.width,rect.height,battle);}
   canvas.onpointermove=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);if(performance.now()-lastInput>100)send();};
   canvas.onpointerdown=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);send();};
   window.addEventListener("keydown",e=>{if(!battle||modalOpen()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;

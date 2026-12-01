@@ -26,5 +26,50 @@
     });
     return {...frame,players,food:frame.food.map(([x,y,radius,color,value,artValue,amount])=>({x,y,radius,color,value,artValue,amount}))};
   }
-  return {pack,expand};
+  // Retain only serialized comparison keys on the server. Several simulation
+  // objects are mutated in place between ticks.
+  function updates(frame, previous) {
+    const { players, hp, boss, bossParts, shots, rays, ropes, food, ...context } = frame;
+    const moving = { hp, boss, bossParts, rays, ropes, food };
+    const contextKey = JSON.stringify(context);
+    const playerKeys = [];
+    const fullPlayers = [], changedPlayers = [];
+    for (const [index, player] of players.entries()) {
+      const { x, y, parts, ...status } = player;
+      const key = JSON.stringify(status);
+      playerKeys.push(key);
+      const row = [x, y, parts, status];
+      fullPlayers.push(row);
+      changedPlayers.push(key === previous?.playerKeys[index] ? [x, y, parts] : row);
+    }
+    const shotKeys = new Map(), fullShots = [], changedShots = [];
+    for (const { id, x, y, ...properties } of shots) {
+      const key = JSON.stringify(properties);
+      shotKeys.set(id, key);
+      const row = [id, x, y, properties];
+      fullShots.push(row);
+      changedShots.push(key === previous?.shotKeys.get(id) ? [id, x, y] : row);
+    }
+    return {
+      keys: { contextKey, playerKeys, shotKeys },
+      full: { ...moving, context, players: fullPlayers, shots: fullShots },
+      delta: { ...moving, context: contextKey === previous?.contextKey ? undefined : context, players: changedPlayers, shots: changedShots },
+    };
+  }
+
+  function readUpdate(update, previous) {
+    const { context = previous?.context, players: rows, shots: shotRows, ...moving } = update;
+    if (!context) return null;
+    const statuses = rows.map((row, index) => row[3] ?? previous?.statuses[index]);
+    if (statuses.some(status => !status)) return null;
+    const players = rows.map(([x, y, parts], index) => ({ ...statuses[index], x, y, parts }));
+    const shots = [], shotProperties = new Map();
+    for (const [id, x, y, properties = previous?.shotProperties.get(id)] of shotRows) {
+      if (!properties) return null;
+      shotProperties.set(id, properties);
+      shots.push({ ...properties, id, x, y });
+    }
+    return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
+  }
+  return {pack,expand,updates,readUpdate};
 });
