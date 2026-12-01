@@ -145,7 +145,11 @@ class JokerBattle {
     occupants.set("boss",{id:"boss",parts:bossParts});
     const radiusAtSpawn=radius(1400);
     const occupied=[...occupants.values()].filter(p=>p.id!==id&&!p.dead&&!p.abandoned).flatMap(p=>this.bodies(p));
-    const clearance=point=>Math.min(...occupied.map(c=>dist(c,point)-radiusAtSpawn-c.radius));
+    const clearance=point=>{
+      let nearest=Infinity;
+      for(const cell of occupied) nearest=Math.min(nearest,dist(cell,point)-radiusAtSpawn-cell.radius);
+      return nearest;
+    };
     let best=this.physics.chooseSpawn(id,1400),space=clearance(best);
     if(space<RULES.SPAWN_MARGIN){
       for(let y=1;y<=5;y++)for(let x=1;x<=7;x++){
@@ -249,10 +253,11 @@ class JokerBattle {
     // Resume at the current wall clock after a long pause. Replaying an outage
     // in full blocks every other room in this process. Deadlines use absolute time.
     this.last=Math.max(this.last,now-6*RULES.TICK_MS);
-    // Short substeps preserve contact and projectile flight on a late server tick.
-    while(this.last<now && !this.end){
-      const next=Math.min(this.last+RULES.TICK_MS,now);
-      this.advance(next,(next-this.last)/1000);this.last=next;
+    // Ordinary combat, feed and collisions advance a full physics tick per
+    // call. Keep a fractional remainder until the next host turn.
+    while(this.last+RULES.TICK_MS<=now && !this.end){
+      const next=this.last+RULES.TICK_MS;
+      this.advance(next,RULES.TICK_MS/1000);this.last=next;
     }
   }
   advance(now,dt) {
@@ -332,11 +337,16 @@ class JokerBattle {
     }))).sort((a,b)=>b.mass-a.mass||a.id.localeCompare(b.id)||String(a.bodyId).localeCompare(String(b.bodyId)));
     if(!cells.length||cells[0].radius<=cells[cells.length-1].radius*RULES.ABSORB_SIZE_RATIO)return;
     const live=row=>this.bodies(row.p).find(c=>parts.bodyId(row.p,c)===row.bodyId);
+    // Both geometry and priority belong to the initial collision snapshot.
+    // queryMany returns original ordinals, including when several eaters overlap.
+    const index = cells.length >= 48 ? new CircleIndex(cells, 256, true) : null;
+    const candidates = [];
     const consumed=new Set();
     for(let i=0;i<cells.length;i++){
       const eater=cells[i];if(consumed.has(eater))continue;
-      for(let j=i+1;j<cells.length;j++){
-        const victim=cells[j];
+      const victims=index?index.queryMany([eater],i+1,candidates):cells;
+      for(let j=index?0:i+1;j<victims.length;j++){
+        const victim=victims[j];
         if(consumed.has(victim)||!canAbsorb(eater,victim,now))continue;
         consumed.add(victim);
         this.gainMass(eater.p,absorptionGain(victim.mass),live(eater));
@@ -407,7 +417,8 @@ class JokerBattle {
   view(now){
     const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
-    return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
+    const count=this.players.reduce((total,p)=>total+Number(!p.bot&&!p.abandoned),0);
+    return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         stackLimit:elixirLimit(p,now),shield:p.shieldUntil>now?p.shield:null,

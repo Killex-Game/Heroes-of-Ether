@@ -48,3 +48,38 @@ test("boss fires eight ordinary fire projectiles equally spaced around its casti
   const angles=shots.map(s=>Math.atan2(s.y-part.y,s.x-part.x)).sort((a,b)=>a-b);
   for(let i=1;i<angles.length;i++) assert(Math.abs(angles[i]-angles[i-1]-Math.PI/4)<1e-6);
 });
+test("Joker aims the awl then re-aims one hook at the same life",()=>{
+  const battle=new JokerBattle([{id:"p"}],1000,()=>.45);
+  const tactics=battle.tactics,source=tactics.parts[0],p=battle.players[0];
+  const combat=battle.physics.combat;
+  Object.assign(p,{x:source.x+850,y:source.y,protectedUntil:0});
+  p.effects.golden_shield=10000;
+  tactics.fire(2000,[p]);
+  const [awl]=combat.shots;
+  assert.equal(awl.boosterId,"awl");
+  assert(awl.x>source.x);
+  combat.impact(awl,p,2150,p);
+  assert(!(p.effects.golden_shield>2150));
+  tactics.projectiles(2649);
+  assert.equal(combat.shots.length,1);
+  Object.assign(p,{x:source.x,y:source.y+700});
+  tactics.projectiles(2650);
+  const hook=combat.shots[1];
+  assert.equal(hook.boosterId,"hook");
+  assert(hook.y>source.y && Math.abs(hook.x-source.x)<1e-6);
+  combat.impact(hook,p,2750,p);
+  assert(combat.pulls.has(p.id));
+  tactics.projectiles(3000);
+  assert.equal(combat.shots.length,2);
+});
+test("a queued hook is cancelled if the target leaves, respawns, or its casting part disappears",()=>{
+  for(const invalidate of [(t,p)=>p.abandoned=true,(t,p)=>p.life++,(t,p)=>p.offline=2100,
+    (t,p)=>p.guardUntil=5000,t=>t.parts=[]]){
+    const b=new JokerBattle([{id:"a"},{id:"b"}],1000,()=>.45);
+    const source=b.tactics.parts[0],p=b.players[0];
+    Object.assign(p,{x:source.x+800,y:source.y});
+    b.tactics.fire(2000,[p]);invalidate(b.tactics,p);
+    b.tactics.projectiles(2650);
+    assert.deepEqual(b.physics.combat.shots.map(s=>s.boosterId),["awl"]);
+  }
+});

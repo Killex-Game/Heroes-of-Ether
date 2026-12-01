@@ -13,6 +13,7 @@ class JokerTactics {
     this.game=battle;this.parts=[Object.assign(battle.boss,{id:0,share:1})];this.splitCount=0;
     this.lasers=null;this.ropes=[];this.escapes=0;this.escapeReady=0;this.panic=false;
     this.attackAt=start+4500;this.decisionAt=start+1500;this.chaseUntil=0;this.target=null;
+    this.followup=null;
     this.nextShieldAt=start+30000;this.lastShield=null;
     this.nextSplit=start+20000;this.healed=0;
   }
@@ -92,10 +93,23 @@ class JokerTactics {
     const roll=this.game.rng();
     if(roll>=.8)this.volley(p,target,"fire",8,2*Math.PI*7/8,now);
     else if(roll<.36)this.volley(p,target,"rocket",11,1.55,now);
+    else if(roll<.51 && target.offline==null && !target.dead){
+      this.volley(p,closest(this.game.bodies(target),p),"awl",1,0,now);
+      this.followup={at:now+650,source:p,target,life:target.life};
+    }
     else if(roll<.61)this.volley(p,target,"hook",1,0,now);
     else this.volley(p,target,"hook",5,1.18,now);
   }
   projectiles(now){
+    const followup=this.followup;
+    if(followup && now>=followup.at){
+      this.followup=null;
+      const {source,target,life}=followup;
+      if(this.parts.includes(source) && target.life===life && !target.dead && target.offline==null && eligible(target,now)){
+        const cell=closest(this.game.bodies(target),source);
+        if(cell)this.game.physics.combat.bossVolley(source,direction(source,cell),"hook",now);
+      }
+    }
     const volley=this.lasers;
     if(volley && (now>=volley.until || !this.parts.includes(volley.part)))this.lasers=null;
     else if(volley && !volley.fired && now>=volley.fire){

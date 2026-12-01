@@ -2,6 +2,39 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {JokerEvent}=require("../../src/server/events/joker-event");
 const {JokerBattle}=require("../../src/server/events/joker-battle");
+test("event entrants use their signed-in profile and the ordinary per-life emote rules",()=>{
+  const {ProfileStore}=require("../../src/server/profiles/profile-store");
+  const now=10000,store=new ProfileStore({persist:false,now:()=>now}),{token}=store.open();
+  const profile=store.find(token),event=new JokerEvent(store,{active:()=>({id:"run",startsAt:now,manifest:{contentPack:"joker-v1"}})},()=>now);
+  try{
+    event.join(profile,token);
+    const room=event.positions.get(profile.id),actor=room.players[0],messages=[];
+    event.emotes.join(room,{readyState:1,bufferedAmount:0});
+    const send=(serial,at)=>event.emotes.send(room,actor,{index:2,spawnSerial:serial},at,(_,s)=>messages.push(JSON.parse(s)),true);
+    assert.equal(actor.profileId,profile.id);
+    assert.equal(send(actor.spawnSerial-1,now),false);
+    assert.equal(send(actor.spawnSerial,now),true);
+    assert.equal(send(actor.spawnSerial,now+1),false);
+    assert.deepEqual(messages,[{type:"emote",playerId:profile.id,spawnSerial:actor.spawnSerial,index:2,variant:"pets"}]);
+  }finally{event.close();}
+});
+test("Joker deadlines withstand alternating late host ticks without replaying a stalled interval",()=>{
+  let now=1000; const event=new JokerEvent({}, {active:()=>null}, ()=>now);
+  const intermediate=[],observed=[];
+  event.rooms.add({step:at=>intermediate.push(at)});event.tickRoom=(_r,at)=>observed.push(at);
+  try {
+    for(const t of [1000,1050,1103,1150,1200,1250,1303,1350,1400,2200,2201,2250,2300]){now=t;event.tick();}
+    assert.deepEqual(observed,[1000,1103,1200,1303,1400,2200,2300]);
+    assert.deepEqual(intermediate,[1050,1150,1250,1350,2201,2250]);
+  } finally {event.close();}
+});
+test("jitter does not add sweeps, projectile steps or food motion between ordinary physics ticks",()=>{
+  const room=new JokerBattle([],1000);
+  const calls=[];
+  room.advance=(at,dt)=>calls.push([at,dt]);
+  for(const at of [1049,1051,1099,1103,1152,1200,1201]) room.step(at);
+  assert.deepEqual(calls,[[1050,.05],[1100,.05],[1150,.05],[1200,.05]]);
+});
 test("Joker shares the arena skin and VIP or Premium name color on every part through expiration",()=>{
   const colors=require("../../public/shared/player-identity");
   const service=new JokerEvent({data:{profiles:{}}},{active:()=>({id:"test",manifest:{contentPack:"joker-v1"}})},()=>1000);

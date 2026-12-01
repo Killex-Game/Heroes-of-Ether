@@ -181,3 +181,48 @@ test("compact snapshots initialize new peers and replace the roster on splits",(
   for(const [i,player] of original.players.entries())for(const [j,cell] of player.parts.entries())
     assert(Math.abs(cell.x-restored.players[i].parts[j].x)<=.051);
 });
+
+test("boss frame updates match complete snapshots after skips, splits and reconnects",()=>{
+  const wire=require("../../public/shared/joker-wire");
+  const room=make(2),[a,b]=room.players;
+  room.tokens=new Map([[a.id,"a"],[b.id,"b"]]);
+  function client(){
+    return {readyState:1,bufferedAmount:0,compactJoker:true,deltaJoker:true,
+      send(text){
+        const msg=JSON.parse(text);
+        if(msg.roster){this.receivedRoster=msg.roster;this.state=null;}
+        if(msg.battleUpdate){
+          this.update=msg.battleUpdate;
+          this.state=wire.readUpdate(this.update,this.state);
+          assert(this.state);
+          this.battle=wire.expand(this.state.frame,this.receivedRoster);
+        }
+      }};
+  }
+  const first=client(),second=client(),peers=new Map([[a.id,first],[b.id,second]]);
+  function send(at){
+    JokerEvent.prototype.send.call({peers},room,{now:at},true);
+    const expected=wire.pack(room.view(at));
+    const full=wire.expand(JSON.parse(JSON.stringify(expected.frame)),JSON.parse(expected.roster));
+    for(const peer of peers.values())if(!peer.bufferedAmount)assert.deepEqual(peer.battle,full);
+  }
+  send(1000);
+  send(1100);
+  assert(!Object.hasOwn(first.update,"context"));
+  assert.equal(first.update.players[0].length,3);
+  second.bufferedAmount=65536;
+  a.damage+=10;
+  room.ruby.x+=1;
+  send(1200);
+  assert.equal(first.update.players[0].length,4);
+  second.bufferedAmount=0;
+  send(1300);
+  assert(second.update.context);
+  room.split(a,1400);
+  send(1400);
+  assert(first.update.context);
+  peers.set(b.id,client());
+  send(1500);
+  assert(peers.get(b.id).update.context);
+  assert.equal(wire.readUpdate({players:[[1,2,[]]]},null),null);
+});

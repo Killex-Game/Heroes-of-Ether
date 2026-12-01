@@ -392,6 +392,13 @@
   pointer-events: none;
   background: url('../../assets/achievements/template/canonical-gold-frame.png?art=20261123-interface-art') center / 100% 100% no-repeat;
 }
+.achievement-badge[data-badge="joker_multiplier"]::before {
+  background: #31022a;
+}
+.achievement-badge[data-badge="joker_multiplier"] > .achievement-symbol {
+  box-sizing: border-box;
+  padding: 21%;
+}
 .achievement-badge:not([data-ready="true"])::before,
 .achievement-badge:not([data-ready="true"])::after,
 .achievement-badge:not([data-ready="true"]) > .achievement-symbol {

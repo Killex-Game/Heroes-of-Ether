@@ -7,6 +7,7 @@ const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
 const rankings=require("../rankings/event-leaderboards");
 const identity=require("../../../public/shared/player-identity");
+const wire=require("../../../public/shared/joker-wire");
 const effectIcons = [...require("../boosters/booster-catalog").BOOSTERS.values()]
   .map(({id,name,icon}) => ({id,name,icon}));
 effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-v1.svg"});
@@ -94,7 +95,7 @@ class JokerEvent {
         ()=>({profileIds:[p.id],clanIds:[],profileDraft:"owned"}));
       room.creditedEntrants.add(p.id);
     }
-    const actor=room.addPlayer({id:p.id,name:p.name,equipped:loadout.selected(p)});
+    const actor=room.addPlayer({id:p.id,profileId:p.id,name:p.name,equipped:loadout.selected(p)});
     syncAppearance(actor,p,this.store,at,room.runId);
     if (room.players.length===15) {this.formingRooms.delete(room);this.openFights.delete(room);}
     if (!room.forming) actor.protectedUntil=actor.guardUntil=at+4500;
@@ -123,7 +124,9 @@ class JokerEvent {
     }
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
-      ws.compactJoker=(req.headers["sec-websocket-protocol"] || "").split(",").some(name=>name.trim()==="joker-frame-v1");
+      const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
+      ws.deltaJoker=protocols.includes("joker-frame-v2");
+      ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
       this.peers.set(id,ws);let lastInput=-Infinity;
       const joined=this.positions.get(id);
       ws.send(JSON.stringify({effectIcons}));
@@ -136,8 +139,8 @@ class JokerEvent {
         let msg;try{msg=JSON.parse(raw);}catch{return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
-          if(!this.disabled?.()&&!this.blocked(id))
-            this.emotes.send(room,actor,msg,now,(peer,packet)=>peer.send(packet),actor.premiumUntil>now,id);
+          if(actor && !this.disabled?.()&&!this.blocked(id))
+            this.emotes.send(room,actor,msg,now,(peer,packet)=>peer.send(packet),actor.premiumUntil>now);
           return;
         }
         if(msg?.type==="chatSend"){
@@ -180,12 +183,19 @@ class JokerEvent {
   }
   tick(){
     if(!this.rooms.size&&!this.waiting.size)return;
-    const at=this.clock();if(at<this.nextStep)return;this.nextStep=at+100;
-    const run=this.run();
-    for(const [id,w] of this.waiting)if(w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000)this.leave(id);
+    const at=this.clock();
+    const publish=at>=this.nextStep;
+    if(publish){
+      this.nextStep = at - this.nextStep >= 100 ? at + 100 : this.nextStep + 100;
+      const run=this.run();
+      for(const [id,w] of this.waiting)if(w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000)this.leave(id);
+    }
     for(const room of this.rooms){
       if(room.resumeAt>at)continue;
-      try { this.tickRoom(room,at); }
+      try {
+        if (publish) this.tickRoom(room,at);
+        else if (!room.end && !(room.retryAt>at) && !(room.forming && at>=room.deadline)) room.step(at);
+      }
       catch(error) {
         // Do not replay a partially advanced step or stall neighbouring rooms.
         room.last=at;room.resumeAt=at+1000;
@@ -224,15 +234,15 @@ class JokerEvent {
       if(!this.peers.has(p.id))p.offline??=at;
       if(this.blocked(p.id)||!room.forming&&p.offline!=null&&at-p.offline>45000)this.leave(p.id);
     }
-    if(!room.ranking().length){this.clean(room);return;}
+    if(!room.players.some(p=>!p.bot&&!p.abandoned)){this.clean(room);return;}
     room.step(at);
     if(room.end){
       if(room.retryAt>at)return;
       try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error("Joker reward settlement:",e.name);return;}
       this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
     }else{
-      this.send(room,{now:at},true);
-      for(const actor of room.ranking())this.updateHud(room,actor,at);
+      this.send(room,{now:room.last},true);
+      for(const actor of room.players)if(!actor.bot&&!actor.abandoned)this.updateHud(room,actor,at);
     }
   }
   updateHud(room,actor,now,force=false){
@@ -297,6 +307,8 @@ class JokerEvent {
   }
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
+    const previous=room.lastWireFrame;
+    let next,updates,fullPacket,deltaPacket;
 
     for(const id of room.tokens.keys()){
       const ws=this.peers.get(id);
@@ -305,8 +317,23 @@ class JokerEvent {
         view ||= room.view(payload.now);
         if(ws.etherRoom!==room.id){ws.send(room.etherMap);ws.etherRoom=room.id;ws.roster=null;}
         if(ws.compactJoker){
-          packed ||= require("../../../public/shared/joker-wire").pack(view);
+          packed ||= wire.pack(view);
           if(ws.roster!==packed.roster){ws.send('{"roster":'+packed.roster+'}');ws.roster=packed.roster;}
+          if(ws.deltaJoker){
+            if(!updates){
+              updates=wire.updates(packed.frame,previous?.roster===packed.roster ? previous.keys : null);
+              next={token:Symbol(),roster:packed.roster,keys:updates.keys};
+            }
+            if(previous && ws.lastWireToken===previous.token && previous.roster===packed.roster){
+              deltaPacket ||= JSON.stringify({battleUpdate:updates.delta,now:payload.now});
+              ws.send(deltaPacket);
+            }else{
+              fullPacket ||= JSON.stringify({battleUpdate:updates.full,now:payload.now});
+              ws.send(fullPacket);
+            }
+            ws.lastWireToken=next.token;
+            continue;
+          }
           frame ||= JSON.stringify({battleFrame:packed.frame,now:payload.now});
           ws.send(frame);continue;
         }
@@ -314,6 +341,7 @@ class JokerEvent {
       out ||= JSON.stringify(snapshot?{battle:view,now:payload.now}:payload);
       ws.send(out);
     }
+    if(next)room.lastWireFrame=next;
   }
   clean(room){
     for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}

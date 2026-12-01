@@ -1,7 +1,7 @@
 "use strict";
 (() => {
   if (!window.JokerTransition) return;
-  const $=id=>document.getElementById(id),num=n=>Math.round(n||0).toLocaleString("ru-RU");
+  const $=id=>document.getElementById(id),numbers=new Intl.NumberFormat("ru-RU"),num=n=>numbers.format(Math.round(n||0));
   const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
   const asset="assets/events/joker/", status=$("queue");
@@ -198,7 +198,10 @@
     if(r.kind==="gems")return [num(r.amount)+" "+units(r.amount,"драгоценный камень","драгоценных камня","драгоценных камней"),asset+"ruby.webp"];
     if(r.kind==="greatness")return [num(r.amount)+" "+units(r.amount,"очко величия","очка величия","очков величия"),KillexGreatnessUI.SOURCE];
     if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/illustrated-v2/vip.webp"];
-    if(r.kind==="boosters")return [(r.name||gifts[r.id]||r.id)+" ×"+r.amount,r.icon||"assets/boosters/png/"+r.id+".png"];
+    if(r.kind==="boosters"){
+      const item=state?.loadout?.items?.find(item=>item.id===r.id);
+      return [(r.name||item?.name||gifts[r.id]||"Бустер")+" ×"+r.amount,r.icon||item?.icon||"assets/boosters/png/"+r.id+".png"];
+    }
     return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+r.kind+".webp"];
   }
   function card(i){
@@ -229,9 +232,9 @@
     card.setAttribute("aria-label",(selected?"Твоя карта: ":"Упущено: ")+label);card.disabled=true;
   }
   async function reveal(r,instant=false){
-    const cycle=scratchCycle;chosen=true;showFace(r.slot,r.cards[r.slot],true);
+    const cycle=scratchCycle,selected=r.cards[r.slot];chosen=true;showFace(r.slot,selected,true);
     $("scratchTitle").textContent=r.kind==="empty"?"Пустая карта":"Твоя награда";
-    $("scratchHint").textContent=r.kind==="empty"?"В этой карте ничего нет.":r.kind==="coins"?"Начислено "+num(r.amount)+" "+units(r.amount,"монета","монеты","монет"):r.kind==="vip"?"VIP активирован на 1 час":"Получено: "+prize(r)[0];
+    $("scratchHint").textContent=selected.kind==="empty"?"В этой карте ничего нет.":selected.kind==="coins"?"Начислено "+prize(selected)[0]:selected.kind==="vip"?"VIP активирован на 1 час":"Получено: "+prize(selected)[0];
     await sleep(instant||reduced()?0:1050);if(cycle!==scratchCycle)return;
     for(const i of [0,1,2].filter(i=>i!==r.slot)){showFace(i,r.cards[i],false);await sleep(instant||reduced()?0:200);}
     await sleep(instant||reduced()?0:470);if(cycle===scratchCycle){$("done").hidden=false;$("done").focus();}
@@ -242,7 +245,7 @@
   function sendEmote(index){
     const me=battle?.players.find(p=>p.id===state.id);
     if(me&&me.respawnAt<=lastNow&&!modalOpen()&&ws?.readyState===WebSocket.OPEN)
-      ws.send(JSON.stringify({type:"emote",index,spawnSerial:me.life}));
+      ws.send(JSON.stringify({type:"emote",index,spawnSerial:me.spawnSerial}));
   }
   KillexEmoteHotkeys.setActivate(sendEmote);
   const chat=new KillexChat.ArenaChat(packet=>{
@@ -384,14 +387,14 @@
     animation=0;if(!battle)return;
     if(!document.hidden){
       slots.animate(motion.now+t-motion.time);
-      motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000));
+      motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000),t);
       if(stickVector&&!modalOpen()&&t-lastInput>=80)steer();
       else if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
       if(feeding&&!modalOpen()&&t-lastFeed>=200)feed();
     }
     lastPaint=t;animation=requestAnimationFrame(frame);
   }
-  function draw(now,dt){
+  function draw(now,dt,frameTime){
     bodyArt.bodies.beginFrame();
     const {width:w,height:h}=bounds();
     if(!w||!h)return;
@@ -412,7 +415,7 @@
     for(const e of b.elixirs)drawPickup(e,"elixir");
     if(b.ruby)drawPickup(b.ruby,"ruby");
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
-    if(emotes.active.size)emotes.prune(performance.now());
+    if(emotes.active.size)emotes.prune(frameTime);
     const layers=actors.drawLayers ||= actors.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
     if(!actors.layersSorted){
       if(!actors.forming)for(const boss of actors.bossParts)layers.push({boss,r:boss.r});
@@ -451,7 +454,7 @@
         bodyArt.mass(ctx,num(c.mass),c,labelX,labelY,scale,dpr,nameSize,KillexEffects.layout(ids.length,radius,scale).height);
       }
       ctx.restore();
-      if(emotes.active.size)emotes.draw(ctx,p,c,scale,performance.now());
+      if(emotes.active.size)emotes.draw(ctx,p,c,scale,frameTime,visible);
     }
 
     for(const r of b.ropes){ctx.strokeStyle="#d6ac70";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.tx,r.ty);ctx.stroke();}
@@ -465,20 +468,25 @@
     }
     projectileRenderer.draw(ctx,{shots:projectileRenderer.motion.values(performance.now()),now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
   }
+  function hudText(id,value){
+    const node=$(id);
+    if(node.textContent!==value)node.textContent=value;
+  }
   function updateHud(b,me,now){
     if(!me)return;
     $("split").disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
-    $("healthLabel").textContent=b.forming?"До начала боя":"Джокер";
-    $("hp").textContent=b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000";
+    hudText("healthLabel",b.forming?"До начала боя":"Джокер");
+    hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000");
     $("fightCountdown").hidden=b.forming || !b.fightEndsAt;
-    if (!$("fightCountdown").hidden) $("fightCountdown").textContent="До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000)));
-    $("bossBar").hidden=b.forming;$("bossBar").value=b.hp;
+    if (!$("fightCountdown").hidden) hudText("fightCountdown","До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000))));
+    $("bossBar").hidden=b.forming;
+    if($("bossBar").value!==b.hp)$("bossBar").value=b.hp;
     showElixirs(me.stacks,me.stackLimit);
-    $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{
+    hudText("effects",me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{
       const name=negative[id] || state.loadout.items.find(i=>i.id===id)?.name;
       const until=me.negativeUntil?.[id];
       return name && until>now ? name+" "+Math.ceil((until-now)/1000)+" с" : name;
-    }).filter(Boolean).join(", ");
+    }).filter(Boolean).join(", "));
     const gems=$("fieldGems"), count=String(me.fieldGems||0);
     if(gems.dataset.count!==count){
       const icon=new Image();icon.src=asset+"ruby.webp";icon.alt="Камни";
