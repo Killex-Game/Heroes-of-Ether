@@ -460,7 +460,8 @@ function achievementView(p, manager, at) {
     claimed: s?.claimed[d.id] || 0,
   }));
 }
-function validate(p) {
+const validatedInventoryRuns = new WeakSet();
+function validate(p, sharedRuns) {
   const e = p.easter;
   if (e === undefined) return;
   if (
@@ -479,7 +480,15 @@ function validate(p) {
       ))
   )
     throw Error("Повреждён дневной лимит обмена яиц.");
-  for (const [id, s] of Object.entries(e.runs)) {
+  if (sharedRuns !== e.runs || !validatedInventoryRuns.has(sharedRuns)) {
+    validatedInventoryRuns.delete(e.runs);
+    validateRuns(e.runs);
+    if (sharedRuns === e.runs) validatedInventoryRuns.add(sharedRuns);
+  }
+  validateRewards(p, e);
+}
+function validateRuns(runs) {
+  for (const [id, s] of Object.entries(runs)) {
     if (
       !/^[a-zA-Z0-9_-]{1,80}$/.test(id) ||
       !object(s) ||
@@ -544,6 +553,8 @@ function validate(p) {
         throw Error("Повреждены пасхальные достижения.");
     }
   }
+}
+function validateRewards(p, e) {
   const ids = new Set();
   for (const c of e.chests) {
     if (

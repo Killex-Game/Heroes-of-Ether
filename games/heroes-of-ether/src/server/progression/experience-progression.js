@@ -129,7 +129,18 @@ function migrateKingProgress(p) {
   if (s.stageSpent) s.stageSpent.king = 0;
   return true;
 }
-function validateProgress(p) {
+const checkedVictimHistories = new WeakSet();
+function validVictimHistory(history, prior) {
+  if (!history || typeof history !== "object" || Array.isArray(history)) return false;
+  // Only the arena's copy-on-write transaction supplies the preceding map.
+  // Ordinary validation, including loads and admin edits, always scans it.
+  if (history === prior && checkedVictimHistories.has(history)) return true;
+  checkedVictimHistories.delete(history);
+  if (!Object.values(history).every(integer)) return false;
+  if (history === prior) checkedVictimHistories.add(history);
+  return true;
+}
+function validateProgress(p, previousProgress) {
   require('../clans/arena-settlement').validate(p);
   (promotionRules ||= require("../shop/promotion-offers")).validate(p);
   const s = p.progress;
@@ -138,11 +149,8 @@ function validateProgress(p) {
     ![s.xp, s.kills, s.absorptionKills, s.absorbedMass, s.maxMass, s.boosterUses].every(integer) ||
     levelProgress(s.xp).level !== p.level ||
     !s.claimed ||
-    !s.recentVictims ||
     Array.isArray(s.claimed) ||
-    Array.isArray(s.recentVictims) ||
-    typeof s.recentVictims !== "object" ||
-    !Object.values(s.recentVictims).every(integer) ||
+    !validVictimHistory(s.recentVictims, previousProgress?.recentVictims) ||
     ACHIEVEMENTS.some(
       (a) =>
         !integer(s.claimed[a.id]) ||
@@ -155,8 +163,7 @@ function validateProgress(p) {
     )
   )
     throw Error("Повреждён прогресс игрока. Файл сохранений не перезаписан.");
-  if (!s.absorptionVictims || Array.isArray(s.absorptionVictims) ||
-    typeof s.absorptionVictims !== "object" || !Object.values(s.absorptionVictims).every(integer))
+  if (!validVictimHistory(s.absorptionVictims, previousProgress?.absorptionVictims))
     throw Error("Повреждён учёт поглощений для достижения Царь.");
   stages.validate(s, ACHIEVEMENTS, (a) => s[a.stat]);
   if (

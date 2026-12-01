@@ -37,3 +37,41 @@ test('first absorption detaches histories; repeats, pruning and failed batches l
   assert.throws(()=>f.store.arenaProgressDraft(f.base,'bad-history',[...events,f.event({type:'massPeak',mass:-1})],f.at));
   assert.strictEqual(f.store.data,f.base);assert.deepEqual(f.base,f.original);
 });
+
+test('natural ether receipts isolate the running life and count only new pickups', () => {
+  const f = fixture();
+  const gather = (natural, extra) => f.event({type: 'alchemyGather', natural, ...extra});
+  const batch = [gather(5), gather(3), gather(50, {lifeId: 'old-life'}), gather(7)];
+  const result = f.store.arenaProgressDraft(f.base, 'natural-only', batch, f.at).next;
+  const p = f.store.find(f.user.token, result);
+  assert.equal(p.alchemy.natural, (f.p.alchemy?.natural || 0) + 7);
+  assert.equal(p.progress.session.alchemyNatural, 7);
+  assert.strictEqual(p.activity, f.p.activity);
+  assert.strictEqual(p.quests, f.p.quests);
+  assert.equal(f.store.arenaProgressDraft(result, 'repeated-total', batch, f.at), null);
+  assert.throws(() => f.store.arenaProgressDraft(f.base, 'invalid-total', [...batch, gather(-1)], f.at));
+  const mixed = f.store.arenaProgressDraft(f.base, 'mixed', [...batch, f.event({type: 'massPeak', mass: 35000})], f.at).next;
+  assert.equal(f.store.find(f.user.token, mixed).progress.maxMass, 35000);
+  assert.equal(f.store.find(f.user.token, mixed).alchemy.natural, p.alchemy.natural);
+  assert.deepEqual(f.base, f.original);
+});
+
+test('only previously checked and shared victim histories escape another scan', () => {
+  const {validateProgress} = require('../../src/server/progression/experience-progression');
+  const f = fixture(), p = structuredClone(f.p);
+  let scans = 0;
+  const source = {opponent: f.at};
+  p.progress.recentVictims = new Proxy(source, {ownKeys(value) { scans++; return Reflect.ownKeys(value); }});
+  const previous = {...p.progress};
+  validateProgress(p, previous);
+  validateProgress(p, previous);
+  assert.equal(scans, 1);
+  validateProgress(p);
+  assert.equal(scans, 2);
+  source.opponent = -1;
+  assert.throws(() => validateProgress(p, previous));
+  source.opponent = f.at;
+  validateProgress(p, previous);
+  p.progress.absorptionVictims = {unexpected: -1};
+  assert.throws(() => validateProgress(p, previous));
+});

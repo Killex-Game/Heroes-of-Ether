@@ -1234,15 +1234,28 @@ class ProfileStore {
       clanDrafts = new Map(),
       keys = profileKeys(previous.profiles);
     const receiptDraft = new WeakMap();
-    const privateActivity = new Set();
-    for (const event of events) if (!passiveActivityEvents.has(event.type)) privateActivity.add(event.profileId);
+    const draftModes = new Map();
+    for (const event of events) {
+      // Natural ether outside an ingredient run only advances the life counter
+      // and replaces the alchemy balance. Ingredient collections can award a
+      // title and chest, so even one such event needs the usual private draft.
+      if (event.type === "alchemyGather" && !event.runId) continue;
+      if (!passiveActivityEvents.has(event.type)) draftModes.set(event.profileId, "full");
+      else if (!draftModes.has(event.profileId)) draftModes.set(event.profileId, "passive");
+    }
     for (const event of events) {
       const key = keys.get(event.profileId);
       if (!key) continue;
       if (!drafts.has(key)) {
-        const passive = !privateActivity.has(event.profileId), draft = arenaDraft(previous.profiles[key], false, passive);
-        if (passive) activity.beginPassiveArenaBatch(draft);
-        drafts.set(key, draft);
+        const current = previous.profiles[key], mode = draftModes.get(event.profileId);
+        if (mode === undefined) {
+          const session = current.progress.session;
+          drafts.set(key, { ...current, progress: { ...current.progress, session: session && { ...session } } });
+        } else {
+          const draft = arenaDraft(current, false, mode === "passive");
+          if (mode === "passive") activity.beginPassiveArenaBatch(draft);
+          drafts.set(key, draft);
+        }
       }
       const p = drafts.get(key);
       // Gathering only updates its cumulative counters. Arena food, XP and
@@ -1299,7 +1312,7 @@ class ProfileStore {
     }
     const changed = [];
     for (const [key, draft] of drafts) {
-      activity.endPassiveArenaBatch(draft);
+      if (draftModes.get(draft.id) === "passive") activity.endPassiveArenaBatch(draft);
       const current = previous.profiles[key];
       let modified = Object.keys(current).length !== Object.keys(draft).length;
       // The journal uses identity to omit unchanged profile fields. Arena drafts
@@ -1325,7 +1338,7 @@ class ProfileStore {
       }
     }
     for (const [key, p] of changed) {
-      easter.validate(p);
+      easter.validate(p, previous.profiles[key].easter?.runs);
       if (p.alchemy !== previous.profiles[key].alchemy) alchemy.validate(p);
       quests.validate(
         p,
@@ -1334,7 +1347,7 @@ class ProfileStore {
       );
       roulette.validate(p, p.roulette?.results === previous.profiles[key].roulette?.results);
       pets.validate(p);
-      validateProgress(p);
+      validateProgress(p, previous.profiles[key].progress);
       validateHonors(p);
       activity.validateActivity(p, previous.profiles[key]);
       p.revision++;

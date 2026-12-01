@@ -31,13 +31,17 @@ function finishRoomStep(room, at, profiles, prepared, arenaEvents) {
   const { arena, bots } = room;
   const { botProgress, botEvents } = prepared;
   const events = [...botEvents, ...arenaEvents];
-  const activeProfiles = new Set(
-    [...arena.players.values()].filter((p) => !p.dead && !p.isRemnant).map((p) => p.profileId),
-  );
-  const spouses = new Map();
+  let activeProfiles, spouses;
   const spouseOnArena = id => {
+    if (!id) return null;
+    spouses ||= new Map();
     if (!spouses.has(id)) {
       const mate = profiles.byId(id)?.social?.marriage?.partnerId;
+      if (mate && !activeProfiles) {
+        activeProfiles = new Set();
+        for (const player of arena.players.values())
+          if (!player.dead && !player.isRemnant) activeProfiles.add(player.profileId);
+      }
       spouses.set(id, mate && activeProfiles.has(mate) ? mate : null);
     }
     return spouses.get(id);
@@ -45,44 +49,40 @@ function finishRoomStep(room, at, profiles, prepared, arenaEvents) {
   const inputActions = require("./quest-actions").takePending(arena);
   // Actions emitted inside this tick also occur in progressEvents. Preserve
   // their order and include between-tick inputs exactly once in the same WAL batch.
-  const current = inputActions.length ? new Set(arena.progressEvents) : null;
-  const beforeTick = current ? inputActions.filter(event => !current.has(event)) : inputActions;
-  const progress = [
-    ...botProgress,
-    ...[...beforeTick, ...arena.progressEvents, ...events].map((event) => ({
-      ...event,
-      profileId: arena.players.get(event.playerId || event.eaterId)?.profileId,
-      victimProfileId:
-        arena.players.get(event.victimId)?.profileId ||
-        arena.players.get(event.victimId)?.departedProfileId,
-      spouseOnArena: spouseOnArena(arena.players.get(event.playerId || event.eaterId)?.profileId),
-    })),
-  ];
+  const progress = [...botProgress];
+  function appendEvent(event) {
+    const profileId = arena.players.get(event.playerId || event.eaterId)?.profileId;
+    const victim = arena.players.get(event.victimId);
+    progress.push({ ...event, profileId,
+      victimProfileId: victim?.profileId || victim?.departedProfileId,
+      spouseOnArena: spouseOnArena(profileId) });
+  }
+  if (inputActions.length) {
+    const current = new Set(arena.progressEvents);
+    for (const event of inputActions) if (!current.has(event)) appendEvent(event);
+  }
+  for (const event of arena.progressEvents) appendEvent(event);
+  for (const event of events) appendEvent(event);
   // Sample passive timers together, rather than rewriting the entire save
   // separately at every player's staggered one-second anniversary.
   // Pickups, combat, rewards and life endings still commit immediately.
   const progressSecond = Math.floor(at / 1000),
     samplePassiveProgress = room.progressSecond !== progressSecond;
   room.progressSecond = progressSecond;
-  const questRanks =
-    samplePassiveProgress &&
-    new Map(
-      [...arena.players.values()]
-        .filter((p) => !p.dead && !p.isRemnant)
-        .sort((a, b) => b.mass - a.mass || a.id.localeCompare(b.id))
-        .map((p, i) => [p.id, i + 1]),
-    );
-  for (const p of arena.players.values()) {
-    if (!samplePassiveProgress || p.dead || !p.profileId || p.isRemnant) continue;
-    p.questSampleAt = at;
-    progress.push({
-      type: "questSample",
-      profileId: p.profileId,
-      lifeId: p.lifeId,
-      food: p.questFoodCount,
-      clanFood: p.clanFoodCount,
-      rank: questRanks.get(p.id),
-    });
+  if (samplePassiveProgress) {
+    const ranked = [...arena.players.values()].filter(p => !p.dead && !p.isRemnant)
+      .sort((a, b) => b.mass - a.mass || a.id.localeCompare(b.id));
+    const questRanks = new Map();
+    for (let i = 0; i < ranked.length; i++) questRanks.set(ranked[i].id, i + 1);
+    // Emit in room order, independent of rank. Journal ordering is observable.
+    for (const p of arena.players.values()) {
+      if (p.dead || !p.profileId || p.isRemnant) continue;
+      p.questSampleAt = at;
+      progress.push({
+        type: "questSample", profileId: p.profileId, lifeId: p.lifeId,
+        food: p.questFoodCount, clanFood: p.clanFoodCount, rank: questRanks.get(p.id),
+      });
+    }
   }
   for (const p of arena.players.values())
     if (
