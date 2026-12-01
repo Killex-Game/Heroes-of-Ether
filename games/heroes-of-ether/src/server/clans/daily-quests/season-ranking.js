@@ -113,6 +113,16 @@ function capture(data, at, boards, {canSettle=true}={}) {
   }
   return {...next,clanQuests:{...control,...(state?{questSeason:state}:{}),questSeasonHistory:archives}};
 }
+const previousEther = {diamond:250, platinum:200, gold:150, silver:100, bronze:50};
+function validRecordedReward(place, reward) {
+  const prize = calendar.questPrize(place);
+  if (!prize || !reward || typeof reward !== "object" || Array.isArray(reward)) return false;
+  const expected = prize.reward;
+  return reward.coins === expected.coins && reward.crystals === expected.crystals &&
+    (reward.bucks === expected.bucks || reward.bucks === previousEther[prize.id]) &&
+    (!Object.hasOwn(reward, "greatness") || reward.greatness === expected.greatness) &&
+    Object.keys(reward).every(key => Object.hasOwn(expected, key));
+}
 function validate(data) {
   const c = data.clanQuests;
   if (c?.calendarVersion === undefined) return;
@@ -137,8 +147,7 @@ function validate(data) {
       !Number.isSafeInteger(score.reachedAt) || score.reachedAt<state.start || score.reachedAt>=state.end) throw Error("Invalid clan season score");
     for (const ids of Object.values(state.days)) if (!Array.isArray(ids) || ids.length>5 || new Set(ids).size!==ids.length || ids.some(id=>typeof id!=="string")) throw Error("Invalid clan season counter");
     if (state.recipients?.some(r=>!validMedal(r)||!Array.isArray(r.members)||new Set(r.members).size!==r.members.length ||
-      JSON.stringify(r.reward)!==JSON.stringify(calendar.questPrize(r.place).reward) &&
-      JSON.stringify(r.reward)!==JSON.stringify(Object.fromEntries(Object.entries(calendar.questPrize(r.place).reward).filter(([key])=>key!=='greatness'))))) throw Error("Invalid clan season rewards");
+      !validRecordedReward(r.place, r.reward))) throw Error("Invalid clan season rewards");
   }
   const validMedals = medals => medals === undefined || (Array.isArray(medals) &&
     medals.every(validMedal) && new Set(medals.map(m=>m.seasonId)).size===medals.length);

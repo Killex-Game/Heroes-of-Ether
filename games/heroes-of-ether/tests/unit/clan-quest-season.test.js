@@ -125,3 +125,15 @@ test('old season state backfills only proven contributors from retained daily re
  assert.equal(state.contributorVersion,undefined,'migration is immutable');
  for(const mutate of [x=>x.contributorVersion=2,x=>x.contributors={c00:['p0','p0']},x=>x.contributors={c00:['__proto__']},x=>x.contributors=[]]){const bad=structuredClone(upgraded);mutate(bad.clanQuests.questSeason);assert.throws(()=>season.validate(bad),/Invalid/);}
 });
+
+
+test('historical clan prizes restore at their paid value in every tier, including receipts before greatness',()=>{
+ const f=fixture(30),paid=season.capture(season.capture(f,start+86400000,f.boards),end,[]);
+ const archive=Object.values(paid.clanQuests.questSeasonHistory)[0];
+ const old={diamond:250,platinum:200,gold:150,silver:100,bronze:50};
+ for(const receipt of archive.recipients)receipt.reward={...receipt.reward,bucks:old[receipt.tier]};
+ season.validate(paid);
+ for(const receipt of archive.recipients)delete receipt.reward.greatness;
+ season.validate(paid);
+ archive.recipients[0].reward.bucks=999;assert.throws(()=>season.validate(paid),/Invalid clan season rewards/);
+});
