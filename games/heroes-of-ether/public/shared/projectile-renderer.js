@@ -146,7 +146,8 @@
             context.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
             this.images.set(url, tile);
           };
-          img.src = url;
+          img.src = (item.id === "fire" || item.id === "pet_fire") && globalThis.KillexArtRevision
+            ? globalThis.KillexArtRevision.url(url) : url;
         }
     }
     sync(shots, now) {

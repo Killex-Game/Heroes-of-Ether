@@ -215,6 +215,7 @@
       this.potionEffects.hidden = true;
       exit.append(this.potionEffects);
       this.quick = make("div", "booster-quick");
+      this.quick.hidden = true;
       this.quick.setAttribute("aria-label", "Быстрые бустеры");
       // A secondary finger does not reliably produce click while a joystick touch
       // is held. Resolve touch/pen taps by pointer ID; suppress the later native click.
@@ -1117,6 +1118,7 @@
     }
     updateQuick() {
       const me = this.game.getMe();
+      if (this.quick.hidden !== !me) this.quick.hidden = !me;
       this.updateTurbo(me);
       this.updatePotion(me);
       const budget =
@@ -1124,6 +1126,7 @@
           ? (this.potionButton.hidden ? `До ${me.boosterLimit} применений каждого слота` : `Слоты: до ${me.boosterLimit} раз, Z: до 3 разных зелий`)
           : "";
       if (this.budget.textContent !== budget) this.budget.textContent = budget;
+      if (!me) return;
       this.slotButtons.forEach((control, i) => {
         const petSlot = i === 5 ? this.game.petSlot?.() : null;
         const locked = !petSlot && !this.slotAvailable(i);

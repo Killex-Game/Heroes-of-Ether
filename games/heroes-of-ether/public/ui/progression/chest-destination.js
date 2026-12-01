@@ -26,13 +26,14 @@
   dialog.append(close, title, actions);
   document.body.append(dialog);
   const fullMessage = "Сокровищница заполнена, сундук не влазит!";
-  function showFull() {
-    status.textContent = fullMessage;
+  function showMessage(message) {
+    status.textContent = message;
     if (status.matches(":popover-open")) status.hidePopover();
     status.showPopover();
     clearTimeout(timeout);
     timeout = setTimeout(() => status.hidePopover(), 4000);
   }
+  function showFull() { showMessage(fullMessage); }
   function choose(name, { secret = false, full = false, battleClanId = null } = {}) {
     if (dialog.open) return Promise.resolve("");
     title.textContent = name;
@@ -60,6 +61,6 @@
     showFull();
     return true;
   }
-  window.KillexChestDestination = { choose, fullMessage, showFull, showIfFull };
+  window.KillexChestDestination = { choose, fullMessage, showFull, showIfFull, showMessage };
 })();
 

@@ -238,8 +238,7 @@
         battleClanId:chest.battleClaim ? chest.sourceClanId : null
       });
       if (destination === "open") {
-        this.open(id);
-        if (chest.tier !== "secret") this.confirmOpening();
+        return this.open(id, { direct: true });
       } else if (destination === "store") {
         const key = "store:" + id;
         const requestId = this.requests[key] ||= window.KillexRequestIds.create();
@@ -256,12 +255,13 @@
         } finally { this.busy = false; }
       }
     }
-    open(id) {
+    open(id, { direct = false } = {}) {
       if (this.busy || this.owner.purchasesBlocked()) return;
       this.selected = id;
       const title = this.title(id);
       if (!title) return;
       this.selectedBattleClan = title.battleClaim ? title.sourceClanId : null;
+      if (direct) return this.confirmOpening();
       this.displayConfirmation(title, id);
     }
     displayConfirmation(title, id) {
@@ -310,7 +310,6 @@
       const title = this.title(this.selected),
         pending = this.pendingReward();
       if (!title) return;
-      // Every source enters through confirmation, even a previously prepared chest.
       // Reopening already sealed loot must not reroll it or send another preparation.
       if (
         pending?.id === this.selected &&
@@ -319,7 +318,7 @@
       ) {
         this.confirm.close();
         this.showReward();
-      } else this.perform("prepare", this.selected);
+      } else return this.perform("prepare", this.selected);
     }
     showReceived(reward, offer) {
       this.showReward({ ...reward, id: reward.requestId, items: reward.items || {} }, offer);
@@ -476,8 +475,9 @@
         if (action === "prepare" && this.pendingReward()) this.showReward();
         else this.owner.status("Награда получена! Предметы добавлены в инвентарь.");
       } catch (error) {
-        dialog.message.textContent =
-          error.message + " Можно повторить: награда не будет выдана дважды.";
+        const message = error.message + " Можно повторить запрос.";
+        if (dialog.open) dialog.message.textContent = message;
+        else window.KillexChestDestination.showMessage(message);
       } finally {
         this.busy = false;
         window.KillexControls.state(

@@ -77,8 +77,8 @@ body #clanDialog .clan-unified-appearance :is(.clan-form-fields, .clan-crest-bui
 }
 body #clanDialog .clan-armory { padding: 14px; }
 body #clanDialog .clan-deposit {
-  grid-template-columns: repeat(auto-fit, minmax(96px, 150px));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(3px, 1vw, 8px);
 }
 body #clanDialog :is(.clan-league-table, .clan-member-list, .clan-battle-member-list) {
   border-radius: 12px;

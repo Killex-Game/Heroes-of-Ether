@@ -7,6 +7,8 @@ window.KillexArtRevision = Object.freeze({
     const parts = value.split("#"), base = parts[0]
       .replace(/([?&])art=[^&]*(&?)/g, (_, a, b) => b ? a : "").replace(/[?&]$/, "");
     const prepared = preparedInterfaceAssets.has(base.split("?")[0].replace(/^\//,""));
+    if (/^\/?assets\/boosters\/clan-v2\/(64|128|256|512)\/(fire|clan_shield)\.webp$/.test(base.split("?")[0]))
+      return base + (base.includes("?") ? "&" : "?") + "art=20261201-clan-boosters" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     const petCharacterArt = /^assets\/(?:banners\/pets\.webp|pets\/levels-v1\/(?:drakosha|leva|zaya)-[0-5]\.webp|achievements\/illustrated-v2\/(?:pet_exclusive|pet_level_(?:drakosha|leva|zaya))\.webp|events\/easter-hunt\/(?:banner\.png|card-banner\.webp)|emotes\/(?:pets-v1\/[12467]\.webp|pets-motion-v2\/[146]\.png))$/
       .test(base.split("?")[0].replace(/^\//, ""));
     if (petCharacterArt)

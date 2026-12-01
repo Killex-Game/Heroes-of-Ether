@@ -178,8 +178,6 @@
       if (!this.pending && (item.id === "secret" || item.reward?.chest)) {
         destination = await window.KillexChestDestination.choose(item.name, {secret:item.id === "secret", full:this.data.full});
         if (!destination || !this.dialog.open || this.busy) return;
-        if (item.id==="secret" && destination==="open" && !(await this.chests.askToOpen("secret")))return;
-        if (!this.dialog.open || this.busy)return;
       }
       this.busy = true;
       const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,

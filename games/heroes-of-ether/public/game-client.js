@@ -2058,7 +2058,7 @@
       projectileView.setCatalog([...catalog.items, ...Object.values(window.KillexPets.abilities)]);
       effectsView.setCatalog(catalog.items);
     },
-    getMe,
+    getMe: () => phase === "arena" && !lifeResult ? getMe() : null,
     isArena: () => phase === "arena",
     isLobby: () => phase === "lobby",
     usePetAbility: (ability, aim) => petsUI?.use(ability, aim),

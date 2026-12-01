@@ -304,6 +304,34 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 #bag, #bag h2, #notice, #notice h2, #scratchLayer, #scratchLayer h2 {font-family:var(--game-font,Inter,Arial,sans-serif)}
 #lobby, #lobby img, #bag img, #scratchLayer img, #notice img {user-select:none;-webkit-user-drag:none}
 .event-board .milestone-art {display:flex;align-items:center;gap:6px}
+.loot-actions {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:clamp(3px,.5vw,8px);
+}
+.event-board .loot-actions button {
+  display:grid;
+  grid-template-rows:var(--art-size) auto minmax(1.2em,auto);
+  justify-items:center; align-content:center;
+  gap:3px; min-width:0; margin:0; padding:5px 2px;
+  --art-size:clamp(36px,6.5vh,64px);
+  font-size:clamp(10px,1.2vw,14px); line-height:1.15;
+}
+.loot-art {position:relative;display:block;width:min(100%,var(--art-size));height:var(--art-size)}
+.shop .loot-art img {display:block;width:100%;height:100%;object-fit:contain}
+.shop #chest .loot-art img {transform:scale(1.28)}
+.loot-card-fan .back {position:relative;width:100%;height:100%;box-sizing:border-box}
+.loot-art b {position:absolute;right:-2px;bottom:0;color:#fff4c5;background:#6c253e;border:1px solid #c79765;border-radius:7px;padding:1px 3px;font-size:1.05em}
+.loot-detail {display:inline-flex;align-items:center;justify-content:center;gap:3px;color:#f2d4af;font-size:.92em;font-variant-numeric:tabular-nums}
+.shop .loot-detail img {width:1.3em;height:1.3em;object-fit:contain}
+.loot-actions [hidden] {display:none}
+@media(max-width:600px) and (orientation:portrait) {
+  .event-board {grid-template-areas:"duo top" "kit wins" "shop shop"}
+  .event-board .loot-actions button {font-size:12px}
+}
+@media(max-height:540px) {
+  .event-board .loot-actions button {--art-size:32px;font-size:10px;padding:2px;gap:1px}
+}
 #arena #fieldGems {position:absolute;bottom:100%;right:0;white-space:nowrap;border-radius:6px;background:#241b29ed;padding:2px 6px;color:#fff1df;font-size:12px}
 #fieldGems img {width:1.2em;vertical-align:middle}
 #lobby .joker-slots, #notice {--game-font:Inter,Arial,sans-serif}

@@ -114,18 +114,22 @@
       label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
   }
   const rankingTime = new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+  const boostTerm=()=>state?.boostHours===1?"1 час":"3 часа";
   function render(){
     const s=state,ms=Math.max(0,s.boostUntil-s.now);
     slots.lobby(s);
     if (Number.isFinite(s.rankingEndsAt)) $("rankingPeriod").textContent="Камни за день. Итоги "+rankingTime.format(s.rankingEndsAt)+".";
     $("wallet").textContent=num(s.gems);$("wins").textContent=num(s.wins)+" / 100";$("bar").value=s.wins;
     $("boost").disabled=!s.active||ms>0;
-    $("boost").textContent=ms?"Камни ×3 ещё "+Math.ceil(ms/60000)+" мин.":"Камни ×3 на 3 часа за 250 эфира";
+    $("boostCaption").textContent=ms?"Ещё "+Math.ceil(ms/60000)+" мин":"На "+boostTerm();
+    $("boostPrice").hidden=ms>0;
     $("play").disabled=!s.active&&!s.room;$("play").textContent=s.queued?"Отменить поиск":s.room?"Вернуться в бой":"Играть";
     $("chest").disabled=!(s.active||s.pendingChest);
-    $("chestCaption").textContent=s.pendingChest?"Получить купленный сундук":"Сундук беглецов за 50";$("chestPriceGem").hidden=!!s.pendingChest;
+    $("chestCaption").textContent=s.pendingChest?"Забрать":"Сундук";
+    $("chestPrice").textContent=s.pendingChest?"Куплен":"50";
+    $("chestPriceGem").hidden=!!s.pendingChest;
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
-    $("scratch").textContent=s.deck?"Вернуться к картам":"Скретч-наборы: "+num(s.packs);
+    $("scratchCaption").textContent=s.deck?"Продолжить":s.lastPrize&&!s.lastPrize.seen?"Результат":"В запасе "+num(s.packs);
     status.textContent=!s.active?"Событие завершено":s.joiningFight?"В бою "+s.count+" / 15":
       "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до 1 минуты");
     if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
@@ -151,7 +155,7 @@
     if(!battle)music("lobby");
   }
   $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
-  $("boost").onclick=()=>message("Покупка множителя","Купить тройной множитель драгоценных камней на 3 часа за 250 эфира?",
+  $("boost").onclick=()=>message("Покупка множителя","Купить тройной множитель драгоценных камней на "+boostTerm()+" за 250 эфира?",
     [["Нет",null],["Да",()=>command("boost")]]);
   const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
     {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/event-specials/magician_card.webp":"assets/boosters/png/"+id+".png"}});
@@ -177,7 +181,11 @@
     if(state?.pendingChest){chooseChest(state.pendingChest);return;}
     if(canBuyChest())await command("buyChest",{mode:"reserve"});
   };
-  $("scratch").onclick=()=>state?.deck?showDeck(state.deck):command("scratch");
+  $("scratch").onclick=()=>{
+    if(state?.deck)return showDeck(state.deck);
+    if(state?.lastPrize&&!state.lastPrize.seen)return reopenResult(state.lastPrize);
+    return command("scratch");
+  };
   const deck=$("scratchLayer");
   deck.addEventListener("cancel",e=>e.preventDefault());
   const plural = new Intl.PluralRules("ru");
