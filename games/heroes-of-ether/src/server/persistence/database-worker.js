@@ -7,8 +7,10 @@ const { atomicSnapshot } = require("../profiles/profile-journal");
 const dataDir = path.join(workerData.root, "data");
 const State = require('./postgresql-state').PostgreSQLState;
 const state = new State(workerData.config);
-const pinnedReader = new (require('./pinned-world-reader').PinnedWorldReader)();
-const builder = new (require('./snapshot-builder').SnapshotBuilder)({immutableSource:pinnedReader});
+const {PinnedWorldReader} = require('./pinned-world-reader');
+const {SnapshotBuilder} = require('./snapshot-builder');
+let pinnedReader = new PinnedWorldReader();
+let builder = new SnapshotBuilder({immutableSource:pinnedReader});
 const checkpoints = new (require('./checkpoint-cache').CheckpointCache)(dataDir,
   (directory,journal,snapshot)=>readLocal(directory,journal,snapshot,(world,auxiliary)=>builder.pack(world,auxiliary),pin=>pinnedReader.read(pin)));
 let status = { mode:'postgresql-with-local-journal',backend:'postgresql', connected: false };
@@ -45,6 +47,14 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
         (world,auxiliary)=>builder.pack(world,auxiliary),pin=>pinnedReader.read(pin)).snapshot);
       report({ ...result, connected: true, lastError: null });
     } else if (command === 'prepare') {
+      if (!profileSnapshot && pinnedReader.previous) {
+        // The journal has closed. Its incrementally replayed world and encoded
+        // records can be released before reading the final checkpoint in full.
+        pinnedReader = new PinnedWorldReader();
+        builder = new SnapshotBuilder({immutableSource:pinnedReader});
+        checkpoints.key = null;
+        checkpoints.value = null;
+      }
       const started = Date.now(), previousSnapshot = checkpoints.value, previousRead = pinnedReader.stats;
       const snapshot = checkpoints.snapshot(profileSnapshot);
       const pinnedRead = snapshot === previousSnapshot ? { cacheHit: true, readFiles: 0, replayed: 0 }
