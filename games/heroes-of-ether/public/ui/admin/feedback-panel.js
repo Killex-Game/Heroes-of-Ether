@@ -3,8 +3,8 @@
   const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   const date=at=>new Date(at).toLocaleString('ru-RU');
   class FeedbackPanel {
-    constructor({api}) {
-      this.api=api;this.page=1;this.serial=0;this.active=false;this.deadlineTimer=null;
+    constructor({api,selectPlayer}) {
+      this.api=api;this.selectPlayer=selectPlayer;this.page=1;this.serial=0;this.active=false;this.deadlineTimer=null;
       const root=document.getElementById('feedbackPanel'),bar=node('div',undefined,'section-title');bar.append(node('h2','Отзывы'));
       this.filter=node('select');this.filter.setAttribute('aria-label','Статус отзывов');
       for(const [value,label] of [['all','Все статусы'],['new','Новое'],['processed','Обработано']]){const o=node('option',label);o.value=value;this.filter.append(o);}
@@ -21,7 +21,7 @@
         this.page=data.page;clearTimeout(this.deadlineTimer);this.rows.replaceChildren();this.counter.textContent=data.page+' / '+data.pages;this.previous.disabled=data.page<=1;this.next.disabled=data.page>=data.pages;
         if(!data.items.length)this.rows.append(node('p','Отзывов пока нет.','muted'));
         for(const ticket of data.items){const b=node('button',undefined,'feedback-row');b.type='button';b.dataset.status=ticket.status;b.dataset.dueAt=ticket.dueAt;
-          b.append(node('strong','№ '+ticket.number+' - '+ticket.playerName),node('span',ticket.status==='new'?'Новое':'Обработано','feedback-status'),node('span','Создано: '+date(ticket.createdAt)),node('span','Обработать до: '+date(ticket.dueAt)));
+          b.append(node('strong','№ '+ticket.number+' - '+(ticket.kind==='gift'?'Жалоба на подарок, ':'')+ticket.playerName),node('span',ticket.status==='new'?'Новое':'Обработано','feedback-status'),node('span','Создано: '+date(ticket.createdAt)),node('span','Обработать до: '+date(ticket.dueAt)));
           b.onclick=()=>this.open(ticket.number);this.rows.append(b);
         }
         const receivedAt=performance.now();
@@ -52,7 +52,25 @@
         catch(e){if(this.active&&serial===this.serial)notice.textContent=e.message;}
         finally{save.disabled=false;select.disabled=false;}
       };
-      box.append(heading,metadata,text);if(t.handledAt)box.append(node('p','Обработал: '+t.handledBy+' - '+date(t.handledAt),'muted'));box.append(form,notice);
+      box.append(heading,metadata);
+      if(t.gift){
+        const g=t.gift;
+        const image=node('img');image.src='/'+g.icon;image.alt='';image.width=image.height=56;
+        box.append(image,node('h4',g.name),node('p',g.description),node('p','Отправлен '+date(g.at)));
+        if(g.anonymous)box.append(node('p','Анонимный подарок'));
+        for(const [role,name,id] of [['Отправитель',g.senderName,g.senderId],['Получатель',g.recipientName,g.recipientId]]){
+          const line=node('p'),button=node('button',name);button.type='button';button.onclick=()=>this.selectPlayer(id);
+          line.append(document.createTextNode(role+': '),button,document.createTextNode(' ('+id+')'));box.append(line);
+        }
+        if(g.price!==undefined)box.append(node('p','Списано: '+g.price+' '+({coins:'монет',crystals:'кристаллов',bucks:'эфира'}[g.currency]||'')));
+        if(g.receiptId)box.append(node('p','ID отправки: '+g.receiptId));
+        if(g.transactionId)box.append(node('p','ID транзакции: '+g.transactionId));
+        box.append(node('strong','Текст у получателя'),node('blockquote',g.message||'Без сообщения','feedback-text'));
+        if(g.originalMessage!==undefined && g.originalMessage!==g.message)
+          box.append(node('strong','Исходный текст отправителя'),node('blockquote',g.originalMessage,'feedback-text'));
+        box.append(node('strong','Причина жалобы'));
+      }
+      box.append(text);if(t.handledAt)box.append(node('p','Обработал: '+t.handledBy+' - '+date(t.handledAt),'muted'));box.append(form,notice);
     }
   }
   window.KillexFeedbackPanel=FeedbackPanel;

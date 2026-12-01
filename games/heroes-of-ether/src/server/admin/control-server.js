@@ -68,7 +68,7 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
     try{
       const url=new URL(req.url,'http://localhost');
       if(url.pathname.startsWith('/_control/')){
-        const proof=verifier.read(req,'control'),value=await transport.body(req,url.pathname==='/_control/feedback'?6000:4096);
+        const proof=verifier.read(req,'control'),value=await transport.body(req,url.pathname==='/_control/feedback'?12000:4096);
         if(req.method!=='POST'||proof.value?.bodyHash!==hash(value))throw new BoosterError('Закрытый запрос управления.',403);
         if(url.pathname==='/_control/feedback')return json(res,200,await feedback.submit(value.player,value.input));
         const original={headers:value.headers,method:value.method,url:value.url,socket:{remoteAddress:'127.0.0.1'}};

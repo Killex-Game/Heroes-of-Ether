@@ -23,6 +23,24 @@ test('player feedback reaches independent admin, moderator handles it offline, a
  const result=await send(input);assert.equal(result.status,200,JSON.stringify(result));assert.equal((await send(input)).data.number,result.data.number);
  assert.equal((await fetch(base+'/_control/feedback',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(input)})).status,403);
  const list=await modApi('feedback');assert.equal(list.status,200);assert.equal(list.data.total,1);const detail=(await modApi('feedback?number=1')).data;assert.equal(detail.playerId,player.profile.id);assert.equal(detail.playerName,player.profile.name);assert.equal(detail.dueAt-detail.createdAt,72*3600000);
+ at+=60001;
+ const sender=profiles.open();
+ profiles.find(sender.token).wallet.bucks=120;
+ const grant={action:'gift',giftId:'clover',targetId:player.profile.id,anonymous:true,message:'Спасибо за игру',confirmed:true,requestId:randomUUID()};
+ profiles.socialAction(sender.token,grant);
+ const received=profiles.publicPlayer(player.profile.id,player.profile.id).social.gifts[0].history[0];
+ const outsider=profiles.publicPlayer(player.profile.id,sender.profile.id).social.gifts[0].history[0];
+ assert.equal(outsider.message,grant.message);assert.equal(outsider.reportOrdinal,undefined);assert.equal(outsider.fromId,undefined);
+ const complaint={text:'Прошу проверить сообщение',requestId:randomUUID(),gift:{recipientId:player.profile.id,id:'clover',ordinal:received.reportOrdinal,senderId:'forged',originalMessage:'forged'}};
+ assert.equal((await send(complaint,{cookie:'sferorumiya_session='+sender.token})).status,404);
+ const accepted=await send(complaint);assert.equal(accepted.status,200,JSON.stringify(accepted));assert.equal(accepted.data.number,2);
+ assert.equal(JSON.stringify(accepted.data).includes(sender.profile.id),false);
+ assert.equal((await send({...complaint,requestId:randomUUID()})).data.number,2);
+ for(const reviewer of [ownerApi,modApi]){
+   const ticket=(await reviewer('feedback?number=2')).data;assert.equal(ticket.gift.senderId,sender.profile.id);
+   assert.equal(ticket.gift.recipientId,player.profile.id);assert.equal(ticket.gift.originalMessage,grant.message);
+   assert.equal(ticket.gift.anonymous,true);assert.equal(ticket.gift.price,15);assert.equal(ticket.text,complaint.text);
+ }
  await app.close();app=null;assert.equal((await modApi('feedback?number=1')).status,200);
  const change={number:1,version:1,status:'processed',requestId:randomUUID()};assert.equal((await modApi('feedback',change,{'x-owner-csrf':'bad'})).status,403);
  assert.equal((await modApi('feedback',change)).data.status,'processed');assert.equal((await modApi('feedback',change)).data.version,2);

@@ -1115,26 +1115,29 @@ class ProfileStore {
     this.arenaAppearanceCache ||= new (require("./arena-appearance-cache").ArenaAppearanceCache)();
     return this.arenaAppearanceCache.get(this, profile, this.now());
   }
-  publicPlayer(id) {
+  publicPlayer(id, viewerId) {
     this.refreshCompetition();
     const p = this.byId(id);
     if (!p) throw new BoosterError("Игрок не найден.", 404);
     const ban = require("../admin/moderation").activeBan(p, this.now());
-    const leaders = Object.values(this.data.profiles).sort(
-      (a, b) => b.greatness - a.greatness || a.id.localeCompare(b.id),
-    );
+    let rank = 1;
+    for (const key in this.data.profiles) {
+      const other = this.data.profiles[key];
+      if (other.greatness > p.greatness ||
+          (other.greatness === p.greatness && other.id.localeCompare(p.id) < 0)) rank++;
+    }
     return {
       id: p.id,
       ...this.identity(p),
       ban: ban ? { until: ban.until } : null,
       greatness: p.greatness,
       titleMedals: publicTitleMedals(p),
-      rank: leaders.findIndex((row) => row.id === id) + 1,
+      rank,
       maxMass: p.progress.maxMass,
       bestAbsorptions: p.progress.bestAbsorptions || 0,
       absorptionsTracked: p.progress.bestAbsorptions !== undefined,
       vkUrl: p.personal?.vkUrl || "",
-      social: social.view(this, p),
+      social: social.view(this, p, false, viewerId === p.id),
       regalia: dailyRankings.publicRegalia(p),
       eventRegalia: [...blackFriday.regalia(p),...require("../events/joker-rewards").regalia(p)],
       easter: { trophies: easter.view(p, this.events, this.now()).trophies },

@@ -315,13 +315,17 @@
     orb(point.x,point.y,29,"#86536d66");stamp(icon,point.x,point.y,22);stamp("shell",point.x,point.y,30);
   }
   const gauge = $("power"), marks = [...gauge.querySelectorAll(".elixir-scale > span")];
-  function showElixirs(count) {
-    if (gauge.dataset.count === String(count)) return;
+  function showElixirs(stacks, limit = 5) {
+    const count = Math.min(stacks,limit);
+    if (gauge.dataset.count === String(count) && gauge.getAttribute("aria-valuemax") === String(limit)) return;
+    gauge.setAttribute("aria-valuemax",limit);
+    gauge.style.setProperty("--elixir-limit",limit);
+    marks[5].hidden = limit < 6;
     const multiplier = Math.max(1, count);
     gauge.dataset.count = String(count);
     gauge.setAttribute("aria-valuenow", count);
-    gauge.setAttribute("aria-valuetext", count + " из 5. Урон следующей атаки ×" + multiplier);
-    gauge.style.setProperty("--elixir-fill", (count * 20) + "%");
+    gauge.setAttribute("aria-valuetext", count + " из " + limit + ". Урон следующей атаки ×" + multiplier);
+    gauge.style.setProperty("--elixir-fill", (100 * count / limit) + "%");
     $("elixirDamage").textContent = "Урон ×" + multiplier;
     marks.forEach((mark, i) => mark.classList.toggle("current", i + 1 === count));
   }
@@ -469,7 +473,7 @@
     $("fightCountdown").hidden=b.forming || !b.fightEndsAt;
     if (!$("fightCountdown").hidden) $("fightCountdown").textContent="До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000)));
     $("bossBar").hidden=b.forming;$("bossBar").value=b.hp;
-    showElixirs(me.stacks);
+    showElixirs(me.stacks,me.stackLimit);
     $("effects").textContent=me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{
       const name=negative[id] || state.loadout.items.find(i=>i.id===id)?.name;
       const until=me.negativeUntil?.[id];

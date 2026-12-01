@@ -68,7 +68,7 @@ test("close radial is conditional and signalled, rockets fan, single and multipl
  const b=make(),p=b.players[0],t=b.tactics;Object.assign(p,{x:b.boss.x+180,y:b.boss.y});b.rng=()=>.1;
  t.fire(2000,[p]);assert(t.lasers);assert(!t.view(2100).rays.armed);assert(t.view(2800).rays.armed);
  b.rng=()=>.6;t.lasers=null;t.fire(3000,[p]);assert(!t.lasers);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="hook").length,1);
- b.rng=()=>.8;t.fire(3100,[p]);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="hook").length,6);
+ b.rng=()=>.72;t.fire(3100,[p]);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="hook").length,6);
  p.x=300;b.rng=()=>.2;t.fire(3200,[p]);assert.equal(b.physics.combat.shots.filter(s=>s.boosterId==="rocket").length,11);
  b.hp=20000;t.step(4000,.1);assert.equal(t.escapes,1);b.hp=40000;t.step(5999,.1);assert.equal(t.escapes,1);
  t.step(6000,.1);b.hp=19999;t.step(12000,.1);assert.equal(t.escapes,2);

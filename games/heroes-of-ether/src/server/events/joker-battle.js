@@ -21,9 +21,10 @@ const parts = require("./joker-player-parts");
 const {radius,MASS_CAP} = parts;
 const {JokerCombat}=require("./joker-combat");
 const passives=require("../arena/accessory-passives");
-const strength = p => Math.max(1,p.stacks);
-function collect(p) {
-  if(p.stacks>=ELIXIR.max)return false;
+const elixirLimit = (p,now) => ELIXIR.max + Number(p.boostUntil > now);
+const strength = (p,now) => Math.max(1,Math.min(p.stacks,elixirLimit(p,now)));
+function collect(p,now) {
+  if(p.stacks>=elixirLimit(p,now))return false;
   p.stacks++;
   return true;
 }
@@ -50,8 +51,6 @@ class JokerBattle {
     for(const person of people)this.addPlayer(person);
     this.elixirs=Array.from({length:ELIXIR.count},(_,i)=>this.pickup(i,ELIXIR.count));
     this.food=Array.from({length:ETHER_COUNT},(_,i)=>this.naturalPickup(i));
-    this.rubyCounts=new Map();
-    this.rubySequence=0;
     this.ruby=this.spawnRuby();
     this.etherMap=JSON.stringify({etherMap:this.food.map(({x,y,radius,value,color})=>({x,y,radius,value,color}))});
   }
@@ -181,26 +180,19 @@ class JokerBattle {
     return {x:coordinate(WIDTH,previous?.x),y:coordinate(HEIGHT,previous?.y)};
   }
   collectRuby(p,now) {
-    const ruby=this.ruby, count=this.rubyCounts.get(p.id)||0;
-    if(p.bot || p.dead || count>=3 || ruby.pending || p.effects.lock>now)return;
+    const ruby=this.ruby, count=p.fieldGems||0;
+    if(this.end || p.abandoned || p.bot || p.dead || count>=3 || p.effects.lock>now)return;
     if(!this.bodies(p).some(cell=>within(cell,ruby,radius(cell.mass)+13)))return;
-    ruby.pending=true;
-    const complete=ok=>{
-      if(this.ruby!==ruby)return;
-      if(!ok){ruby.pending=false;return;}
-      this.rubyCounts.set(p.id,count+1);
-      this.rubySequence++;
-      this.ruby=this.spawnRuby(ruby);
-    };
-    if(this.queueRuby)this.queueRuby(p,this.rubySequence,complete);
-    else complete(true);
+    // Unsettled loot belongs to this visit. Leaving drops the actor and its loot.
+    p.fieldGems=count+1;
+    this.ruby=this.spawnRuby(ruby);
   }
   collectElixirs(p,now){
     for(let i=0;i<this.elixirs.length;i++){
       const e=this.elixirs[i];
       if(e.returnsAt && e.returnsAt<=now)this.elixirs[i]=this.pickup(i,ELIXIR.count);
       else if(!e.returnsAt && this.bodies(p).some(body=>within(body,e,radius(body.mass)+13))){
-        collect(p); e.returnsAt=now+ELIXIR.respawn;
+        collect(p,now); e.returnsAt=now+ELIXIR.respawn;
       }
     }
   }
@@ -224,10 +216,10 @@ class JokerBattle {
       apply=arena.prepareBooster(p.id,message,now,{accessory:temporary});
     }
     return ()=>{
-      const first=arena.combat.shots.length,power=strength(p);
+      const first=arena.combat.shots.length,power=strength(p,now);
       apply();
       if(item.pet || id==="pet_carrot")p.itemReady[id]=now+item.cooldownMs;
-      if(rule?.damage>0 && power>1)p.stacks--;
+      if(rule?.damage>0 && power>1)p.stacks=power-1;
       if(rule?.aura && rule.damage>0){p.icePower=power;p.iceContacts=new Set();}
       for(let i=first;i<arena.combat.shots.length;i++){
         const shot=arena.combat.shots[i];
@@ -273,6 +265,7 @@ class JokerBattle {
     }
     for(const p of this.players){
       if(p.abandoned||p.respawnAt>now)continue;
+      if(p.stacks>ELIXIR.max && p.boostUntil<=now)p.stacks=ELIXIR.max;
       if(p.turbo)abilities.turbo.update(p,now);
       abilities.pets.tick(arena,p,now);
       passives.tick(arena,p,now);
@@ -417,8 +410,8 @@ class JokerBattle {
     return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count:this.ranking().length,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
-        shield:p.shieldUntil>now?p.shield:null,
-        fieldGems:this.rubyCounts.get(p.id)||0,negativeUntil:Object.fromEntries(NEGATIVES.filter(id=>p.effects[id]>now).map(id=>[id,p.effects[id]])),
+        stackLimit:elixirLimit(p,now),shield:p.shieldUntil>now?p.shield:null,
+        fieldGems:p.fieldGems||0,negativeUntil:Object.fromEntries(NEGATIVES.filter(id=>p.effects[id]>now).map(id=>[id,p.effects[id]])),
         vortex:p.effects.vortex>now,effects:[...new Set([...Object.keys(p.effects).filter(k=>p.effects[k]>now),...Object.keys(p.instantEffects||{}).filter(k=>p.instantEffects[k]>now),...(p.turbo?.active?["turbo"]:[])])]})),
       shots:this.physics.combat.snapshot().map(s=>({...s,kind:s.boosterId,icon:abilities.itemFor(s.boosterId)?.icon})),ruby:{x:this.ruby.x,y:this.ruby.y},elixirs:this.elixirs.filter(v=>!v.returnsAt),etherMask:available.toString("base64"),food:[...this.food.slice(ETHER_COUNT),...this.physics.ether.map(({x,y,radius,color,value,artValue})=>({x,y,radius,color,value,artValue}))]};
   }

@@ -67,17 +67,17 @@ function validate(p) {
   )
     throw Error("Повреждены браки или подарки. Сохранение не перезаписано.");
 }
-function view(store, p, privateView = false) {
+function view(store, p, privateView = false, recipient = privateView) {
   const s = p.social,
     at = store.now(),
     partner = s?.marriage && store.byId(s.marriage.partnerId);
-  const overview = giftHistory.overview(s, at, privateView), identities = new Map();
-  const giftNotice = ({ row: h, gift }) => {
+  const overview = giftHistory.overview(s, at, privateView, recipient), identities = new Map();
+  const giftNotice = ({ row: h, gift, reportOrdinal }) => {
     if (!h.anonymous && !identities.has(h.fromId)) {
       const sender = store.byId(h.fromId);
       identities.set(h.fromId, { id: h.fromId, ...(sender ? store.identity(sender) : { name: h.fromName }) });
     }
-    return { id: h.id, at: h.at, gift, ...(h.message && { message: h.message }),
+    return { id: h.id, at: h.at, gift, reportOrdinal, ...(h.message && { message: h.message }),
       ...(h.anonymous ? { anonymous: true } : { from: identities.get(h.fromId) }) };
   };
   return {
@@ -306,7 +306,7 @@ function mutate(store, token, input, batch) {
       }
       for (let i = 0; i < entry.history.length; i++) entry.history[i].ordinal ??= entry.count - i;
       entry.count++;
-      entry.history.unshift({ id: randomUUID(), ordinal: entry.count, ...(message && { message: require("../chat/profanity").censorProfanity(message) }), fromId: sender.id, fromName: sender.name, at,
+      entry.history.unshift({ id: randomUUID(), ordinal: entry.count, requestId: input.requestId, ...(message && { message: require("../chat/profanity").censorProfanity(message) }), fromId: sender.id, fromName: sender.name, at,
         ...(input.anonymous === true ? { anonymous: true } : {}) });
       // Храним все ещё видимые подарки, даже если за 48 часов получено больше двадцати.
       // Последние 20 записей остаются историей после исчезновения из витрины.

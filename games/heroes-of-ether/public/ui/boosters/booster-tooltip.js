@@ -12,6 +12,8 @@
   let nativeTitle = null;
   let hideTimer;
   let countdownTimer;
+  const actions = new WeakMap();
+  const gifts = new WeakMap();
   const onArena = () => document.body.dataset.screen === "arena";
   const observer = new MutationObserver(() => {
     if (anchor && !anchor.isConnected) hide();
@@ -97,6 +99,25 @@
       text.textContent = node.getAttribute("title");
       tip.replaceChildren(text);
     }
+    const gift = gifts.get(node);
+    tip.classList.toggle("gift-tooltip",!!gift);
+    if (gift) {
+      if (gift.message) {
+        const note=document.createElement("blockquote");note.textContent=gift.message;tip.append(note);
+      }
+      if (gift.expiresAt) {
+        const expiry=document.createElement("small");
+        expiry.textContent="Виден до "+new Date(gift.expiresAt).toLocaleString("ru-RU");tip.append(expiry);
+      }
+    }
+    const action = actions.get(node);
+    tip.setAttribute("role",action ? "group" : "tooltip");
+    if(action){
+      const button=document.createElement("button");
+      button.type="button";button.className="sf-button sf-secondary gift-report-button";button.textContent=action.label;
+      button.onclick=()=>{hide();action.run();};
+      tip.append(button);
+    }
     nativeTitle = node.getAttribute("title");
     node.removeAttribute("title");
     window.KillexUITheme.inherit(tip, node);
@@ -147,9 +168,9 @@
       } else hide();
     }
   });
-  document.addEventListener("focusin", (e) => show(find(e.target)));
+  document.addEventListener("focusin", (e) => { if(!tip.contains(e.target))show(find(e.target)); });
   document.addEventListener("focusout", (e) => {
-    if (anchor && !anchor.contains(e.relatedTarget)) hide();
+    if (anchor && !anchor.contains(e.relatedTarget) && !tip.contains(e.relatedTarget)) hide();
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && anchor) {
@@ -176,8 +197,17 @@
       node.removeAttribute("title");
     }
   }).observe(document.body, { attributes: true, attributeFilter: ["data-screen"] });
+  document.addEventListener("keydown",event=>{
+    if(event.key==="Tab" && !event.shiftKey && event.target===anchor && actions.has(anchor)){
+      const button=tip.querySelector("button");if(button){event.preventDefault();button.focus();}
+    }
+  });
   window.KillexBoosterTooltip = {
+    show,
     attach(node, item) {
+      if(item.gift)gifts.set(node,item.gift);else gifts.delete(node);
+      if(item.action)actions.set(node,item.action);
+      else actions.delete(node);
       if (item.until) node.dataset.tooltipUntil = String(item.until);
       else delete node.dataset.tooltipUntil;
       if (item.recipe) node.dataset.tooltipRecipe = JSON.stringify(item.recipe);
@@ -185,6 +215,7 @@
       node.dataset.boosterHint = item.usage || item.effect || "";
       if (item.scrollable) node.dataset.tooltipScrollable = "true";
       if (!node.matches("button,a,input")) node.tabIndex = 0;
+      if(anchor===node){hide();show(node);}
     },
   };
 })();

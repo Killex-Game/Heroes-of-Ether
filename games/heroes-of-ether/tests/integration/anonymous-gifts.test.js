@@ -14,7 +14,10 @@ test("Gift notes mask each letter for the recipient and preserve the named sende
   assert.equal(notice.from, undefined);
   const history = require("../../src/server/profiles/gift-history");
   assert.equal(history.page(p, "clover", null, f.at, true).history[0].message, notice.message);
-  assert.equal(history.page(p, "clover", null, f.at).history[0].message, undefined);
+  const visitor = history.page(p, "clover", null, f.at).history[0];
+  assert.equal(visitor.message, notice.message);
+  assert.equal(visitor.reportOrdinal, undefined);
+  assert.equal(f.store.publicPlayer(p.id).social.gifts[0].history[0].message, notice.message);
   const entries = f.store.find(f.a.token).transactions.entries.filter(e=>e.gift);
   assert.equal(entries.length,1);
   assert.equal(entries[0].gift.message, message);
@@ -53,7 +56,8 @@ test("Anonymous gifts hide both sender fields in recipient/private/public projec
     assert.equal(target.social.giftEffects.clover, f.at + 3600000);
     for (const projected of [store.view(target).social, store.publicPlayer(target.id).social,
       social.view(store, target, true), social.view(store, target)]) {
-      assert.deepEqual(projected.gifts[0].history[0],
+      const {reportOrdinal,...display}=projected.gifts[0].history[0];
+      assert.deepEqual(display,
         { anonymous: true, at: f.at, expiresAt: f.at + 48 * 3600000 });
       const json = JSON.stringify(projected);
       assert.ok(!json.includes("SecretSender"));
@@ -91,7 +95,8 @@ test("Explicit anonymous operation protects self gifts and shares receipts with 
   assert.deepEqual(f.store.data, after);
   const own = f.store.find(f.a.token);
   for (const projected of [f.store.view(own).social, f.store.publicPlayer(own.id).social]) {
-    assert.deepEqual(projected.gifts[0].history[0],
+    const { reportOrdinal, ...display } = projected.gifts[0].history[0];
+    assert.deepEqual(display,
       { anonymous: true, at: f.at, expiresAt: f.at + 48 * 3600000 });
   }
   assert.throws(() => f.store.socialAction(f.a.token, { ...request, action: "gift", anonymous: false }), /другой операции/);

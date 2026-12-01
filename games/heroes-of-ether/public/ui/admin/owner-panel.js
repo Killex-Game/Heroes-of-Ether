@@ -34,7 +34,7 @@
     overviewCalendar = null,
     observedGameReady;
   const controlStatus = new window.KillexControlStatus({api});
-  const feedbackPanel = new window.KillexFeedbackPanel({api});
+  const feedbackPanel = new window.KillexFeedbackPanel({api,selectPlayer:id=>{dashboard.navigate("players");choose(id).catch(fail);}});
   const playerTabs = new window.KillexPlayerTabs({api, selectPlayer: id => choose(id).catch(fail)});
   const inventoryPanel = new window.KillexPlayerInventory({ review: inventoryReview, retry: commit });
   const playerEditor = new window.KillexPlayerEditor({ review: playerEditReview, retry: commit });

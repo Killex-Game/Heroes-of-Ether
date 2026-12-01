@@ -95,45 +95,64 @@
       window.KillexBoosterTooltip.attach(item, { name: medal.name, usage });
       add(item, (earned.lastDay + 1) * 86400000 - rules.MSK);
     }
-    const giftItem = (info, received, effectUntil = 0) => {
-      const item = el("button", "public-trophy public-gift"),
-        img = el("img", "");
-      item.type = "button";
-      img.src = window.KillexArtRevision.url(info.icon);
-      img.alt = info.name;
-      item.append(img);
-      const usage =
-        info.description +
-        (info.stat
-          ? effectUntil > Date.now()
-            ? `\nЭффект до ${new Date(effectUntil).toLocaleString("ru-RU")}`
-            : "\nЭффект завершён"
-          : "") +
-        (received
-          ? `\n${received.anonymous ? "Анонимно" : "От " + received.fromName}, ${new Date(received.at).toLocaleDateString("ru-RU")}`
-          : "");
-      item.setAttribute("aria-label", info.name + ". " + usage);
-      window.KillexBoosterTooltip.attach(item, { name: info.name, usage, scrollable: true });
+    function setGiftHint(item,info,received,effectUntil) {
+      const sender = !received ? "" : received.anonymous ? "анонимно" : "от " + received.fromName;
+      const heading = sender ? info.name + " - " + sender : info.name;
+      const lines = [info.description];
+      if(info.durationMs) {
+        lines.push("Действует " + Math.round(info.durationMs/60000) + " мин.");
+        if(effectUntil)lines.push(effectUntil>Date.now() ? "Эффект до "+new Date(effectUntil).toLocaleString("ru-RU") : "Эффект завершён");
+      }
+      const action = received?.reportOrdinal ? {
+        label:"Пожаловаться", run:()=>window.KillexGiftReport.open(player,info,received)
+      } : null;
+      item.setAttribute("aria-label",[heading,...lines,received?.message].filter(Boolean).join(". "));
+      window.KillexBoosterTooltip.attach(item,{name:heading,usage:lines.join("\n"),gift:received || {},scrollable:true,action});
+    }
+    const giftItem = (info, received, effectUntil) => {
+      const item=el("button","public-trophy public-gift"), img=el("img","");
+      item.type="button";img.src=window.KillexArtRevision.url(info.icon);img.alt=info.name;item.append(img);
+      setGiftHint(item,info,received,effectUntil);
+      item.onclick=()=>window.KillexBoosterTooltip.show(item);
       return item;
     };
     for (const gift of player.social?.gifts || []) {
       const info = gift.info || window.KillexSocial?.gift(gift.id);
       if (!info || !Number.isSafeInteger(gift.count) || gift.count < 1) continue;
-      const history = (gift.history || [])
-        .slice(0, gift.count)
-        .filter((received) => received.expiresAt > Date.now());
+      const history = (gift.history || []).slice(0,gift.count).filter(received=>received.expiresAt>Date.now());
       if (gift.historyMore) {
-        // The DTO is compact, but every received gift has its own shelf slot.
-        // Details outside the DTO remain available through bounded history pages.
-        add((index) => {
-          const item = giftItem(info, history[index], gift.effectUntil);
-          item.onclick = () => window.KillexGiftHistory.open(player, { ...gift, info });
+        const pages=new Map();
+        const loadPage=offset=>{
+          if(pages.has(offset))return pages.get(offset);
+          const query=new URLSearchParams({playerId:player.id,giftId:gift.id,offset});
+          if(gift.through)query.set("before",String(gift.through+1));
+          const request=fetch("/api/social/gifts?"+query,{cache:"no-store"}).then(async r=>{
+            if(!r.ok)throw Error("Не удалось загрузить подарок.");
+            return (await r.json()).history;
+          }).catch(error=>{if(pages.get(offset)===request)pages.delete(offset);throw error;});
+          if(pages.size>=3)pages.delete(pages.keys().next().value);
+          pages.set(offset,request);return request;
+        };
+        add(index=>{
+          const item=giftItem(info,history[index],gift.effectUntil);
+          if (!history[index]) {
+            let pending=false;
+            const details=async()=>{
+              if(pending)return;pending=true;
+              try {
+                const start=Math.floor(index/40)*40;
+                const received=(await loadPage(start))[index-start];
+                if(received && item.isConnected)setGiftHint(item,info,received,gift.effectUntil);
+                item.removeEventListener("focus",details);item.removeEventListener("pointerenter",details);
+              }catch{ /* Clicking the shelf item also opens the paginated history with a retry control. */ }
+              finally{pending=false;}
+            };
+            item.addEventListener("focus",details);item.addEventListener("pointerenter",details);
+          }
+          item.onclick=()=>window.KillexGiftHistory.open(player,{...gift,info});
           return item;
-        }, gift.latestAt, 0, gift.count);
-        continue;
-      }
-      for (const received of history)
-        add(() => giftItem(info, received, gift.effectUntil), received.at);
+        },gift.latestAt,0,gift.count);
+      } else for (const received of history) add(()=>giftItem(info,received,gift.effectUntil),received.at);
     }
     const titles = player.titleMedals || (player.title ? [player.title] : []);
     for (const earned of titles) {

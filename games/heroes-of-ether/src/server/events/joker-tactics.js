@@ -90,8 +90,9 @@ class JokerTactics {
       this.attackAt=now+6400;return;
     }
     const roll=this.game.rng();
-    if(roll<.45)this.volley(p,target,"rocket",11,1.55,now);
-    else if(roll<.76)this.volley(p,target,"hook",1,0,now);
+    if(roll>=.8)this.volley(p,target,"fire",8,2*Math.PI*7/8,now);
+    else if(roll<.36)this.volley(p,target,"rocket",11,1.55,now);
+    else if(roll<.61)this.volley(p,target,"hook",1,0,now);
     else this.volley(p,target,"hook",5,1.18,now);
   }
   projectiles(now){

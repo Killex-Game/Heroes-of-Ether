@@ -12,18 +12,24 @@
     previous.setAttribute("aria-label","Предыдущие подарки"); next.setAttribute("aria-label","Следующие подарки");
     status.setAttribute("role","status"); nav.setAttribute("aria-label","Страницы подарков");
     header.append(title,close); nav.append(previous,counter,next); body.append(list,status,nav); dialog.append(header,body);
-    let abort, generation=0, page=0, nextBefore=null; const cursors=[null];
+    let abort, generation=0, page=0, nextBefore=null; const cursors=[gift.unread ? gift.through+1 : null];
     const load=async()=>{
       abort?.abort(); abort=new AbortController(); const current=++generation;
       window.KillexControls.state(previous,true);window.KillexControls.state(next,true);status.textContent="";
       const query=new URLSearchParams({playerId:player.id,giftId:gift.id});if(cursors[page]!==null)query.set("before",String(cursors[page]));
+      if(gift.unread)query.set("unread","1");
       try {
         const response=await fetch("/api/social/gifts?"+query,{signal:abort.signal,cache:"no-store"});const result=await response.json();
         if(!response.ok)throw Error(result.error||"Не удалось загрузить подарки.");if(current!==generation||!dialog.open)return;
         list.replaceChildren();for(const received of result.history){
           const row=el("div","gift-history-row"), image=el("img");image.src=window.KillexArtRevision.url(gift.info.icon);image.alt="";
           const text=el("div");text.append(el("strong","",received.anonymous?"Анонимно":"От "+received.fromName),
-            el("small","",new Date(received.at).toLocaleString("ru-RU")));if (received.message) text.append(el("p","gift-message-received",received.message));row.append(image,text);list.append(row);
+            el("small","",new Date(received.at).toLocaleString("ru-RU")));if (received.message) text.append(el("p","gift-message-received",received.message));
+          if(received.reportOrdinal){
+            const report=el("button","sf-button sf-secondary gift-report-button","Пожаловаться");report.type="button";
+            report.onclick=()=>window.KillexGiftReport.open(player,gift.info,received);text.append(report);
+          }
+          row.append(image,text);list.append(row);
         }
         if(!result.history.length)list.append(el("p","","Подарки больше не отображаются в витрине."));
         nextBefore=result.nextBefore;counter.textContent=String(page+1);status.textContent="";

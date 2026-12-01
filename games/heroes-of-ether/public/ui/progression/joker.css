@@ -72,7 +72,7 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 .elixir-scale {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--elixir-limit, 5), minmax(0, 1fr));
   margin: 4px 8px 0 0;
   padding-bottom: 10px;
 }

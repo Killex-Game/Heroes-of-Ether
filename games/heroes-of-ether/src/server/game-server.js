@@ -792,9 +792,13 @@ function createGameServer({
           });
         }
         if (pathname === '/api/feedback' && req.method === 'POST') {
-          const body = require('./admin/feedback-store').normalize(await jsonBody(req,6000));
+          const input = await jsonBody(req,6000);
+          const body = require('./admin/feedback-store').normalize(input);
           requireRunning();const current=profiles.find(sessionToken(req));
           if(!current)throw new BoosterError('Войди в игру, чтобы отправить отзыв.',401);
+          if (Object.hasOwn(input, "gift")) {
+            body.gift = require("./profiles/gift-history").complaintEvidence(profiles,current,input.gift);
+          }
           return reply(200,ownerAccess.sendFeedback?await ownerAccess.sendFeedback(current,body):await feedback.submit(current,body));
         }
         requirePlayable(visitor, wallNow());
@@ -997,16 +1001,17 @@ function createGameServer({
           const player = profiles.byId(apiUrl.searchParams.get("playerId"));
           if (!player) throw new BoosterError("Игрок не найден.", 404);
           return reply(200, require("./profiles/gift-history").page(player,
-            apiUrl.searchParams.get("giftId"), apiUrl.searchParams.get("before"), profiles.now(), profiles.find(viewer)?.id === player.id));
+            apiUrl.searchParams.get("giftId"), apiUrl.searchParams.get("before"), profiles.now(), profiles.find(viewer)?.id === player.id,
+            Number(apiUrl.searchParams.get("offset")), apiUrl.searchParams.get("unread")==="1"));
         }
         if (apiUrl.pathname === "/api/news" && req.method === "GET") {
           requireLobby(sessionToken(req));
           return reply(200, require("./profiles/game-news").view(profiles));
         }
         if (apiUrl.pathname.startsWith("/api/players/") && req.method === "GET") {
-          requireLobby(sessionToken(req), { allowArena: true });
+          const viewer = requireLobby(sessionToken(req), { allowArena: true });
           return reply(200, {
-            player: profiles.publicPlayer(apiUrl.pathname.slice("/api/players/".length)),
+            player: profiles.publicPlayer(apiUrl.pathname.slice("/api/players/".length),viewer.id),
           });
         }
         if (apiUrl.pathname === "/api/clans/view" && req.method === "GET") {

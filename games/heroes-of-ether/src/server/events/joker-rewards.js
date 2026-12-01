@@ -84,13 +84,14 @@ function creditGems(p,runId,amount,at,runStart) {
   run.gems+=amount;
   run.earned+=amount;
 }
-function payout(p,runId,rank,battle,damage){
+function payout(p,runId,rank,battle,damage,collected=0){
   const s=enter(p,runId);
   const base=damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
   const factor=s.boostUntil>battle.end?3:1;
-  const gems=base*factor;
+  const fieldGems=damage>0 ? collected : 0;
+  const gems=base*factor+fieldGems;
   creditGems(p,runId,gems,battle.end,battle.runStartsAt);
-  const result={id:battle.id,runId,gems,base,factor,rank,damage,at:battle.end,timedOut:!!battle.timedOut};
+  const result={id:battle.id,runId,gems,base,factor,fieldGems,rank,damage,at:battle.end,timedOut:!!battle.timedOut};
   p.joker.packs++;
   p.joker.lastResult=result;
   if (!battle.timedOut) {
@@ -199,7 +200,8 @@ function mutate(store,token,input,runId,at,batch){
     if(action==="boost"){
       if(s.boostUntil>at)throw new BoosterError("Множитель уже действует.",409);
       if(p.wallet.bucks<BOOST)throw new BoosterError("Нужно 250 эфира.",409);
-      p.wallet.bucks-=BOOST;s.boostUntil=at+HOUR;return;
+      p.wallet.bucks-=BOOST;s.boostUntil=at+HOUR;
+      achievements.record(p,{joker_multiplier:1});return;
     }
     if(action==="buyChest"){
       if(mode==="reserve" && p.joker.pendingChest)return;

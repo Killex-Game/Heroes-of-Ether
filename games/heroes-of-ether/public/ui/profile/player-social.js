@@ -206,6 +206,12 @@
     acknowledgedNotice(box, "marriage-declined-read", notice.id, "Понятно");
     box.dialog.addEventListener("close", () => { declinedBox = null; queueMicrotask(showNotices); });
   }
+  function complaintButton(notice) {
+    return button("Пожаловаться",()=>window.KillexGiftReport.open(own,notice.gift,{
+      at:notice.at, message:notice.message, anonymous:notice.anonymous,
+      fromName:notice.from?.name, reportOrdinal:notice.reportOrdinal
+    }),"sf-button sf-secondary gift-report-button");
+  }
   function giftGroup(group, notices, closeAndReply) {
     const section = el("section", "gift-summary-group"), heading = el("div", "gift-summary-item");
     const art = el("img");
@@ -255,6 +261,10 @@
       quote.append(el("strong", "", n.anonymous ? "Анонимный игрок" : n.from?.name), el("span", "", n.message));
       section.append(quote);
     }
+    if(group.count===1 && notices[0]?.reportOrdinal)section.append(complaintButton(notices[0]));
+    else section.append(button("Пожаловаться",()=>window.KillexGiftHistory.open(own,{
+      id:group.gift.id,info:group.gift,unread:true,through:group.through
+    }),"sf-button sf-secondary gift-report-button"));
     return section;
   }
   function showNewGifts() {
@@ -275,6 +285,7 @@
         notice.anonymous ? "Кто-то решил порадовать тебя и оставил своё имя в тайне." : "Этот игрок дарит тебе подарок!", notice.gift);
         if (notice.message) box.body.append(el("blockquote", "gift-message-received", notice.message));
         receivedActions(box, accept, notice.from && !notice.anonymous ? [notice.from] : [], reply);
+        if(notice.reportOrdinal)box.body.append(complaintButton(notice));
       } else {
         box.dialog.classList.add("gift-batch-dialog");
         box.body.append(el("p", "gift-batch-total", "Получено подарков: " + total.toLocaleString("ru-RU")));
@@ -299,6 +310,7 @@
       notice.anonymous ? "Кто-то решил порадовать тебя и оставил своё имя в тайне." : "Этот игрок дарит тебе подарок!", notice.gift);
     if (notice.message) box.body.append(el("blockquote", "gift-message-received", notice.message));
     acknowledgedNotice(box, "gift-read", notice.id, "Спасибо!", notice.anonymous ? null : notice.from);
+    if(notice.reportOrdinal)box.body.append(complaintButton(notice));
     box.dialog.addEventListener("close", () => {
       giftBox = null;
       queueMicrotask(showNotices);

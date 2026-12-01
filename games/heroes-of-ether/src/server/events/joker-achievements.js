@@ -9,10 +9,11 @@ const entries = [
   ["scratch", "Карты на стол", "наборов", [1, 5, 10, 25, 50], "Открывать скретч-наборы Джокера. Три карты одного набора считаются за одно открытие."],
   ["chests", "Тайник беглецов", "сундуков", [1, 2, 5, 10, 20], "Открывать сундуки беглецов сразу после покупки или из сокровищницы."],
   ["gems", "Камни короны", "камней", [10, 50, 150, 400, 1000], "Получать драгоценные камни за бои с Джокером. Учитываются места по урону и действующий множитель."],
+  ["multiplier", "Тройная ставка", "покупок", [1, 1, 1, 1, 1], "Покупать множитель драгоценных камней ×3. Каждая покупка открывает одну степень достижения.", [100, 100, 100, 100, 100]],
 ];
-const definitions = entries.map(([key, name, unit, thresholds, description]) => ({
+const definitions = entries.map(([key, name, unit, thresholds, description, rewards = DEFAULT_REWARDS]) => ({
   id: "joker_" + key, name, unit, thresholds, description, category: "event", available: true,
-  fixedReward: true, exception: false, cumulative: false, rewards: DEFAULT_REWARDS,
+  fixedReward: true, exception: false, cumulative: false, rewards,
 }));
 function confirmedTotals(joker) {
   const runs = Object.values(joker?.runs || {});

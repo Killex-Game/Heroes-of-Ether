@@ -11,7 +11,9 @@
   text.id='playerFeedbackText';text.rows=8;text.maxLength=LIMIT*2;text.required=true;text.placeholder='Расскажи, что произошло, или поделись предложением';
   label.htmlFor=text.id;count.id='playerFeedbackCount';text.setAttribute('aria-describedby',count.id);message.setAttribute('role','status');send.type='submit';
   form.append(label,text,count,message,send);dialog.append(header,form);document.body.append(dialog);
-  let pending=null,busy=false;
+  const giftBox=node('section','gift-report-details');
+  giftBox.hidden=true;form.prepend(giftBox);
+  let pending=null,busy=false,selectedGift=null;
   const prefix=(value,limit)=>{let end=0,n=0;for(const character of value){if(n++>=limit)break;end+=character.length;}return value.slice(0,end);};
   const enforce=()=>{const value=prefix(text.value,LIMIT);if(value!==text.value){const start=text.selectionStart,end=text.selectionEnd,direction=text.selectionDirection;text.value=value;text.setSelectionRange(Math.min(start,value.length),Math.min(end,value.length),direction);}};
   const refresh=()=>{enforce();const length=Array.from(text.value).length;count.textContent=length+' / '+LIMIT;send.disabled=busy||!text.value.trim();};
@@ -33,17 +35,38 @@
     if(event.clipboardData&&insertLimited(event.clipboardData.getData('text/plain').replace(/\r\n?/g,'\n')))event.preventDefault();
   });
   text.addEventListener('input',()=>{message.textContent='';refresh();});refresh();
-  trigger.addEventListener('click',()=>{document.getElementById('closeSettings')?.click();window.KillexWindows.open(dialog);if(dialog.open)text.focus();});
+  function open(player,info,received){
+    if(busy)return;
+    const ref=received ? {recipientId:player.id,id:info.id,ordinal:received.reportOrdinal} : null;
+    if(JSON.stringify(ref)!==JSON.stringify(selectedGift)){pending=null;text.value='';message.textContent='';}
+    selectedGift=ref;
+    title.textContent=ref?'Жалоба на подарок':'Написать отзыв';
+    label.textContent=ref?'Причина жалобы':'Твой отзыв';
+    text.placeholder=ref?'Опиши, какое правило нарушено':'Расскажи, что произошло, или поделись предложением';
+    giftBox.replaceChildren();giftBox.hidden=!ref;
+    if(ref){
+      const img=node('img');img.alt='';img.src=window.KillexArtRevision.url(info.icon);
+      const details=node('div');
+      details.append(node('strong','',info.name),node('p','',info.description),
+        node('p','',received.anonymous?'Отправитель скрыт':'Отправитель: '+received.fromName),
+        node('p','','Получатель: '+player.name),node('time','',new Date(received.at).toLocaleString('ru-RU')),
+        node('blockquote','',received.message||'Без сообщения'));
+      giftBox.append(img,details);
+    }
+    refresh();window.KillexWindows.open(dialog);if(dialog.open)text.focus();
+  }
+  window.KillexGiftReport={open};
+  trigger?.addEventListener('click',()=>{document.getElementById('closeSettings')?.click();open();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();refresh();if(busy||send.disabled)return;
     const value=text.value.replace(/\r\n?/g,'\n').trim();
-    if(!pending||pending.text!==value)pending={text:value,requestId:window.KillexRequestIds.create()};
+    if(!pending||pending.text!==value)pending={text:value,requestId:window.KillexRequestIds.create(),...(selectedGift && {gift:selectedGift})};
     busy=true;refresh();text.readOnly=true;message.textContent='';
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
     try{
       const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending),signal:controller.signal});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Не удалось отправить отзыв.');
-      pending=null;text.value='';message.textContent='Спасибо! Отзыв № '+result.number+' отправлен. Срок обработки - 72 часа.';
+      pending=null;text.value='';message.textContent=selectedGift?'Жалоба № '+result.number+' принята. Срок обработки - 72 часа.':'Спасибо! Отзыв № '+result.number+' отправлен. Срок обработки - 72 часа.';
     }catch(error){message.textContent=error.name==='AbortError'?'Ответ задержался. Повтори отправку - дубликат не появится.':error.message;}
     finally{clearTimeout(timeout);busy=false;text.readOnly=false;refresh();}
   });

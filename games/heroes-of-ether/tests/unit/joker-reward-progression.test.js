@@ -144,7 +144,7 @@ test("legacy confirmed wins and earned gems survive spent balances; staged rewar
   const p={greatness:20,joker:{runs:{old:{wins:5,earned:60,gems:0}},packs:0,chests:[]}};
   achievements.record(p,{joker_pursuit:1});
   const rows=achievements.view(p,null,0);
-  assert.equal(rows.length,6);
+  assert.equal(rows.length,7);
   assert.equal(rows.find(r=>r.id==="joker_wins").claimed,1);
   assert.equal(rows.find(r=>r.id==="joker_gems").claimed,2);
   const before=p.greatness;
@@ -171,22 +171,20 @@ test("existing degrees stay paid when thresholds move",()=>{
   assert.equal(achievements.view(p,null,0).find(row=>row.id==="joker_wins").claimed,2);
   achievements.record(p,{joker_wins:15});assert.equal(p.greatness,150);
 });
-test("a field ruby is reserved once, moves after credit and caps each player at three",()=>{
+test("a field ruby moves immediately, belongs to one participant and caps each visit at three",()=>{
   const b=new JokerBattle([{id:"a"},{id:"b"}],1000);
   const [a,other]=b.players;
-  let finish,credits=0;
-  b.queueRuby=(actor,seq,done)=>{credits++;finish=done;};
   for(let i=0;i<3;i++){
     const prev=b.ruby;Object.assign(a,{x:prev.x,y:prev.y});Object.assign(other,{x:prev.x,y:prev.y});
-    b.collectRuby(a,2000);b.collectRuby(other,2000);assert.equal(credits,i+1);
-    finish(true);assert(Math.hypot(b.ruby.x-prev.x,b.ruby.y-prev.y)>b.width*.23);
+    b.collectRuby(a,2000);b.collectRuby(other,2000);assert.equal(a.fieldGems,i+1);
+    assert.equal(other.fieldGems||0,0);
+    assert(Math.hypot(b.ruby.x-prev.x,b.ruby.y-prev.y)>b.width*.23);
   }
-  Object.assign(a,{x:b.ruby.x,y:b.ruby.y});b.collectRuby(a,3000);assert.equal(credits,3);
-  Object.assign(other,{x:b.ruby.x,y:b.ruby.y});b.collectRuby(other,3000);finish(false);
-  b.collectRuby(other,3001);finish(true);assert.equal(b.rubyCounts.get(other.id),1);
+  Object.assign(a,{x:b.ruby.x,y:b.ruby.y});b.collectRuby(a,3000);assert.equal(a.fieldGems,3);
+  Object.assign(other,{x:b.ruby.x,y:b.ruby.y});b.collectRuby(other,3000);assert.equal(other.fieldGems,1);
 });
 
-test("field gems are immediately credited once and timeout rewards survive settlement retries",()=>{
+test("early exit drops all field gems and a rejoined player only earns new pickups at settlement",()=>{
   let now=1700000000000;
   const run={id:"ruby-run",startsAt:now,manifest:{contentPack:"joker-v1"}};
   const store=new ProfileStore({persist:false,now:()=>now});
@@ -194,15 +192,21 @@ test("field gems are immediately credited once and timeout rewards survive settl
   const token=store.open().token;
   try {
     service.join(store.find(token),token);
-    const room=[...service.rooms][0], actor=room.players[0];
+    const second=store.open().token;service.join(store.find(second),second);
+    const room=[...service.rooms][0];let actor=room.players[0];
     Object.assign(actor,{x:room.ruby.x,y:room.ruby.y});
     room.collectRuby(actor,now);
-    assert.equal(store.find(token).joker.runs[run.id].gems,1);
-    assert.equal(store.find(token).joker.achievements.joker_gems,1);
+    assert.equal(store.find(token).joker?.runs[run.id]?.gems||0,0);
+    service.leave(actor.id);service.join(store.find(token),token);
+    actor=room.players.find(p=>p.id===store.find(token).id);
+    assert.equal(actor.fieldGems||0,0);
+    for(const p of room.players){Object.assign(p,{x:room.ruby.x,y:room.ruby.y});room.collectRuby(p,now);}
+    assert.equal(store.find(token).joker?.achievements?.joker_gems||0,0);
     room.end=++now;room.timedOut=true;actor.damage=10;
     service.settle(room);service.settle(room);
     const j=store.find(token).joker;
     assert.equal(j.runs[run.id].gems,9);assert.equal(j.runs[run.id].wins,0);
+    assert.equal(j.lastResult.fieldGems,1);assert.equal(store.find(second).joker.runs[run.id].gems,0);
     assert.equal(j.packs,1);assert.equal(j.achievements.joker_podium,0);
     assert.deepEqual(Object.values(j.runs[run.id].dailyEarned),[9]);
   } finally {service.close();}
