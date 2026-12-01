@@ -194,6 +194,8 @@
   }
   function prize(r){
     if(r.kind==="empty")return ["Пусто",null];
+    if(r.kind==="gems")return [num(r.amount)+" "+units(r.amount,"драгоценный камень","драгоценных камня","драгоценных камней"),asset+"ruby.webp"];
+    if(r.kind==="greatness")return [num(r.amount)+" "+units(r.amount,"очко величия","очка величия","очков величия"),KillexGreatnessUI.SOURCE];
     if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/illustrated-v2/vip.webp"];
     if(r.kind==="boosters")return [(r.name||gifts[r.id]||r.id)+" ×"+r.amount,r.icon||"assets/boosters/png/"+r.id+".png"];
     return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+r.kind+".webp"];

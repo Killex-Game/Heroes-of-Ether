@@ -9,7 +9,7 @@ const treasury = require("../progression/treasury-capacity");
 const manifest = require("../../../config/event-manifests/joker-and-magician.json");
 const art = "assets/events/joker/";
 const HOUR = 3600000, CHEST = 50, BOOST = 250;
-const CARD_ODDS = Object.freeze([["coins",36],["boosters",27],["crystals",20],["bucks",5],["vip",2],["empty",10]]);
+const CARD_ODDS = Object.freeze([["coins",30],["gems",3],["greatness",3],["boosters",27],["crystals",20],["bucks",5],["vip",2],["empty",10]]);
 const scratchTiers = [
   {tier:"common", min:20, max:50},
   {tier:"advanced", min:15, max:30},
@@ -51,14 +51,21 @@ function rollCard(int=randomInt){
       return {kind,id:item.id,amount:tier.min+int(tier.max-tier.min+1)};
     }
     if(kind==="coins")return {kind,amount:30+int(121)};
+    if(kind==="gems")return {kind,amount:3+int(3)};
+    if(kind==="greatness")return {kind,amount:2+int(4)};
     if(kind==="crystals")return {kind,amount:10+int(21)};
     if(kind==="bucks")return {kind,amount:1+int(3)};
     return {kind,amount:kind==="vip"?HOUR:0};
   }
 }
-function grantCard(p,r,at){
+function grantCard(p,r,at,runId){
   if(r.kind==="vip"){p.account ||= accounts.fresh();p.account.vipUntil=Math.max(at,p.account.vipUntil)+HOUR;}
   else if(r.kind==="boosters")p.inventory[r.id]=(p.inventory[r.id]||0)+r.amount;
+  else if(r.kind==="greatness")p.greatness+=r.amount;
+  else if(r.kind==="gems"){
+    if(runId)enter(p,runId).gems+=r.amount;
+    else p.joker.pendingGems=(p.joker.pendingGems||0)+r.amount;
+  }
   else if(r.kind!=="empty")p.wallet[r.kind]+=r.amount;
 }
 const emptyRun=()=>({wins:0,earned:0,gems:0,boostUntil:0});
@@ -107,7 +114,7 @@ function privateView(p,id){
     const item=card.kind==="boosters" && BOOSTERS.get(card.id);
     return item ? {...card,name:item.name,icon:item.icon} : card;
   })};
-  return {...run,boostHours:1,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
+  return {...run,gems:run.gems+(j?.pendingGems||0),boostHours:1,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
     lastPrize:lastPrize||null,lastWin:j?.lastWin||null,lastResult:j?.lastResult||j?.lastWin||null,medal:!!run.medalAt};
 }
 function rollChest(p,at,int=randomInt){
@@ -184,7 +191,7 @@ function mutate(store,token,input,runId,at,batch){
       }
       if(!j?.deck || j.deck.id!==deck || !Number.isInteger(slot)||slot<0||slot>2)
         throw new BoosterError("Выбери одну из трёх карт.",409);
-      const prize=j.deck.cards[slot];grantCard(p,prize,at);
+      const prize=j.deck.cards[slot];grantCard(p,prize,at,runId);
       j.lastPrize={deck,slot,cards:j.deck.cards,seen:false,...prize};delete j.deck;return;
     }
     if(!runId)throw new BoosterError("Событие закончилось.",409);
@@ -197,8 +204,10 @@ function mutate(store,token,input,runId,at,batch){
     if(action==="buyChest"){
       if(mode==="reserve" && p.joker.pendingChest)return;
       if(!["reserve","open","store"].includes(mode))throw new BoosterError("Выбери, как получить сундук.");
-      if(s.gems<CHEST)throw new BoosterError("Нужно 50 драгоценных камней.",409);
-      s.gems-=CHEST;
+      const available=s.gems+(p.joker.pendingGems||0);
+      if(available<CHEST)throw new BoosterError("Нужно 50 драгоценных камней.",409);
+      s.gems=available-CHEST;
+      delete p.joker.pendingGems;
       if(mode==="reserve")p.joker.pendingChest={id:"joker-"+randomUUID(),runId,at};
       else if(mode==="open")openChest(p,reward,store,at);
       else {

@@ -23,6 +23,33 @@ test("every eligible scratch booster uses its tier's inclusive bounds", () => {
   }
 });
 
+test("scratch awards only the chosen currency once and gems can buy an event chest",()=>{
+  const store=new ProfileStore({persist:false});
+  const now=Date.now(),runId="active";
+  for(const [selected,active] of [[0,runId],[1,runId],[0,undefined]]){
+    const {token}=store.open(), deck=randomUUID(), requestId=randomUUID();
+    store.transactProfile(token,randomUUID(),"fixture",p=>{
+      p.greatness=9;
+      p.joker={packs:0,chests:[],runs:{active:{wins:0,earned:45,gems:45,boostUntil:now+3600000}},
+        deck:{id:deck,cards:[{kind:"gems",amount:5},{kind:"greatness",amount:2},{kind:"vip",amount:3600000}]}};
+    });
+    const choose={action:"choose",deck,slot:selected,requestId};
+    mutate(store,token,choose,active,now);
+    mutate(store,token,choose,active,now);
+    const p=store.find(token),view=privateView(p,runId);
+    assert.equal(view.gems,selected===0?50:45);
+    assert.equal(view.earned,45);
+    assert.equal(p.greatness,selected===1?11:9);
+    assert.equal(view.lastPrize.slot,selected);
+    assert(!p.wallet.gems && !p.wallet.greatness);
+    if(selected===0){
+      mutate(store,token,{action:"buyChest",mode:"reserve",requestId:randomUUID()},runId,now);
+      assert.equal(privateView(store.find(token),runId).gems,0);
+      assert(privateView(store.find(token),runId).pendingChest);
+    }
+  }
+});
+
 test("two distinct bonus rows have their assigned inclusion odds, in every chest",()=>{
   const counts={};
   for(let point=0;point<10000;point++){

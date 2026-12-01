@@ -332,6 +332,17 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 @media(max-height:540px) {
   .event-board .loot-actions button {--art-size:32px;font-size:10px;padding:2px;gap:1px}
 }
-#arena #fieldGems {position:absolute;bottom:100%;right:0;white-space:nowrap;border-radius:6px;background:#241b29ed;padding:2px 6px;color:#fff1df;font-size:12px}
-#fieldGems img {width:1.2em;vertical-align:middle}
+.arena-resources {position:relative;min-width:0}
+#fieldGems {
+  position:absolute;
+  right:calc(100% + 6px);top:50%;transform:translateY(-50%);
+  display:flex;align-items:center;gap:3px;
+  padding:3px 5px;border-radius:6px;background:#241b29ed;
+  white-space:nowrap;color:#fff1df;font-size:12px;font-variant-numeric:tabular-nums;
+}
+#fieldGems:empty {display:none}
+#fieldGems img {width:1.2em;height:1.2em;object-fit:contain}
+@media(max-width:1100px), (pointer:coarse) {
+  .combat-tray {box-sizing:border-box;padding-left:59px}
+}
 #lobby .joker-slots, #notice {--game-font:Inter,Arial,sans-serif}
