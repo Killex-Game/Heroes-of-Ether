@@ -11,6 +11,7 @@
   // Opt-in until the isolated load and compatibility gates are complete.
   const SCHEMA_PROTOCOL = platform.stateProtocol(9);
   const PLAYER_SCHEMA_PROTOCOL = platform.stateProtocol(10);
+  const FOOD_MOTION_PROTOCOL = platform.stateProtocol(11);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -171,6 +172,45 @@
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return bytes;
   }
+  // Food positions on the wire already have one decimal place. A position
+  // outside the compact range is an absolute origin for the next movement.
+  function foodCoordinateBase(position) {
+    const scaled = Math.round(position * 10);
+    return scaled >= 0 && scaled <= 65535 ? scaled : 0;
+  }
+  function writeSigned(buffer, offset, value) {
+    let bits = value < 0 ? -2 * value - 1 : 2 * value;
+    while (bits >= 128) {
+      buffer[offset++] = (bits % 128) + 128;
+      bits = Math.floor(bits / 128);
+    }
+    buffer[offset++] = bits;
+    return offset;
+  }
+  function readFoodMotion(data, food, upsert) {
+    const bytes = base64Bytes(data);
+    let offset = 0, numericId = 0;
+    function readSigned() {
+      let value = 0;
+      for (let factor = 1; factor <= 128 ** 4 && offset < bytes.length; factor *= 128) {
+        const byte = bytes[offset++];
+        value += (byte & 127) * factor;
+        if (byte < 128) return value % 2 ? -(value + 1) / 2 : value / 2;
+      }
+      throw Error("Invalid food movement");
+    }
+    while (offset < bytes.length) {
+      numericId += readSigned();
+      if (numericId < 0 || numericId > 0xffffffff) throw Error("Invalid food ID");
+      const id = "e" + numericId.toString(36), old = food.get(id);
+      if (!old) throw Error("Missing food baseline");
+      const x = foodCoordinateBase(old.x) + readSigned(), y = foodCoordinateBase(old.y) + readSigned();
+      if (x < 0 || x > 65535 || y < 0 || y > 65535) throw Error("Invalid food position");
+      const moved = { ...old, x: x / 10, y: y / 10 };
+      food.set(id, moved);
+      upsert.push(moved);
+    }
+  }
   function motionDelta(next, previous, ignoreBirth = false) {
     if (!previous || previous.length !== next.length) return;
     const bytes = Buffer.allocUnsafe(next.length * 40);
@@ -328,6 +368,7 @@
           upsert.push(orb);
         }
       }
+      if (packet.foodDelta?.relativeMoves) readFoodMotion(packet.foodDelta.relativeMoves, this.food, upsert);
       for (const id of packet.playersDelta.removed) this.players.delete(id);
       for (const row of packet.playersDelta.upsert) {
         const change = unpackPlayerChange(row);
@@ -391,5 +432,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

@@ -196,19 +196,19 @@ function foodChanges(current, previous) {
   current.changes.set(previous, changes);
   return changes;
 }
-function foodSection(current, previous, compact, binaryMoves, schema) {
+function foodSection(current, previous, compact, binaryMoves, schema, relativeMoves) {
   const cache = current.foodSections ??= new HistoryCache();
   let formats = cache.get(previous);
   if (!formats) cache.set(previous, (formats = []));
-  const format = Number(compact) | (Number(binaryMoves) << 1) | (Number(schema) << 2);
-  return formats[format] ??= buildFoodSection(current, previous, compact, binaryMoves, schema);
+  const format = Number(compact) | (Number(binaryMoves) << 1) | (Number(schema) << 2) | (Number(relativeMoves) << 3);
+  return formats[format] ??= buildFoodSection(current, previous, compact, binaryMoves, schema, relativeMoves);
 }
-function buildFoodSection(current, previous, compact, binaryMoves, schema) {
+function buildFoodSection(current, previous, compact, binaryMoves, schema, relativeMoves) {
   const { food, foodWords } = current;
   const old = previous.food, oldWords = previous.foodWords;
   const changes = old && foodChanges(food, old);
   const removed = [], upsert = [];
-  let moves, used = 0;
+  let moves, used = 0, previousMovementId = 0;
   if (old) {
     for (let i = 0; i < old.rows.length; i++) {
       if (oldWords) {
@@ -233,10 +233,20 @@ function buildFoodSection(current, previous, compact, binaryMoves, schema) {
     if (kind === 1 && binaryMoves && row.movementId !== undefined) {
       // toString below copies the used bytes synchronously. One scratch
       // buffer suffices across all recipients of this immutable room frame.
-      moves ??= food.scratch ??= Buffer.allocUnsafe(food.rows.length * 8);
-      moves.writeUInt32LE(row.movementId, used);
-      moves.writeUInt32LE(row.movementXY, used + 4);
-      used += 8;
+      if (relativeMoves) {
+        // Each row needs at most 5 ID bytes and 3 bytes per coordinate.
+        moves ??= food.relativeScratch ??= Buffer.allocUnsafe(food.rows.length * 11);
+        const previousRow = old.rows[prior];
+        used = wire.writeSigned(moves, used, row.movementId - previousMovementId);
+        used = wire.writeSigned(moves, used, (row.movementXY & 65535) - wire.foodCoordinateBase(previousRow.px));
+        used = wire.writeSigned(moves, used, (row.movementXY >>> 16) - wire.foodCoordinateBase(previousRow.py));
+        previousMovementId = row.movementId;
+      } else {
+        moves ??= food.scratch ??= Buffer.allocUnsafe(food.rows.length * 8);
+        moves.writeUInt32LE(row.movementId, used);
+        moves.writeUInt32LE(row.movementXY, used + 4);
+        used += 8;
+      }
     } else if (compact) {
       // Most movement goes out as eight binary bytes. Build its JSON form
       // only if a recipient actually needs a birth or a legacy update.
@@ -254,7 +264,7 @@ function buildFoodSection(current, previous, compact, binaryMoves, schema) {
   if (!compact && !old) return '"ether":[' + upsert.join(",") + "]";
   return (compact ? '"foodDelta"' : '"etherDelta"') + ':{"removed":' +
     JSON.stringify(removed) + ',"upsert":[' + upsert.join(",") + "]" +
-    (moves ? ',"moves":"' + moves.toString("base64", 0, used) + '"' : "") + "}";
+    (moves ? (relativeMoves ? ',"relativeMoves":"' : ',"moves":"') + moves.toString("base64", 0, used) + '"' : "") + "}";
 }
 // Walk set bits in a viewport rather than every off-screen particle. Ordinals
 // remain in snapshot order; births, departures and ACK baselines are unchanged.
@@ -678,7 +688,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.playerSchema = ws.protocol === wire.PLAYER_SCHEMA_PROTOCOL;
+    this.relativeFood = ws.protocol === wire.FOOD_MOTION_PROTOCOL;
+    this.playerSchema = this.relativeFood || ws.protocol === wire.PLAYER_SCHEMA_PROTOCOL;
     this.schema = this.playerSchema || ws.protocol === wire.SCHEMA_PROTOCOL;
     this.formation = this.schema || ws.protocol === wire.PROTOCOL;
     this.privateHud = this.formation || ws.protocol === wire.PRIVATE_STATE_PROTOCOL || ws.protocol === wire.HUD_PROTOCOL;
@@ -790,7 +801,8 @@ class ArenaStateStream {
       if (!cache) encoded.wires.set(this.previousEncoded, (cache = new Map()));
       const format = Number(this.compact) | (Number(this.entityDeltas) << 1) |
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
-        (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7);
+        (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
+        (Number(this.relativeFood) << 8);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -806,7 +818,7 @@ class ArenaStateStream {
       }
     }
     if (encoded) {
-      const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema);
+      const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema, this.relativeFood);
       this.inFlight = ++this.sequence;
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
       const pieces = [Buffer.from(common + "," + foodWire)];

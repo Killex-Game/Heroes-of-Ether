@@ -14,6 +14,37 @@ function client(protocol,pool){
 function snapshot(tick,ether){return {type:'state',tick,world:{width:6000,height:4000},
   players:[{id:'p',name:'Путник 😀',x:100,y:100,mass:100,radius:20,parts:[{id:'part',x:100,y:100,mass:100,radius:20}]}],
   ether,projectiles:[],hazards:[],events:[],audioEvents:[],visualEvents:[]};}
+test('relative food positions match v10 through reorders, view reentry and worker recovery',async t=>{
+  const pool=new ArenaStateWorkers({maxWorkers:1,onError:()=>{}});
+  t.after(()=>pool.close());
+  const current=client(wire.FOOD_MOTION_PROTOCOL,pool), legacy=client(wire.PLAYER_SCHEMA_PROTOCOL);
+  const local=client(wire.FOOD_MOTION_PROTOCOL);
+  const wait=async predicate=>{
+    const end=Date.now()+5000;
+    while(!predicate()){if(Date.now()>end)throw Error('Worker timeout');await delay(5);}
+  };
+  let sawRelative=false;
+  for(let tick=1;tick<=18;tick++){
+    const ids=[0xffffffff,0,18,65536,17,0x80000000];
+    if(tick%3===0)ids.reverse();if(tick===8)ids.length=3;
+    const ether=ids.map((id,j)=>({id:'e'+id.toString(36),x:tick===3?-0.5:tick===6?6553.5:(j+tick/10),y:4100-tick-j/10,value:5,radius:6,color:'#bfa3ff',ejected:true}));
+    const frame=snapshot(tick,ether);
+    if(tick===10)for(const p of [legacy,local,current])p.stream.viewport={x:4000,y:2000,width:500,height:500};
+    if(tick===12)for(const p of [legacy,local,current])p.stream.viewport=null;
+    for(const p of [legacy,local,current])p.stream.publish(frame);
+    await wait(()=>current.raw.at(-1)?.tick===tick);
+    assert.deepEqual(current.states.at(-1),legacy.states.at(-1));
+    assert.deepEqual([...local.decoder.food],[...legacy.decoder.food]);
+    assert.deepEqual([...current.decoder.food],[...legacy.decoder.food]);
+    sawRelative ||= !!current.raw.at(-1).foodDelta.relativeMoves;
+    for(const p of [legacy,local,current])p.stream.acknowledge(p.stream.sequence);
+  }
+  assert(sawRelative);
+  await current.stream.room.lane.worker.terminate();
+  await wait(()=>pool.stats.failures===1);
+  assert.equal(current.raw.at(-1).stateReset,true);
+  assert.deepEqual([...current.decoder.food],[...legacy.decoder.food]);
+});
 test('food schema preserves every subset, birth precision and extension metadata',()=>{
   const base={value:5,radius:6,color:'#bfa3ff',artValue:3,ejected:true,birth:{tick:9,x:1.2345678901234,y:-3.4567890123456}};
   for(let mask=0;mask<64;mask++){
