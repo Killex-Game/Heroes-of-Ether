@@ -102,6 +102,28 @@
     catch(e){if(!state)status.textContent=e.message;else if(!battle)status.textContent="Восстанавливаем связь…";}
     finally{loading=false;}
   }
+  let priorDamageRows = [], damageViewer = null;
+  function updateDamageRanking(players) {
+    const list = $("damage");
+    if (damageViewer !== state.id) delete list.dataset.rows;
+    let changed = list.dataset.rows === undefined || players.length !== priorDamageRows.length;
+    damageViewer = state.id;
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i], row = priorDamageRows[i];
+      if (row && row.id === p.id && row.damage === p.damage && row.bot === p.bot &&
+          row.name === p.name && row.level === p.level && row.clanPrefix === p.clanPrefix &&
+          row.premium === p.account?.premium && row.vip === p.account?.vip) continue;
+      // Only retain fields used to order and display this row.
+      priorDamageRows[i] = {id:p.id, damage:p.damage, bot:p.bot, name:p.name, level:p.level,
+        clanPrefix:p.clanPrefix, premium:p.account?.premium, vip:p.account?.vip};
+      changed = true;
+    }
+    priorDamageRows.length = players.length;
+    if (changed) {
+      const ordered = players.slice().sort((a,b) => b.damage-a.damage || Number(a.bot)-Number(b.bot));
+      ranking("damage", ordered);
+    }
+  }
   function ranking(id,rows){
     const list=$(id),key=JSON.stringify(rows.map(p=>[p.id,p.clanPrefix,p.level,p.name,p.score??p.damage,p.account?.premium,p.account?.vip]));if(list.dataset.rows===key)return;list.dataset.rows=key;
     if(id==="damage"){
@@ -477,14 +499,20 @@
     const node=$(id);
     if(node.textContent!==value)node.textContent=value;
   }
+  function hudHidden(id,hidden){
+    const node=$(id);
+    if(node.hidden!==hidden)node.hidden=hidden;
+  }
   function updateHud(b,me,now){
     if(!me)return;
-    $("split").disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
+    const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
+    if(split.disabled!==disabled)split.disabled=disabled;
     hudText("healthLabel",b.forming?"До начала боя":"Джокер");
     hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000");
-    $("fightCountdown").hidden=b.forming || !b.fightEndsAt;
-    if (!$("fightCountdown").hidden) hudText("fightCountdown","До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000))));
-    $("bossBar").hidden=b.forming;
+    const countdownHidden=!!b.forming || !b.fightEndsAt;
+    hudHidden("fightCountdown",countdownHidden);
+    if (!countdownHidden) hudText("fightCountdown","До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000))));
+    hudHidden("bossBar",!!b.forming);
     if($("bossBar").value!==b.hp)$("bossBar").value=b.hp;
     showElixirs(me.stacks,me.stackLimit);
     hudText("effects",me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{
@@ -497,9 +525,9 @@
       const icon=new Image();icon.src=asset+"ruby.webp";icon.alt="Камни";
       gems.replaceChildren(icon," "+count+"/3");gems.dataset.count=count;
     }
-    $("omen").hidden=!(b.castNumber>0 && now<b.castAt-30000+3300);
+    hudHidden("omen",!(b.castNumber>0 && now<b.castAt-30000+3300));
     if(seenCast!==b.castNumber)seenCast=b.castNumber;
-    ranking("damage",[...b.players].sort((a,b)=>b.damage-a.damage||Number(a.bot)-Number(b.bot)));
+    updateDamageRanking(b.players);
     KillexEmoteHotkeys.update(me.account);
     lastNow=now;slots.fight(hud,now,me.respawnAt>now);
   }
