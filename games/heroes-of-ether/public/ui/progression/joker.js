@@ -154,7 +154,7 @@
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratchCaption").textContent=s.deck?"Продолжить":s.lastPrize&&!s.lastPrize.seen?"Результат":"В запасе "+num(s.packs);
     status.textContent=!s.active?"Событие завершено":s.joiningFight?"В бою "+s.count+" / 15":
-      "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до 1 минуты");
+      "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до "+clock(s.waitSeconds ?? 60));
     if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
       const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
       $("dailyPrizes").append(line);
@@ -508,11 +508,13 @@
     const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
     if(split.disabled!==disabled)split.disabled=disabled;
     hudText("healthLabel",b.forming?"До начала боя":"Джокер");
-    hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / 384 000");
+    const maxHp=b.maxHp ?? 384000;
+    hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / "+num(maxHp));
     const countdownHidden=!!b.forming || !b.fightEndsAt;
     hudHidden("fightCountdown",countdownHidden);
     if (!countdownHidden) hudText("fightCountdown","До конца боя "+clock(Math.max(0,Math.ceil((b.fightEndsAt-now)/1000))));
     hudHidden("bossBar",!!b.forming);
+    if($("bossBar").max!==maxHp)$("bossBar").max=maxHp;
     if($("bossBar").value!==b.hp)$("bossBar").value=b.hp;
     showElixirs(me.stacks,me.stackLimit);
     hudText("effects",me.respawnAt>now?"Возвращение через "+Math.ceil((me.respawnAt-now)/1000)+" с.":me.effects.map(id=>{

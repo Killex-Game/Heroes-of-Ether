@@ -50,7 +50,7 @@ class JokerTactics {
   eat(p,now,cell=p){
     if(!eligible(p,now))return;
     const before=this.game.hp;
-    this.game.hp=Math.min(384000,before+Math.max(1,Math.floor(cell.mass)));
+    this.game.hp=Math.min(this.game.maxHp,before+Math.max(1,Math.floor(cell.mass)));
     this.healed+=this.game.hp-before;
     this.game.loseCell(p,cell,now);
   }

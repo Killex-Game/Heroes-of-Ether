@@ -516,7 +516,7 @@ class ProfileStore {
         const migratedPetLevels = activity.migratePetLevels(p);
         const migratedAccessories = activity.migrateAccessories(p);
         const migratedClanQuests = require('../progression/clan-quest-achievements').migrate(p);
-        social.validate(p);
+        social.validate(p,data);
         accounts.validate(p);
         require('../admin/adjustment-notices').validate(p);
         validateHonors(p);
@@ -639,6 +639,7 @@ class ProfileStore {
       require("./game-news").validate(data);
       require("../admin/service-availability").validate(data);
       require("../shop/weekend-editor").validate(data);
+      require("../shop/studio-items").validate(data);
       this.transactionsMigrationPending = Object.values(data.profiles).some((p) => !p.transactions);
       for (const p of Object.values(data.profiles)) transactions.initialize(p, this.now());
       this.data = transactions.syncWorld(data, this.now(), {
@@ -721,7 +722,7 @@ class ProfileStore {
     }) ? keys : undefined;
     next = socialCalendar.settle(next, at, socialKeys);
     trackChanges();
-    moderation.validate(next, scoped ? keys : undefined);
+    moderation.validate(next, scoped ? keys : undefined, previous.administration);
     next = transactions.syncWorld(next, at, context, keys);
     let economyProfiles = next.profiles;
     next = { ...next, clans: currentClanRules(next.clans, this.unlockClanCrests, cache) };
@@ -974,7 +975,7 @@ class ProfileStore {
       easter: easter.view(profile, this.events, this.now(), this.rouletteConfig, easterPictures),
       eventAlbum: eventAlbum.view(profile, easterPictures),
       blackFriday: blackFriday.view(profile, this.events, this.now()),
-      alchemy: alchemy.view(profile, this.events, this.now()),
+      alchemy: alchemy.view(profile, this.events, this.now(), this.data),
       fridayChests: require("../events/black-friday-chests").view(
         profile,
         this.rouletteConfig,
@@ -1057,7 +1058,7 @@ class ProfileStore {
       wallet: { ...profile.wallet },
       account: this.arenaAppearance(profile).account,
       easter: easter.arenaView(profile, this.events, this.now()),
-      alchemy: alchemy.view(profile, this.events, this.now()),
+      alchemy: alchemy.view(profile, this.events, this.now(), this.data),
       arenaObjectives: require("../progression/arena-objectives").view(
         profile,
         this.events,
@@ -1395,7 +1396,8 @@ class ProfileStore {
   socialState(token) {
     const p = this.find(token);
     if (!p) throw new BoosterError("Сначала открой лобби.", 401);
-    return { catalog: require("./event-gift-unlocks").catalog(p), social: social.view(this, p, true) };
+    return { catalog: require("../shop/studio-items").giftsForShop(this.data, require("./event-gift-unlocks").catalog(p)),
+      social: social.view(this, p, true) };
   }
   setPersonal(token, input) {
     const details = personalDetails.normalize(input);
@@ -2107,7 +2109,7 @@ class ProfileStore {
       prepareChest(p, id, this.now()),
     );
   }
-  buy(token, id, requestId, batch, requestedQuantity) {
+  buy(token, id, requestId, batch, requestedQuantity, offerRevision) {
     if (BOOSTERS.get(id)?.tier === "potion")
       throw new BoosterError("Зелья создаются в лаборатории.", 409);
     if (BOOSTERS.get(id)?.tier === "event")
@@ -2122,22 +2124,27 @@ class ProfileStore {
     const quantity = requestedQuantity === undefined ? booster.price.quantity : requestedQuantity;
     if (![10,100].includes(quantity) || quantity % booster.price.quantity !== 0)
       throw new BoosterError("Выбери набор из 10 или 100 бустеров.");
-    const amount = booster.price.amount * (quantity / booster.price.quantity);
-    if (!Number.isSafeInteger(amount) || amount < 0) throw new BoosterError("Некорректная цена набора.");
+    const studio = require("../shop/studio-items");
+    studio.checkRevision(offerRevision);
     return this.transactProfile(
       token,
       requestId,
-      "buy:" + id + (quantity === booster.price.quantity ? "" : ":" + quantity),
+      "buy:" + id + (quantity === booster.price.quantity ? "" : ":" + quantity) + (offerRevision ? ":r" + offerRevision : ""),
       (p) => {
-        if (p.level < booster.purchaseLevel)
+        const offer = studio.state(batch?.next || this.data).booster[id];
+        studio.quote(offer, offerRevision);
+        const purchaseLevel = offer?.purchaseLevel ?? booster.purchaseLevel;
+        if (p.level < purchaseLevel)
           throw new BoosterError(
-            `Этот бустер доступен для покупки с ${booster.purchaseLevel} уровня.`,
+            `Этот бустер доступен для покупки с ${purchaseLevel} уровня.`,
             409,
           );
-        const { currency } = booster.price;
+        const currency = offer?.currency || booster.price.currency;
+        const amount = (offer?.price ?? booster.price.amount) * (quantity / booster.price.quantity);
+        if (!Number.isSafeInteger(amount) || amount < 0) throw new BoosterError("Некорректная цена набора.");
         if (p.wallet[currency] < amount)
           throw new BoosterError(
-            "Недостаточно " + (currency === "coins" ? "монет." : "кристаллов."),
+            "Недостаточно " + ({coins:"монет.", crystals:"кристаллов.", bucks:"эфира."})[currency],
             409,
           );
         const count = (p.inventory[id] || 0) + quantity;

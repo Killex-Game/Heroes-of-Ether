@@ -56,13 +56,7 @@
       for (const p of R.potions) {
         const card = el("article", "alchemy-recipe"); card.dataset.potion = p.id;
         const content = el("div", "alchemy-recipe-content"), items = el("div", "alchemy-recipe-items");
-        for (const cost of p.ingredients) {
-          const row = el("div", "alchemy-recipe-cost"); row.dataset.ingredient = cost.id;
-          const ingredient = R.ingredient(cost.id);
-          const icon = img(ingredient.image, "alchemy-recipe-ingredient");
-          icon.width = icon.height = 34;
-          row.append(icon, el("span", "", ingredient.name), el("strong", "", "× " + cost.count)); items.append(row);
-        }
+        this.renderCosts(items,p.ingredients);
         const brew = button("Сварить × " + p.yield, () => this.act("brew", p.id)); brew.dataset.action = "brew";
         const equip = button("В слот Z", () => this.act("equip", p.id), "sf-button sf-tertiary"); equip.dataset.action = "equip";
         content.append(el("h3", "", p.name), img(p.image, "alchemy-recipe-potion"), el("p", "alchemy-effect", p.effect), items, brew, equip);
@@ -105,6 +99,43 @@
       window.addEventListener("pagehide", () => { this.stopMotionSample(); this.cancelAnimations(); }); this.sync();
     }
     state() { return this.owner.getProfile()?.alchemy; }
+    renderCosts(items,costs) {
+      items.replaceChildren(...costs.map(cost => {
+        const ingredient = R.ingredient(cost.id), row = el("div","alchemy-recipe-cost");
+        row.dataset.ingredient = cost.id;
+        const icon = img(ingredient.image,"alchemy-recipe-ingredient"); icon.width = icon.height = 34;
+        row.append(icon,el("span","",ingredient.name),el("strong","","× " + cost.count));
+        return row;
+      }));
+    }
+    recipe(id) { return this.recipes?.get(id) || R.get(id); }
+    async loadRecipes(message = "") {
+      const visit = this.visit, serial = this.recipeSerial = (this.recipeSerial || 0) + 1;
+      this.recipesReady = false; this.notice.textContent = message || "Загрузка рецептов…"; this.sync();
+      try {
+        const response = await fetch("/api/alchemy/recipes",{cache:"no-store",signal:AbortSignal.timeout(8000)});
+        if (!response.ok && response.status !== 404) throw Error("Не удалось загрузить рецепты. Открой книгу ещё раз.");
+        const data = response.ok ? await response.json() : null;
+        if (visit !== this.visit || serial !== this.recipeSerial) return;
+        // A newer client can also open an older server's unmodified recipe book.
+        if (this.recipeRevision !== (data?.revision ?? null)) {
+          const previous = this.recipes;
+          this.recipes = data ? new Map(data.recipes.map(p => [p.id,p])) : null;
+          this.recipeRevision = data?.revision ?? null;
+          for (const [id,card] of this.recipeCards)
+            if ((previous?.get(id)?.revision ?? 0) !== (this.recipe(id).revision ?? 0))
+              this.renderCosts(card.querySelector(".alchemy-recipe-items"),this.recipe(id).ingredients);
+        }
+        this.recipesReady = true; this.notice.textContent = message;
+      } catch {
+        if (visit !== this.visit || serial !== this.recipeSerial) return;
+        this.notice.textContent = "Не удалось загрузить рецепты. Открой книгу ещё раз.";
+      }
+      this.sync();
+    }
+    brewKey(id) {
+      return JSON.stringify([this.owner.getProfile()?.id,"brew",id,this.state()?.runId]);
+    }
     active() { const s = this.state(); return !!s?.active && s.endsAt > (window.KillexAppearance?.now?.() ?? Date.now()); }
     sync() {
       const active = this.active(); this.trigger.hidden = !active;
@@ -122,9 +153,10 @@
         b.setAttribute("aria-label", R.get(id).name + amount + (learned ? "" : ", рецепт не изучен"));
       }
       for (const [id, card] of this.recipeCards) {
-        const p = R.get(id), enough = p.ingredients.every(i => (s.ingredients[i.id] || 0) >= i.count);
-        const brew = card.querySelector('[data-action="brew"]'); brew.disabled = this.busy || !active || !enough;
-        brew.textContent = !active ? "Варка доступна во время события" : "Сварить × " + p.yield;
+        const p = this.recipe(id), enough = p.ingredients.every(i => (s.ingredients[i.id] || 0) >= i.count);
+        const retry = this.requests.has(this.brewKey(id));
+        const brew = card.querySelector('[data-action="brew"]'); brew.disabled = this.busy || !active || (!retry && (!this.recipesReady || !enough));
+        brew.textContent = !active ? "Варка доступна во время события" : retry && !this.busy ? "Повторить запрос" : "Сварить × " + p.yield;
         const queue = R.equipped(s), index = queue.indexOf(id);
         const equip = card.querySelector('[data-action="equip"]'); equip.disabled = this.busy || !s.potions[id] || (index < 0 && queue.length >= R.MAX_ACTIVE);
         equip.textContent = index >= 0 ? `Z: ${index + 1}, Убрать` : "В очередь Z";
@@ -142,7 +174,7 @@
     }
     showRecipes(id) {
       if (this.busy) return;
-      this.result.hidden = true; this.recipePanel.hidden = false; this.sync();
+      this.result.hidden = true; this.recipePanel.hidden = false; this.loadRecipes();
       this.overlay();
       const card = this.recipeCards.get(id || this.state()?.equipped) || this.recipeCards.values().next().value;
       this.nextTurnAt = 0;
@@ -211,25 +243,40 @@
         data.potionIds = queue.includes(potionId) ? queue.filter(id => id !== potionId) : [...queue, potionId];
         delete data.potionId;
       }
-      const key = JSON.stringify(data), requestId = this.requests.get(key) || window.KillexRequestIds.create(); this.requests.set(key, requestId);
+      const key = action === "brew" ? this.brewKey(potionId) : JSON.stringify([this.owner.getProfile()?.id,data]);
+      let pending = this.requests.get(key);
+      if (!pending) {
+        if (action === "brew" && !this.recipesReady) return;
+        const recipe = action === "brew" && this.recipes?.get(potionId);
+        if (recipe) data.brewQuote = {revision:recipe.revision,yield:recipe.yield};
+        pending = {...data,requestId:window.KillexRequestIds.create()};
+        this.requests.set(key,pending);
+      }
       const visit = this.visit;
       const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 12000);
       const card = this.recipeCards.get(potionId);
       const origins = action === "brew" ? [...card.querySelectorAll(".alchemy-recipe-cost")].map(row => ({ id: row.dataset.ingredient, rect: row.firstElementChild.getBoundingClientRect() })) : [];
       this.busy = true; this.notice.textContent = ""; this.sync();
       try {
-        const response = await fetch("/api/alchemy/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, requestId }), signal: controller.signal });
+        const response = await fetch("/api/alchemy/action", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(pending), signal: controller.signal });
         const result = await response.json();
-        if (!response.ok) { if (response.status < 500) this.requests.delete(key); throw Error(result.error || "Действие сейчас недоступно."); }
+        if (!response.ok) {
+          if (response.status < 500) this.requests.delete(key);
+          if (action === "brew" && response.status === 409 && this.visit === visit) this.loadRecipes(result.error);
+          throw Error(result.error || "Действие сейчас недоступно.");
+        }
         this.requests.delete(key); this.owner.updateProfile(result.profile);
         if (action !== "equip" && this.dialog.open && visit === this.visit) { this.closeRecipes(); await this.animate(origins); }
         if (action !== "equip" && this.dialog.open && visit === this.visit) {
           this.result.replaceChildren(); const reward = action === "brew" ? R.get(potionId) : null;
           this.result.append(el("h2", "", "Получено"), img(reward?.image || "assets/food/ether-drop-v1.webp?art=20261123-interface-art"),
-            el("strong", "", reward ? reward.name + " × " + reward.yield : "Концентрированный эфир × 10"), button("Продолжить", () => this.closeResult()));
+            el("strong", "", reward ? reward.name + " × " + (result.brew?.yield ?? reward.yield) : "Концентрированный эфир × 10"), button("Продолжить", () => this.closeResult()));
           this.result.hidden = false; this.overlay(); this.result.querySelector("button").focus({ preventScroll: true });
         }
-      } catch (e) { this.notice.textContent = e.name === "AbortError" ? "Ответ задерживается. Повтори действие: повторного списания не будет." : e.message; }
+      } catch (e) {
+        const text = e.name === "AbortError" ? "Ответ задерживается. Повтори действие с тем же номером." : e.message;
+        this.notice.textContent = text;
+      }
       finally { clearTimeout(timeout); this.busy = false; this.sync(); }
     }
   }

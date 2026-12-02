@@ -75,4 +75,15 @@ const gifts = Object.freeze(
     unlockHint: "Собери хотя бы одну картину Пасхальной охоты." })],
 );
 const retired = Object.freeze(["warm_heart", "golden_box", "crystal", "star", "royal", "eternal"]);
-module.exports = { gifts, retired, HOUR };
+const byId = new Map(gifts.map(gift => [gift.id,gift]));
+function find(world, id) {
+  const base = byId.get(id);
+  if (base) return base;
+  const table = world?.administration?.studioCatalog?.gift;
+  if (!table || !Object.hasOwn(table,id)) return null;
+  const row = table[id], art = byId.get(row.iconId);
+  return art ? {id, name:row.name, description:row.description, icon:art.icon, category:"decorative",
+    price:row.price, currency:row.currency, durationMs:0} : null;
+}
+const groups = social => social?.studioGifts?.length ? [...social.gifts,...social.studioGifts] : social?.gifts || [];
+module.exports = { gifts, retired, HOUR, find, groups };

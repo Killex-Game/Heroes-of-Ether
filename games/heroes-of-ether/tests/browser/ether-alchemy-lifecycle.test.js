@@ -9,7 +9,7 @@ async function until(check) { for (let i=0;i<160;i++) { if (check()) return; awa
 (async()=>{
  for (const engine of process.env.ALCHEMY_ENGINE ? [process.env.ALCHEMY_ENGINE] : ["chromium","firefox","webkit"]) {
   const f=fixture(); f.command("stop",{runId:f.run.id}); f.time(Math.floor(Date.now()/60000)*60000); f.command("start",{eventId:rules.manifest.id});
-  const p=f.p(); p.name="Алхимик"; p.personal={nameSet:true,introPending:false,gender:"male",vkUrl:""};
+  const p=f.p(); p.name="Алхимик"; p.personal={nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
   p.loginReward={date:require("../../src/server/accounts/account-benefits").loginRewardDay(f.now()),day:1};
   p.alchemy={version:1,natural:150000,ingredients:Object.fromEntries(rules.ingredients.map(i=>[i.id,100])),learned:["strength"],equipped:"strength"};
   p.inventory.alchemy_strength=5;
@@ -23,6 +23,9 @@ async function until(check) { for (let i=0;i<160;i++) { if (check()) return; awa
    await require('../helpers/browser-established-profile').prepareContext(context);
    await context.addCookies([{name:"sferorumiya_session",value:f.user.token,url}]);
    const page=await context.newPage(), errors=[], earlyArt=new Set(); page.on("pageerror",e=>errors.push(e.message));
+   await page.addLocatorHandler(page.locator("#achievementNotice[open]"),async notice => {
+     await notice.getByRole("button",{name:"Отлично"}).click();
+   },{noWaitAfter:true});
    page.on("request",request=>{if(request.url().includes('/assets/events/ether-alchemy/'))earlyArt.add(request.url().split('/').at(-1))});
    await page.goto(url); await page.waitForFunction(()=>!window.KillexBoot?.active);
    for(let i=0;i<8;i++){await page.evaluate(()=>{for(const d of document.querySelectorAll("dialog[open]"))d.close()});await page.waitForTimeout(100)}

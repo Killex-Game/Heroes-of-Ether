@@ -2,6 +2,7 @@
 (() => {
   const $ = id => document.getElementById(id), fmt = n => Number(n).toLocaleString("ru-RU", {maximumFractionDigits: 2});
   const sections = [
+    ["studio", "Конструктор", "M3 5h18 M3 12h18 M3 19h18 M8 2v6 M16 9v6 M9 16v6"],
     ["overview", "Обзор", "M3 10 12 3l9 7v11H3Z M9 21v-8h6v8"],
     ["players", "Игроки", "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M18 4a4 4 0 0 1 0 7 M22 21v-2a4 4 0 0 0-3-4"],
     ["economy", "Экономика", "M3 7h18v14H3Z M3 7l15-4v4 M15 12h6v5h-6Z"],
@@ -43,7 +44,7 @@
     }
     ready(name, role = "owner") {
       this.role = role;
-      this.allowed = role === "moderator" ? ["overview", "players", "economy", "audit", "feedback"] : sections.map(s => s[0]);
+      this.allowed = role === "owner" ? ["overview", ...sections.filter(s => s[0] !== "overview").map(s => s[0])] : ["overview", "players", "economy", "audit", "feedback"];
       for (const b of document.querySelectorAll("[data-admin-target]")) b.hidden = !this.allowed.includes(b.dataset.adminTarget);
       document.querySelector('.owner-session-badge').textContent=role==='moderator'?'Сеанс модератора':'Сеанс владельца';
       $("ownerNavigation").hidden = false; document.body.classList.add("owner-authorized");

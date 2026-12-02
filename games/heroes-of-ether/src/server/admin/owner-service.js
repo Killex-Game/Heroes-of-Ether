@@ -9,7 +9,7 @@ const { banId, newBanId } = require("./ban-identifiers");
 const { cleanName } = require("../arena/arena-simulation");
 const { validateWorld } = require("../clans/clan-service");
 const experience = require("../progression/experience-progression");
-const loadout = require("../../../public/shared/quick-slot-rules");
+const studioPlayer = require("./studio-player");
 const identity = require("../../../public/shared/player-identity");
 const { copyRecord } = require("../profiles/copy-record");
 const profileIndex = require("../profiles/profile-index");
@@ -30,6 +30,7 @@ const labels = {
   killReview: "Проверка Kill",
   killReport: "Ручная отметка Kill",
   avatarGift: "Подарок аватара",
+  studioSet: "Правка игрока",
 };
 class OwnerService {
   constructor({ profiles, access, inArena = () => false, now = Date.now }) {
@@ -73,6 +74,9 @@ class OwnerService {
   }
   players(query = "", page = 1, options = {}) {
     return require('./player-directory').read(this, query, page, options);
+  }
+  studioPlayer(actor, id) {
+    return studioPlayer.detail(this, actor, id);
   }
 
   audit(targetId = "", page = 1, source = "all") {
@@ -122,6 +126,7 @@ class OwnerService {
     )
       fail("Укажи причину от 3 до 500 символов.");
     const command = { action, targetId, requestId, revision, reason: input.reason.trim() };
+    if (action === "studioSet") Object.assign(command, studioPlayer.normalize(input));
     if (action === "avatarGift") {
       if (!identity.ownerGiftSkins.some(s => s.id === input.skinId)) fail("Выбери подарочный аватар.");
       command.skinId = input.skinId;
@@ -210,6 +215,7 @@ class OwnerService {
     if (!this.access.canManagePlayers(actor))
       throw new BoosterError("Нет права менять данные игроков.", 403);
     const command = this.normalize(input);
+    if (command.action === "studioSet") studioPlayer.requireOwner(this.access, actor);
     if (command.action === "greatness" && !this.access.isOwner(actor))
       throw new BoosterError("Величие начисляет только владелец.", 403);
     if (command.action === 'killReport' && !this.access.isOwner(actor))
@@ -257,8 +263,19 @@ class OwnerService {
       audit: [...committed.administration.audit],
       receipts: { ...committed.administration.receipts },
     };
-    let before, after;
+    let before, after, label = labels[command.action], noticeCommand = command;
     switch (command.action) {
+      case "studioSet": {
+        ({ before, after, label } = studioPlayer.set(p, command, this.profiles, at));
+        const [type, key] = command.field.split(".");
+        if (type === "wallet" || type === "inventory") {
+          const amount = after[command.field] - before[command.field];
+          noticeCommand = { ...command, action: type, amount };
+          before = { [key]: before[command.field] };
+          after = { [key]: after[command.field] };
+        }
+        break;
+      }
       case 'killReport': {
         before = { case: p.kill || null };
         try { p.kill = require('../arena/kill-owner-evidence').create(command.evidence, actor.id, at, randomUUID()); }
@@ -321,19 +338,8 @@ class OwnerService {
         if (p.level === command.level)
           throw new BoosterError("У игрока уже установлен этот уровень.", 409);
         before = { level: p.level, xp: p.progress.xp };
-        p.level = command.level;
-        p.progress.xp = experience.xpForLevel(command.level);
-        p.progress.arenaXpTarget = null;
-        if (p.progress.levelOffers) p.progress.levelOffers = Object.fromEntries(
-          Object.entries(p.progress.levelOffers).filter(([level]) => Number(level) <= p.level));
-        // Administrative changes are not earned levels: no deferred roulette
-        // tickets on the next arena event, including after lowering and raising.
-        p.roulette.levelGrantedThrough = Math.max(p.roulette.levelGrantedThrough, p.level);
-        if (p.quickSlots) p.quickSlots = p.quickSlots.map((id, i) =>
-          id && ((i === loadout.levelSlot && p.level < 12) || !loadout.itemAllowed(BOOSTERS.get(id), p.level)) ? null : id);
+        studioPlayer.setExperience(p, experience.xpForLevel(command.level));
         after = { level: p.level, xp: p.progress.xp };
-        experience.validateProgress(p);
-        require("../roulette/roulette-service").validate(p);
         break;
       }
       case "greatness": {
@@ -366,10 +372,8 @@ class OwnerService {
         before = { [command.boosterId]: p.inventory[command.boosterId] || 0 };
         const count = before[command.boosterId] + command.amount;
         if (!Number.isSafeInteger(count) || count < 0) fail("Недостаточно бустеров для списания.");
-        p.inventory[command.boosterId] = count;
+        studioPlayer.setInventory(p, command.boosterId, count);
         after = { [command.boosterId]: count };
-        if (!count && p.quickSlots)
-          p.quickSlots = p.quickSlots.map((id) => (id === command.boosterId ? null : id));
         break;
     }
     if (JSON.stringify(before) === JSON.stringify(after))
@@ -384,14 +388,14 @@ class OwnerService {
       targetId: p.id,
       targetName: p.name,
       action: command.action,
-      label: labels[command.action],
+      label,
       reason: command.reason,
       before,
       after,
       requestId: command.requestId,
       ...(command.action === "ban" ? { banId: after.id } : {}),
     };
-    require('./adjustment-notices').append(next, p, event, command, this.access.isOwner(actor) ? 'Killex' : this.access.security.account(actor.id).name);
+    require('./adjustment-notices').append(next, p, event, noticeCommand, this.access.isOwner(actor) ? 'Killex' : this.access.security.account(actor.id).name);
     administration.audit.push(event);
     administration.receipts[command.requestId] = { signature, eventId: event.id, actorId: actor.id };
     validateWorld(next);
@@ -400,7 +404,7 @@ class OwnerService {
     profileIndex.remember(next.profiles, profileIndex.profileKeys(committed.profiles));
     this.profiles.save(next, at, {
       kind: "admin",
-      label: labels[command.action] + (this.access.isOwner(actor) ? " владельцем" : " модератором " + actor.login),
+      label: label + (this.access.isOwner(actor) ? " владельцем" : " модератором " + actor.login),
       actorId: actor.id,
       requestId: command.requestId,
       detail: command.reason,

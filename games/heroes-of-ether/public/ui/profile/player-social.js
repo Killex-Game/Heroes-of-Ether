@@ -14,7 +14,7 @@
     return b;
   };
   let own = null,
-    catalog = [],
+    catalog = [], catalogStamp = null,
     state = { invitations: [] },
     loading = null;
   const seen = new Set(),
@@ -353,7 +353,7 @@
       signal: AbortSignal.timeout(8000), keepalive,
     });
     const data = await response.json();
-    if (!response.ok) throw Error(data.error || "Не удалось выполнить действие.");
+    if (!response.ok) throw Object.assign(Error(data.error || "Не удалось выполнить действие."),{status:response.status});
     return data;
   }
   function modal(title, ceremony = false) {
@@ -399,18 +399,28 @@
       done?.(result);
     } catch (error) {
       box.status.textContent = error.message + " Можно повторить действие.";
+      if (error.status >= 400 && error.status < 500 && ["gift","gift-anonymous"].includes(payload.action)) {
+        delete b.pending;
+        box.busy = false;
+        await load(true);
+      }
     } finally {
       box.busy = false;
       window.KillexControls.state(b, false);
     }
   }
-  async function load() {
+  async function load(force) {
     if (loading) return loading;
-    if (!own || document.hidden || document.getElementById("lobby").hidden) return;
+    if (!own || document.hidden || (force !== true && document.getElementById("lobby").hidden)) return;
     acknowledgeGifts();
     loading = request("/api/social")
       .then((result) => {
         catalog = result.catalog;
+        const stamp = catalog.map(gift => [gift.id, gift.offerRevision || 0, gift.unlocked].join("/")).join("|");
+        if (stamp !== catalogStamp) {
+          catalogStamp = stamp;
+          document.dispatchEvent(new Event("killex:gift-options"));
+        }
         const changed = JSON.stringify(state) !== JSON.stringify(result.social);
         state = result.social;
         if (changed) {
@@ -499,14 +509,30 @@
   }
   async function giftShop(player) {
     const box = modal(`Подарок для ${player.name}`);
-    await load();
-    if (!catalog.length) {
-      box.status.textContent = "Не удалось загрузить подарки. Закрой окно и попробуй снова.";
-      return;
-    }
+    await load(true);
+    if (!box.dialog.open) return;
+    const drafts = new Map();
+    const refresh = () => {
+      if (box.busy || box.body.querySelector(".social-gift-confirm button[data-send]")?.pending) return;
+      box.body.replaceChildren();
+      box.dialog.classList.remove("gift-confirmation-dialog");
+      box.status.textContent = "Витрина подарков обновлена.";
+      drawGiftShop(box,player,drafts);
+    };
+    const onFocus = () => load(true);
+    document.addEventListener("killex:gift-options",refresh);
+    window.addEventListener("focus",onFocus);
+    box.dialog.addEventListener("close",() => {
+      document.removeEventListener("killex:gift-options",refresh);
+      window.removeEventListener("focus",onFocus);
+    },{once:true});
+    drawGiftShop(box,player,drafts);
+  }
+  function drawGiftShop(box,player,drafts) {
     const grid = el("div", "social-gift-grid");
     box.body.append(grid);
     const available = catalog.filter(item => !item.eventId || item.unlocked !== false);
+    if (!available.length) grid.append(el("p","",catalogStamp === null ? "Не удалось загрузить подарки." : "Пока нет доступных подарков."));
     let category;
     for (const item of available) {
       if (category !== item.category) {
@@ -550,14 +576,19 @@
         const privacy = el("label", "social-gift-anonymous"),
           anonymous = el("input");
         anonymous.type = "checkbox";
+        anonymous.checked = !!drafts.get(item.id)?.anonymous;
+        anonymous.onchange = () => drafts.set(item.id,{...drafts.get(item.id),anonymous:anonymous.checked});
+        send.dataset.send = "gift";
         privacy.append(anonymous, el("span", "", "Подарить анонимно"));
         const message = el("textarea", "gift-message");
         message.setAttribute("aria-label", "Сообщение к подарку");
         message.placeholder = "Сообщение к подарку (до 120 символов)";
         message.rows = 2;
+        message.value = drafts.get(item.id)?.text || "";
         message.oninput = () => {
           const letters = Array.from(message.value);
           if (letters.length > 120) message.value = letters.slice(0, 120).join("");
+          drafts.set(item.id,{...drafts.get(item.id),text:message.value});
         };
         confirmation.append(
           gift,
@@ -579,7 +610,7 @@
               {
                 action: anonymous.checked ? "gift-anonymous" : "gift",
                 targetId: player.id,
-                giftId: item.id,
+                giftId: item.id, offerRevision:item.offerRevision,
                 confirmed: true,
                 anonymous: anonymous.checked,
                 message: message.value,

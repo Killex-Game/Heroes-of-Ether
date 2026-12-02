@@ -147,7 +147,7 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
   if (kind === "booster-exchange") return { ...base, kind: "purchase", label: "Обменник" };
   if (kind === "album-reward") return { ...base, kind: "reward", label: "Награда Альбома" };
   if (signature.startsWith("buy:")) {
-    const id = signature.slice(4),
+    const id = signature.split(":")[1],
       item = require("../boosters/booster-catalog").BOOSTERS.get(id);
     return { ...base, kind: "purchase", label: "Покупка бустера: " + (item?.name || id) };
   }

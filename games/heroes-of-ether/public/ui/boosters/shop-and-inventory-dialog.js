@@ -318,6 +318,7 @@
         // rejected the session cookie. This ID is not an authentication token.
         this.loadedProfileId = data.profile.id;
         document.dispatchEvent(new CustomEvent("killex:server-time", { detail: data.serverNow }));
+        const catalogChanged = this.catalog?.studioRevision !== data.catalog?.studioRevision;
         this.catalog = data.catalog;
         document.dispatchEvent(
           new CustomEvent("killex:catalog", {
@@ -347,7 +348,7 @@
           accountChanged
         )
           this.updateProfile(data.profile);
-        else if (arenaChanged) this.render(); // Не сбрасываем фокус и прокрутку при тихом опросе.
+        else if (arenaChanged || catalogChanged) this.render();
         this.donation.refreshBonuses();
         if (
           data.profile.dailyLoginReward &&
@@ -664,7 +665,7 @@
       const items = this.catalog.items
         .filter(
           (item) =>
-            (this.mode !== "shop" || (!item.eventOnly && !["clan", "event", "potion"].includes(item.tier))) &&
+            (this.mode !== "shop" || (!item.shopHidden && !item.eventOnly && !["clan", "event", "potion"].includes(item.tier))) &&
             (this.mode !== "inventory" || (item.ready && this.profile.inventory[item.id] > 0)),
         )
         .sort(
@@ -972,7 +973,7 @@
       if (this.purchase || this.purchasesBlocked()) return;
       const price = item.price.amount * quantity / item.price.quantity;
       if (window.KillexDonationUI.offerIfShort(this.profile?.wallet, item.price.currency, price)) return;
-      const operation = { boosterId: item.id, quantity, requestId: requestId() };
+      const operation = { boosterId: item.id, quantity, requestId: requestId(), offerRevision:item.offerRevision };
       this.purchase = operation;
       this.render();
       this.status("");

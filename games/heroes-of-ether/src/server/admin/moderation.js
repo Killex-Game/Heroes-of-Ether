@@ -27,7 +27,7 @@ function publicBan(profile, data, ownerId, at = Date.now()) {
     : ban.byName || event?.actorName || "Не указан";
   return { reason: ban.reason, until: ban.until, banId, moderatorName };
 }
-function validate(data, keys) {
+function validate(data, keys, previousAdmin) {
   for (const key of keys || Object.keys(data.profiles)) {
     const p = data.profiles[key];
     require('../arena/kill-detector').validate(p.kill);
@@ -55,6 +55,11 @@ function validate(data, keys) {
   }
   if (data.administration !== undefined) {
     const a = data.administration;
+    require("./studio-rooms").validateSaved(a?.studioRooms);
+    if (a?.studioMechanics !== previousAdmin?.studioMechanics)
+      require("../runtime/game-mechanics").validate(a.studioMechanics);
+    if (a?.studioRecipes !== previousAdmin?.studioRecipes)
+      require("../events/alchemy-recipes").validate(a.studioRecipes);
     if (
       !a ||
       a.version !== 1 ||

@@ -210,18 +210,14 @@ function createGameServer({
     );
   const bots = new TestBots({ arena, profiles, ...testBots, isProfileAvailable: botAvailable });
   const { ArenaRooms } = require("./arena/arena-rooms");
+  const roomSettings = new (require("./admin/studio-rooms").StudioRooms)(profiles, arenaPolicy
+    ? Object.fromEntries(Object.entries(arenaPolicy).filter(([key]) => key !== "levelGroups"))
+    : { arenaCapacity: maxPlayers, maximumArenaPlayers: maxPlayers, minimumArenas: 1,
+      maximumArenas: 1, spareSeatsBeforeExpansion: Math.max(0, maxPlayers - 1) });
   const arenaRooms = new ArenaRooms({
     levelGroups: !!arenaPolicy && arenaPolicy.levelGroups !== false,
     profileFor: (id) => profiles.byId(id),
-    policy: arenaPolicy
-      ? Object.fromEntries(Object.entries(arenaPolicy).filter(([key]) => key !== "levelGroups"))
-      : {
-          arenaCapacity: maxPlayers,
-          maximumArenaPlayers: maxPlayers,
-          minimumArenas: 1,
-          maximumArenas: 1,
-          spareSeatsBeforeExpansion: Math.max(0, maxPlayers - 1),
-        },
+    policy: roomSettings.active,
     now: wallNow,
     gameNow: now,
     connections: profileConnections,
@@ -643,6 +639,23 @@ function createGameServer({
             if (req.method === 'POST') { const body = await jsonBody(req); requireRunning(); actorProfile(); return reply(200, await security.manage(body, req)); }
             return reply(405, { error: 'Метод недоступен.' });
           }
+          if (adminUrl.pathname === "/api/admin/studio-player") {
+            if (req.method !== "GET") return reply(405, { error: "Метод недоступен." });
+            return reply(200, owner.studioPlayer(actorProfile(), adminUrl.searchParams.get("id")));
+          }
+          if (["/api/admin/studio-catalog", "/api/admin/studio-mechanics", "/api/admin/studio-recipes", "/api/admin/studio-rooms"].includes(adminUrl.pathname)) {
+            if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Конструктор доступен только владельцу.", 403);
+            const rooms = adminUrl.pathname.endsWith("/studio-rooms");
+            const service = rooms ? roomSettings
+              : adminUrl.pathname.endsWith("/studio-catalog") ? require("./admin/studio-catalog")
+              : adminUrl.pathname.endsWith("/studio-recipes") ? require("./admin/studio-recipes") : require("./admin/studio-mechanics");
+            if (req.method === "GET") return reply(200, service.view(profiles));
+            if (req.method !== "POST") return reply(405, { error: "Метод недоступен." });
+            const body = await adminBody(req, 16000);
+            if (!commitProgress()) throw new BoosterError("Прогресс арены сохраняется. Повтори позже.", 503);
+            const actor = actorProfile();
+            return reply(200, rooms ? roomSettings.apply(ownerAccess, actor, body) : await service.apply(profiles, ownerAccess, actor, body));
+          }
           if (adminUrl.pathname === "/api/admin/avatar-packs") {
             const packs = require("./shop/event-avatar-packs");
             if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Доступно владельцу.",403);
@@ -916,6 +929,8 @@ function createGameServer({
         }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля
         // и повторной обработки ожидающего сохранения по запросу клиента.
+        if (req.url === "/api/alchemy/recipes" && req.method === "GET")
+          return reply(200, require("./events/alchemy-recipes").view(profiles.data));
         if (req.url === "/api/arena/availability" && req.method === "GET") {
           const ready = !arenaTesting.active && !pendingProgress && !progressErrorReported && arenaBatches.length < 64;
           if (!ready) res.setHeader("Retry-After", "3");
@@ -995,7 +1010,7 @@ function createGameServer({
           return reply(200, {
             profile: opened.profile,
             serverNow: wallNow(),
-            catalog: publicCatalog(),
+            catalog: require("./shop/studio-items").boostersForShop(profiles.data, publicCatalog()),
             inArena: inPlayerArena(opened.profile.id),
           });
         }
@@ -1047,7 +1062,7 @@ function createGameServer({
         }
         if (apiUrl.pathname === "/api/exchange" && req.method === "GET") {
           const player = requireLobby(sessionToken(req));
-          return reply(200, require("./shop/booster-exchange").view(player, profiles.now()));
+          return reply(200, require("./shop/booster-exchange").view(player, profiles.now(), profiles.data));
         }
         if (apiUrl.pathname === "/api/social" && req.method === "GET") {
           const token = sessionToken(req);
@@ -1058,7 +1073,7 @@ function createGameServer({
           const recipient = requireLobby(sessionToken(req), { allowArena: true });
           const q = apiUrl.searchParams;
           return reply(200, require("./profiles/gift-history").senderPage(recipient,
-            q.get("giftId"), Number(q.get("through")), Number(q.get("offset")), profiles.now()));
+            q.get("giftId"), Number(q.get("through")), Number(q.get("offset")), profiles.now(), profiles.data));
         }
         if (apiUrl.pathname === "/api/social/gifts" && req.method === "GET") {
           const viewer = sessionToken(req);
@@ -1067,7 +1082,7 @@ function createGameServer({
           if (!player) throw new BoosterError("Игрок не найден.", 404);
           return reply(200, require("./profiles/gift-history").page(player,
             apiUrl.searchParams.get("giftId"), apiUrl.searchParams.get("before"), profiles.now(), profiles.find(viewer)?.id === player.id,
-            Number(apiUrl.searchParams.get("offset")), apiUrl.searchParams.get("unread")==="1"));
+            Number(apiUrl.searchParams.get("offset")), apiUrl.searchParams.get("unread")==="1", profiles.data));
         }
         if (apiUrl.pathname === "/api/news" && req.method === "GET") {
           requireLobby(sessionToken(req));
@@ -1279,7 +1294,7 @@ function createGameServer({
           // Recheck lobby access both before preparation and after durable staging.
           const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
           const result = await durableLobbyAction(token, (batch) =>
-            profiles.buy(token, body.boosterId, body.requestId, batch, body.quantity),
+            profiles.buy(token, body.boosterId, body.requestId, batch, body.quantity, body.offerRevision),
           );
           observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
           return reply(200, result);

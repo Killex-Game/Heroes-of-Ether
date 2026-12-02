@@ -537,6 +537,7 @@ module.exports = {
   freshProgress,
   migrateKingProgress,
   validateProgress,
+  awardAchievements,
   minuteXp,
   applyEvent,
   successfulBooster,

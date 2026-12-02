@@ -22,14 +22,14 @@
       art.setAttribute("viewBox","0 0 900 600");
       art.setAttribute("aria-hidden","true");
       // The blue channel isolates the orb behind the stationary gold bands.
-      art.innerHTML = `<defs>
+      this.loadArt = () => { art.innerHTML = `<defs>
         <mask id="generatorOrbMask" maskUnits="userSpaceOnUse" x="0" y="0" width="900" height="600">
           <image href="assets/events/ether-alchemy/v1/generator-orb-mask.png" width="900" height="600"/>
         </mask></defs>
         <image href="${R.asset("generator")}" width="900" height="600"/>
         <g mask="url(#generatorOrbMask)"><g transform="translate(478 234) scale(.91 1)">
           <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-192" y="-192" width="384" height="384"/></g>
-        </g></g>`;
+        </g></g>`; };
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
       this.exchange = button("", () => this.convert()); this.exchange.id = "alchemyExchange";
       this.exchangeLabel = document.createTextNode(""); this.exchange.append(this.exchangeLabel);
@@ -42,28 +42,39 @@
     }
     open() {
       if (!this.owner.isLobby()) return;
+      if (this.loadArt) { this.loadArt(); this.loadArt = null; }
       this.visit++; window.KillexWindows.open(this.dialog); this.sync(); this.owner.loadProfile();
     }
     sync() {
       if (!this.dialog.open) return;
       const profile = this.owner.getProfile(), natural = profile?.alchemy?.natural || 0;
+      const cost = profile?.alchemy?.exchangeCost ?? R.NATURAL_PER_EXCHANGE;
       this.exchangeLabel.textContent = `Создать ${exchangeYield(profile)} `;
-      this.amount.textContent = natural.toLocaleString("ru-RU") + " / " + R.NATURAL_PER_EXCHANGE.toLocaleString("ru-RU");
-      this.bar.value = Math.min(natural, R.NATURAL_PER_EXCHANGE); this.exchange.disabled = this.busy || (natural < R.NATURAL_PER_EXCHANGE && !this.requestId);
+      this.amount.textContent = natural.toLocaleString("ru-RU") + " / " + cost.toLocaleString("ru-RU");
+      this.bar.max = cost; this.bar.value = Math.min(natural, cost); this.exchange.disabled = this.busy || (natural < cost && !this.requestId);
     }
     async convert() {
       if (this.busy || !this.owner.isLobby()) return;
-      const profileId = this.owner.getProfile()?.id;
+      const profile = this.owner.getProfile(), profileId = profile?.id;
       if (this.requestProfile !== profileId) { this.requestId = null; this.requestProfile = profileId; }
-      this.requestId ||= window.KillexRequestIds.create(); this.busy = true; this.sync(); const visit = this.visit;
+      if (!this.requestId) {
+        this.requestId = window.KillexRequestIds.create();
+        this.quote = profile?.alchemy?.exchangeCost === undefined ? undefined :
+          {cost:profile.alchemy.exchangeCost, yield:exchangeYield(profile)};
+      }
+      this.busy = true; this.sync(); const visit = this.visit;
       try {
-        const response = await fetch("/api/alchemy/action", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"exchange",requestId:this.requestId}),signal:AbortSignal.timeout(12000)});
+        const response = await fetch("/api/alchemy/action", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"exchange",requestId:this.requestId,quote:this.quote}),signal:AbortSignal.timeout(12000)});
         const data = await response.json();
-        if (!response.ok) { if (response.status < 500) this.requestId = null; throw Error(data.error || "Обмен сейчас недоступен."); }
+        if (!response.ok) {
+          if (response.status < 500) this.requestId = null;
+          if (response.status === 409 && this.owner.getProfile()?.id === profileId) this.owner.loadProfile();
+          throw Error(data.error || "Обмен сейчас недоступен.");
+        }
         this.requestId = null;
         if (this.owner.getProfile()?.id !== profileId) return;
         this.owner.updateProfile(data.profile);
-        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан",`Получено ${exchangeYield(data.profile)} эфира`,this.exchange.querySelector("img").src);
+        if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Эфир создан",`Получено ${data.exchange?.yield ?? exchangeYield(data.profile)} эфира`,this.exchange.querySelector("img").src);
       } catch (error) {
         if (this.dialog.open && visit === this.visit) window.KillexWindows.notice(this.dialog,"Обмен не завершён",error.name === "TimeoutError" || error instanceof TypeError ? "Ответ задерживается. Повтори обмен: повторного списания не будет." : error.message);
       } finally { this.busy = false; this.sync(); }

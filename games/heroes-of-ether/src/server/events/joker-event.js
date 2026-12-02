@@ -9,6 +9,7 @@ const abilities=require("./joker-abilities");
 const rankings=require("../rankings/event-leaderboards");
 const identity=require("../../../public/shared/player-identity");
 const wire=require("../../../public/shared/joker-wire");
+const mechanics=require("../runtime/game-mechanics");
 const effectIcons = [...require("../boosters/booster-catalog").BOOSTERS.values()]
   .map(({id,name,icon}) => ({id,name,icon}));
 effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-v1.svg"});
@@ -66,7 +67,7 @@ class JokerEvent {
       this.topCache={id:run.id,day,until:at+5000,rows};
     }
     return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
-      deadline:queue?.forming?queue.deadline:0,
+      deadline:queue?.forming?queue.deadline:0,waitSeconds:mechanics.values(this.store.data).jokerWaitSeconds,
       room:room?.id||null,rankingEndsAt:rankings.dayEnd(rankings.dayAt(at)),prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
   join(p,token){
@@ -76,7 +77,8 @@ class JokerEvent {
     if(this.occupied(p.id))return;
     let room=this.nextRoom(run.id,at);
     if(!room){
-      room=new JokerBattle([],at);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+60000;
+      const settings=mechanics.values(this.store.data);
+      room=new JokerBattle([],at,Math.random,settings);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+settings.jokerWaitSeconds*1000;
       room.queueNatural = (actor,amount,complete) => {
         const token = room.tokens.get(actor.id);
         const requestId = "joker-ether-" + actor.etherVisit + "-" + ((actor.etherSeq || 0) + 1);

@@ -94,8 +94,21 @@ class FeedbackStore {
     });
   }
   detail(number) { const row = this.rows.get(Number(number)); if (!row) fail("Отзыв не найден.", 404); return { ...row }; }
-  list({ page = 1, status = "all" } = {}) {
+  list({ page = 1, status = "all", playerId } = {}) {
     if (!["all", "new", "processed"].includes(status)) fail("Неизвестный статус.");
+    if (playerId !== undefined) {
+      if (typeof playerId !== "string" || !playerId.length || playerId.length > 100) fail("Проверь ID игрока.");
+      const numbers = this.players.get(playerId) || [];
+      const matching = status === "all" ? numbers : numbers.filter(n => this.rows.get(n).status === status);
+      const pages = Math.max(1, Math.ceil(matching.length / 10));
+      page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
+      const end = Math.max(0, matching.length - (page - 1) * 10);
+      const items = matching.slice(Math.max(0, end - 10), end).reverse().map(n => {
+        const {number, createdAt, status, text} = this.rows.get(n);
+        return {number, createdAt, status, text};
+      });
+      return {playerId, page, pages, total: matching.length, serverNow: this.now(), items};
+    }
     const total=status==="all" ? this.rows.size : this.statusCounts[status], pages=Math.max(1,Math.ceil(total/10));
     page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
     let skip=(page-1)*10;

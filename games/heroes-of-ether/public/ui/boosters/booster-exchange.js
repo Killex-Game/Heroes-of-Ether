@@ -10,7 +10,7 @@
     const b = el("button","sf-button",label); b.type = "button"; b.onclick = action; return b;
   };
   const picture = src => { const img = el("img"); img.src = window.KillexArtRevision.url(src); img.alt = ""; return img; };
-  const units = {coins:"монет", crystals:"кристаллов"};
+  const units = {coins:"монет", crystals:"кристаллов", bucks:"эфира"};
   class BoosterExchange {
     constructor(updateProfile,chests) {
       this.updateProfile = updateProfile;
@@ -39,7 +39,10 @@
       });
       document.addEventListener("visibilitychange", () => {
         clearTimeout(this.timer);
-        if (!document.hidden && dialog.open && this.data) this.tick();
+        if (!document.hidden && dialog.open && !this.loading && !this.busy) this.load();
+      });
+      window.addEventListener("focus", () => {
+        if (!document.hidden && dialog.open && !this.loading && !this.busy) this.load();
       });
     }
     tick() {
@@ -67,6 +70,8 @@
         if (visit !== this.visit || !this.dialog.open) return;
         if (!res.ok) throw Error(data.error || "Не удалось загрузить обменник.");
         if (data.day !== this.data?.day) { this.active = null; this.selected.clear(); }
+        if (this.active && !this.pending && this.data?.offers.find(o => o.id === this.active)?.offerRevision !==
+            data.offers.find(o => o.id === this.active)?.offerRevision) this.selected.clear();
         if (data.playerId !== this.data?.playerId) {
           this.pending = null;
           this.storageKey = window.KillexPlatform.storageKey(":exchange:") + data.playerId;
@@ -86,6 +91,7 @@
     render() {
       const data = this.data;
       if (!data) return;
+      const previousScroll = this.body.querySelector(".exchange-offers")?.scrollTop || 0;
       const offers = el("div","exchange-offers");
       const picker = el("select","exchange-offer-picker");
       picker.setAttribute("aria-label","Предложение обменника");
@@ -186,6 +192,7 @@
         confirm.textContent = "Повторить запрос"; confirm.onclick = () => this.trade(item); confirm.disabled = this.busy;
       } else refresh();
       this.body.replaceChildren(offers,picker,details);
+      offers.scrollTop = previousScroll;
     }
     async trade(item) {
       if (this.busy) return;
@@ -195,7 +202,7 @@
         if (!destination || !this.dialog.open || this.busy) return;
       }
       this.busy = true;
-      const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id,
+      const input = this.pending ||= {...(destination && {destination}), requestId:window.KillexRequestIds.create(), day:this.data.day, offerId:item.id, offerRevision:item.offerRevision,
         items:[...this.selected].map(([id,count])=>({id,count}))};
       try { sessionStorage.setItem(this.storageKey,JSON.stringify(input)); } catch {}
       this.render();

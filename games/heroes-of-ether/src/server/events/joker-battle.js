@@ -3,8 +3,8 @@ const { randomUUID } = require("node:crypto");
 const { JokerTactics,eligible }=require("./joker-tactics");
 
 const sandbox = require("../arena/arena-names").groups.find(group=>group.id==="sandbox").world;
-const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.height*33/34), HP = 384000;
-const PLAYER_START_MASS = 1000;
+const {defaults,battleWeapons} = require("../runtime/game-mechanics");
+const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.height*33/34), HP = defaults.jokerHealth;
 const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
 const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../arena/arena-simulation");
 const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
@@ -34,17 +34,21 @@ function damage(battle,p,amount) {
   battle.hp -= taken;
   p.damage += taken;
 }
-function newActor(person,index,{x,y}) {
-  return {...person,x,y,aimX:x,aimY:y,mass:PLAYER_START_MASS,damage:0,stacks:0,ready:0,
-    radius:radius(PLAYER_START_MASS),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
+function newActor(person,index,{x,y},mass) {
+  return {...person,x,y,aimX:x,aimY:y,mass,damage:0,stacks:0,ready:0,
+    radius:radius(mass),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
     effects:{},itemReady:{},uses:{},nextContact:0,botChoice:index,abandoned:false,life:1,spawnSerial:1};
 }
 class JokerBattle {
-  constructor(people,start,rng=Math.random) {
-    this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start; this.fightEndsAt=start+300000;
+  constructor(people,start,rng=Math.random,mechanics=defaults) {
+    this.startMass=mechanics.jokerStartMass;
+    this.weapons=battleWeapons(mechanics);
+    this.fightMs=mechanics.jokerFightSeconds*1000;
+    this.castMs=mechanics.jokerCastSeconds*1000;
+    this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start; this.fightEndsAt=start+this.fightMs;
     this.width=WIDTH;this.height=HEIGHT;
     this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng);
-    this.maxHp=HP;this.hp=HP; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+30000;this.castNumber=0;
+    this.maxHp=mechanics.jokerHealth;this.hp=this.maxHp; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+this.castMs;this.castNumber=0;
     this.players=[];
     this.physics.combat=new JokerCombat(this);
     this.burns=[];this.end=0;this.sequence=0;
@@ -144,14 +148,14 @@ class JokerBattle {
 
     const bossParts=this.tactics.parts.map(part=>({x:part.x,y:part.y,radius:this.tactics.radius(part)}));
     occupants.set("boss",{id:"boss",parts:bossParts});
-    const radiusAtSpawn=radius(PLAYER_START_MASS);
+    const radiusAtSpawn=radius(this.startMass);
     const occupied=[...occupants.values()].filter(p=>p.id!==id&&!p.dead&&!p.abandoned).flatMap(p=>this.bodies(p));
     const clearance=point=>{
       let nearest=Infinity;
       for(const cell of occupied) nearest=Math.min(nearest,dist(cell,point)-radiusAtSpawn-cell.radius);
       return nearest;
     };
-    let best=this.physics.chooseSpawn(id,PLAYER_START_MASS),space=clearance(best);
+    let best=this.physics.chooseSpawn(id,this.startMass),space=clearance(best);
     if(space<RULES.SPAWN_MARGIN){
       for(let y=1;y<=5;y++)for(let x=1;x<=7;x++){
         const spot={x:x*WIDTH/8,y:y*HEIGHT/6},margin=clearance(spot);
@@ -163,16 +167,16 @@ class JokerBattle {
   addPlayer(person){
     const spawn=this.spawnFor(person.id);
     const player=this.physics.addPlayer(this.last,person.id);
-    Object.assign(player,newActor(person,this.players.length,spawn),{targetX:spawn.x,targetY:spawn.y,protectedUntil:0});
+    Object.assign(player,newActor(person,this.players.length,spawn,this.startMass),{targetX:spawn.x,targetY:spawn.y,protectedUntil:0});
     player.boosterItemReadyAt=player.itemReady;
     player.boosterUses=player.uses;
     this.players.push(player);return player;
   }
   begin(now){
-    this.forming=false;this.start=now;this.fightEndsAt=now+300000;this.last=now;this.castAt=now+30000;
+    this.forming=false;this.start=now;this.fightEndsAt=now+this.fightMs;this.last=now;this.castAt=now+this.castMs;
     this.tactics=new JokerTactics(this,now);
     for(const shot of this.physics.combat.shots){
-      const rule=SHOTS[shot.boosterId];
+      const rule=this.weapons[shot.boosterId];
       if(rule?.channel && rule.damage>0)shot.bossNext=now+rule.period;
     }
     for(const p of this.players)p.guardUntil=now+4500;
@@ -207,7 +211,7 @@ class JokerBattle {
     p.aimX=p.targetX;p.aimY=p.targetY;
   }
   prepareUse(p,id,now,x=p.aimX,y=p.aimY,temporary=false){
-    const item=abilities.itemFor(id),rule=SHOTS[id],arena=this.physics;
+    const item=abilities.itemFor(id),rule=this.weapons[id],arena=this.physics;
     if(!item||this.end||(!this.forming && now>=this.fightEndsAt)||p.abandoned||p.dead||p.respawnAt>now||p.itemReady[id]>now)
       throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
     const message={boosterId:id,spawnSerial:p.spawnSerial,aimX:x,aimY:y};
@@ -238,7 +242,7 @@ class JokerBattle {
     catch(error){if(error instanceof BoosterError)return false;throw error;}
   }
   cast(now) {
-    this.castNumber++;this.castAt+=30000;
+    this.castNumber++;this.castAt+=this.castMs;
     for(const p of this.players){
       if(p.abandoned||p.respawnAt>now||p.shield==="clan_shield"&&p.shieldUntil>now)continue;
       deal(this.physics,p,now,NEGATIVES);
@@ -282,7 +286,7 @@ class JokerBattle {
       if(p.abandoned||p.respawnAt>now)continue;
       if(p.respawnAt){
         const safe=this.spawnFor(p.id);
-        Object.assign(p,safe);p.mass=PLAYER_START_MASS;p.radius=radius(p.mass);p.protectedUntil=p.guardUntil=now+4500;p.dead=false;
+        Object.assign(p,safe);p.mass=this.startMass;p.radius=radius(p.mass);p.protectedUntil=p.guardUntil=now+4500;p.dead=false;
         p.aimX=p.x;p.aimY=p.y;delete p.respawnAt;passives.start(arena,p,now);
       }
       const b=this.tactics.parts.reduce((a,t)=>dist(p,t)<dist(p,a)?t:a);
@@ -366,7 +370,7 @@ class JokerBattle {
   }
   gainMass(p,amount,cell){return parts.gain(p,amount,MASS_CAP,cell);}
   impact(shot,b,now,p){
-    const rule=SHOTS[shot.boosterId];
+    const rule=this.weapons[shot.boosterId];
     if (shot.boosterId==="stone" || shot.boosterId==="web") {
       const combat=this.physics.combat, effects=combat.bossTarget.effects, id=shot.boosterId;
       effects[id]=Math.max(effects[id] || 0,now+rule.durationMs);
@@ -395,7 +399,7 @@ class JokerBattle {
     }
   }
   advanceBossChannel(p,channel,now){
-      const id=channel.boosterId,rule=SHOTS[id];
+      const id=channel.boosterId,rule=this.weapons[id];
       if(this.forming || !this.hp || now<channel.bossNext)return;
       const step=rule.period;
       channel.bossNext+=step;
@@ -419,7 +423,7 @@ class JokerBattle {
     const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
     const count=this.players.reduce((total,p)=>total+Number(!p.bot&&!p.abandoned),0);
-    return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count,hp:this.hp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
+    return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count,hp:this.hp,maxHp:this.maxHp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         stackLimit:elixirLimit(p,now),shield:p.shieldUntil>now?p.shield:null,

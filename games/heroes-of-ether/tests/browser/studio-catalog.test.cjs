@@ -1,0 +1,101 @@
+"use strict";
+const assert = require("node:assert/strict");
+const {once} = require("node:events");
+const {chromium} = require(process.env.KILLEX_PLAYWRIGHT || "playwright");
+const {ProfileStore} = require("../../src/server/profiles/profile-store");
+const {createGameServer} = require("../../src/server/game-server");
+const {OwnerAccess} = require("../../src/server/admin/owner-access");
+const accounts = require("../../src/server/accounts/account-benefits");
+const closeDialogs = page => page.evaluate(() => document.querySelectorAll("dialog[open]").forEach(d => d.close()));
+
+(async () => {
+  const profiles = new ProfileStore(), owner = profiles.open(), player = profiles.open();
+  const access = new OwnerAccess({ownerId:owner.profile.id});
+  const app = createGameServer({profiles,ownerAccess:access,autoTick:false,testBots:{enabled:false}});
+  let browser;
+  try {
+    const stored = profiles.find(player.token);
+    stored.personal = {nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
+    stored.loginReward = {date:accounts.loginRewardDay(Date.now()), day:1};
+    app.httpServer.listen(0,"127.0.0.1"); await once(app.httpServer,"listening");
+    const url = "http://127.0.0.1:" + app.httpServer.address().port;
+    browser = await chromium.launch({channel:"chrome",headless:true});
+    const ownerContext = await browser.newContext(), playerContext = await browser.newContext();
+    await ownerContext.addCookies([{name:"sferorumiya_session",value:owner.token,url}]);
+    await playerContext.addCookies([{name:"sferorumiya_session",value:player.token,url}]);
+    const login = await ownerContext.request.post(url + "/api/admin/setup", {headers:{Origin:url},
+      data:{password:"Isolated browser test password",setupCode:access.bootstrapCode}});
+    assert.equal(login.status(),200,await login.text());
+    const admin = await ownerContext.newPage(), game = await playerContext.newPage(), errors = [];
+    for (const page of [admin,game]) { page.setDefaultTimeout(12000); page.on("pageerror",e => errors.push(e.message)); }
+    await admin.goto(url + "/admin.html#studio");
+    await admin.locator('[data-studio="catalog"]').click();
+    const panel = admin.locator("#studioCatalog");
+    await panel.getByRole("button",{name:"Создать предложение"}).waitFor();
+    await game.goto(url);
+    await game.waitForFunction(() => !window.KillexBoot?.active && !document.querySelector("#playButton").disabled);
+    await closeDialogs(game);
+    const warning = game.locator("#achievementNotice[open]");
+    await game.addLocatorHandler(warning,() => warning.getByRole("button",{name:"Отлично"}).click(),{noWaitAfter:true});
+    await game.locator("#shopSection").click();
+    const freeze = game.locator('.booster-card[data-booster-id="freeze"] [data-quantity="10"]');
+    await freeze.waitFor();
+    const oldLabel = await freeze.getAttribute("aria-label");
+    const amount = profiles.find(player.token).wallet.coins, inventory = profiles.find(player.token).inventory.freeze || 0;
+    const save = async (name) => {
+      await panel.getByLabel("Причина для журнала").fill("Проверка игровой покупки");
+      const saved = admin.waitForResponse(r => r.url().endsWith("/api/admin/studio-catalog") && r.request().method() === "POST");
+      await panel.getByRole("button",{name,exact:true}).click();
+      const response = await saved; assert.equal(response.status(),200,await response.text());
+      await panel.getByText("Сохранено. Изменения действуют в игре.",{exact:true}).waitFor();
+      return response.json();
+    };
+    await panel.getByLabel("Раздел",{exact:true}).selectOption("booster");
+    await panel.getByLabel("Найти по названию или ID").fill("freeze");
+    await panel.getByLabel("Товары раздела").selectOption("freeze");
+    await panel.getByLabel("Цена за 10 шт.").fill("7");
+    await save("Сохранить изменения");
+    // Return to an existing lobby/shop. Its unchanged profile revision must still cause a card refresh.
+    await game.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await game.waitForFunction(old => {
+      const card = document.querySelector('.booster-card[data-booster-id="freeze"] [data-quantity="10"]');
+      return card && card.getAttribute("aria-label") !== old && card.getAttribute("aria-label").includes("за 7 монет");
+    },oldLabel);
+    await freeze.click(); await game.waitForFunction(() => document.querySelector(".booster-message")?.textContent.includes("Куплено"));
+    assert.equal(profiles.find(player.token).wallet.coins,amount-7); assert.equal(profiles.find(player.token).inventory.freeze,inventory+10);
+    await closeDialogs(game);
+    await panel.getByLabel("Раздел",{exact:true}).selectOption("exchange");
+    await panel.getByRole("button",{name:"Создать предложение"}).click();
+    await panel.getByLabel("Название",{exact:true}).fill("Набор мастера");
+    await panel.getByLabel("Цена",{exact:true}).fill("13");
+    await panel.getByLabel("Количество награды").fill("4");
+    const created = await save("Опубликовать");
+    await game.locator("#boosterExchangeButton").click();
+    const exchange = game.locator("#boosterExchangeDialog");
+    await exchange.getByRole("button",{name:/Набор мастера/}).click();
+    assert.match(await exchange.locator(".exchange-cost").innerText(),/Цена 13 монет/);
+    await exchange.getByRole("button",{name:"Обменять",exact:true}).click();
+    await game.getByText("Обмен завершён",{exact:true}).waitFor();
+    assert.equal(profiles.find(player.token).wallet.coins,amount-20); assert.equal(profiles.find(player.token).inventory.freeze,inventory+14);
+    await closeDialogs(game);
+    await panel.getByLabel("Причина для журнала").fill("Снять тестовое предложение");
+    admin.once("dialog",dialog => dialog.accept());
+    await save("Удалить предложение");
+    assert.equal(profiles.data.administration.studioCatalog.exchange[created.itemId],undefined);
+    await panel.getByLabel("Раздел",{exact:true}).selectOption("gift");
+    await panel.getByRole("button",{name:"Создать подарок"}).click();
+    await panel.getByLabel("Название",{exact:true}).fill("Медаль друзей");
+    await panel.getByLabel("Иконка",{exact:true}).selectOption("ring");
+    await panel.getByLabel("Цена",{exact:true}).fill("9"); const newGift = await save("Опубликовать");
+    await game.evaluate(id => window.KillexPlayerProfile.open(id),owner.profile.id);
+    await game.locator(".public-gift-button").click();
+    const ring = game.locator(".social-gift-card").filter({hasText:"Медаль друзей"});
+    await ring.getByRole("button",{name:"9 монет"}).click();
+    await game.locator(".social-gift-confirm").getByRole("button",{name:"Подарить",exact:true}).click();
+    await game.getByText("Подарок отправлен!",{exact:true}).waitFor();
+    assert.equal(profiles.find(player.token).wallet.coins,amount-29);
+    assert.equal(profiles.find(owner.token).social.studioGifts.find(row => row.id === newGift.itemId).count,1);
+    assert.deepEqual(errors,[]);
+    console.log("Chromium: owner editor and three player purchases verified");
+  } finally { await browser?.close(); await app.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

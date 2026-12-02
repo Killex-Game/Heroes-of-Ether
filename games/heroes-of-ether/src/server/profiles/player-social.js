@@ -2,7 +2,7 @@
 "use strict";
 const { randomUUID } = require("node:crypto");
 const { BoosterError } = require("../boosters/booster-catalog");
-const { gifts, retired } = require("./gift-catalog");
+const { gifts, retired, find:findGift, groups:giftGroups } = require("./gift-catalog");
 const giftHistory = require("./gift-history");
 const GIFT_SHOWCASE_MS = 48 * 60 * 60 * 1000;
 const VALUABLE_GIFTS = new Set(["clover", "swift_boot", "booster_crystal", "ward_shield"]);
@@ -17,7 +17,7 @@ const fail = (message) => {
   throw new BoosterError(message, 409);
 };
 const data = (p) => (p.social ||= { marriage: null, invitations: [], gifts: [], inviteReadyAt: 0 });
-function validate(p) {
+function validate(p, world) {
   if (!p.social) return;
   const s = p.social,
     integer = (n) => Number.isSafeInteger(n) && n >= 0;
@@ -26,6 +26,10 @@ function validate(p) {
     s.invitations.length > 10 ||
     !Array.isArray(s.gifts) ||
     s.gifts.length > gifts.length + retired.length ||
+    (s.studioGifts !== undefined && (!Array.isArray(s.studioGifts) || s.studioGifts.length > 128 ||
+      new Set(s.studioGifts.map(g => g?.id)).size !== s.studioGifts.length ||
+      s.studioGifts.some(g => !g || typeof g.id !== "string" || !g.id.startsWith("studio-") || !findGift(world,g.id)))) ||
+    s.gifts.some(g => !g || (!gifts.some(item => item.id === g.id) && !retired.includes(g.id))) ||
     !integer(s.inviteReadyAt) ||
     NOTICE_FIELDS.map(key => s[key]).some(notices => notices !== undefined &&
       (!Array.isArray(notices) || new Set(notices.map(n => n?.id)).size !== notices.length || notices.some(n =>
@@ -39,9 +43,8 @@ function validate(p) {
         !integer(i.at) ||
         !integer(i.until),
     ) ||
-    s.gifts.some(
+    giftGroups(s).some(
       (g) =>
-        (!gifts.some((item) => item.id === g.id) && !retired.includes(g.id)) ||
         !integer(g.count) ||
         (g.noticeThrough !== undefined && (!integer(g.noticeThrough) || g.noticeThrough > g.count)) ||
         !Array.isArray(g.history) ||
@@ -71,7 +74,7 @@ function view(store, p, privateView = false, recipient = privateView) {
   const s = p.social,
     at = store.now(),
     partner = s?.marriage && store.byId(s.marriage.partnerId);
-  const overview = giftHistory.overview(s, at, privateView, recipient), identities = new Map();
+  const overview = giftHistory.overview(s, at, privateView, recipient, store.data), identities = new Map();
   const giftNotice = ({ row: h, gift, reportOrdinal }) => {
     if (!h.anonymous && !identities.has(h.fromId)) {
       const sender = store.byId(h.fromId);
@@ -147,9 +150,10 @@ function mutate(store, token, input, batch) {
   if (!allowed.includes(input.action)) fail("Неизвестное действие.");
   if (input.action === "gift" && input.anonymous !== undefined && typeof input.anonymous !== "boolean")
     fail("Неверная настройка анонимности подарка.");
+  if (input.action === "gift") require("../shop/studio-items").checkRevision(input.offerRevision);
   if (input.action === "gifts-seen" && (!Array.isArray(input.through) || !input.through.length ||
-      input.through.length > gifts.length || new Set(input.through.map(g => g?.giftId)).size !== input.through.length ||
-      input.through.some(g => !g || !gifts.some(item => item.id === g.giftId) ||
+      input.through.length > gifts.length + 128 || new Set(input.through.map(g => g?.giftId)).size !== input.through.length ||
+      input.through.some(g => !g || !findGift(batch?.next || store.data,g.giftId) ||
         !Number.isSafeInteger(g.through) || g.through < 1))) fail("Неверное уведомление о подарках.");
   let message = "";
   if (input.action === "gift" && input.message !== undefined) {
@@ -168,6 +172,7 @@ function mutate(store, token, input, batch) {
     // Keep the existing signature for named gifts and old retries.
     ...(input.action === "gift" && input.anonymous === true ? [true] : []),
     ...(message ? [require("node:crypto").createHash("sha256").update(message).digest("hex")] : []),
+    ...(input.action === "gift" && input.offerRevision ? [{offerRevision:input.offerRevision}] : []),
     ...(input.action === "divorce" ? [input.marriageAt] : []),
     ...(input.action === "gift-read" || Object.hasOwn(NOTICE_ACTIONS, input.action) ? [input.noticeId] : []),
     ...(input.action === "gifts-seen" ? [input.through.map(g => [g.giftId, g.through])] : []),
@@ -200,15 +205,16 @@ function mutate(store, token, input, batch) {
       const key = NOTICE_ACTIONS[input.action];
       state[key] = (state[key] || []).filter(n => n.id !== input.noticeId);
     } else if (input.action === "gifts-seen") {
+      const groups = new Map(giftGroups(state).map(g => [g.id,g]));
       for (const mark of input.through) {
-        const entry = state.gifts.find(g => g.id === mark.giftId);
+        const entry = groups.get(mark.giftId);
         if (!entry || mark.through > entry.count) fail("Обнови список подарков.");
         entry.noticeThrough = Math.max(entry.noticeThrough || 0, mark.through);
       }
     } else if (input.action === "gift-read") {
       if (typeof input.noticeId !== "string") fail("Неизвестное уведомление.");
       let notice;
-      for (const gift of state.gifts) { notice = gift.history.find(h => h.id === input.noticeId); if (notice) break; }
+      for (const gift of giftGroups(state)) { notice = gift.history.find(h => h.id === input.noticeId); if (notice) break; }
       if (notice) notice.readAt ||= at;
     } else if (input.action === "invite") {
       const target = byId(input.targetId);
@@ -274,15 +280,18 @@ function mutate(store, token, input, batch) {
         state.invitations = state.invitations.filter((i) => i.id !== invite.id);
       }
     } else {
-      const target = byId(input.targetId),
-        gift = gifts.find((g) => g.id === input.giftId);
-      if (!target || !gift) fail("Выбери подарок и получателя.");
+      const target = byId(input.targetId), base = findGift(world,input.giftId);
+      if (!target || !base) fail("Выбери подарок и получателя.");
+      const studio = require("../shop/studio-items"), offer = studio.state(world).gift[base.id];
+      studio.quote(offer, input.offerRevision);
+      const gift = offer ? {...base, price:offer.price, currency:offer.currency} : base;
       if (gift.category === "debuff" && input.anonymous === true) fail("Негативный подарок можно отправить только от своего имени.");
 
       if (input.confirmed !== true) fail("Подтверди отправку и стоимость подарка.");
       if (!require("./event-gift-unlocks").unlocked(sender, gift)) fail(gift.unlockHint);
       if (sender.wallet[gift.currency] < gift.price) fail("Недостаточно валюты для подарка.");
-      const list = data(target).gifts;
+      const recipientState = data(target);
+      const list = gift.id.startsWith("studio-") ? (recipientState.studioGifts ||= []) : recipientState.gifts;
       let entry = list.find((g) => g.id === gift.id);
       if (!entry) {
         entry = { id: gift.id, count: 0, history: [] };
@@ -295,7 +304,7 @@ function mutate(store, token, input, batch) {
       transactions.record(sender, before, at, {
         kind: "gift", label: "Подарок: " + gift.name, actorId: sender.id, requestId: input.requestId,
         gift: { giftId: gift.id, senderName: sender.name, targetId: target.id, targetName: target.name,
-          anonymous: input.anonymous === true, message },
+          anonymous: input.anonymous === true, message, ...(offer && {currency:gift.currency}) },
       });
       require("../progression/activity-achievements").spend(sender, gift.currency, gift.price, at);
       if (gift.stat || gift.bundlePercent) {
@@ -325,7 +334,7 @@ function mutate(store, token, input, batch) {
         if (VALUABLE_GIFTS.has(gift.id)) sender.activity.values.valuable++;
       }
     }
-    for (const p of profiles) validate(p);
+    for (const p of profiles) validate(p,world);
   }, (sender, world) => mutationParticipants(sender, world, input, store.now()), batch);
 }
 // Restore only gifts evidenced by the retained recipient history, during the

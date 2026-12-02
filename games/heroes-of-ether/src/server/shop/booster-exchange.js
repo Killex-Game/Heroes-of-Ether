@@ -5,16 +5,17 @@ const ledger = require("../profiles/operation-receipts");
 const activity = require("../progression/activity-achievements");
 const chests = require("../clans/clan-chest-rewards");
 const catalog = require("./exchange-catalog");
+const studio = require("./studio-items");
 const secretChest = require("./secret-chest");
 const fail = (message, status = 400) => { throw new BoosterError(message, status); };
 const stepFor = item => item.tier === "potion" ? 1 : 10;
-function view(player, at) {
+function view(player, at, world) {
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
     const item = BOOSTERS.get(id);
     if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, usage:item.usage, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
   }
-  return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
+  return {...studio.rotation(at, world), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
 function selection(input) {
   if (!Array.isArray(input) || input.length > 100) fail("Выбери не более 100 видов бустеров.");
@@ -44,7 +45,9 @@ function exchange(store, token, input, batch) {
   const resultFor = (prize,tickets = 0) => instantSecret
     ? {reward:secretChest.totals(prize), rewardText:secretChest.describePrize(prize) + (tickets ? " - 1 билет рулетки" : ""), chestReward:secretChest.preview(input.requestId,prize,tickets)}
     : {reward:prize, rewardText:catalog.describe(prize)};
-  const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : [])])).digest("hex");
+  studio.checkRevision(input.offerRevision);
+  const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : []),
+    ...(input.offerRevision ? [{offerRevision:input.offerRevision}] : [])])).digest("hex");
   const receipt = ledger.read(player,input.requestId);
   if (receipt !== ledger.MISSING) {
     let old;
@@ -52,10 +55,12 @@ function exchange(store, token, input, batch) {
     if (old?.[0] !== "booster-exchange" || old[1] !== fingerprint) fail("Этот номер уже использован.",409);
     return {replay:true, ...resultFor(old[2],old[3]), ...(batch ? {} : {profile:store.view(player)})};
   }
-  const rotation = catalog.rotation(now);
+  const world = batch?.next || store.data;
+  const rotation = studio.rotation(now, world);
   if (rotation.day !== input.day) fail("Наступил новый день. Выбери предложение заново.",409);
   const offer = rotation.offers.find(item => item.id === input.offerId);
   if (!offer) fail("Этого предложения сегодня нет.",409);
+  studio.quote(studio.state(world).exchange[offer.id], input.offerRevision);
   const cost = offer.cost;
   if (cost.potions && rows.some(([id]) => BOOSTERS.get(id).tier !== "potion")) fail("Для этого обмена нужно зелье.");
   const total = rows.reduce((sum,[id,n]) => sum + n * (BOOSTERS.get(id).tier === "potion" && !cost.potions ? 10 : 1), 0);

@@ -1,7 +1,6 @@
 "use strict";
 const {Combat,intersection}=require("../arena/projectile-combat");
 const {BOOSTERS,BOOSTER_RULES}=require("../boosters/booster-catalog");
-const weapons=require("./joker-weapons");
 
 // Players, shields, flight, rebounds and traps use ordinary Combat. The boss
 // participates in the same nearest-contact decision but has its own HP table.
@@ -40,7 +39,8 @@ class JokerCombat extends Combat {
   }
   bossVolley(part,angle,id,now){
     this.bossCast(part,angle,id,now)();
-    this.shots.at(-1).damage=weapons[id].damage;
+    // A reflected boss projectile can hit the boss on behalf of the defender.
+    this.shots.at(-1).damage=this.battle.weapons[id].damage;
   }
   radialLasers(part,angle,now,until){
     // All eight rays belong to one cast. Validate the whole volley before launching it.
@@ -52,7 +52,7 @@ class JokerCombat extends Combat {
   }
   hit(shot,ax,ay,bx,by,now,contacts){
     let hit=super.hit(shot,ax,ay,bx,by,now,contacts);
-    if(contacts || shot.ownerId===this.bossTarget.id || this.battle.forming || !this.battle.hp || !weapons[shot.boosterId])return hit;
+    if(contacts || shot.ownerId===this.bossTarget.id || this.battle.forming || !this.battle.hp || !this.battle.weapons[shot.boosterId])return hit;
     const padding=shot.landed?BOOSTER_RULES.TRAP_RADIUS:BOOSTER_RULES.PROJECTILE_RADIUS;
     for(const part of this.battle.tactics.parts){
       if(shot.hitParts?.has(this.bossTarget.lifeId+":"+part.id))continue;

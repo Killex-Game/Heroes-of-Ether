@@ -50,6 +50,9 @@
   const avatarPacks = new window.KillexAvatarPacks({api});
   const weekendPromotions = new window.KillexWeekendPromotions({api});
   const content = new window.KillexContentManager({ api });
+  const studio = new window.KillexOwnerStudio({ api, navigate: id => dashboard.navigate(id),
+    grants: () => { dashboard.navigate("players"); playerTabs.select("grants"); } });
+  $("openStudioPlayer").onclick = () => { if (adminRole === "owner" && player) studio.go("players", player.id); };
   const maintenancePanel = new window.KillexMaintenancePanel({ api });
   const monitoring = new window.KillexOwnerMonitoring({api,onState:(state,data)=>{
     maintenancePanel.updateStatus(state);
@@ -66,6 +69,7 @@
       } catch (error) { fail(error); }
     },
     onView: id => {
+      if (id === "studio" && adminRole === "owner") studio.show();
       monitoring.view(id);
       if (id === "players") playerTabs.open();
       if (id === "overview") dashboard.event(overviewCalendar);
@@ -110,6 +114,8 @@
     avatarPacks.lock();
     weekendPromotions.lock();
     content.lock();
+    studio.lock();
+    $("openStudioPlayer").hidden = true;
     maintenancePanel.lock();
     monitoring.lock();
     trash.lock();
@@ -391,8 +397,8 @@
       );
       if(e.operationId)n.append(node("p","ID операции: "+e.operationId,"identifier"));
       changes.append(
-        node("div", "Было\n" + (["promoCodes", "gameNews"].includes(e.action) && e.before === null ? "Запись отсутствует" : describe(e.before))),
-        node("div", "Стало\n" + (["promoCodes", "gameNews"].includes(e.action) && e.after === null ? "Запись удалена" : describe(e.after))),
+        node("div", "Было\n" + (["promoCodes", "gameNews", "studioCatalog"].includes(e.action) && e.before === null ? "Запись отсутствует" : describe(e.before))),
+        node("div", "Стало\n" + (["promoCodes", "gameNews", "studioCatalog"].includes(e.action) && e.after === null ? "Запись удалена" : describe(e.after))),
       );
       changes.hidden = e.before === undefined && e.after === undefined;
       n.append(
@@ -538,6 +544,8 @@
     csrf = status.csrf;
     $("loginPanel").hidden = true;
     $("workspace").hidden = false;
+    $("openStudioPlayer").hidden = adminRole !== "owner";
+    if (adminRole === "owner") studio.ready();
     $("logout").hidden = false;
     $("myAdminProfile").hidden = adminRole !== "moderator";
     notice(

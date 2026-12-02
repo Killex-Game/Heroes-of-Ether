@@ -78,7 +78,7 @@ function settle(next, previous, at, events) {
   if (!previous.dailyPrizes?.giftsEnabled) {
     const counts = new Map();
     for (const recipient of Object.values(previous.profiles)) {
-      for (const gift of recipient.social?.gifts || []) {
+      for (const gift of require("../profiles/gift-catalog").groups(recipient.social)) {
         for (const row of gift.history) {
           if (row.fromId !== recipient.id && dayAt(row.at) === today && row.at <= at)
             counts.set(row.fromId, add(counts.get(row.fromId) || 0, 1));

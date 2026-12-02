@@ -42,7 +42,7 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 .exchange-countdown { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin:8px 2px 0; font-variant-numeric:tabular-nums; font-size:13px; }
 .exchange-countdown[hidden] { display:none; }
 .exchange-offer-picker { display:none; }
-.exchange-offers { align-content:start; }
+.exchange-offers { align-content:start; min-height:0; max-height:100%; overflow-y:auto; overscroll-behavior:contain; }
 .exchange-detail > :not(.exchange-stock) { flex:none; }
 .exchange-detail > details[open] { position:relative; }
 .exchange-detail > details[open] .exchange-chances { position:absolute; z-index:2; inset-inline:0; top:100%; padding:6px 12px; background:#fff7df; border:1px solid #b79964; border-radius:6px; }
@@ -61,7 +61,8 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 }
 .exchange-countdown img { width:21px; height:21px; object-fit:contain; }
 .exchange-offer { grid-template-columns: auto minmax(0,1fr); }
-.exchange-offer-art { display:flex; align-items:center; grid-row:span 2; }
+.exchange-offer-art { display:flex; align-items:center; flex-wrap:wrap; max-width:84px; grid-row:span 2; }
+.exchange-offer strong,.exchange-detail h3,.exchange-description { overflow-wrap:anywhere; }
 .exchange-item-art { position:relative; display:inline-flex; }
 .exchange-item-count { position:absolute; bottom:-2px; right:-2px; border-radius:4px; padding:0 2px; background:#3c3229; color:#fff7dd; font:600 10px/1.2 sans-serif; }
 .exchange-offer-art:has(> :nth-child(2)) img { width:28px; height:28px; }

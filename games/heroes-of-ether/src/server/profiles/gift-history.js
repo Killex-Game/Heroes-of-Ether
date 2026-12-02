@@ -1,8 +1,7 @@
 "use strict";
-const { gifts } = require("./gift-catalog");
+const { find:findGift, groups:giftGroups } = require("./gift-catalog");
 const { BoosterError } = require("../boosters/booster-catalog");
 const SHOWCASE_MS = 48 * 60 * 60 * 1000, PAGE_SIZE = 40;
-const catalog = new Map(gifts.map(g => [g.id, g]));
 // Old histories retain a newest-first suffix. Before trimming again, the
 // writer pins these ordinals so expiry or clock changes cannot shift a fence.
 const ordinal = (gift, row, index) => row.ordinal ?? gift.count - index;
@@ -22,11 +21,11 @@ function countSender(senders, row, limit) {
   else senders.set(id, id ? { id, name: row.fromName, count: 1 } : { anonymous: true, count: 1 });
   return true;
 }
-function overview(social, now, privateView = false, recipient = false) {
+function overview(social, now, privateView = false, recipient = false, world) {
   const shown = [], pending = [], notices = [];
   let remaining = PAGE_SIZE, total = 0;
-  for (const gift of social?.gifts || []) {
-    const info = catalog.get(gift.id); if (!info) continue;
+  for (const gift of giftGroups(social)) {
+    const info = findGift(world,gift.id); if (!info) continue;
     const history = []; let count = 0, unread = 0, latestAt = 0, nextExpiry = Infinity;
     const senders = privateView ? new Map() : null;
     let moreSenders = false;
@@ -50,9 +49,9 @@ function overview(social, now, privateView = false, recipient = false) {
   }
   return { gifts: shown, pending, total, notices };
 }
-function senderPage(profile, giftId, through, offset, now) {
-  const gift = profile.social?.gifts?.find(g => g.id === giftId);
-  if (!gift || !catalog.has(giftId)) throw new BoosterError("Подарок не найден.", 404);
+function senderPage(profile, giftId, through, offset, now, world) {
+  const gift = giftGroups(profile.social).find(g => g.id === giftId);
+  if (!gift || !findGift(world,giftId)) throw new BoosterError("Подарок не найден.", 404);
   if (!Number.isSafeInteger(through) || through < 1 || through > gift.count ||
       !Number.isSafeInteger(offset) || offset < 0 || offset > through)
     throw new BoosterError("Неверная страница отправителей.", 400);
@@ -66,10 +65,10 @@ function senderPage(profile, giftId, through, offset, now) {
   }
   return { senders: [...senders.values()].slice(offset), nextOffset: more ? offset + PAGE_SIZE : null };
 }
-function page(profile, giftId, before, now, recipient = false, offset = 0, unread = false) {
+function page(profile, giftId, before, now, recipient = false, offset = 0, unread = false, world) {
   if (!Number.isSafeInteger(offset) || offset < 0) throw new BoosterError("Неверная страница подарков.",400);
-  const gift = profile.social?.gifts.find(g => g.id === giftId);
-  if (!catalog.has(giftId) || !gift) throw new BoosterError("Подарок не найден.", 404);
+  const gift = giftGroups(profile.social).find(g => g.id === giftId), info = findGift(world,giftId);
+  if (!info || !gift) throw new BoosterError("Подарок не найден.", 404);
   if (before !== null && (!/^[1-9]\d{0,15}$/.test(before) || !Number.isSafeInteger(Number(before))))
     throw new BoosterError("Неверная страница подарков.", 400);
   const boundary = before === null ? Infinity : Number(before), history = [];
@@ -82,13 +81,13 @@ function page(profile, giftId, before, now, recipient = false, offset = 0, unrea
     if (history.length === PAGE_SIZE) { more = true; break; }
     history.push(publicRow(row, recipient && seq)); last = seq;
   }
-  return { gift: catalog.get(giftId), history, nextBefore: more ? last : null, serverNow: now };
+  return { gift: info, history, nextBefore: more ? last : null, serverNow: now };
 }
 function complaintEvidence(store, recipient, ref) {
   // Gift ordinals are scoped to this authenticated recipient and gift type.
   // Anonymous senders and the original message only travel over the admin channel.
-  const gift = catalog.get(ref?.id);
-  const group = gift && recipient.social?.gifts?.find(g => g.id === gift.id);
+  const gift = findGift(store.data,ref?.id);
+  const group = gift && giftGroups(recipient.social).find(g => g.id === gift.id);
   if (!group || ref.recipientId!==recipient.id || !Number.isSafeInteger(ref.ordinal) || ref.ordinal < 1 || ref.ordinal > group.count)
     throw new BoosterError("Подарок не найден.",404);
   let lo=0, hi=group.history.length;
@@ -113,11 +112,12 @@ function complaintEvidence(store, recipient, ref) {
       transaction=e;
     }
   }
+  const currency = transaction?.gift.currency || gift.currency;
   return { id:gift.id, ordinal:ref.ordinal, receiptId:row.id || null, name:gift.name, icon:gift.icon,
     description:gift.description, at:row.at, senderId:row.fromId, senderName:row.fromName,
     recipientId:recipient.id, recipientName:transaction?.gift.targetName || recipient.name,
     anonymous:!!row.anonymous, message:row.message || "",
     ...(transaction && {originalMessage:transaction.gift.message || "", transactionId:transaction.id,
-      price:transaction.before[gift.currency]-transaction.after[gift.currency], currency:gift.currency}) };
+      price:transaction.before[currency]-transaction.after[currency], currency}) };
 }
 module.exports = { overview, page, senderPage, ordinal, SHOWCASE_MS, PAGE_SIZE, complaintEvidence };

@@ -62,8 +62,56 @@ async function setup(t) {
     requestId: randomUUID(),
     ...extra,
   });
-  return { app, profiles, a, b, access, url, request, login, command, ownerCookie, targetCookie };
+  return { app, profiles, a, b, access, url, request, login, command, ownerCookie, targetCookie,
+    authenticatedCookie: () => ownerCookie + "; " + adminCookie };
 }
+test("studio reads require the owner session and its changes require CSRF", async t => {
+  const f = await setup(t);
+  const urls = ["studio-player?id=" + f.b.profile.id, "studio-catalog", "studio-mechanics", "studio-recipes", "studio-rooms"];
+  for (const url of urls) {
+    assert.equal((await f.request("/api/admin/" + url)).status, 401);
+  }
+  await f.login();
+  for (const url of urls) {
+    const route = "/api/admin/" + url;
+    assert.equal((await f.request(route, null, { cookie: f.targetCookie })).status, 403);
+    const response = await f.request(route);
+    assert.equal(response.status, 200, JSON.stringify(response.data));
+    assert.equal(JSON.stringify(response.data).includes(f.b.token), false);
+    assert.equal((await f.request(route, {}, { headers: { "X-Owner-CSRF": "invalid" } })).status, 403);
+  }
+});
+test("ordinary players see the active room capacity; a pending restart survives reopening and clears on application", async t => {
+  const f = await setup(t), url = "/api/admin/studio-rooms";
+  await f.login();
+  const current = (await f.request(url)).data;
+  const desired = { ...current.desired, arenaCapacity: 34, maximumArenaPlayers: 34 };
+  const update = { action: "save", requestId: randomUUID(), revision: current.revision, reason: "Изменение вместимости", values: desired };
+  assert.equal((await f.request(url, { ...update, values: { ...desired, maximumArenaPlayers: 45 } })).status, 400);
+  assert.equal((await f.request(url, update)).data.restartRequired, true);
+  assert.equal((await f.request(url, update)).data.revision, 1);
+  assert.equal((await f.request(url, { ...update, requestId: randomUUID() })).status, 409);
+  assert.equal((await f.request(url)).data.active.arenaCapacity, 32);
+  assert.deepEqual((await f.request(url)).data.pending, ["arenaCapacity", "maximumArenaPlayers"]);
+  assert.equal((await f.request("/api/arenas", null, {cookie: f.targetCookie})).data.arenas[0].capacity, 32);
+  const fs = require("node:fs"), path = require("node:path");
+  const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "studio-restart-"));
+  t.after(() => fs.rmSync(dir, {recursive: true, force: true}));
+  const filePath = path.join(dir, "profiles.json");
+  const saved = new ProfileStore({ filePath }); saved.save(f.profiles.data);
+  const reopened = new ProfileStore({ filePath });
+  const next = createGameServer({ profiles: reopened, arena: new Arena({ etherCount: 0 }), autoTick: false,
+    ownerAccess: f.access, testBots: { enabled: false } });
+  next.httpServer.listen(0, "127.0.0.1"); await once(next.httpServer, "listening"); t.after(() => next.close());
+  const base = "http://127.0.0.1:" + next.httpServer.address().port;
+  const listing = await fetch(base + "/api/arenas", { headers: { Cookie: f.targetCookie } });
+  assert.equal(listing.status, 200);
+  assert.equal((await listing.json()).arenas[0].capacity, 34);
+  const ownerState = await fetch(base + url, {headers: {Cookie: f.authenticatedCookie(), Origin: base}});
+  assert.equal(ownerState.status, 200);
+  assert.equal((await ownerState.json()).restartRequired, false);
+  assert.equal(reopened.data.administration.audit.filter(e => e.action === "studioRooms").length, 1);
+});
 test("Kill switch defaults off, requires owner and CSRF, and takes effect on an existing connection", async t => {
   const f = await setup(t), route = "/api/admin/kill-settings";
   const enabled = { enabled: true, revision: 0 };

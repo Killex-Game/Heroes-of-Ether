@@ -1,0 +1,75 @@
+"use strict";
+const assert = require("node:assert/strict");
+const { once } = require("node:events");
+const { randomUUID } = require("node:crypto");
+const test = require("node:test");
+const { createGameServer } = require("../../src/server/game-server");
+const { ProfileStore } = require("../../src/server/profiles/profile-store");
+const { OwnerAccess } = require("../../src/server/admin/owner-access");
+const { Arena } = require("../../src/server/arena/arena-simulation");
+const engine = process.env.SF_BROWSER_ENGINE || "chromium";
+test("owner opens a player cabinet, confirms an edit once, reads history and returns on a narrow screen", async t => {
+  const profiles = new ProfileStore(), owner = profiles.open(), user = profiles.open(), target = user.profile;
+  const access = new OwnerAccess({ownerId: owner.profile.id});
+  const app = createGameServer({profiles, ownerAccess: access, autoTick: false, arena: new Arena({etherCount: 0}), testBots: {enabled:false}});
+  app.httpServer.listen(0, "127.0.0.1");
+  await once(app.httpServer, "listening");
+  t.after(() => app.close());
+  const url = "http://127.0.0.1:" + app.httpServer.address().port;
+  const submitted = await fetch(url + "/api/feedback", {method:"POST",
+    headers:{Origin:url, Cookie:"sferorumiya_session=" + user.token,"Content-Type":"application/json"},
+    body:JSON.stringify({requestId:randomUUID(),text:"Обращение выбранного игрока"})});
+  assert.equal(submitted.status,200);
+  const browser = await require("playwright")[engine].launch({headless:true,...(engine === "chromium" && {channel:"chrome"})});
+  t.after(() => browser.close());
+  const context = await browser.newContext({viewport:{width:390,height:844}});
+  await context.addCookies([{name:"sferorumiya_session",value:owner.token,url}]);
+  const setup = await context.request.post(url + "/api/admin/setup", {
+    headers:{Origin:url}, data:{password:"Local fixture password 2026",setupCode:access.bootstrapCode},
+  });
+  assert.equal(setup.status(), 200);
+  const page = await context.newPage(), errors = [];
+  page.setDefaultTimeout(10000);
+  page.on("pageerror", err => errors.push(err.message));
+  await page.goto(url + "/admin.html#studio");
+  const root = page.locator("#studioPlayers");
+  await root.locator("input[type=search]").fill(target.id);
+  await root.getByRole("button",{name:"Найти", exact:true}).click();
+  await root.locator("[data-player='" + target.id + "']").click();
+  await root.locator(".studio-player-heading").waitFor().catch(async err => {
+    throw Error(err.message + "\n" + await root.innerText() + "\n" + errors.join("\n"));
+  });
+  await root.getByLabel("Параметр",{exact:true}).selectOption("wallet.coins");
+  await root.getByLabel("Новое значение",{exact:true}).fill("73");
+  await root.getByLabel("Причина изменения").fill("Проверка кабинета в браузере");
+  await root.getByRole("button",{name:"Проверить правку",exact:true}).click();
+  assert.equal(profiles.byId(target.id).wallet.coins,100);
+  await root.getByRole("button",{name:"Подтвердить",exact:true}).click();
+  await root.getByRole("status").filter({hasText:"Правка сохранена."}).waitFor();
+  assert.equal(profiles.byId(target.id).wallet.coins,73);
+  await root.getByRole("button",{name:"Транзакции",exact:true}).click();
+  await root.getByText("Монеты - 100 → 73",{exact:true}).waitFor();
+  await root.getByRole("button",{name:"Журнал правок",exact:true}).click();
+  await root.getByText("Правка игрока - Монеты",{exact:true}).waitFor();
+  await page.locator("[data-studio=rooms]").click();
+  await page.locator("[data-studio=players]").click();
+  assert.equal(await root.locator("h3").innerText(), target.name);
+  await root.getByRole("button",{name:"Профиль и достижения",exact:true}).click();
+  await root.getByText("Регистрация",{exact:true}).waitFor();
+  await root.getByRole("button",{name:"Обращения",exact:true}).click();
+  await root.getByText("Обращение выбранного игрока",{exact:true}).waitFor();
+  await root.getByRole("button",{name:"Параметры",exact:true}).click();
+  await root.getByLabel("Раздел",{exact:true}).selectOption("Статусы");
+  await root.getByLabel("Параметр",{exact:true}).selectOption("vipUntil");
+  const local = "2030-12-15T13:14:15.125", dateInput = root.locator("input[type=datetime-local]");
+  await dateInput.fill(local);
+  const instant = await dateInput.evaluate(input => new Date(input.value).getTime());
+  await root.getByLabel("Причина изменения").fill("Время окончания статуса");
+  await root.getByRole("button",{name:"Проверить правку",exact:true}).click();
+  await root.getByRole("button",{name:"Подтвердить",exact:true}).click();
+  await root.getByRole("status").filter({hasText:"Правка сохранена."}).waitFor();
+  assert.equal(profiles.byId(target.id).account.vipUntil,instant);
+  assert.equal(await dateInput.inputValue(),local);
+  assert.equal(await root.evaluate(n => n.scrollWidth <= n.clientWidth + 1), true);
+  assert.deepEqual(errors, []);
+});
