@@ -592,6 +592,7 @@
     window.KillexShields.clearSphereCache();
     myId = null;
     delete ui.leaders.dataset.rankingKey;
+    delete $("arenaClanList").dataset.rankingKey;
     ui.leaders.replaceChildren();
     $("arenaClanList").replaceChildren();
     ui.mass.textContent = "-";
@@ -1063,39 +1064,39 @@
   function updateHud(serverLeaderboard, clanLeaderboard) {
     const me = getMe();
     touchControls.update(!lifeResult && me?.canSplit, !lifeResult && me?.canFeed);
-    if (!lifeResult) ui.mass.textContent = formatMass(me?.mass);
-    ui.mass.setAttribute(
-      "aria-label",
-      me
-        ? `Общая масса: ${formatMass(me.mass)} - Лимит одного шара: ${formatMass(me.massLimit)} - Частей: ${me.parts?.length || 1}`
-        : "",
-    );
-    $("arenaKills").textContent = formatMass(
+    const mass = formatMass(me?.mass);
+    if (!lifeResult && ui.mass.textContent !== mass) ui.mass.textContent = mass;
+    const massLabel = me
+      ? `Общая масса: ${mass} - Лимит одного шара: ${formatMass(me.massLimit)} - Частей: ${me.parts?.length || 1}` : "";
+    if (ui.mass.getAttribute("aria-label") !== massLabel) ui.mass.setAttribute("aria-label", massLabel);
+    const kills = $("arenaKills"), killsText = formatMass(
       lifeResult
         ? (lifeResult.visualKills ?? lifeResult.kills ?? 0)
         : boosterUI?.profile?.progress?.arenaKills || 0,
     );
-    $("arenaKills").parentElement.setAttribute(
-      "aria-label",
-      "Киллы за вход на арену: после достижения предела новые киллы не учитываются. Зачтено: " +
-        formatMass(lifeResult?.kills ?? boosterUI?.profile?.progress?.arenaCreditedKills ?? 0),
-    );
+    if (kills.textContent !== killsText) kills.textContent = killsText;
+    const killsLabel = "Киллы за вход на арену: после достижения предела новые киллы не учитываются. Зачтено: " +
+      formatMass(lifeResult?.kills ?? boosterUI?.profile?.progress?.arenaCreditedKills ?? 0);
+    if (kills.parentElement.getAttribute("aria-label") !== killsLabel) kills.parentElement.setAttribute("aria-label", killsLabel);
     updateLifeClock();
     const count = roomPlayerCount,
       last = count % 10,
       teen = count % 100;
-    ui.online.textContent = `${count} ${teen >= 11 && teen <= 14 ? "игроков" : last === 1 ? "игрок" : last >= 2 && last <= 4 ? "игрока" : "игроков"}`;
+    const onlineText = `${count} ${teen >= 11 && teen <= 14 ? "игроков" : last === 1 ? "игрок" : last >= 2 && last <= 4 ? "игрока" : "игроков"}`;
+    if (ui.online.textContent !== onlineText) ui.online.textContent = onlineText;
     // Rankings arrive once a second; movement-only snapshots keep the current rows.
     if (!Array.isArray(serverLeaderboard) || !Array.isArray(clanLeaderboard)) return;
-    const list = Array.isArray(serverLeaderboard)
-      ? serverLeaderboard.filter((p) => p && typeof p.id === "string").slice(0, 10)
-      : [...players].sort((a, b) => (b.mass || 0) - (a.mass || 0)).slice(0, 10);
-    const rankingKey = JSON.stringify([list, clanLeaderboard, myId, me?.clanId]);
-    if (ui.leaders.dataset.rankingKey === rankingKey) return;
-    ui.leaders.dataset.rankingKey = rankingKey;
-    KillexArenaHud.renderLeaders(ui.leaders, list, myId, entry => formatMass(entry.mass));
+    const list = serverLeaderboard.filter((p) => p && typeof p.id === "string").slice(0, 10);
+    const rankingKey = JSON.stringify([list, myId]);
+    if (ui.leaders.dataset.rankingKey !== rankingKey) {
+      ui.leaders.dataset.rankingKey = rankingKey;
+      KillexArenaHud.renderLeaders(ui.leaders, list, myId, entry => formatMass(entry.mass));
+    }
+    const clanList = $("arenaClanList"), clanKey = JSON.stringify([clanLeaderboard, me?.clanId]);
+    if (clanList.dataset.rankingKey === clanKey) return;
+    clanList.dataset.rankingKey = clanKey;
     const clans = document.createDocumentFragment();
-    for (const entry of (Array.isArray(clanLeaderboard) ? clanLeaderboard : []).slice(0, 10)) {
+    for (const entry of clanLeaderboard.slice(0, 10)) {
       const row = document.createElement("div");
       row.className = "arena-clan-row";
       row.dataset.clanId = entry.id;
@@ -1115,7 +1116,7 @@
       empty.textContent = "На арене пока нет кланов";
       clans.append(empty);
     }
-    $("arenaClanList").replaceChildren(clans);
+    clanList.replaceChildren(clans);
   }
 
   // Управление отправляет только цель. Масса и поглощение вычисляются сервером.
