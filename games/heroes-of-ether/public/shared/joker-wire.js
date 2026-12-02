@@ -57,10 +57,39 @@
     };
   }
 
+  // A changing mass or ether mask used to resend the whole status or room
+  // context. Use the previous frame's immutable JSON keys: room objects can
+  // mutate in place. A tuple is unambiguous because full records are objects.
+  function fieldPatch(current, previousKey) {
+    if (!previousKey) return current;
+    const previous = JSON.parse(previousKey), changed = {}, removed = [];
+    for (const [key, value] of Object.entries(current)) {
+      if (value === undefined || value === previous[key]) continue;
+      if (value && typeof value === "object" && JSON.stringify(value) === JSON.stringify(previous[key])) continue;
+      changed[key] = value;
+    }
+    for (const key of Object.keys(previous)) if (current[key] === undefined) removed.push(key);
+    return removed.length ? [changed, removed] : [changed];
+  }
+  function sparseUpdate(delta, previousKeys) {
+    return { ...delta,
+      context: delta.context && fieldPatch(delta.context, previousKeys.contextKey),
+      players: delta.players.map((row, index) => row.length === 3 ? row :
+        [row[0], row[1], row[2], fieldPatch(row[3], previousKeys.playerKeys[index])]),
+    };
+  }
+  function readFields(value, previous) {
+    if (!Array.isArray(value)) return value ?? previous;
+    if (!previous) return null;
+    const next = { ...previous, ...value[0] };
+    for (const key of value[1] || []) delete next[key];
+    return next;
+  }
   function readUpdate(update, previous) {
-    const { context = previous?.context, players: rows, shots: shotRows, ...moving } = update;
+    const { context: roomContext, players: rows, shots: shotRows, ...moving } = update;
+    const context = readFields(roomContext, previous?.context);
     if (!context) return null;
-    const statuses = rows.map((row, index) => row[3] ?? previous?.statuses[index]);
+    const statuses = rows.map((row, index) => readFields(row[3], previous?.statuses[index]));
     if (statuses.some(status => !status)) return null;
     const players = rows.map(([x, y, parts], index) => ({ ...statuses[index], x, y, parts }));
     const shots = [], shotProperties = new Map();
@@ -71,5 +100,5 @@
     }
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
-  return {pack,expand,updates,readUpdate};
+  return {pack,expand,updates,sparseUpdate,readUpdate};
 });

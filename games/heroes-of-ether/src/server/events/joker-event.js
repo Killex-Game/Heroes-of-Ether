@@ -119,7 +119,8 @@ class JokerEvent {
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
-      ws.deltaJoker=protocols.includes("joker-frame-v2");
+      ws.sparseJoker=protocols.includes("joker-frame-v3");
+      ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
       ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
       this.peers.set(id,ws);let lastInput=-Infinity;
       const joined=this.positions.get(id);
@@ -188,7 +189,11 @@ class JokerEvent {
       if(room.resumeAt>at)continue;
       try {
         if (publish) this.tickRoom(room,at);
-        else if (!room.end && !(room.retryAt>at) && !(room.forming && at>=room.deadline)) room.step(at);
+        else if (!room.end && !(room.retryAt>at) && !(room.forming && at>=room.deadline)) {
+          const previous = room.last;
+          room.step(at);
+          if (room.last > previous && !room.end) this.send(room,{now:room.last},true);
+        }
       }
       catch(error) {
         // Do not replay a partially advanced step or stall neighbouring rooms.
@@ -289,7 +294,7 @@ class JokerEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket;
+    let next,updates,fullPacket,deltaPacket,sparsePacket;
 
     for(const id of room.tokens.keys()){
       const ws=this.peers.get(id);
@@ -299,15 +304,25 @@ class JokerEvent {
         if(ws.etherRoom!==room.id){ws.send(room.etherMap);ws.etherRoom=room.id;ws.roster=null;}
         if(ws.compactJoker){
           packed ||= wire.pack(view);
-          if(ws.roster!==packed.roster){ws.send('{"roster":'+packed.roster+'}');ws.roster=packed.roster;}
+          const continuous = previous && ws.lastWireToken === previous.token && ws.roster === previous.roster;
+          if(ws.roster!==packed.roster){
+            const keep = ws.sparseJoker && continuous;
+            ws.send((keep ? '{"keepWireState":true,"roster":' : '{"roster":')+packed.roster+'}');
+            ws.roster=packed.roster;
+          }
           if(ws.deltaJoker){
             if(!updates){
-              updates=wire.updates(packed.frame,previous?.roster===packed.roster ? previous.keys : null);
+              updates=wire.updates(packed.frame,previous?.keys);
               next={token:Symbol(),roster:packed.roster,keys:updates.keys};
             }
-            if(previous && ws.lastWireToken===previous.token && previous.roster===packed.roster){
-              deltaPacket ||= JSON.stringify({battleUpdate:updates.delta,now:payload.now});
-              ws.send(deltaPacket);
+            if(continuous && (ws.sparseJoker || previous.roster===packed.roster)){
+              if (ws.sparseJoker) {
+                sparsePacket ||= JSON.stringify({battleUpdate:wire.sparseUpdate(updates.delta,previous.keys),now:payload.now});
+                ws.send(sparsePacket);
+              } else {
+                deltaPacket ||= JSON.stringify({battleUpdate:updates.delta,now:payload.now});
+                ws.send(deltaPacket);
+              }
             }else{
               fullPacket ||= JSON.stringify({battleUpdate:updates.full,now:payload.now});
               ws.send(fullPacket);

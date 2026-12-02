@@ -35,6 +35,19 @@ test("jitter does not add sweeps, projectile steps or food motion between ordina
   for(const at of [1049,1051,1099,1103,1152,1200,1201]) room.step(at);
   assert.deepEqual(calls,[[1050,.05],[1100,.05],[1150,.05],[1200,.05]]);
 });
+test("intermediate Joker physics publishes fresh motion once and leaves settlement to the regular turn",()=>{
+  let at=1000;
+  const event=new JokerEvent({}, {active:()=>null},()=>at);
+  const room=new JokerBattle([],at),frames=[];
+  room.advance=now=>{if(now>=1200)room.end=now;};
+  event.rooms.add(room);
+  event.tickRoom=(battle,now)=>{battle.step(now);};
+  event.send=(battle,payload,snapshot)=>{assert.equal(snapshot,true);frames.push(payload.now);};
+  try{
+    for(const now of [1000,1049,1050,1051,1100,1150,1151,1199,1250]){at=now;event.tick();}
+    assert.deepEqual(frames,[1050,1150]);
+  }finally{event.close();}
+});
 test("Joker shares the arena skin and VIP or Premium name color on every part through expiration",()=>{
   const colors=require("../../public/shared/player-identity");
   const service=new JokerEvent({data:{profiles:{}}},{active:()=>({id:"test",manifest:{contentPack:"joker-v1"}})},()=>1000);

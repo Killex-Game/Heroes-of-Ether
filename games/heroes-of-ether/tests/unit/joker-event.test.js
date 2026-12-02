@@ -199,11 +199,11 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   const wire=require("../../public/shared/joker-wire");
   const room=make(2),[a,b]=room.players;
   room.tokens=new Map([[a.id,"a"],[b.id,"b"]]);
-  function client(){
-    return {readyState:1,bufferedAmount:0,compactJoker:true,deltaJoker:true,
+  function client(sparseJoker = true){
+    return {readyState:1,bufferedAmount:0,compactJoker:true,deltaJoker:true,sparseJoker,
       send(text){
         const msg=JSON.parse(text);
-        if(msg.roster){this.receivedRoster=msg.roster;this.state=null;}
+        if(msg.roster){this.receivedRoster=msg.roster;this.kept=!!msg.keepWireState;if(!this.kept)this.state=null;}
         if(msg.battleUpdate){
           this.update=msg.battleUpdate;
           this.state=wire.readUpdate(this.update,this.state);
@@ -228,14 +228,39 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   room.ruby.x+=1;
   send(1200);
   assert.equal(first.update.players[0].length,4);
+  assert.deepEqual(first.update.players[0][3], [{damage:a.damage}]);
+  assert.deepEqual(first.update.context, [{ruby:room.ruby}]);
   second.bufferedAmount=0;
   send(1300);
   assert(second.update.context);
   room.split(a,1400);
   send(1400);
-  assert(first.update.context);
-  peers.set(b.id,client());
+  assert(first.kept);
+  peers.set(b.id,client(false));
   send(1500);
   assert(peers.get(b.id).update.context);
+  room.players.reverse();
+  send(1600);
+  assert(first.kept);
+  assert.equal(peers.get(b.id).kept,false);
+  first.bufferedAmount=65536;
+  room.players.reverse();
+  send(1700);
+  first.bufferedAmount=0;
+  send(1800);
+  assert(!first.kept);
+  assert(first.update.context && !Array.isArray(first.update.context));
   assert.equal(wire.readUpdate({players:[[1,2,[]]]},null),null);
+  assert.equal(wire.readUpdate({context:[{count:1}],players:[],shots:[]},null),null);
+});
+test("a status field removed from the next sparse frame disappears from the decoded state",()=>{
+  const wire=require("../../public/shared/joker-wire");
+  const context={id:"room",old:true},status={hp:3,old:true};
+  const previous=wire.readUpdate({context,players:[[1,2,[],status]],shots:[]});
+  const next=wire.sparseUpdate({context:{id:"room"},players:[[2,3,[],{hp:3}]],shots:[]},
+    {contextKey:JSON.stringify(context),playerKeys:[JSON.stringify(status)]});
+  const actual=wire.readUpdate(next,previous);
+  assert.deepEqual(actual.context,{id:"room"});
+  assert.deepEqual(actual.statuses,[{hp:3}]);
+  assert.deepEqual(previous.statuses,[{hp:3,old:true}]);
 });

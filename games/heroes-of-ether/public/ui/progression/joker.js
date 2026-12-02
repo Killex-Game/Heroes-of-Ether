@@ -259,12 +259,13 @@
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
     const protocols=["view."+JokerTransition.view,"joker-frame-v1"];
     if(typeof JokerWire.readUpdate==="function")protocols.push("joker-frame-v2");
+    if(typeof JokerWire.sparseUpdate==="function")protocols.push("joker-frame-v3");
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",protocols);ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
     let roster=null, wireState=null, etherMap=[], previousMask=null;
     socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
-      if(m.roster){roster=m.roster;wireState=null;return;}
+      if(m.roster){roster=m.roster;if(!m.keepWireState)wireState=null;return;}
       if(m.battleUpdate){
         wireState=JokerWire.readUpdate(m.battleUpdate,wireState);
         if(!wireState || !roster){socket.close();return;}
