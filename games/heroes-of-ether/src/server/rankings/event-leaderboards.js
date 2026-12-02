@@ -1,5 +1,6 @@
 "use strict";
 const { copyProfile } = require("../profiles/owned-profile-draft");
+const { PlayerRankingIndex, rank } = require("./player-ranking-index");
 
 const lite = require("../accounts/lite-account");
 const history = require("../profiles/transaction-history");
@@ -81,6 +82,30 @@ function leaders(data, run, day) {
     .filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id))
     .map((r, index) => ({ ...r, rank: index + 1 }));
+}
+const liveIndexes = new WeakMap();
+function liveStandings(store, run, day, viewer) {
+  let index = liveIndexes.get(store);
+  if (!index) {
+    index = new PlayerRankingIndex(2);
+    liveIndexes.set(store, index);
+  }
+  const pack = run.manifest.contentPack, definition = definitions[pack];
+  const project = (profile, key) => {
+    if (profile.testBot) return null;
+    const score = definition.score(profile, run.id, day, run);
+    return score > 0 ? { key, id: profile.id, score, secondary: 0 } : null;
+  };
+  const board = JSON.stringify([pack, run.id, run.startsAt, day]);
+  const rows = index.read(board, store.data.profiles, project, !!store.journal);
+  const currentViewer = viewer && (store.byId?.(viewer.id) || viewer);
+  const place = currentViewer ? rank(rows, project(currentViewer)) : 0;
+  const entry = (row, i) => ({ id: row.id, score: row.score, rank: i + 1 });
+  return {
+    total: rows.length,
+    top: rows.slice(0, 100).map(entry),
+    mine: place ? entry(rows[place - 1], place - 1) : null,
+  };
 }
 function due(data, manager, at) {
   if (!manager || !runs(manager).length) return false;
@@ -249,8 +274,11 @@ function view(store, profile, page = 1) {
     wholeEvent = definition.period === "event",
     result = wholeEvent ? store.data.eventRankingResults?.[run.id]
       : store.data.eventDailyRankingResults?.[resultKey(run.id, day)];
-  const entries = result?.entries || leaders(store.data, run, day),
-    top = entries.slice(0, 100);
+  const { top, total, mine } = result ? {
+    total: result.entries.length,
+    top: result.entries.slice(0, 100),
+    mine: result.entries.find(entry => entry.id === profile.id) || null,
+  } : liveStandings(store, run, day, profile);
   const pages = Math.max(1, Math.ceil(top.length / 10)),
     current = Math.max(1, Math.min(pages, Number.isInteger(Number(page)) ? Number(page) : 1));
   const identity = (entry) => {
@@ -269,8 +297,8 @@ function view(store, profile, page = 1) {
     prizes: definition.prizes,
     page: current,
     pages,
-    total: entries.length,
-    mine: entries.find((r) => r.id === profile.id) || null,
+    total,
+    mine,
     rows: top.slice((current - 1) * 10, current * 10).map(identity),
   };
 }
@@ -329,4 +357,4 @@ function validate(data) {
     }
   }
 }
-module.exports = { due, settle, view, validate, leaders, dayAt, dayEnd, resultKey, jokerDays, jokerPrizes:definitions["joker-v1"].prizes };
+module.exports = { due, settle, view, validate, leaders, liveStandings, dayAt, dayEnd, resultKey, jokerDays, jokerPrizes:definitions["joker-v1"].prizes };

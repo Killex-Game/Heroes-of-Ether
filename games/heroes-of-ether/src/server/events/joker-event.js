@@ -60,7 +60,7 @@ class JokerEvent {
     const standings=this.topCache;
     if(run&&(!standings||standings.id!==run.id||standings.day!==rankings.dayAt(at)||standings.until<=at)){
       const day=rankings.dayAt(at);
-      const rows=rankings.leaders(this.store.data,run,day).slice(0,100).map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
+      const rows=rankings.liveStandings(this.store,run,day).top.map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
       this.topCache={id:run.id,day,until:at+5000,rows};
     }
     return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
@@ -321,19 +321,20 @@ class JokerEvent {
               if (ws.sparseJoker) {
                 sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
                 if(ws.motionJoker&&previous.motion){
-                  motionPacket ||= JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now});
-                  ws.send(motionPacket);
+                  // All peers on this baseline receive the same UTF-8 text frame.
+                  motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
+                  ws.send(motionPacket, {binary:false});
                 }else{
-                  sparsePacket ||= JSON.stringify({battleUpdate:sparse,now:payload.now});
-                  ws.send(sparsePacket);
+                  sparsePacket ||= Buffer.from(JSON.stringify({battleUpdate:sparse,now:payload.now}));
+                  ws.send(sparsePacket, {binary:false});
                 }
               } else {
-                deltaPacket ||= JSON.stringify({battleUpdate:updates.delta,now:payload.now});
-                ws.send(deltaPacket);
+                deltaPacket ||= Buffer.from(JSON.stringify({battleUpdate:updates.delta,now:payload.now}));
+                ws.send(deltaPacket, {binary:false});
               }
             }else{
-              fullPacket ||= JSON.stringify({battleUpdate:updates.full,now:payload.now});
-              ws.send(fullPacket);
+              fullPacket ||= Buffer.from(JSON.stringify({battleUpdate:updates.full,now:payload.now}));
+              ws.send(fullPacket, {binary:false});
             }
             ws.lastWireToken=next.token;
             continue;

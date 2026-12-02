@@ -23,3 +23,7 @@ dialog.joker-event-layer[open] {
   display: block; background: #302034;
 }
 .joker-event-layer iframe {display:block;width:100%;height:100%;border:0;}
+
+/* The opaque event dialog owns the viewport. Resume the lobby's layout and
+   animations as soon as the dialog closes. Other top-layer dialogs stay live. */
+body:has(> dialog.joker-event-layer[open]) main#lobby { display: none; }
