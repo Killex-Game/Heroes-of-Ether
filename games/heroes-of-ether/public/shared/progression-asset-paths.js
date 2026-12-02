@@ -83,6 +83,7 @@
     prince: [198, 157], king: [194, 174], emperor: [202, 181], boss: [208, 186],
   }).map(([id, bounds]) => [id, Object.freeze(bounds)])));
   return Object.freeze({
+    currencyKey: key => key === "bucks" ? "ether" : key,
     rankBounds: (id) => rankBounds[id] || null,
     achievement: (id, size = 128) =>
       id.startsWith("joker_") ? `assets/achievements/illustrated-v2/${id}.webp` :

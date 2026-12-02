@@ -1,4 +1,5 @@
 "use strict";
+const {currencyKey: currencyArtKey} = require("../../../public/shared/progression-asset-paths");
 const { BOOSTERS } = require("../boosters/booster-catalog");
 const { CHESTS, DAY } = require("../../../public/shared/clan-competition-rules");
 
@@ -55,14 +56,14 @@ const week = [
   ],
 ];
 const labels = {coins:"монет", crystals:"кристаллов", greatness:"величия", vipHours:"ч VIP"};
-const currencyArt = id => "assets/menu-icons/128/currency_" + id + ".webp";
+const currencyArt = id => "assets/menu-icons/128/currency_" + currencyArtKey(id) + ".webp";
 const chestArt = tier => "assets/chests/prism-unified-v4/128/clan-" + tier + ".webp";
 function describe(reward) {
   return Object.entries(reward).map(([id, n]) =>
     id === "secretChest" ? "Секретный сундук" : id === "chest" ? CHESTS[n].name : labels[id] ? n + " " + labels[id] : BOOSTERS.get(id).name + " ×" + n
   ).join(", ");
 }
-function offerList(index) {
+function offerList(index, catalog = BOOSTERS) {
   return week[index].map((row, slot) => {
     let name, cost, reward, icon;
     if (slot < 2) {
@@ -76,7 +77,7 @@ function offerList(index) {
       cost = {amount:row[1]}; reward = {chest:row[0], ...row[2]}; icon = chestArt(row[0]);
     }
     const artwork = Object.entries(reward).map(([id, count]) => ({
-      ...(BOOSTERS.has(id) && {hint:{name:BOOSTERS.get(id).name, usage:BOOSTERS.get(id).usage}}),
+      ...(BOOSTERS.has(id) && {hint:{name:catalog.get(id).name, usage:catalog.get(id).usage}}),
       icon: id === "chest" ? chestArt(count) : labels[id] ? currencyArt(id) : BOOSTERS.get(id).icon,
       count: id === "chest" ? 1 : count,
     }));
@@ -89,10 +90,10 @@ const potionCoins = { id:"potion-coins", name:"Зелья на монеты", co
   reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
 const potionCrystals = { id:"potion-crystals", name:"Зелья на кристаллы", cost:{potions:true,amount:3,variable:true},
   reward:{crystals:50}, icon:currencyArt("crystals"), description:"За каждые 3 выбранных зелья ты получишь 50 кристаллов." };
-function rotation(now) {
+function rotation(now, catalog = BOOSTERS) {
   const moscow = now + 3 * 3600000, dayNumber = Math.floor(moscow / DAY);
   const weekday = (new Date(moscow).getUTCDay()+6)%7;
   return {day:new Date(moscow).toISOString().slice(0,10), until:(dayNumber+1)*DAY-3*3600000,
-    offers:[...offerList(weekday),secret,potionCoins,potionCrystals]};
+    offers:[...offerList(weekday, catalog),secret,potionCoins,potionCrystals]};
 }
 module.exports = { rotation, offerList, describe };

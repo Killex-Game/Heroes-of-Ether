@@ -20,9 +20,9 @@
     {
       "source": "currency-source.png",
       "files": [
-        "public/assets/menu-icons/64/currency_bucks.webp",
-        "public/assets/menu-icons/128/currency_bucks.webp",
-        "public/assets/menu-icons/256/currency_bucks.webp"
+        "public/assets/menu-icons/64/currency_ether.webp",
+        "public/assets/menu-icons/128/currency_ether.webp",
+        "public/assets/menu-icons/256/currency_ether.webp"
       ],
       "export": "Trim transparent border, fit with preserved aspect ratio, 6% transparent padding on each edge. WebP quality 96 alphaQuality 100."
     }

@@ -1,5 +1,5 @@
 "use strict";
-// Usage: node scripts/art/build-emote-motion.cjs [path-to-playwright-core]
+// Usage: node scripts/artwork/build-emote-motion.cjs [path-to-playwright-core]
 // Original artwork is read-only. This atlas precomputes the approved small
 // rotations so software Canvas backends do not rotate every split cell.
 const fs = require("node:fs"), path = require("node:path"), crypto = require("node:crypto");

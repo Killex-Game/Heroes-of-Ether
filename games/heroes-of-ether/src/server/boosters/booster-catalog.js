@@ -33,7 +33,7 @@ const eventSpecials = [
   icon: "assets/boosters/event-specials/" + id + ".webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
   laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 100, minDrain: 10, maxDrain: 30, speedMultiplier: 0.6 },
-  nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160 },
+  nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160, scatterMass: 250 },
   ice_shield: { kind: "shield", target: "self", durationMs: 20000 },
   rose: { kind: "rose", target: "direction", durationMs: 40000, flightMs: 3600, maxDistance: 648, flightSpeed: 180 },
   magician_card: { kind: "card", target: "direction", flightMs: 2400, maxDistance: 432, flightSpeed: 180 },
@@ -69,6 +69,8 @@ const implementations = {
     flightMs: 3750,
     maxDistance: 750,
     pullTarget: "opponent",
+    pullDistance: BOOSTER_RULES.HOOK_PULL_DISTANCE,
+    pullSpeed: BOOSTER_RULES.HOOK_SPEED,
   },
   harpoon: {
     kind: "pull",
@@ -76,6 +78,8 @@ const implementations = {
     flightMs: 7000,
     maxDistance: 400,
     pullTarget: "self",
+    pullSpeed: BOOSTER_RULES.HARPOON_SPEED,
+    pullMs: BOOSTER_RULES.PULL_MS,
     pullOnMiss: true,
   },
   web: {
@@ -137,6 +141,7 @@ const implementations = {
   fire: {
     kind: "fire",
     destroyAtOrBelowMass: 300,
+    baseFireFraction: 0.5,
     flightSpeed: 200,
     flightMs: 3000,
     maxDistance: 600,
@@ -157,10 +162,10 @@ const implementations = {
     minHitMass: 10,
     splitLimitDamage: 0.2,
   },
-  vortex: { kind: "vortex", target: "self", durationMs: 10000 },
+  vortex: { kind: "vortex", target: "self", durationMs: 10000, pullSpeed: 200 },
   awl: { kind: "awl", flightSpeed: 200, maxDistance: 400 },
   clan_shield: { kind: "shield", target: "self", durationMs: 30000 },
-  fire_sword: { kind: "sword", flightSpeed: 200, maxDistance: 400 },
+  fire_sword: { kind: "sword", flightSpeed: 200, maxDistance: 400, swordShare: 0.7 },
 };
 for (const id of [
   "rocket",
@@ -295,9 +300,9 @@ const BOOSTERS = new Map(
     }),
   ]),
 );
-function publicCatalog() {
+function publicCatalog(boosters = BOOSTERS) {
   return {
-    items: [...BOOSTERS.values()].map(
+    items: [...boosters.values()].map(
       ({
         id,
         name,

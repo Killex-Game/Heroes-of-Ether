@@ -54,8 +54,8 @@ function consumeThorn(p) {
 function damageFactor(p) {
   return (active(p) ? 1 - p.pet.stats.resistance / 100 : 1) * (1 - (alchemy.modifiers(p).resistance || 0));
 }
-function fireFraction(p) {
-  return active(p) && p.pet.stats.firePercent > 0 ? p.pet.stats.firePercent / 100 : 0.5;
+function fireFraction(p, base = 0.5) {
+  return active(p) && p.pet.stats.firePercent > 0 ? p.pet.stats.firePercent / 100 : base;
 }
 function positiveFactor(p) {
   return active(p) && p.pet.id === "manya" && p.account?.vip ? 1.2 : 1;
@@ -85,8 +85,9 @@ function tick(arena, p, now) {
     const gift = alchemy.prepare(p, { kind: "shield", target: "self", durationMs: 1 }, now);
     let applied = false;
     if (!arena.hasEffect(p, "shield", now)) {
-      const shield = BOOSTERS.get(pet.stats.shieldId);
+      const shield = arena.boosters.get(pet.stats.shieldId);
       p.effects[shield.id] = now + alchemy.prepare(p, shield, now).booster.durationMs;
+      if (shield.speedBonus !== undefined) (p.effectStrengths ||= {})[shield.id] = shield.speedBonus;
       applied = true;
       require('../arena/quest-actions').record(arena,p,'petShield',null,shield.id);
     }
@@ -145,13 +146,12 @@ function use(arena, p, message, now) {
     throw new BoosterError("Подожди мгновение перед повтором этого бустера.", 409);
   let apply, prepared;
   if (kind === "carrot") {
-    const { massLimitForLevel } = require("../arena/arena-simulation");
-    if (arena.bodies(p).every((part) => part.mass >= massLimitForLevel(p.level)))
+    if (arena.bodies(p).every((part) => arena.massCapacity(p, part) <= 0))
       throw new BoosterError("Достигнут предел массы этой части.");
     prepared = alchemy.prepare(p, { kind: "mass", amount: 500 }, now);
     apply = () => gainMassEvenly(arena, p, Math.floor(prepared.booster.amount * giftEffects.arena(p, "outgoing")), now);
   } else {
-    const booster = projectile(kind,pet);
+    const booster = projectile(kind, pet, arena.boosters);
     prepared = alchemy.prepare(p, booster, now);
     apply = arena.combat.prepare(p, prepared.booster, message, now);
   }
@@ -193,14 +193,15 @@ function snapshot(p, now, includeHud = true) {
     cooldownMs: Math.max(0, readyAt(p, pet.id === "zaya" ? "carrot" : "glove") - now),
   };
 }
-function projectile(kind,pet) {
-  const standard = BOOSTERS.get(kind === "claw" ? "awl" : kind === "glove" ? "axe" : "fire");
+function projectile(kind, pet, catalog = BOOSTERS) {
+  const standard = catalog.get(kind === "claw" ? "awl" : kind === "glove" ? "axe" : "fire");
   return {
     id: rules.abilities[kind].id,
     kind: kind === "fire" ? "fire" : kind === "claw" ? "awl" : "divide",
     pieces: 2,
     flightMs: standard.flightMs,
-    flightSpeed: kind === "fire" ? standard.flightSpeed : 200,
+    flightSpeed: standard.flightSpeed,
+    ...(kind === "fire" ? {baseFireFraction:standard.baseFireFraction, destroyAtOrBelowMass:standard.destroyAtOrBelowMass} : {}),
     maxDistance: standard.maxDistance,
     pet: true,
     firePercent: pet?.stats.firePercent,

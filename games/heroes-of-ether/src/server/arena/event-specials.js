@@ -25,6 +25,10 @@ function turnAim(x,y,quarters) {
   if (quarters===2) return {x:-x,y:-y};
   return {x:y,y:-x};
 }
+function slowByLaser(combat, player, speed) {
+  player.laserSpeedMultiplier = combat.laserSlowed.has(player) ? Math.min(player.laserSpeedMultiplier ?? 1, speed) : speed;
+  combat.laserSlowed.add(player);
+}
 function laser(combat, shot, now) {
   const arena = combat.arena, owner = combat.alive(shot.ownerId, shot.ownerLife);
   if (!owner || owner.isRemnant) return false;
@@ -40,11 +44,12 @@ function laser(combat, shot, now) {
       shot.dy = aim.y / length;
     }
   }
+  const rule = shot.effectBooster || arena.boosters.get("laser");
   const active = now < shot.landsAt;
-  if (active) combat.laserSlowed.add(owner);
+  if (active) slowByLaser(combat, owner, rule.speedMultiplier);
   const x = shot.x = Math.max(0, Math.min(arena.world.width, source.x + source.radius * shot.dx));
   const y = shot.y = Math.max(0, Math.min(arena.world.height, source.y + source.radius * shot.dy));
-  const { reach, tickMs, minDrain, maxDrain } = BOOSTERS.get("laser");
+  const { reach, tickMs, minDrain, maxDrain } = rule;
   const contacts = [];
   combat.hit(shot, x, y, x + shot.dx * reach, y + shot.dy * reach, now, contacts);
   contacts.sort((a, b) => a.t - b.t || a.key.localeCompare(b.key));
@@ -59,7 +64,7 @@ function laser(combat, shot, now) {
   const changed = new Set();
   for (const { player, part, key } of contacts) {
     if (player.isRemnant || player.protectedUntil > now || player.effects.ice_shield > now) continue;
-    if (active) combat.laserSlowed.add(player);
+    if (active) slowByLaser(combat, player, rule.speedMultiplier);
     const clock = previous?.get(key) || { elapsed: 0, remainder: 0 };
     shot.laserContacts.set(key, clock);
     clock.elapsed += dt;
@@ -95,6 +100,7 @@ function scatterNut(arena, shot, now) {
   // retain this single burst until space becomes available.
   const slots = arena.reserveFeedSpace(10, now, true);
   if (!slots) return false;
+  const mass = shot.effectBooster?.scatterMass ?? BOOSTERS.get("nut").scatterMass;
   const phase = arena.random() * 2 * Math.PI;
   for (let i = 0; i < slots; i++) {
     const angle = phase + i * Math.PI * 2 / slots, distance = 18 + arena.random() * 30;
@@ -102,13 +108,13 @@ function scatterNut(arena, shot, now) {
       id: "e" + (++arena.etherSequence).toString(36),
       x: Math.max(6, Math.min(arena.world.width - 6, shot.x + Math.cos(angle) * distance)),
       y: Math.max(6, Math.min(arena.world.height - 6, shot.y + Math.sin(angle) * distance)),
-      value: Math.floor(250 / slots) + Number(i < 250 % slots), radius: 6, color: "#ffbd38", artValue: "nut-cluster",
+      value: Math.floor(mass / slots) + Number(i < mass % slots), radius: 6, color: "#ffbd38", artValue: "nut-cluster",
     }));
   }
   return true;
 }
 
-function rose(arena, p, now) {
+function rose(arena, p, now, duration = arena.boosters.get("rose").durationMs) {
   if (p.effects.cake || p.effects.easter_egg) {
     arena.boosterEffects.tick(p, now);
     delete p.effects.cake;
@@ -118,7 +124,7 @@ function rose(arena, p, now) {
     p.cakeRemainder = 0;
   }
   if (!(p.effects.rose >= now)) p.roseStartedAt = now;
-  p.effects.rose = now + 40000;
+  p.effects.rose = now + duration;
   p.roseEndsAt = p.effects.rose;
 }
 
@@ -136,11 +142,12 @@ function deal(arena, target, now, pool = hands) {
     target.damageTicks = (target.damageTicks || []).filter(e => e.kind !== "poison");
   }
   for (const id of ids) {
-    const b = BOOSTERS.get(id);
+    const b = arena.boosters.get(id);
     if (b.kind === "rose") { rose(arena, target, now); continue; }
     if (["cake", "lock", "poison"].includes(b.kind)) { arena.boosterEffects.apply(target, b, now, true); continue; }
     if (b.kind === "easter_growth") {
       arena.boosterEffects.tick(target, now);
+      target.easterTickMs = b.tickMs;
       target.nextEasterAt = now + b.tickMs;
       target.easterGiftFactor = 1; target.easterAlchemyAmount = b.amount;
     } else if (b.kind === "shield") {
@@ -169,7 +176,7 @@ function iceAura(arena, owner, now) {
     if (!touching) continue;
     near.add(target.lifeId);
     if (owner.iceNearby?.has(target.lifeId)) continue;
-    const b = passives.incoming(target, alchemy.incoming(target, gifts.adjust(BOOSTERS.get("freeze"), gifts.arena(target, "incoming"))));
+    const b = passives.incoming(target, alchemy.incoming(target, gifts.adjust(arena.boosters.get("freeze"), gifts.arena(target, "incoming"))));
     const reduction = require("../../../public/shared/accessory-catalog").bonus(target.outfit, "freezeReduction");
     target.effects.freeze = Math.max(target.effects.freeze || 0, now + Math.floor(b.durationMs * (1 - reduction / 100)));
     require("./quest-actions").record(arena, owner, "freezeHits", target);

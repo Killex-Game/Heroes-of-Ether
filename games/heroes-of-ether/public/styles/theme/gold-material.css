@@ -1,7 +1,7 @@
 /* Only the owner-selected material families. Source images stay unchanged. */
 img[src*="/currency-packs/"],
 img[src*="/currency_coins."],
-img[src*="/currency_bucks."],
+img[src*="/currency_ether."],
 img[src*="/currency_crystals."] {
   filter: url(#killex-saturated-gold);
 }

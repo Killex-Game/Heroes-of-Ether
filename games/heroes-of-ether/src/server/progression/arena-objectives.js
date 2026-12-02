@@ -10,8 +10,8 @@ function select(rows) {
   return (unfinished.length ? unfinished : available).reduce((best, q) =>
     !best || q.priority > best.priority ? q : best, null);
 }
-function view(p, manager, at) {
-  const q = quests.ensure({ id: p.id, level: p.level, quests: p.quests }, at);
+function view(p, manager, at, physics) {
+  const q = quests.ensure({ id: p.id, level: p.level, quests: p.quests }, at, physics);
   const expiresAt = (Math.floor((at + 10800000) / 86400000) + 1) * 86400000 - 10800000;
   const daily = select(q.items.map(row => {
     const def = definitions.get(row.questId);

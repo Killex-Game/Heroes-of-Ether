@@ -795,6 +795,7 @@
       }
       if (message.type === "welcome" && typeof message.id === "string") {
         arenaPicker.joined();
+        if ((message.mechanicsRevision || 0) > (boosterUI?.catalog?.mechanicsRevision || 0)) boosterUI?.load(true);
         myId = message.id;
         acceptWorld(message.world);
         backgroundView.select(message.backgroundId);
@@ -812,6 +813,7 @@
       } else if (
         message.type === "profile" ||
         message.type === "boosterResult" ||
+        message.type === "boosterCatalogUpdate" ||
         message.type === "turboResult"
       ) {
         boosterUI?.receive(message);
@@ -1316,7 +1318,7 @@
         y: clamp(y, 0, world.height),
       })
     )
-      nextFeedAt = now + 200;
+      nextFeedAt = now + (me.feedCooldownMs ?? 200);
   }
   addEventListener("keydown", (event) => {
     if (event.isComposing) return;

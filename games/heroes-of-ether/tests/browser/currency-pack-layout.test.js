@@ -39,9 +39,12 @@ const app = createGameServer({
           gender: "unspecified",
           requestId: randomUUID(),
         });
+        profiles.finishLobbyGuide(auth.token, randomUUID());
         const profile = profiles.find(auth.token);
+        profile.loginReward = {date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()),day:1};
         profile.account = fresh();
         profile.account.vipUntil = profile.account.premiumUntil = Date.now() + WEEK;
+        profile.seenPromotionIds = [...profiles.view(profile).promotions];
         const context = await browser.newContext();
         await context.addCookies([
           { name: "sferorumiya_session", value: auth.token, url, httpOnly: true },

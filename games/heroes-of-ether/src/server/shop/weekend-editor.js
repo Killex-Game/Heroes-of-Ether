@@ -7,7 +7,7 @@ const fail = (text, status=400) => { throw new BoosterError(text,status); };
 const currencies = [
   {kind:'currency',id:'coins',name:'Монеты',icon:'assets/menu-icons/128/currency_coins.webp'},
   {kind:'currency',id:'crystals',name:'Кристаллы',icon:'assets/menu-icons/128/currency_crystals.webp'},
-  {kind:'currency',id:'bucks',name:'Эфир',icon:'assets/menu-icons/128/currency_bucks.webp'},
+  {kind:'currency',id:'bucks',name:'Эфир',icon:'assets/menu-icons/128/currency_ether.webp'},
 ];
 const choices = Object.freeze([...currencies, ...BOOSTERS.values()].map(b=>b.kind==='currency'?b:{kind:'booster',id:b.id,name:b.name,icon:b.icon}));
 const freeze = value => { if(value&&typeof value==='object'){Object.values(value).forEach(freeze);Object.freeze(value);}return value; };

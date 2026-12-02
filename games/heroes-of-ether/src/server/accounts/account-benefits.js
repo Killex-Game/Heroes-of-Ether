@@ -1,17 +1,18 @@
 /* Сроки VIP/Premium, множители наград и ежедневные бонусы. */
 "use strict";
+const physicsRules = require("../arena/physics-rules");
 const WEEK = 7 * 86400000;
 const { accountLoginRewards } = require("../../../public/shared/virtual-product-catalog");
 const loginRewardDay = (at) => Math.floor((at + 3 * 3600000) / 86400000);
 const loginRewardResetAt = (at) => (loginRewardDay(at) + 1) * 86400000 - 3 * 3600000;
 const integer = (n) => Number.isSafeInteger(n) && n >= 0;
-function benefits(p, at = Date.now()) {
+function benefits(p, at = Date.now(), physics = physicsRules.defaults) {
   const vip = (p.account?.vipUntil || 0) > at,
     premium = (p.account?.premiumUntil || 0) > at;
   return {
     vip,
     premium,
-    startMass: (vip ? 50 : 0) + (premium ? 100 : 0) || 20,
+    startMass: physicsRules.startMass(physics, {vip, premium}),
     xpPercent: vip ? 200 : 0,
     absorptionXpMultiplier: vip ? 3 : 1,
     greatnessMultiplier: premium ? 2 : 1,
@@ -59,10 +60,13 @@ function fresh() {
   // Старые отметки входа сохраняются для совместимости; величие за вход больше не выдаётся.
   return { vipUntil: 0, premiumUntil: 0, dailyDay: null, dailyAmount: 0 };
 }
-function publicAccount(p, at = Date.now()) {
+function publicAccount(p, at = Date.now(), physics = physicsRules.defaults) {
   const today = loginRewardDay(at);
   return {
-    ...benefits(p, at),
+    ...benefits(p, at, physics),
+    ...(physics.vipStartMass === physicsRules.defaults.vipStartMass &&
+        physics.premiumStartMass === physicsRules.defaults.premiumStartMass ? {} :
+      {startMassByStatus: {vip: physics.vipStartMass, premium: physics.premiumStartMass}}),
     vipUntil: p.account?.vipUntil || 0,
     premiumUntil: p.account?.premiumUntil || 0,
     currencyBonusResetAt: loginRewardResetAt(at),

@@ -89,7 +89,7 @@ function critical(p, booster, random) {
   const result = {...booster, accessoryCritical: 2};
   for (const key of ["amount", "fraction", "splitLimitDamage", "growthFraction", "speedBonus", "pushDistance", "fireFraction"])
     if (Number.isFinite(result[key])) result[key] *= 2;
-  if (Number.isFinite(result.multiplier)) result.multiplier = 1 + 2 * (result.multiplier - 1);
+  if (Number.isFinite(result.multiplier)) result.multiplier = Math.max(0, 1 + 2 * (result.multiplier - 1));
   return result;
 }
 module.exports = { speed, shieldBroken, petReserve, advancePet, outgoing, incoming, start, tick, chance, critical };

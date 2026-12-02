@@ -59,7 +59,7 @@
       header.append(chestArt, copy);
       const rewards = el("div", "title-road-rewards");
       for (const [currency, label] of [["coins", "монет"], ["crystals", "кристаллов"], ["bucks", "эфира"]])
-        rewards.append(prize(`assets/menu-icons/64/currency_${currency}.webp?art=20261123-interface-art`, number(t[currency]), label));
+        rewards.append(prize(`assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`, number(t[currency]), label));
       const contents = el("div", "title-road-contents");
       contents.append(el("strong", "", "Бустеры: " + number(t.boosters)), el("p", "", t.contents));
       const appearance = el("div", "title-road-appearance");

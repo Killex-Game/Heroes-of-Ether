@@ -1,5 +1,5 @@
 "use strict";
-const { ArenaProgressShards, laneFor } = require("./arena-progress-shards");
+const { ArenaProgressShards, laneFor, calculationContext } = require("./arena-progress-shards");
 const { profileKeys } = require("./profile-index");
 const { copyRecord } = require("./copy-record");
 const tableDeltas = require("./immutable-table-delta");
@@ -20,8 +20,7 @@ class BatchedArenaProgressShards extends ArenaProgressShards {
     if (this.pending) throw Error("Concurrent batched progress preparation");
     this.pending = true;
     const started = performance.now(), base = store.data;
-    const ctx = { options: Object.fromEntries(optionKeys.map(k => [k, store[k]])),
-      events: store.events?.data, rankingReady: store.eventRankingReady?.() !== false };
+    const ctx = calculationContext(store, optionKeys);
     try {
       const keys = profileKeys(base.profiles), selected = [];
       const groups = Array.from({ length: this.count }, () => ({ input: { profiles: {}, clans: {} }, batches: [], active: false }));

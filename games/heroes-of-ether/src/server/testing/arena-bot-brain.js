@@ -318,7 +318,7 @@ class BotBrain {
     let score = 0,
       aim = escape;
     if (b.kind === "mass") {
-      if (body.mass >= massLimitForLevel(p.level)) return null;
+      if (body.mass >= massLimitForLevel(p.level, a.physics)) return null;
       score = danger
         ? 85
         : body.mass < 450

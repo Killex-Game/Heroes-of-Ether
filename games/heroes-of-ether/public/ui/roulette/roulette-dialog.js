@@ -164,7 +164,7 @@
         const buy = button("Купить", () => this.buyTickets(currency), "sf-button sf-secondary");
         amount.oninput = () => this.updateTicketControl(currency);
         card.append(
-          image(`assets/menu-icons/128/currency_${currency}.webp?art=20261123-interface-art`),
+          image(`assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`),
           el("strong", "", `1 билет = ${price} ${label}`),
           limit,
           amount,

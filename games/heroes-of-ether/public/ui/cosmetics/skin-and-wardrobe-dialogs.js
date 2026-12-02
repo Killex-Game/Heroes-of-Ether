@@ -268,7 +268,11 @@
       this.accessoryList.setAttribute("role", "region");
       this.accessoryList.setAttribute("aria-label", "Аксессуары гардероба");
       content.append(this.accessoryList);
-      for (const item of window.KillexAccessories.items) {
+      this.buildAccessoryCards = () => {
+        this.accessoryList.replaceChildren(); this.accessoryCards.clear(); this.accessoryButtons.clear();
+        this.accessoryOrder = null;
+        this.wardrobeCatalogRevision = window.KillexAccessories.revision;
+        for (const item of window.KillexAccessories.items) {
         const card = el("article", "accessory-card");
         card.dataset.accessoryId = item.id;
         const image = el("img", "accessory-art");
@@ -290,7 +294,9 @@
         this.accessoryList.append(card);
         this.accessoryCards.set(item.id, card);
         this.accessoryButtons.set(item.id, action);
-      }
+        }
+      };
+      this.buildAccessoryCards();
       this.wardrobeStatus = el("p", "wardrobe-status");
       this.wardrobeStatus.setAttribute("role", "status");
       content.append(this.wardrobeStatus);
@@ -391,6 +397,7 @@
       this.renderSelection();
       const api = window.KillexAccessories,
         worn = api.outfit(this.profile?.wardrobe?.equipped);
+      if (this.wardrobeCatalogRevision !== api.revision) this.buildAccessoryCards();
       this.accessoryList.dataset.collectionKey = this.category;
       const ownedIds = new Set(this.profile?.wardrobe?.owned || []),
         priority = (item) => (ownedIds.has(item.id) ? 0 : item.eventReward ? 2 : 1),
@@ -407,7 +414,7 @@
           control = this.accessoryButtons.get(item.id),
           card = this.accessoryCards.get(item.id);
         card.hidden = item.slot !== this.category ||
-          ((item.eventReward || item.previewOnly) && !owned);
+          ((item.eventReward || item.previewOnly || (item.studioOnly && !item.titleDegree && !item.onSale)) && !owned);
         card.dataset.equipped = String(equipped);
         card.dataset.newItem = String(
           owned && !this.profile?.wardrobe?.seen?.includes("accessory:" + item.id),
@@ -552,7 +559,7 @@
         const action = button("sf-button", "", () => (owned ? onCollection() : onBuy(collection)));
         const text = el("span"),
           icon = el("img", "booster-price-icon");
-        icon.src = "assets/menu-icons/64/currency_" + collection.currency + ".webp";
+        icon.src = "assets/menu-icons/64/currency_" + window.KillexProgressionArt.currencyKey(collection.currency) + ".webp";
         icon.alt = { coins: "монет", crystals: "кристаллов", bucks: "эфира" }[collection.currency];
         action.append(text, icon);
         footer.append(note, action);

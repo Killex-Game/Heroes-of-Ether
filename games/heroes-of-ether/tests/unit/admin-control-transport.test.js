@@ -9,6 +9,15 @@ test('control signatures bind the endpoint, method, scope, time and a single loo
  assert.throws(()=>new Verifier(key,()=>now+10001).read(make(),'game'),e=>e.status===403);
  const verifier=new Verifier(key,()=>now),request=make();verifier.read(request,'game');assert.throws(()=>verifier.read(request,'game'),e=>e.status===403);
 });
+test('delegated studio access respects owner identity and moderator permissions',()=>{
+ const key=randomBytes(32),now=100000,access=new ControlAccess({ownerId:'owner',key,now:()=>now});
+ const path='/api/admin/studio-mechanics';
+ function request(actor){return {method:'GET',url:path,socket:{remoteAddress:'127.0.0.1'},
+   headers:{[HEADER]:sign(key,'game','GET',path,{actor},now)}};}
+ assert.equal(access.allowRoute(request({id:'owner',role:'owner'}),path).role,'owner');
+ assert.throws(()=>access.allowRoute(request({id:'staff',role:'moderator'}),path),e=>e.status===403);
+ assert.throws(()=>access.principal(request({id:'owner',role:'moderator'})),e=>e.status===403);
+});
 test('delegated game access rejects a body changed after the gateway authenticated it',()=>{
  const key=randomBytes(32),now=100000,access=new ControlAccess({ownerId:'owner',key,now:()=>now});
  const body={amount:1},digest=require('node:crypto').createHash('sha256').update(JSON.stringify(body)).digest('hex');

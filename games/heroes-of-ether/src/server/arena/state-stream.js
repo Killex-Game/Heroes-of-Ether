@@ -410,7 +410,7 @@ function encodeFields(value, parts) {
 }
 const privatePlayerFields = new Set([
   "lifeSeconds", "lifeElapsedMs", "accessoryAbilities", "boostersUsed", "boosterUses",
-  "boosterLimit", "massLimit", "canSplit", "canFeed", "mergeMs", "shieldCooldowns",
+  "boosterLimit", "massLimit", "canSplit", "canFeed", "feedCooldownMs", "mergeMs", "shieldCooldowns",
   "boosterCooldowns", "boosterCooldownMs", "forcedMovement", "potion",
 ]);
 class EncodedPlayer {

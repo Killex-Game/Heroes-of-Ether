@@ -568,27 +568,25 @@
   }));
   const slots = Object.freeze(["bow", "hat"]);
   const byId = new Map(items.map((accessory) => [accessory.id, accessory]));
-  const item = (id) => byId.get(id);
+  const bound = new WeakMap(), resolved = new WeakMap();
+  let published;
+  const item = (id) => (published || base).item(id);
   // Called for every player in every arena snapshot. The two fixed slots do
   // not need an intermediate array and entry tuples on each network tick.
-  const outfit = (value) => ({
-    bow: item(value?.bow)?.slot === "bow" ? value.bow : null,
-    hat: item(value?.hat)?.slot === "hat" ? value.hat : null,
-  });
-  const bonus = (value, stat) =>
-    slots.reduce((sum, slot) => {
-      const accessory = item(value?.[slot]);
-      return sum + (accessory?.slot === slot ? accessory.bonus[stat] || 0 : 0);
-    }, 0);
-  function isOwned(profile, id) {
-    const accessory = item(id);
+  function outfit(value) { return scope(value).outfit(value); }
+  function bonus(value,stat) {
+    const current=scope(value), hat=current.item(value?.hat), bow=current.item(value?.bow);
+    return (hat?.slot==="hat" ? hat.bonus[stat] || 0 : 0)+(bow?.slot==="bow" ? bow.bonus[stat] || 0 : 0);
+  }
+  function owned(profile, accessory) {
     if (!accessory) return false;
-    if (profile.grantedAccessories?.includes(id)) return true;
-    if (accessory.titleDegree) return (profile.honors?.claimed || 0) >= accessory.titleDegree ||
-      (accessory.titleDegree === 1 && profile.wardrobeState?.legacyNovice === true);
-    if (accessory.price) return profile.purchasedAccessories?.includes(id) === true;
+    const id = accessory.id;
+    if (profile.grantedAccessories?.includes(id) || profile.purchasedAccessories?.includes(id)) return true;
+    if (accessory.titleDegree && ((profile.honors?.claimed || 0) >= accessory.titleDegree ||
+      (accessory.titleDegree === 1 && profile.wardrobeState?.legacyNovice === true))) return true;
+    if (accessory.studioOnly || byId.get(id)?.price) return false;
     if (accessory.previewOnly) return false;
-    if (!accessory.eventReward) return true;
+    if (!accessory.eventReward) return !accessory.titleDegree && !byId.get(id)?.titleDegree;
     const trophies = profile.easter?.trophies || [];
     if (id === "rabbit_ears") return trophies.length > 0;
     if (id === "carrot_bow")
@@ -601,5 +599,52 @@
     return false;
   }
   const descriptionFor = accessory => [...new Set([accessory.bonusLabel, accessory.description].filter(Boolean))].join(" ");
-  return { items, titleSets, slots, item, outfit, bonus, isOwned, provisionalBuffs, abilityList, descriptionFor };
+  function scope(value) { return (value && bound.get(value)) || published || base; }
+  function makeCatalog(list, index, revision) {
+    const api = {items:list,revision,item:id => index.get(id),
+      isOwned:(profile,id) => owned(profile,index.get(id)),
+      bind(value) { if (value && typeof value === "object") bound.set(value, api); return value; },
+      outfit(value) {
+        const result = {bow:index.get(value?.bow)?.slot === "bow" ? value.bow : null,
+          hat:index.get(value?.hat)?.slot === "hat" ? value.hat : null};
+        return revision ? api.bind(result) : result;
+      }};
+    return api;
+  }
+  const base = makeCatalog(items,byId,0);
+  function resolve(saved) {
+    if (!saved || !saved.revision) return base;
+    let api = resolved.get(saved);
+    if (api) return api;
+    const index = new Map(byId);
+    for (const row of Object.values(saved.items)) {
+      const original = byId.get(row.id), art = byId.get(row.artId);
+      const abilities = row.abilities;
+      const description = row.description.startsWith("За вход на арену по клавише E:") ? "" : row.description;
+      const charges = abilities.length ? "За вход на арену по клавише E: " +
+        abilities.map(a => a.name + " ×" + a.count).join(", ") + "." : "";
+      const value = {...(original || {}),id:row.id,artId:row.artId,slot:art.slot,icon:art.icon,
+        name:row.name,price:row.price,currency:row.currency,onSale:row.onSale,offerRevision:row.revision,studioOnly:!original,
+        titleDegree:row.titleDegree,bonus:row.bonus,abilities,ability:abilities[0],
+        bonusLabel:Object.entries(row.bonus).map(([k,v]) => buffText(k,v)).join(" "),
+        editorDescription:description,description:[description,charges].filter(Boolean).join(" ")};
+      index.set(row.id,Object.freeze(value));
+    }
+    api = makeCatalog([...index.values()],index,saved.revision);
+    resolved.set(saved,api);
+    return api;
+  }
+  let loading;
+  async function refresh(revision) {
+    if (!(revision > (published?.revision || 0))) return;
+    if (!loading) loading = fetch("/api/accessories/catalog",{cache:"no-store"}).then(async res => {
+      if (!res.ok) throw Error("Не удалось загрузить аксессуары.");
+      const state = await res.json();
+      if (state.revision > (published?.revision || 0)) published = resolve(state);
+    }).finally(() => { loading = null; });
+    await loading;
+  }
+  return {get items(){return (published || base).items;},get revision(){return (published || base).revision;},
+    base,titleSets,slots,item,outfit,bonus,isOwned:(p,id)=>scope(p?.outfit).isOwned(p,id),
+    scope,resolve,refresh,provisionalBuffs,abilityList,buffText,descriptionFor };
 });

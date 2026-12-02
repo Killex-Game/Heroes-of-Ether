@@ -29,8 +29,11 @@ async function serveStatic(req, res, root) {
   }
   let requested;
   try {
-    const decoded = decodeURIComponent((req.url || "/").split("?")[0]);
+    let decoded = decodeURIComponent((req.url || "/").split("?")[0]);
     if (decoded.includes("\0") || decoded.includes("\\")) throw new Error("Bad path");
+    // Historical receipts and installed clients may still request the old artwork URLs.
+    decoded = decoded.replace(/^\/assets\/menu-icons\/(64|128|256)\/currency_bucks\.webp$/, "/assets/menu-icons/$1/currency_ether.webp")
+      .replace(/^\/assets\/currency-packs\/v1\/bucks-(bank|change|gift|piggy|stash|treasure)\.webp$/, "/assets/currency-packs/ether-v1/$1.webp");
     requested = path.resolve(root, "." + (decoded === "/" ? "/index.html" : decoded));
   } catch (_) {
     res.writeHead(400);

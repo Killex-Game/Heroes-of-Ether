@@ -1,0 +1,56 @@
+"use strict";
+const assert=require("node:assert/strict"), {once}=require("node:events");
+const {chromium}=require(process.env.KILLEX_PLAYWRIGHT || "playwright");
+const {ProfileStore}=require("../../src/server/profiles/profile-store");
+const {OwnerAccess}=require("../../src/server/admin/owner-access");
+const {createGameServer}=require("../../src/server/game-server");
+(async()=>{
+  const profiles=new ProfileStore(), owner=profiles.open(), player=profiles.open();
+  const ownerAccess=new OwnerAccess({ownerId:owner.profile.id}), game=createGameServer({profiles,ownerAccess,autoTick:false,testBots:{enabled:false}});
+  let browser;
+  try {
+    const p=profiles.find(player.token); p.personal={nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
+    p.loginReward={date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()),day:1};
+    game.httpServer.listen(0,"127.0.0.1"); await once(game.httpServer,"listening");
+    const url="http://127.0.0.1:"+game.httpServer.address().port;
+    browser=await chromium.launch({channel:"chrome",headless:true});
+    const manager=await browser.newContext(), buyer=await browser.newContext();
+    await manager.addCookies([{name:"sferorumiya_session",value:owner.token,url}]);
+    await buyer.addCookies([{name:"sferorumiya_session",value:player.token,url}]);
+    const auth=await manager.request.post(url+"/api/admin/setup",{headers:{Origin:url},data:{password:"Local accessory test secret",setupCode:ownerAccess.bootstrapCode}});
+    assert.equal(auth.status(),200,await auth.text());
+    const admin=await manager.newPage(), lobby=await buyer.newPage(), errors=[];
+    for (const page of [admin,lobby]) {page.setDefaultTimeout(10000); page.on("pageerror",e=>errors.push(e.message));}
+    await lobby.goto(url);
+    await lobby.waitForFunction(()=>!window.KillexBoot?.active && !document.querySelector("#playButton").disabled);
+    const close=()=>lobby.evaluate(()=>document.querySelectorAll("dialog[open]").forEach(d=>d.close()));
+    await close();
+    await lobby.addLocatorHandler(lobby.locator("#achievementNotice[open]"),()=>lobby.locator('#achievementNotice[open] button').last().click(),{noWaitAfter:true});
+    await admin.goto(url+"/admin.html#studio");
+    await admin.locator('[data-studio="accessories"]').click();
+    const panel=admin.locator("#studioAccessories");
+    await panel.getByRole("button",{name:"Создать аксессуар"}).click();
+    await panel.getByLabel("Название",{exact:true}).fill("Шляпа луны");
+    await panel.getByLabel("Изображение",{exact:true}).selectOption("cowboy_hat");
+    await panel.getByLabel("Продавать в магазине").check();
+    await panel.getByLabel("Цена",{exact:true}).fill("3");
+    await panel.getByLabel("Валюта",{exact:true}).selectOption("coins");
+    await panel.getByLabel("Причина изменения").fill("Открытие тестовой витрины");
+    const response=admin.waitForResponse(r=>r.url().endsWith("/api/admin/studio-accessories") && r.request().method()==="POST");
+    await panel.getByRole("button",{name:"Создать",exact:true}).click();
+    const reply=await response; assert.equal(reply.status(),200,await reply.text()); const {id}=await reply.json();
+    await lobby.locator("#shopSection").click();
+    await lobby.getByRole("button",{name:"Аксессуары",exact:true}).click();
+    const card=lobby.locator('#accessoryShop [data-accessory-id="'+id+'"]');
+    await card.getByText("Шляпа луны",{exact:true}).waitFor();
+    const balance=profiles.find(player.token).wallet.coins;
+    await card.getByRole("button").click(); await card.getByRole("button",{name:/гардероб/i}).waitFor();
+    assert.equal(profiles.find(player.token).wallet.coins,balance-3);
+    await close(); await lobby.locator("#wardrobeSection").click();
+    await lobby.getByRole("button",{name:"Шапки",exact:true}).click();
+    const wear=lobby.locator('.accessory-list [data-accessory-id="'+id+'"]');
+    await wear.getByRole("button",{name:/Надеть/}).click(); await wear.getByRole("button",{name:/Снять/}).waitFor();
+    assert.equal(profiles.find(player.token).outfit.hat,id); assert.deepEqual(errors,[]);
+    console.log("Chromium: owner published custom hat, existing lobby bought and equipped it.");
+  } finally {await browser?.close(); await game.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

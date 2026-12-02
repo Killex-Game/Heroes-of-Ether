@@ -46,9 +46,6 @@ async function write(source, relative, size, format = "webp") {
     fs.copyFileSync(job.source, source);
     if (job.id === "premium") await write(source, "assets/accounts/premium.png", 256, "png");
     if (job.id === "rocket") await write(source, "assets/boosters/png/rocket.png", 256, "png");
-    if (job.id === "bucks")
-      for (const size of [64, 128, 256])
-        await write(source, "assets/menu-icons/" + size + "/currency_bucks.webp", size);
   }
   console.log("Artwork installed with originals and replaced-asset backups.");
 })().catch((error) => {

@@ -67,12 +67,12 @@ class BoosterEffects {
       : Math.max(RULES.MIN_PART_MASS, Math.floor(body.mass * (pieceShare ?? 1 / (rocket ? 10 : count))));
     body.mass -= piece * (count - 1);
     body.radius = radius(body.mass);
-    body.mergeAt = now + RULES.MERGE_DELAY_MS;
+    body.mergeAt = now + (a.physics?.mergeDelayMs ?? RULES.MERGE_DELAY_MS);
     const anchored = p.effects.web > now;
     for (let i = 1; i < count; i++) {
       const angle = launch ? Math.atan2(launch.dy, launch.dx) :
         Math.atan2(p.targetY - body.y, p.targetX - body.x) + (i / (count - 1) - 0.5) * Math.PI;
-      const impulse = launch ? RULES.SPLIT_IMPULSE : 18;
+      const impulse = launch ? (a.physics?.splitImpulse ?? RULES.SPLIT_IMPULSE) : 18;
       p.parts.push({
         id: randomUUID(),
         birth: { tick: a.tick, x: body.x, y: body.y, ...(launch ? { parentId: id } : {}) },
@@ -209,7 +209,7 @@ class BoosterEffects {
             part,
             now,
           );
-        p.nextEasterAt += BOOSTERS.get("easter_egg").tickMs;
+        p.nextEasterAt += p.easterTickMs ?? BOOSTERS.get("easter_egg").tickMs;
       }
     }
     if (damage.length) p.damageTicks = damage.filter((e) => Number.isFinite(e.next));
@@ -293,11 +293,10 @@ class BoosterEffects {
     // Доля насыщенного шара не переходит другим: сила Торта остаётся прежней.
     for (const s of shares) a.gainMass(p, s.gain, s.part, now);
   }
-  burn(p, body, now, fraction = 0.5) {
+  burn(p, body, now, fraction = 0.5, threshold = BOOSTERS.get("fire").destroyAtOrBelowMass) {
     const a = this.arena;
     if (p.dead || !a.bodies(p).includes(body)) return;
     const resistance = arenaPets.damageFactor(p);
-    const threshold = BOOSTERS.get("fire").destroyAtOrBelowMass;
     const damageFraction = Math.max(0, Math.min(1, fraction * resistance));
     // Remove binary floating-point noise before integer mass rounding (e.g. 57%).
     const loss = Math.floor(body.mass * damageFraction + 1e-9);

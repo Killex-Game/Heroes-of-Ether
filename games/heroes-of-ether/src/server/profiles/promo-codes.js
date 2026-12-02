@@ -1,4 +1,5 @@
 "use strict";
+const {currencyKey: currencyArtKey} = require("../../../public/shared/progression-asset-paths");
 const { fail } = require("../admin/content-actions");
 const { BOOSTERS } = require("../boosters/booster-catalog");
 const accessories = require("../../../public/shared/accessory-catalog");
@@ -57,7 +58,7 @@ function normalize(input) {
     startsAt: input.startsAt, endsAt: input.endsAt, maxRedemptions: input.maxRedemptions, rewards: rewards(input.rewards) };
 }
 function rewardIcon(r) {
-  if (r.kind === "currency") return `assets/menu-icons/128/currency_${r.id}.webp`;
+  if (r.kind === "currency") return `assets/menu-icons/128/currency_${currencyArtKey(r.id)}.webp`;
   if (r.kind === "booster") return BOOSTERS.get(r.id)?.icon;
   if (r.kind === "accessory") return accessories.item(r.id)?.icon;
   if (r.kind === "skin") return identity.skinSource(r.id, 128);

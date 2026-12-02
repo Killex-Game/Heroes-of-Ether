@@ -6,8 +6,7 @@ const fs = require("node:fs"),
 const root = path.resolve(__dirname, "../.."),
   doc = path.join(root, "docs/artwork/currency-packs-20261025"),
   sourceDir = path.join(doc, "sources"),
-  output = path.join(root, "public/assets/currency-packs/v1"),
-  backup = path.resolve(root, "../../backups/currency-packs-20261025/public/assets/menu-icons");
+  output = path.join(root, "public/assets/currency-packs/v1");
 async function main() {
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(output, { recursive: true });
@@ -29,25 +28,12 @@ async function main() {
       alpha: true,
       bytes: fs.statSync(target).size,
     });
-    if (entry.id === "bucks-stack") {
-      for (const size of [64, 128, 256]) {
-        const oldPath = path.join(root, `public/assets/menu-icons/${size}/currency_bucks.webp`),
-          saved = path.join(backup, String(size), "currency_bucks.webp");
-        fs.mkdirSync(path.dirname(saved), { recursive: true });
-        if (!fs.existsSync(saved)) fs.copyFileSync(oldPath, saved);
-        await sharp(original)
-          .resize(size, size, { fit: "contain", background: "#00000000" })
-          .webp({ quality: 95 })
-          .toFile(oldPath);
-      }
-    }
   }
   fs.writeFileSync(path.join(doc, "exports.json"), JSON.stringify(results, null, 2));
   console.log(
     JSON.stringify({
       exported: results.length,
       bytes: results.reduce((s, r) => s + r.bytes, 0),
-      sharedBucksSizes: [64, 128, 256],
     }),
   );
 }

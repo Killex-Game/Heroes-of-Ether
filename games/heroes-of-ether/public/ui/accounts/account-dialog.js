@@ -58,7 +58,7 @@
           [
             "Золотая рамка шара и свечение ника",
             "Золотой набор аватаров",
-            "Начальная масса: 50",
+            null,
             "×3 опыта",
             "×2 валюты и бустеров в сундуках*",
             "Турбо: 2 минуты, скорость +30%",
@@ -75,7 +75,7 @@
           [
             "Аметистовые лобби, рамка шара и свечение ника",
             "Премиальный набор аватаров",
-            "Начальная масса: 100",
+            null,
             "×2 киллов",
             "×2 величия в сундуках*",
             "Дополнительный слот H для бустера",
@@ -100,8 +100,9 @@
         iconBox.append(icon);
         cardHeading.append(iconBox, el("h3", "", product.name), activeBadge);
         const list = el("ul");
+        const massFeature = el("li");
         for (const feature of features)
-          list.append(window.KillexGreatnessUI.label(el("li", "", feature)));
+          list.append(feature === null ? massFeature : window.KillexGreatnessUI.label(el("li", "", feature)));
         const state = el("p", "account-expiry"),
           activate = el(
             "button",
@@ -112,7 +113,7 @@
         activate.onclick = () => this.activate(kind);
         card.append(cardHeading, list, state, activate);
         grid.append(card);
-        this.controls.set(kind, { state, activate, activeBadge, product });
+        this.controls.set(kind, { state, activate, activeBadge, product, massFeature });
       }
       const lite = (this.liteCard = el("article", "account-plan lite"));
       const liteHead = el("header", "account-plan-heading"),
@@ -217,7 +218,9 @@
       const marksKey = JSON.stringify([!!a.vip, a.vipUntil, !!a.premium, a.premiumUntil]);
       const updateMarks = marks.dataset.renderKey !== marksKey;
       if (updateMarks) { marks.dataset.renderKey = marksKey; marks.replaceChildren(); }
-      for (const [kind, { state, activate, activeBadge, product }] of this.controls) {
+      for (const [kind, { state, activate, activeBadge, product, massFeature }] of this.controls) {
+        const mass = a.startMassByStatus?.[kind] ?? (kind === "vip" ? 50 : 100);
+        massFeature.textContent = `Начальная масса: ${mass}`;
         const caption = `Купить за ${window.KillexVirtualProducts.priceQuote(product, this.profile).label} на ${product.days} дней`;
         if (activate.textContent !== caption) activate.textContent = caption;
         const active = !!a[kind];

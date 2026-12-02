@@ -6,7 +6,9 @@ const { performance } = require("node:perf_hooks");
 const { isDeepStrictEqual } = require("node:util");
 const { randomUUID } = require("node:crypto");
 const WebSocket = require("ws");
-const { Arena, RULES, massLimitForLevel, cleanName } = require("./arena/arena-simulation");
+const { Arena, RULES, cleanName } = require("./arena/arena-simulation");
+const mechanicsRules = require("./runtime/game-mechanics");
+const { catalogFor, catalogUpdate } = require("./boosters/arena-booster-rules");
 const { ArenaStateWorkers } = require("./arena/state-workers");
 const easterHunt = require("./events/easter-hunt");
 const arenaVisibility = require("./arena/visibility");
@@ -107,6 +109,12 @@ function createGameServer({
   // Explicit Arena instances remain a fixture/embedding override.
   arena ||= new Arena({ world: arenaPolicy && arenaPolicy.levelGroups !== false
     ? require("./arena/arena-names").groups[0].world : undefined });
+  function configureArena(simulation) {
+    const settings = mechanicsRules.values(profiles.data);
+    simulation.setPhysics(settings);
+    simulation.boosters = catalogFor(settings);
+  }
+  configureArena(arena);
   if (!Number.isFinite(shutdownGraceMs) || shutdownGraceMs < 0)
     throw new RangeError("Invalid shutdown grace period");
   if (!Number.isInteger(arenaProgressGroupSize) || arenaProgressGroupSize < 1 || arenaProgressGroupSize > 16)
@@ -235,6 +243,7 @@ function createGameServer({
         return { id, arena, bots };
       }
       const simulation = new Arena({ world: band?.world });
+      configureArena(simulation);
       simulation.maxParts = band?.maxParts ?? 16;
       return {
         id,
@@ -563,7 +572,7 @@ function createGameServer({
             ownerAccess.session = null;
             res.setHeader(
               "Set-Cookie",
-              `${sessionCookie}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000`,
+              `${sessionCookie}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000${secureRequest(req, trustLoopbackProxy) ? "; Secure" : ""}`,
             );
             return reply(200, { ok: true, name: profiles.byId(ownerAccess.ownerId).name });
           }
@@ -643,10 +652,11 @@ function createGameServer({
             if (req.method !== "GET") return reply(405, { error: "Метод недоступен." });
             return reply(200, owner.studioPlayer(actorProfile(), adminUrl.searchParams.get("id")));
           }
-          if (["/api/admin/studio-catalog", "/api/admin/studio-mechanics", "/api/admin/studio-recipes", "/api/admin/studio-rooms"].includes(adminUrl.pathname)) {
+          if (["/api/admin/studio-catalog", "/api/admin/studio-accessories", "/api/admin/studio-mechanics", "/api/admin/studio-recipes", "/api/admin/studio-rooms"].includes(adminUrl.pathname)) {
             if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Конструктор доступен только владельцу.", 403);
-            const rooms = adminUrl.pathname.endsWith("/studio-rooms");
-            const service = rooms ? roomSettings
+            const editRooms = adminUrl.pathname.endsWith("/studio-rooms");
+            const service = editRooms ? roomSettings
+              : adminUrl.pathname.endsWith("/studio-accessories") ? require("./admin/studio-accessories")
               : adminUrl.pathname.endsWith("/studio-catalog") ? require("./admin/studio-catalog")
               : adminUrl.pathname.endsWith("/studio-recipes") ? require("./admin/studio-recipes") : require("./admin/studio-mechanics");
             if (req.method === "GET") return reply(200, service.view(profiles));
@@ -654,7 +664,21 @@ function createGameServer({
             const body = await adminBody(req, 16000);
             if (!commitProgress()) throw new BoosterError("Прогресс арены сохраняется. Повтори позже.", 503);
             const actor = actorProfile();
-            return reply(200, rooms ? roomSettings.apply(ownerAccess, actor, body) : await service.apply(profiles, ownerAccess, actor, body));
+            const editMechanics = adminUrl.pathname === "/api/admin/studio-mechanics";
+            const previousBoosters = editMechanics && catalogFor(mechanicsRules.values(profiles.data));
+            const result = editRooms ? roomSettings.apply(ownerAccess, actor, body) : await service.apply(profiles, ownerAccess, actor, body);
+            if (!result.replay && editMechanics) {
+              for (const room of rooms.values()) configureArena(room.arena);
+              const currentBoosters = catalogFor(mechanicsRules.values(profiles.data));
+              if (previousBoosters !== currentBoosters) {
+                const update = catalogUpdate(previousBoosters, currentBoosters, result.revision);
+                if (update) {
+                  const packet = JSON.stringify(update);
+                  for (const ws of profileConnections.values()) safeSend(ws, packet);
+                }
+              }
+            }
+            return reply(200, result);
           }
           if (adminUrl.pathname === "/api/admin/avatar-packs") {
             const packs = require("./shop/event-avatar-packs");
@@ -929,6 +953,8 @@ function createGameServer({
         }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля
         // и повторной обработки ожидающего сохранения по запросу клиента.
+        if (req.url === "/api/accessories/catalog" && req.method === "GET")
+          return reply(200, require("./admin/studio-accessories").publicView(profiles.data));
         if (req.url === "/api/alchemy/recipes" && req.method === "GET")
           return reply(200, require("./events/alchemy-recipes").view(profiles.data));
         if (req.url === "/api/arena/availability" && req.method === "GET") {
@@ -1009,8 +1035,9 @@ function createGameServer({
             );
           return reply(200, {
             profile: opened.profile,
+            mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
             serverNow: wallNow(),
-            catalog: require("./shop/studio-items").boostersForShop(profiles.data, publicCatalog()),
+            catalog: require("./shop/studio-items").boostersForShop(profiles.data, publicCatalog(catalogFor(mechanicsRules.values(profiles.data)))),
             inArena: inPlayerArena(opened.profile.id),
           });
         }
@@ -1510,7 +1537,7 @@ function createGameServer({
       p.profileId = profile.id;
       profileConnections.set(profile.id, ws);
       Object.assign(p, profiles.identity(profile));
-      accessoryAbilities.start(p, profiles.byId(profile.id));
+      accessoryAbilities.start(p, profiles.byId(profile.id), profiles.accessoryCatalog());
       require("./arena/accessory-passives").start(arena, p, now());
       p.quickSlots = [...(profile.quickSlots || [])];
     }
@@ -1524,6 +1551,7 @@ function createGameServer({
       ws,
       JSON.stringify({
         type: "welcome",
+        mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
         id: p.id,
         arenaId: room.id,
         arenaName:
@@ -1762,7 +1790,7 @@ function createGameServer({
                     arena.resetPlayer(p, startedAt, lifeId);
                     if (fresh) {
                       arenaPets.start(p, fresh, startedAt, profiles.now());
-                      accessoryAbilities.start(p, fresh);
+                      accessoryAbilities.start(p, fresh, profiles.accessoryCatalog());
                       require("./arena/accessory-passives").start(arena, p, startedAt);
                     }
                     ws.lastContinuedLifeId = message.lifeId;
@@ -1917,7 +1945,7 @@ function createGameServer({
                             arenaPets.positiveFactor(p) *
                             require("./profiles/gift-effects").arena(p, "outgoing"),
                         ),
-                        massLimitForLevel(p.level) - arena.mainBody(p).mass,
+                        arena.massCapacity(p, arena.mainBody(p)),
                       ),
                     )
                   : 0;

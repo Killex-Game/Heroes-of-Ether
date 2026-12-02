@@ -5,8 +5,8 @@ const MASS_CAP=10000;
 
 // The ordinary arena owns part identity, launch, movement, merge and W pellets.
 class JokerPhysics extends Arena {
-  constructor(world,random){
-    super({world,random,etherCount:0,spatialIndex:false});
+  constructor(world,random,physics){
+    super({world,random,physics,etherCount:0,spatialIndex:false});
     this.maxParts=8;
   }
   massCapacity(p){

@@ -1,6 +1,7 @@
 /* Серверная симуляция арены: движение, масса, деление, кормление, поглощение и снимки состояния. */
 "use strict";
 const accessories = require("../../../public/shared/accessory-catalog");
+const physicsRules = require("./physics-rules");
 const accessoryPassives = require("./accessory-passives");
 const turbo = require("./turbo-ability"),
   massBonus = require("./mass-kill-bonus"),
@@ -28,12 +29,12 @@ const foodPickupIndex = require("./food-pickup-index");
 
 // Общие правила арены и стартовый баланс еды.
 const RULES = Object.freeze({
-  START_MASS: 20,
-  ABSORB_PERCENT: 80,
+  START_MASS: physicsRules.defaults.baseStartMass,
+  ABSORB_PERCENT: physicsRules.defaults.absorptionGainPercent,
   ABSORB_SIZE_RATIO: 1.15,
   ABSORB_DEPTH: 1 / 3,
   INSTANT_BOOSTER_ICON_MS: 1000,
-  SPAWN_PROTECTION_MS: 2000,
+  SPAWN_PROTECTION_MS: physicsRules.defaults.spawnProtectionMs,
   SPAWN_ATTEMPTS: 48,
   SPAWN_MARGIN: 160,
   ETHER_COUNT: 300,
@@ -41,16 +42,16 @@ const RULES = Object.freeze({
   TICK_MS: 50,
   MAX_PARTS: 16,
   MIN_PART_MASS: 2,
-  MIN_SPLIT_MASS: 4,
-  SPLIT_IMPULSE: 20.7,
-  FEED_MASS: 5,
-  FEED_COOLDOWN_MS: 200,
-  FEED_SPEED: 420,
+  MIN_SPLIT_MASS: physicsRules.defaults.minSplitMass,
+  SPLIT_IMPULSE: physicsRules.defaults.splitImpulse,
+  FEED_MASS: physicsRules.defaults.feedMass,
+  FEED_COOLDOWN_MS: physicsRules.defaults.feedCooldownMs,
+  FEED_SPEED: physicsRules.defaults.feedSpeed,
   FEED_DRAG: 4,
   FEED_PICKUP_DELAY_MS: 800,
   FEED_LIFETIME_MS: 60000,
   FEED_MAX_PARTICLES: 1024,
-  MERGE_DELAY_MS: 30000,
+  MERGE_DELAY_MS: physicsRules.defaults.mergeDelayMs,
   OUTSIDE_DIAMETER_FRACTION: 0.4,
   MASS_DECAY_MS: 2000,
   INPUT_TIMEOUT_MS: 1500,
@@ -89,19 +90,33 @@ function massDecayLoss(mass) {
 }
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const radiusForMass = (mass) => 16 + Math.sqrt(mass) * 2.5;
-// Mass is integral in normal play. Cache only the pure formula, never a player
-// result or an entitlement. Custom/fractional/out-of-range masses keep the exact
-// original calculation. The fixed table cannot grow with sessions or online.
-const speedByMass = new Float64Array(massLimitForLevel(Infinity) + 1);
-function speedForMass(mass) {
-  if (Number.isInteger(mass) && mass >= 0 && mass < speedByMass.length) {
-    return speedByMass[mass] || (speedByMass[mass] =
-      Math.max(35, 83.3 * Math.pow(Math.max(10, mass) / 10, -0.1)));
+// Cache the pure speed curve only. The last curve can be reused by a restored
+// worker snapshot; other tables live only while their room settings are reachable.
+const defaultSpeedTable = new Float64Array(30001);
+const speedTables = new WeakMap();
+let lastSpeedRules = physicsRules.defaults, lastSpeedTable = defaultSpeedTable;
+const sameSpeedCurve = (a, b) => a.baseSpeed === b.baseSpeed && a.minSpeed === b.minSpeed &&
+  a.speedMassExponent === b.speedMassExponent;
+function tableForSpeed(rules) {
+  let table = speedTables.get(rules);
+  if (!table) {
+    table = sameSpeedCurve(rules, lastSpeedRules) ? lastSpeedTable :
+      sameSpeedCurve(rules, physicsRules.defaults) ? defaultSpeedTable : new Float64Array(defaultSpeedTable.length);
+    speedTables.set(rules, table);
+    lastSpeedRules = rules;
+    lastSpeedTable = table;
   }
-  return Math.max(35, 83.3 * Math.pow(Math.max(10, mass) / 10, -0.1));
+  return table;
 }
-// Деление на 100 перед умножением не используется: масса целая, награда floor(m*80/100).
-const absorptionGain = (mass) => Math.floor((mass * RULES.ABSORB_PERCENT) / 100);
+function speedForMass(mass, rules = physicsRules.defaults) {
+  if (Number.isInteger(mass) && mass >= 0 && mass < defaultSpeedTable.length) {
+    const table = rules === physicsRules.defaults ? defaultSpeedTable : tableForSpeed(rules);
+    return table[mass] || (table[mass] =
+      Math.max(rules.minSpeed, rules.baseSpeed * Math.pow(Math.max(10, mass) / 10, -rules.speedMassExponent)));
+  }
+  return Math.max(rules.minSpeed, rules.baseSpeed * Math.pow(Math.max(10, mass) / 10, -rules.speedMassExponent));
+}
+const absorptionGain = (mass, rules = physicsRules.defaults) => Math.floor(mass * rules.absorptionGainPercent / 100);
 // Ogar-style check: a visibly larger part and the victim's centre inside it.
 // Each body's real radius is used, never the player's combined mass.
 const canAbsorbSize = (eater, victim) => eater.radius > victim.radius * RULES.ABSORB_SIZE_RATIO;
@@ -140,12 +155,14 @@ function canAbsorb(eater, victim, now) {
 class Arena {
   constructor({
     world = DEFAULT_WORLD,
+    physics = physicsRules.defaults,
     random = Math.random,
     backgroundRandom = Math.random,
     etherCount = RULES.ETHER_COUNT,
     spatialIndex = true,
   } = {}) {
     this.world = { ...world };
+    this.setPhysics(physics);
     this.random = random;
     this.maxParts = RULES.MAX_PARTS;
     this.backgroundRandom = backgroundRandom;
@@ -154,6 +171,7 @@ class Arena {
     this.etherCount = etherCount;
     this.players = new Map();
     this.combat = new (require("./projectile-combat").Combat)(this);
+    this.boosters = BOOSTERS;
     this.boosterEffects = new (require("../boosters/booster-effects").BoosterEffects)(this);
     this.combatEvents = [];
     this.audioEvents = [];
@@ -165,6 +183,9 @@ class Arena {
     this.progressEvents = [];
     this.alchemyField = new alchemyField.AlchemyField(this);
     this.fillEther();
+  }
+  setPhysics(settings) {
+    this.physics = physicsRules.fromSettings(settings);
   }
   bodyBounds(p) {
     const inset = p.radius * (1 - 2 * RULES.OUTSIDE_DIAMETER_FRACTION);
@@ -182,7 +203,7 @@ class Arena {
     p.x = clamp(p.x, b.minX, b.maxX);
     p.y = clamp(p.y, b.minY, b.maxY);
   }
-  chooseSpawn(excludeId, mass = RULES.START_MASS) {
+  chooseSpawn(excludeId, mass = this.physics.baseStartMass) {
     const r = radiusForMass(mass);
     let best = { x: this.world.width / 2, y: this.world.height / 2 },
       bestClearance = -Infinity;
@@ -231,12 +252,12 @@ class Arena {
     p.accessoryAbilities = null;
     p.massDecayRemainder = 0;
     p.accessoryFeedUntil = p.accessoryShieldUntil = p.accessoryShieldReadyAt = 0;
-    p.mass = p.account?.startMass ?? RULES.START_MASS;
+    p.mass = physicsRules.startMass(this.physics, p.account);
     const pos = this.chooseSpawn(p.id, p.mass);
     p.x = p.targetX = pos.x;
     p.y = p.targetY = pos.y;
     p.radius = radiusForMass(p.mass);
-    p.protectedUntil = now + RULES.SPAWN_PROTECTION_MS;
+    p.protectedUntil = now + this.physics.spawnProtectionMs;
     p.spawnSerial += 1;
     p.lastMoveAt = now;
     p.lifeStartedAt = now;
@@ -287,8 +308,8 @@ class Arena {
       skinId: "moon-dragon",
       level: 1,
       clanPrefix: "",
-      mass: RULES.START_MASS,
-      radius: radiusForMass(RULES.START_MASS),
+      mass: this.physics.baseStartMass,
+      radius: radiusForMass(this.physics.baseStartMass),
       color: `hsl(${Math.floor(this.random() * 360)} 85% 68%)`,
       spawnSerial: -1,
       protectedUntil: 0,
@@ -344,7 +365,7 @@ class Arena {
     return main;
   }
   mergedMass(p, a, b) {
-    return Math.min(a.mass + b.mass, massLimitForLevel(p.level));
+    return Math.min(a.mass + b.mass, massLimitForLevel(p.level, this.physics));
   }
   canMerge(p, a, b) {
     // Own parts use the same entry depth, including equally sized parts.
@@ -391,7 +412,7 @@ class Arena {
     return gain;
   }
   massCapacity(p, part) {
-    return Math.max(0, massLimitForLevel(p.level) - part.mass);
+    return Math.max(0, massLimitForLevel(p.level, this.physics) - part.mass);
   }
   gainBodyMass(p, part, amount, now = Infinity) {
     const gain = Math.max(0, Math.min(amount, this.massCapacity(p, part)));
@@ -463,7 +484,7 @@ class Arena {
     const bodies = this.bodies(p);
     if (
       bodies.length >= this.maxParts ||
-      !bodies.some((part) => part.mass >= RULES.MIN_SPLIT_MASS)
+      !bodies.some((part) => part.mass >= this.physics.minSplitMass)
     )
       return false;
     if (p.dead) return false;
@@ -483,7 +504,7 @@ class Arena {
       ];
     for (const part of [...p.parts].sort((a, b) => b.mass - a.mass || a.id.localeCompare(b.id))) {
       if (p.parts.length >= this.maxParts) break;
-      if (part.mass < RULES.MIN_SPLIT_MASS) continue;
+      if (part.mass < this.physics.minSplitMass) continue;
       const dx = p.targetX - part.x,
         dy = p.targetY - part.y,
         length = Math.hypot(dx, dy);
@@ -492,7 +513,7 @@ class Arena {
       const mass = Math.floor(part.mass / 2);
       part.mass -= mass;
       part.radius = radiusForMass(part.mass);
-      part.mergeAt = now + RULES.MERGE_DELAY_MS;
+      part.mergeAt = now + this.physics.mergeDelayMs;
       const childId = randomUUID();
       p.parts.push({
         id: childId,
@@ -503,8 +524,8 @@ class Arena {
         x: part.x + nx,
         y: part.y + ny,
         spaceSplitUntil: now + RULES.TICK_MS * 13,
-        vx: nx * RULES.SPLIT_IMPULSE,
-        vy: ny * RULES.SPLIT_IMPULSE,
+        vx: nx * this.physics.splitImpulse,
+        vy: ny * this.physics.splitImpulse,
         mergeVersion: 0,
         mergeAt: part.mergeAt,
       });
@@ -527,7 +548,7 @@ class Arena {
     p.feedSequence = message.sequence;
     if (now < p.feedReadyAt) return false;
     const parts = this.bodies(p).filter(
-      (part) => part.mass >= RULES.MIN_PART_MASS + RULES.FEED_MASS,
+      (part) => part.mass >= RULES.MIN_PART_MASS + this.physics.feedMass,
     );
     if (!parts.length) return false;
     if (!this.reserveFeedSpace(parts.length, now)) return false;
@@ -541,19 +562,20 @@ class Arena {
         nx = length > 0.01 ? dx / length : 1,
         ny = length > 0.01 ? dy / length : 0;
       const distance = part.radius + radius + 4;
-      part.mass -= RULES.FEED_MASS;
+      part.mass -= this.physics.feedMass;
       part.radius = radiusForMass(part.mass);
       this.ether.push({
         id: "e" + (++this.etherSequence).toString(36),
         ejected: true,
-        value: RULES.FEED_MASS,
+        value: this.physics.feedMass,
+        ...(this.physics.feedMass === RULES.FEED_MASS ? {} : {feedMassAtLaunch: this.physics.feedMass}),
         radius,
         artValue: ETHER_TYPES[Math.floor(this.random() * ETHER_TYPES.length)].value,
         color: ETHER_COLORS[Math.floor(this.random() * ETHER_COLORS.length)],
         x: clamp(part.x + nx * distance, radius, this.world.width - radius),
         y: clamp(part.y + ny * distance, radius, this.world.height - radius),
-        vx: nx * RULES.FEED_SPEED,
-        vy: ny * RULES.FEED_SPEED,
+        vx: nx * this.physics.feedSpeed,
+        vy: ny * this.physics.feedSpeed,
         feedDx: nx,
         feedDy: ny,
         updatedAt: now,
@@ -577,7 +599,7 @@ class Arena {
       });
     }
     this.syncParts(p);
-    p.feedReadyAt = now + RULES.FEED_COOLDOWN_MS;
+    p.feedReadyAt = now + this.physics.feedCooldownMs;
     if (accessories.bonus(p.outfit, "feedSpeed")) p.accessoryFeedUntil = now + 3000;
     return true;
   }
@@ -731,17 +753,17 @@ class Arena {
       ? 0
       : (1 +
           (this.hasEffect(p, "speed", now)
-            ? (p.effectStrengths?.speed ?? BOOSTERS.get("speed").multiplier) - 1
+            ? (p.effectStrengths?.speed ?? this.boosters.get("speed").multiplier) - 1
             : 0) +
           (p.effects.golden_shield > now
-            ? (p.effectStrengths?.golden_shield ?? BOOSTERS.get("golden_shield").speedBonus)
+            ? (p.effectStrengths?.golden_shield ?? this.boosters.get("golden_shield").speedBonus)
             : 0) +
           (p.turbo.active ? 0.3 : 0) +
           arenaPets.speed(p) +
           (alchemy.modifiers(p).speed || 0) +
           accessoryPassives.speed(p, now)) *
         (this.hasEffect(p, "slow", now)
-          ? (p.effectStrengths?.freeze ?? BOOSTERS.get("freeze").multiplier)
+          ? (p.effectStrengths?.freeze ?? this.boosters.get("freeze").multiplier)
           : 1) *
         giftEffects.arena(p, "speed");
     const partCount = this.combat.captureBladeTargets(p);
@@ -756,7 +778,7 @@ class Arena {
       return;
     }
     const main = this.mainBody(p);
-    const laserSpeed = this.combat.laserSlowed.has(p) ? BOOSTERS.get("laser").speedMultiplier : 1;
+    const laserSpeed = this.combat.laserSlowed.has(p) ? (p.laserSpeedMultiplier ?? this.boosters.get("laser").speedMultiplier) : 1;
     multiplier *= laserSpeed;
     // При остановке малые части собираются к главной, а не тянут её к общему центру.
     let targetX = p.stopped && p.parts ? main.x : p.targetX,
@@ -779,7 +801,7 @@ class Arena {
         dy = dx * sin + dy * cos;
         dx = rotatedX;
       }
-      const speed = ((speedForMass(part.mass) * RULES.TICK_MS) / 1000) * multiplier;
+      const speed = ((speedForMass(part.mass, this.physics) * RULES.TICK_MS) / 1000) * multiplier;
       // Остановка собирает части к центру сразу; задержка слияния сохраняется.
       if ((!p.stopped || p.parts) && distance > 0) {
         const t = Math.min(1, speed / distance);
@@ -837,7 +859,7 @@ class Arena {
   }
   prepareBooster(id, message, now, { accessory = false } = {}) {
     const p = this.players.get(id);
-    let booster = BOOSTERS.get(message.boosterId);
+    let booster = this.boosters.get(message.boosterId);
     if (!p || p.dead || p.isRemnant)
       throw new BoosterError("Бустеры можно применять только во время пребывания на арене.");
     if (!booster?.ready)
@@ -921,6 +943,7 @@ class Arena {
         p.easterGiftFactor = giftEffects.arena(p, "outgoing");
         p.easterAlchemyAmount = booster.amount;
         p.effects.easter_egg = now + Math.floor(booster.durationMs * p.easterGiftFactor);
+        p.easterTickMs = booster.tickMs;
         p.nextEasterAt = now + booster.tickMs;
       } else if (booster.kind === "mass") {
         this.gainMass(
@@ -1291,7 +1314,7 @@ class Arena {
           tick: this.tick,
           victimX: victim.x,
           victimY: victim.y,
-          gain: absorptionGain(victim.mass),
+          gain: absorptionGain(victim.mass, this.physics),
           lifeId: victim.lifeId,
           durationSeconds: Math.max(0, Math.floor((now - victim.lifeStartedAt) / 1000)),
           killer: {
@@ -1425,8 +1448,8 @@ class Arena {
         parts.push(row);
         viewRadius = Math.max(viewRadius, Math.hypot(part.x - p.x, part.y - p.y) + part.radius);
         if (includeHud) {
-          splittable ||= part.mass >= RULES.MIN_SPLIT_MASS;
-          canFeed ||= part.mass >= RULES.MIN_PART_MASS + RULES.FEED_MASS;
+          splittable ||= part.mass >= this.physics.minSplitMass;
+          canFeed ||= part.mass >= RULES.MIN_PART_MASS + this.physics.feedMass;
         }
       }
       const lifeElapsedMs = Math.max(0, now - p.lifeStartedAt);
@@ -1437,8 +1460,9 @@ class Arena {
         accessoryAbilities: accessoryAbilities.snapshot(p),
         boostersUsed: p.boostersUsed, boosterUses: { ...p.boosterUses },
         boosterLimit: boosterLimitForLevel(p.level) + (p.account?.slotBonus || 0),
-        massLimit: massLimitForLevel(p.level),
+        massLimit: massLimitForLevel(p.level, this.physics),
         canSplit: bodies.length < this.maxParts && splittable && !this.hasEffect(p, "root", now),
+        ...(this.physics.feedCooldownMs === RULES.FEED_COOLDOWN_MS ? {} : {feedCooldownMs: this.physics.feedCooldownMs}),
         canFeed, mergeMs: p.parts ? Math.max(0, p.mergeAt - now) : 0,
         shieldCooldowns: remainingTimers(p.shieldReadyAt, now),
         boosterCooldowns: remainingTimers(p.boosterItemReadyAt, now),

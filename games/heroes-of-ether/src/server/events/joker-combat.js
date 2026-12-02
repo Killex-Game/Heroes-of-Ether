@@ -35,7 +35,7 @@ class JokerCombat extends Combat {
     const source={id:this.bossTarget.id,lifeId:this.bossTarget.lifeId,mainPartId:part.id,
       x:part.x,y:part.y,radius:this.battle.tactics.radius(part),effects:{}};
     const aim={aimX:part.x+Math.cos(angle)*2,aimY:part.y+Math.sin(angle)*2};
-    return this.prepare(source,BOOSTERS.get(id),aim,now);
+    return this.prepare(source,this.arena.boosters.get(id),aim,now);
   }
   bossVolley(part,angle,id,now){
     this.bossCast(part,angle,id,now)();

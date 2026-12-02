@@ -67,7 +67,7 @@ async function setup(t) {
 }
 test("studio reads require the owner session and its changes require CSRF", async t => {
   const f = await setup(t);
-  const urls = ["studio-player?id=" + f.b.profile.id, "studio-catalog", "studio-mechanics", "studio-recipes", "studio-rooms"];
+  const urls = ["studio-player?id=" + f.b.profile.id, "studio-catalog", "studio-mechanics", "studio-accessories", "studio-recipes", "studio-rooms"];
   for (const url of urls) {
     assert.equal((await f.request("/api/admin/" + url)).status, 401);
   }

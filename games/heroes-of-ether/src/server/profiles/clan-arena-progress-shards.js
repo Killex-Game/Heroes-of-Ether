@@ -2,7 +2,7 @@
 // Calculation replicas only. All actors from one clan stay in the same lane,
 // so its five shared quest rows retain their original event order. Global
 // settlement and durable publication remain with the authoritative store.
-const {ArenaProgressShards,laneFor}=require('./arena-progress-shards');
+const {ArenaProgressShards,laneFor,calculationContext}=require('./arena-progress-shards');
 const {profileKeys}=require('./profile-index');
 const {copyRecord}=require('./copy-record');
 const tableDeltas=require('./immutable-table-delta');
@@ -22,8 +22,7 @@ class ClanArenaProgressShards extends ArenaProgressShards {
     if(this.pending)throw Error('Concurrent clan progress preparation');
     this.pending=true;
     const base=store.data,batch=batches[0],started=performance.now();
-    const ctx={options:Object.fromEntries(optionKeys.map(k=>[k,store[k]])),
-      events:store.events?.data,rankingReady:store.eventRankingReady?.()!==false};
+    const ctx=calculationContext(store,optionKeys);
     const settlementReady=store.clanQuestSettlementReady?.(batch.at)!==false;
     try{
       if(base.progressReceipt===batch.id)return {snapshot:base,changes:[[]]};

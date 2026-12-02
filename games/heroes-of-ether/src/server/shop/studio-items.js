@@ -107,6 +107,8 @@ function quote(override, offeredRevision) {
     fail("Предложение изменилось. Открой магазин заново.", 409);
 }
 function boostersForShop(world, catalog) {
+  const mechanicsRevision = world?.administration?.studioMechanics?.revision;
+  if (mechanicsRevision) catalog = {...catalog, mechanicsRevision};
   const settings = state(world);
   if (!settings.revision) return catalog;
   return {...catalog, studioRevision:settings.revision, items:catalog.items.map(item => {
@@ -130,7 +132,9 @@ function giftsForShop(world, catalog) {
   });
 }
 function rotation(now, world) {
-  const baseline = exchange.rotation(now), table = state(world).exchange;
+  const settings = require("../runtime/game-mechanics").values(world);
+  const catalog = require("../boosters/arena-booster-rules").catalogFor(settings);
+  const baseline = exchange.rotation(now, catalog), table = state(world).exchange;
   if (!Object.keys(table).length) return baseline;
   const weekday = (new Date(now + 3 * 3600000).getUTCDay() + 6) % 7;
   const altered = new Map();
@@ -138,7 +142,7 @@ function rotation(now, world) {
     if (row.hidden || (row.weekday !== -1 && row.weekday !== weekday)) continue;
     const reward = Object.fromEntries(row.rewards.map(r => [r.id, r.amount]));
     const artwork = row.rewards.map(r => {
-      const item = rewards.get(r.id);
+      const item = catalog.get(r.id) || rewards.get(r.id);
       return {icon:item.icon, count:r.amount, ...(item.usage && {hint:{name:item.name, usage:item.usage}})};
     });
     altered.set(id, {id, name:row.name, cost:{amount:row.price, ...(row.currency !== "boosters" && {currency:row.currency})},

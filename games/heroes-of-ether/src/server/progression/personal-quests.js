@@ -115,28 +115,28 @@ function seeded(seed) {
   let i = 0;
   return (max) => createHash("sha256").update(`${seed}:${i++}`).digest().readUInt32BE(0) % max;
 }
-function eligible(def, p) {
+function eligible(def, p, physics) {
   // Absorbed mass is cumulative; only a simultaneous peak has this ceiling.
-  return def.metric !== "mass" || def.target <= totalMassLimitForLevel(p.level);
+  return def.metric !== "mass" || def.target <= totalMassLimitForLevel(p.level, physics);
 }
-function pick(tier, excluded, random, p) {
-  const choices = CATALOG.filter((q) => q.tier === tier && !retired.has(q.id) && !excluded.includes(q.id) && eligible(q, p));
+function pick(tier, excluded, random, p, physics) {
+  const choices = CATALOG.filter((q) => q.tier === tier && !retired.has(q.id) && !excluded.includes(q.id) && eligible(q, p, physics));
   if (!choices.length) throw new BoosterError("Нет доступного задания этой категории.", 409);
   return choices[random(choices.length)];
 }
 function entry(def, id, at) {
   return { id, questId: def.id, assignedAt: at, progress: 0, completedAt: null, claimedAt: null };
 }
-function ensure(p, at) {
+function ensure(p, at, physics) {
   const today = day(at);
   if (p.quests?.day >= today) {
     const old = p.quests;
-    const replace = row => row.completedAt === null && (retired.has(row.questId) || !eligible(byId.get(row.questId), p));
+    const replace = row => row.completedAt === null && (retired.has(row.questId) || !eligible(byId.get(row.questId), p, physics));
     if (old.items.some(replace)) {
       const used = old.items.filter(row => !replace(row)).map(row => row.questId);
       p.quests = { ...old, items: old.items.map(row => {
         if (!replace(row)) return row;
-        const def = pick(byId.get(row.questId).tier, used, seeded(row.id + ':eligibility-20261114'), p);
+        const def = pick(byId.get(row.questId).tier, used, seeded(row.id + ':eligibility-20261114'), p, physics);
         used.push(def.id);
         return entry(def, row.id + '-eligible-v1', at);
       }) };
@@ -152,6 +152,7 @@ function ensure(p, at) {
       items.map((q) => q.questId),
       random,
       p,
+      physics,
     );
     items.push(entry(def, `${today}-${items.length}-${def.id}`, at));
   }
@@ -229,9 +230,9 @@ function resetLife(q) {
       delete row.opponents;
     }
 }
-function progress(p, event, at, activeEvent, receiptDraft) {
+function progress(p, event, at, activeEvent, receiptDraft, physics) {
   migrate(p, at, activeEvent);
-  const q = ensure(p, at);
+  const q = ensure(p, at, physics);
   if (q.day !== day(at)) return;
   if (event.type === "lifeStarted") {
     if (q.session?.id !== event.lifeId) {
@@ -350,8 +351,8 @@ function progress(p, event, at, activeEvent, receiptDraft) {
   }
   return changes;
 }
-function act(p, input, at) {
-  const q = ensure(p, at);
+function act(p, input, at, physics) {
+  const q = ensure(p, at, physics);
   treasury.fill(p, at);
   if (["receive", "prepare", "claim"].includes(input.action)) {
     const base = q.pending.find((r) => r.id === input.questId);
@@ -392,15 +393,16 @@ function act(p, input, at) {
     q.items.map((r) => r.questId),
     randomInt,
     p,
+    physics,
   );
   p.wallet.coins -= cost;
   if (cost) require("./activity-achievements").spend(p, "coins", cost, at);
   q.items[q.items.indexOf(row)] = entry(def, randomUUID(), at);
   q.rerolls++;
 }
-function view(p, at, event, config, manager) {
+function view(p, at, event, config, manager, physics) {
   // Представление не изменяет зафиксированные данные профиля.
-  const q = ensure({ id: p.id, level: p.level, quests: p.quests }, at);
+  const q = ensure({ id: p.id, level: p.level, quests: p.quests }, at, physics);
   return {
     day: q.day,
     resetsAt: dayStart(at) + DAY,

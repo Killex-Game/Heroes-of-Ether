@@ -26,8 +26,8 @@ test("mechanics edits enforce owner, integer bounds, revision and idempotency; f
   assert.throws(() => f.save({...edit,reason:" "}), /причину/);
   assert.throws(() => f.save(f.update({unknown:2})), /Неизвестный/);
   assert.throws(() => f.save(f.update({exchangeYield:3})), /уже действуют/);
-  for (const field of initial.fields) for (const value of [field.min-1,field.max+1,1.5,"7",null]) {
-    assert.throws(() => f.save(f.update({[field.id]:value})), /целое число/);
+  for (const field of initial.fields) for (const value of [field.min-1,field.max+1,field.min + (field.step ?? 1)/2,"7",null]) {
+    assert.throws(() => f.save(f.update({[field.id]:value})), /шаг/);
   }
   const committed = f.store.data;
   const failure = t.mock.method(f.store,"save",() => { throw Error("fixture disk failure"); });
@@ -36,7 +36,7 @@ test("mechanics edits enforce owner, integer bounds, revision and idempotency; f
   const result = f.save(edit), audit = f.store.data.administration.audit;
   assert.equal(result.values.exchangeYield,7); assert.equal(result.revision,1);
   assert.equal(result.eventId,audit.at(-1).id); assert.equal(audit.at(-1).reason,edit.reason);
-  assert.deepEqual(audit.at(-1).before.values,defaults);
+  assert.deepEqual(audit.at(-1).before.values,{exchangeYield:defaults.exchangeYield,jokerHealth:defaults.jokerHealth});
   assert.equal(audit.at(-1).after.values.jokerHealth,240000);
   assert.equal(f.save({...edit,changes:{jokerHealth:240000,exchangeYield:7}}).eventId,result.eventId);
   assert.throws(() => f.save({...edit,reason:"Другая причина"}), /уже использован/);

@@ -324,7 +324,7 @@
       for (const slot of slots) {
         if (slot.coins || slot.crystals) {
           const id = slot.coins ? "coins" : "crystals";
-          add(slot.coins ? "Монеты" : "Кристаллы","assets/menu-icons/128/currency_"+id+".webp",slot[id]);
+          add(slot.coins ? "Монеты" : "Кристаллы","assets/menu-icons/128/currency_"+window.KillexProgressionArt.currencyKey(id)+".webp",slot[id]);
         } else if (slot.greatness) add("Величие",window.KillexGreatnessUI.SOURCE,slot.greatness);
         else if (slot.vipHours) add("VIP на 1 час","assets/accounts/vip.png");
         else {
@@ -385,7 +385,7 @@
         ["crystals", "Кристаллы"],
         ["bucks", "Эфир"],
       ])
-        if (!r.slots && r[id]) add(name, `assets/menu-icons/128/currency_${id}.webp?art=20261123-interface-art`, r[id]);
+        if (!r.slots && r[id]) add(name, `assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(id)}.webp?art=20261123-interface-art`, r[id]);
       for (const [kind, days] of Object.entries(r.accountDays || {})) {
         const name = { vip: "VIP", premium: "Premium", lite: "Lite" }[kind];
         if (!name || !Number.isSafeInteger(days) || days <= 0) continue;

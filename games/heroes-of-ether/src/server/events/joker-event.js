@@ -16,7 +16,11 @@ effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo-bolt-
 function syncAppearance(actor,profile,store,now,runId){
   actor.boostUntil=profile.joker?.runs?.[runId]?.boostUntil || 0;
   const appearance=store.arenaAppearance?.(profile);
-  actor.outfit=profile.outfit;
+  if (actor.sourceOutfit !== profile.outfit || actor.accessoryRevision !== store.data?.administration?.studioAccessories?.revision) {
+    actor.outfit=require("../profiles/accessory-access").outfit(profile,store.accessoryCatalog?.());
+    actor.sourceOutfit=profile.outfit;
+    actor.accessoryRevision=store.data?.administration?.studioAccessories?.revision;
+  }
   actor.giftModifiers=require("../profiles/gift-effects").modifiers(profile,now);
   const skinId=appearance?.skinId || profile.skinId || "moon-dragon";
   if(actor.skinId!==skinId){actor.skinId=skinId;actor.portrait=identity.skinSource(skinId,128);}
@@ -66,7 +70,8 @@ class JokerEvent {
       const rows=rankings.liveStandings(this.store,run,day).top.map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
       this.topCache={id:run.id,day,until:at+5000,rows};
     }
-    return {now:at,active:!!run,id:p.id,uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
+    return {now:at,active:!!run,id:p.id,accessoryCatalogRevision:this.store.data.administration?.studioAccessories?.revision || 0,
+      uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
       deadline:queue?.forming?queue.deadline:0,waitSeconds:mechanics.values(this.store.data).jokerWaitSeconds,
       room:room?.id||null,rankingEndsAt:rankings.dayEnd(rankings.dayAt(at)),prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
   }
@@ -251,7 +256,7 @@ class JokerEvent {
     ws.nextHud=now+250;
     const profile=this.store.find(room.tokens.get(actor.id));
     if(profile)syncAppearance(actor,profile,this.store,now,room.runId);
-    const hud=JSON.stringify(abilities.hud(actor,profile,now));
+    const hud=JSON.stringify(abilities.hud(actor,profile,now,room.physics.boosters));
     if(ws.hud!==hud||force){ws.hud=hud;ws.send('{"hud":'+hud+'}');}
   }
   activate(room,actor,msg,ws){
@@ -272,7 +277,7 @@ class JokerEvent {
         applyCast=room.prepareUse(actor,item.id,now,msg.x,msg.y);
         return item;
       }
-      const slot=abilities.specialSlots(actor,now).find(s=>s.key===msg.key);
+      const slot=abilities.specialSlots(actor,now,room.physics.boosters).find(s=>s.key===msg.key);
       if(!slot || slot.id!==msg.item || !slot.count || slot.readyAt>now)
         throw new BoosterError("Способность сейчас недоступна.",409);
       if(msg.key!=="T")applyCast=room.prepareUse(actor,slot.id,now,msg.x,msg.y,true);

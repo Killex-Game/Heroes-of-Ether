@@ -12,6 +12,9 @@ const noviceCount = titles.filter(item => item.titleDegree === 1).length;
 // are still checked on the current draft, including changes inside one batch.
 // No profile/revision cache can hide a newly earned item from Fashionista.
 function ownedAccessoryCount(profile) {
+  const current = accessories.scope(profile.outfit);
+  if (current.revision) return current.items.reduce((count,item) =>
+    count + Number(current.isOwned(profile,item.id) && (!item.previewOnly || item.onSale || profile.purchasedAccessories?.includes(item.id))),0);
   const degree = profile.honors?.claimed || 0;
   if (!Number.isSafeInteger(degree) || degree < 0)
     return ownable.reduce((count, item) => count + Number(accessories.isOwned(profile, item.id)), 0);

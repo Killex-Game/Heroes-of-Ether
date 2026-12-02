@@ -416,7 +416,13 @@
     "public/assets/title-frames/v2/sage.webp",
     "public/assets/ui/quest-scroll.svg",
     "public/shared/clan-crest-symbols-prism.js",
-    "public/shared/clan-crest-symbols-refined.js"
+    "public/shared/clan-crest-symbols-refined.js",
+    "public/assets/currency-packs/v1/bucks-bank.webp",
+    "public/assets/currency-packs/v1/bucks-change.webp",
+    "public/assets/currency-packs/v1/bucks-gift.webp",
+    "public/assets/currency-packs/v1/bucks-piggy.webp",
+    "public/assets/currency-packs/v1/bucks-stash.webp",
+    "public/assets/currency-packs/v1/bucks-treasure.webp"
   ],
   "directories": [
     "public/assets/accessories/fitted-v2",

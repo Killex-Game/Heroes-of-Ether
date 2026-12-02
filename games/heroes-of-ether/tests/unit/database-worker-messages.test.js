@@ -80,11 +80,15 @@ test("A replaced database worker cannot overwrite telemetry or settle the new wo
 test('Worker failure records a safe memory category and retains it across the following exit', async () => {
   const sync=fixture(),pending=sync.command('sync');
   const rejected=assert.rejects(pending,{code:'DATABASE_WORKER_FAILED'});
-  sync.worker.emit('error',Object.assign(Error('postgresql://private:secret@hidden'),{code:'ERR_WORKER_OUT_OF_MEMORY'}));
+  const diagnostic = new URL('postgresql://hidden.invalid');
+  diagnostic.username = 'private';
+  diagnostic.password = require('node:crypto').randomUUID();
+  sync.worker.emit('error',Object.assign(Error(diagnostic.href),{code:'ERR_WORKER_OUT_OF_MEMORY'}));
   sync.worker.emit('exit',1);await rejected;
   assert.equal(sync.monitoring().lastWorkerFailure.code,'DATABASE_WORKER_OUT_OF_MEMORY');
   assert.equal(sync.monitoring().lastWorkerFailure.kind,'error');
   assert.doesNotMatch(JSON.stringify(sync.monitoring()),/secret|hidden|private/);
+  assert.equal(JSON.stringify(sync.monitoring()).includes(diagnostic.password),false);
   const before=sync.workerFailure,old=sync.worker;sync.spawn();
   old.emit('error',Error('stale'));old.emit('exit',2);
   assert.equal(sync.failed,false);assert.equal(sync.workerFailure,before);

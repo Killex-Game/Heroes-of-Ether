@@ -100,7 +100,7 @@ class Combat {
     booster = accessoryPassives.outgoing(player, booster, now);
     const outgoing = gifts.arena(player, "outgoing");
     if (booster.kind === "fire") {
-      const base = arenaPets.fireFraction(player);
+      const base = arenaPets.fireFraction(player, booster.baseFireFraction);
       booster = {
         ...gifts.adjust(booster, outgoing),
         // +25% strength multiplies the base damage; it is not +25 percentage points.
@@ -162,6 +162,7 @@ class Combat {
       id: randomUUID(),
       boosterId: booster.id,
       petBooster: booster.pet ? { ...booster } : undefined,
+      ...(booster.kind === "rose" ? {roseDurationMs:this.arena.boosters.get("rose").durationMs} : {}),
       effectBooster: booster,
       ownerId: player.id,
       ownerLife: player.lifeId,
@@ -173,7 +174,7 @@ class Combat {
       dy: dy / distance,
       launchedAt: now,
       lastAt: now,
-      landsAt: now + (booster.kind === "laser" ? 12000 : booster.flightMs),
+      landsAt: now + (booster.kind === "laser" ? this.arena.boosters.get("laser").durationMs : booster.flightMs),
       landed: false,
       distanceTravelled: 0,
       maxDistance: booster.maxDistance || Infinity,
@@ -222,12 +223,14 @@ class Combat {
       dx = flightLength > 0.001 ? shot.dx : x - owner.x,
       dy = flightLength > 0.001 ? shot.dy : y - owner.y,
       length = Math.hypot(dx, dy),
-      distance = (R.HARPOON_SPEED * R.PULL_MS) / 1000 * (shot.effectBooster?.alchemyPullFactor || 1) * (shot.effectBooster?.accessoryPullFactor || 1);
+      pull = shot.effectBooster || this.arena.boosters.get("harpoon"),
+      duration = pull.pullMs ?? R.PULL_MS,
+      distance = (pull.pullSpeed ?? R.HARPOON_SPEED) * duration / 1000 * (pull.alchemyPullFactor || 1) * (pull.accessoryPullFactor || 1);
     // A later projectile may land behind its moving owner. Keep its flight direction.
     this.pulls.set(owner.id, {
       life: owner.lifeId,
       kind: "harpoon",
-      duration: R.PULL_MS,
+      duration,
       dx: (length > 0.001 ? dx / length : 1) * distance,
       dy: (length > 0.001 ? dy / length : 0) * distance,
       startedAt: now,
@@ -235,7 +238,7 @@ class Combat {
     });
   }
   reflectKnuckles(shot, target, part, now) {
-    shot.ricochetUntil ||= now + (shot.effectBooster || BOOSTERS.get(shot.boosterId)).durationMs;
+    shot.ricochetUntil ||= now + (shot.effectBooster || this.arena.boosters.get(shot.boosterId)).durationMs;
     shot.maxDistance = Infinity;
     shot.landsAt = shot.ricochetUntil;
     shot.lastAt = now;
@@ -373,7 +376,7 @@ class Combat {
     this.hitBounds?.delete(target);
     if (contacts) for (const contact of contacts) this.hitBounds?.delete(contact.player);
     const arena = this.arena,
-      baseBooster = shot.effectBooster || shot.petBooster || BOOSTERS.get(shot.boosterId),
+      baseBooster = shot.effectBooster || shot.petBooster || this.arena.boosters.get(shot.boosterId),
       booster = accessoryPassives.incoming(target, require("./alchemy-effects").incoming(target, gifts.adjust(
         baseBooster,
         baseBooster.kind === "cake" ? 1 : gifts.arena(target, "incoming"),
@@ -404,7 +407,8 @@ class Combat {
         target,
         part,
         now,
-        booster.fireFraction ?? arenaPets.fireFraction(this.alive(shot.ownerId, shot.ownerLife)),
+        booster.fireFraction ?? arenaPets.fireFraction(this.alive(shot.ownerId, shot.ownerLife), booster.baseFireFraction),
+        booster.destroyAtOrBelowMass,
       );
       return;
     }
@@ -423,7 +427,7 @@ class Combat {
       this.removeShields(target, now, shot.ownerId, shieldAt);
     }
     if (booster.kind === "rose") {
-      require("./event-specials").rose(arena, target, now);
+      require("./event-specials").rose(arena, target, now, shot.roseDurationMs);
       return;
     }
     const piercesOrdinaryShields = booster.kind === "sword" || booster.kind === "card";
@@ -509,7 +513,7 @@ class Combat {
       return;
     }
     if (booster.kind === "sword") {
-      if (arena.boosterEffects.split(target, part, 2, now, false, 0, 0, 0.7, true, shot) && target.id !== shot.ownerId)
+      if (arena.boosterEffects.split(target, part, 2, now, false, 0, 0, booster.swordShare, true, shot) && target.id !== shot.ownerId)
         require("./quest-actions").record(arena, this.alive(shot.ownerId, shot.ownerLife), "splitParts", target, null, 2);
       return;
     }
@@ -582,7 +586,7 @@ class Combat {
         dx = source.x - attached.x,
         dy = source.y - attached.y,
         distance = Math.hypot(dx, dy),
-        travel = R.HOOK_PULL_DISTANCE * (booster.alchemyPullFactor || 1) * (booster.accessoryPullFactor ?? 1),
+        travel = (booster.pullDistance ?? R.HOOK_PULL_DISTANCE) * (booster.alchemyPullFactor || 1) * (booster.accessoryPullFactor ?? 1),
         fallbackAngle = Math.atan2(-shot.dy, -shot.dx),
         directionX = distance > 0 ? dx / distance : Math.cos(fallbackAngle),
         directionY = distance > 0 ? dy / distance : Math.sin(fallbackAngle);
@@ -596,7 +600,7 @@ class Combat {
         kind: "hook",
         dx: directionX * travel,
         dy: directionY * travel,
-        duration: Math.max(1, (travel / (R.HOOK_SPEED * (booster.alchemyPullFactor || 1))) * 1000),
+        duration: Math.max(1, (travel / ((booster.pullSpeed ?? R.HOOK_SPEED) * (booster.alchemyPullFactor || 1))) * 1000),
         startedAt: now,
         applied: 0,
       });
@@ -629,7 +633,7 @@ class Combat {
   }
   recordContact(shot, target = null) {
     const pull =
-      (shot.effectBooster || shot.petBooster || BOOSTERS.get(shot.boosterId)).kind === "pull";
+      (shot.effectBooster || shot.petBooster || this.arena.boosters.get(shot.boosterId)).kind === "pull";
     this.contacts.push({
       type: "projectileContact",
       tick: this.arena.tick,
@@ -677,7 +681,7 @@ class Combat {
     this.flyingBlades.length = 0;
     const keep = [];
     for (const shot of this.shots) {
-      const booster = shot.effectBooster || shot.petBooster || BOOSTERS.get(shot.boosterId);
+      const booster = shot.effectBooster || shot.petBooster || this.arena.boosters.get(shot.boosterId);
       if (booster.kind === "laser") {
         if (require("./event-specials").laser(this, shot, now)) keep.push(shot);
         continue;
@@ -947,7 +951,7 @@ class Combat {
       if (!destination) return;
       const distance = Math.hypot(destination.x - part.x, destination.y - part.y);
       if (!distance) return;
-      const ratio = Math.min(1, (200 * dt) / distance);
+      const ratio = Math.min(1, ((shot.effectBooster?.pullSpeed ?? 200) * dt) / distance);
       part.x += (destination.x - part.x) * ratio;
       part.y += (destination.y - part.y) * ratio;
     };
@@ -1048,7 +1052,7 @@ class Combat {
         if (!owner || !this.arena.bodyById(owner, sourcePartId)) continue;
         row.ownerId = ownerId;
         row.partId = sourcePartId;
-        row.beamLength = shot.beamLength ?? BOOSTERS.get("laser").reach;
+        row.beamLength = shot.beamLength ?? this.arena.boosters.get("laser").reach;
         row.drainDistance = shot.drainDistance || 0;
       }
       rows.push(row);

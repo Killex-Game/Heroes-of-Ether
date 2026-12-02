@@ -4,12 +4,12 @@ const catalogAbilities = accessories.abilityList;
 const access = require("../profiles/accessory-access");
 const { BoosterError } = require("../boosters/booster-catalog");
 
-function start(player, profile) {
+function start(player, profile, rules = accessories.scope(profile?.outfit)) {
   if (player.accessoryAbilities) return;
   player.accessoryAbilities = {
-    stock: access.abilities(profile).flatMap((id) => {
-      const item = accessories.item(id);
-      return item && access.isOwned(profile, id)
+    stock: access.abilities(profile,rules).flatMap((id) => {
+      const item = rules.item(id);
+      return item && access.isOwned(profile,id,rules)
         ? catalogAbilities(item).map(ability => ({ accessoryId: id, boosterId: ability.boosterId, count: ability.count }))
         : [];
     }),

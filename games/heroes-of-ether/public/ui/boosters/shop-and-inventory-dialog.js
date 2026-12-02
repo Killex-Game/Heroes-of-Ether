@@ -53,6 +53,7 @@
       this.serverInArena = false;
       this.profile = null;
       this.catalog = null;
+      this.pendingCatalogUpdates = [];
       this.mode = "shop";
       this.shopCategory = "boosters";
       this.accessoryCategory = "hat";
@@ -318,7 +319,11 @@
         // rejected the session cookie. This ID is not an authentication token.
         this.loadedProfileId = data.profile.id;
         document.dispatchEvent(new CustomEvent("killex:server-time", { detail: data.serverNow }));
-        const catalogChanged = this.catalog?.studioRevision !== data.catalog?.studioRevision;
+        // A rules change can arrive after this HTTP request started but before its response.
+        for (const update of this.pendingCatalogUpdates) this.applyCatalogUpdate(data.catalog, update);
+        this.pendingCatalogUpdates.length = 0;
+        const catalogChanged = this.catalog?.studioRevision !== data.catalog?.studioRevision ||
+          this.catalog?.mechanicsRevision !== data.catalog?.mechanicsRevision;
         this.catalog = data.catalog;
         document.dispatchEvent(
           new CustomEvent("killex:catalog", {
@@ -342,6 +347,8 @@
           !this.profile ||
           this.profile.id !== data.profile.id ||
           this.profile.revision !== data.profile.revision ||
+          (data.profile.wardrobe?.catalogRevision || 0) !== (window.KillexAccessories?.revision || 0) ||
+          this.profile.wardrobe?.catalogRevision !== data.profile.wardrobe?.catalogRevision ||
           this.profile.eventVersion !== data.profile.eventVersion ||
           this.profile.promotionVersion !== data.profile.promotionVersion ||
           JSON.stringify(this.profile.appearance) !== JSON.stringify(data.profile.appearance) ||
@@ -395,7 +402,7 @@
       const art = {
         coins: ["Монеты", "menu-icons/128/currency_coins.webp"],
         crystals: ["Кристаллы", "menu-icons/128/currency_crystals.webp"],
-        bucks: ["Эфир", "menu-icons/128/currency_bucks.webp"],
+        bucks: ["Эфир", "menu-icons/128/currency_ether.webp"],
         rare: ["Случайные редкие бустеры", "boosters/png/golden_shield.png"],
         advanced: ["Случайные улучшенные бустеры"],
         vipHours: ["VIP", "accounts/vip.png"],
@@ -506,8 +513,8 @@
         icon.alt = "";
         icon.width = 64;
         icon.height = 64;
-        icon.src = `assets/menu-icons/64/currency_${currency}.webp?art=20261123-interface-art`;
-        icon.srcset = `assets/menu-icons/64/currency_${currency}.webp 1x, assets/menu-icons/128/currency_${currency}.webp 2x`;
+        icon.src = `assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`;
+        icon.srcset = `assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp 1x, assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp 2x`;
         pill.append(icon);
         const group = make("span", "sf-currency-wallet");
         const plus = button(`currency-add ${currency}-add`, "", () =>
@@ -539,6 +546,12 @@
       if (!profile || (this.profile?.id === profile.id && profile.revision < this.profile.revision))
         return;
       this.profile = profile;
+      const revision = profile.wardrobe?.catalogRevision || 0;
+      if (revision > (window.KillexAccessories?.revision || 0)) {
+        window.KillexAccessories.refresh(revision).then(() => {
+          if (this.profile && document.body.dataset.screen !== "arena") this.refreshLobby();
+        }).catch(() => {});
+      }
       if (
         Array.isArray(profile.quickSlots) &&
         (this.slots.length !== profile.quickSlots.length ||
@@ -726,7 +739,7 @@
               const size = make("span", "booster-pack-size", "×" + quantity);
               const price = make("span", "booster-pack-price", total.toLocaleString("ru-RU"));
               const icon = make("img", "booster-price-icon");icon.alt="";icon.width=24;icon.height=24;
-              icon.src=`assets/menu-icons/64/currency_${currency}.webp?art=20261123-interface-art`;
+              icon.src=`assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`;
               price.append(icon);buy.append(size,price);
               buy.setAttribute("aria-label", `Купить ${item.name}: ${quantity} шт. за ${total} ${currency==='coins'?'монет':currency==='bucks'?'эфира':'кристаллов'}`);
               const blocked=this.purchasesBlocked();
@@ -828,13 +841,13 @@
       setText(this.discountNote, `Кубок клана: скидка ${discount}% на скины, бабочки и шапки. Осталось: ${timer}`);
     }
     renderAccessories() {
-      const key = JSON.stringify([this.accessoryCategory, this.profile.wardrobe?.owned, this.profile.wallet,
+      const key = JSON.stringify([window.KillexAccessories.revision,this.accessoryCategory, this.profile.wardrobe?.owned, this.profile.wallet,
         this.purchasesBlocked(), !!this.accessoryPurchase, this.shopDiscount]);
       if (key === this.accessoryRenderKey) return;
       this.accessoryRenderKey = key;
       const fragment = document.createDocumentFragment();
       for (const item of window.KillexAccessories.items
-        .filter((item) => item.price && item.slot === this.accessoryCategory)
+        .filter((item) => (item.onSale ?? !!item.price) && item.slot === this.accessoryCategory)
         .sort(window.KillexSkinCollections.comparePrice)) {
         const owned = this.profile.wardrobe?.owned?.includes(item.id);
         const price = window.KillexClanRules.discountedPrice(item.price, this.shopDiscount);
@@ -859,7 +872,7 @@
         );
         if (!owned) {
           const icon = make("img", "booster-price-icon");
-          icon.src = "assets/menu-icons/64/currency_" + item.currency + ".webp";
+          icon.src = "assets/menu-icons/64/currency_" + window.KillexProgressionArt.currencyKey(item.currency) + ".webp";
           icon.alt = item.currency === "coins" ? "монет" : "кристаллов";
           action.append(icon);
         }
@@ -929,7 +942,7 @@
     async buyAccessory(item) {
       if (this.accessoryPurchase || this.purchasesBlocked()) return;
       if (this.offerCosmeticTopUp(item)) return;
-      const operation = { action: "buy", accessoryId: item.id, requestId: requestId() };
+      const operation = { action: "buy", accessoryId: item.id, offerRevision:item.offerRevision || 0, requestId: requestId() };
       this.accessoryPurchase = operation;
       this.render();
       this.status("");
@@ -1385,7 +1398,24 @@
       }, 3000);
       this.updateQuick();
     }
+    applyCatalogUpdate(catalog, update) {
+      if (!catalog || (catalog.mechanicsRevision || 0) >= update.revision) return false;
+      for (const patch of update.items) {
+        const item = catalog.items.find(row => row.id === patch.id);
+        if (item) Object.assign(item, patch);
+      }
+      catalog.mechanicsRevision = update.revision;
+      return true;
+    }
     receive(message) {
+      if (message.type === "boosterCatalogUpdate") {
+        if (this.loading || !this.catalog) this.pendingCatalogUpdates.push(message);
+        if (this.applyCatalogUpdate(this.catalog, message)) {
+          this.game.catalogChanged?.(this.catalog);
+          this.render();
+        }
+        return;
+      }
       if (
         message.type === "turboResult" &&
         message.spawnSerial === this.game.getMe()?.spawnSerial

@@ -19,7 +19,7 @@ class ControlAccess {
     if(!proof){proof=this.verifier.read(req,'game');this.requests.set(req,proof);}
     const actor=proof.value?.actor;
     if(!actor||!['owner','moderator'].includes(actor.role)||typeof actor.id!=='string'||
-      (actor.role==='owner'&&actor.id!==this.ownerId))throw new BoosterError('Недействительные права управления.',403);
+      ((actor.role==='owner') !== (actor.id===this.ownerId)))throw new BoosterError('Недействительные права управления.',403);
     if(proof.at+10000<this.now())throw new BoosterError('Запрос управления устарел. Повтори действие.',503);
     this.actors.set(actor.id,actor);return actor;
   }
@@ -50,10 +50,17 @@ class ControlAccess {
   }
   confirmPassword(password,req){return this.control(req,'/_control/password',{password});}
   async relay(req,res){
+    // Keep the private panel's response policy when players use the game origin.
+    res.setHeader('Cache-Control','no-store');
+    res.setHeader('Referrer-Policy','no-referrer');
+    res.setHeader('X-Content-Type-Options','nosniff');
+    res.setHeader('X-Frame-Options','DENY');
     try{
       const body=req.method==='POST'?await transport.body(req,1450000):undefined;
       const result=await transport.request(this.url,req.url,{method:req.method,headers:transport.forwardHeaders(req.headers),body});
-      if(result.headers['set-cookie'])res.setHeader('Set-Cookie',result.headers['set-cookie']);
+      for(const header of ['content-security-policy','referrer-policy','x-frame-options','x-content-type-options','set-cookie','location']){
+        if(result.headers[header])res.setHeader(header,result.headers[header]);
+      }
       res.writeHead(result.status,{'Content-Type':result.headers['content-type']||'application/json'});res.end(result.body);
     }catch(error){res.writeHead(error.status||503,{'Content-Type':'application/json'});res.end(JSON.stringify({error:error.status?error.message:'Сервис управления запускается. Повтори вход.'}));}
   }

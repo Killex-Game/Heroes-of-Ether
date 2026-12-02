@@ -53,7 +53,7 @@
       screenScale = Math.max(0.01, scale);
     // Поля шапки опираются на верхнюю дугу шара.
     if (worn.hat) {
-      const fit = hatFits[worn.hat] || hatFits.novice_hat,
+      const fit = hatFits[accessories.item(worn.hat)?.artId || worn.hat] || hatFits.novice_hat,
         width = Math.min(r * fit.widthRatio, MAX_HAT_WIDTH_PX / screenScale) * 0.65,
         height = width * fit.aspect;
       result.push({
@@ -127,11 +127,12 @@
     }
     draw(ctx, outfit, body) {
       for (const rect of placements(outfit, body)) {
-        let image = this.images.get(rect.id);
-        if (!image) { image = new Image(); image.src = accessories.item(rect.id).icon; this.images.set(rect.id, image); }
+        const item = accessories.item(rect.id), art = item.artId || item.id;
+        let image = this.images.get(art);
+        if (!image) { image = new Image(); image.src = item.icon; this.images.set(art,image); }
         if (image?.complete && image.naturalWidth) {
           if (accessories.item(rect.id).slot === "hat") {
-            const fitted = this.fitted(image, rect.id, rect.width / body.radius);
+            const fitted = this.fitted(image, art, rect.width / body.radius);
             ctx.drawImage(fitted.canvas, rect.x, rect.y + fitted.top * rect.width,
               rect.width, fitted.canvas.height / TEXTURE_WIDTH * rect.width);
           } else ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height);
@@ -151,19 +152,20 @@
         width: rect.width, height })) image.style[key] = `${value * 100}%`;
     };
     if (item.slot !== "hat") return apply(item.icon);
-    let ready = portraitImages.get(id);
+    const art = item.artId || id;
+    let ready = portraitImages.get(art);
     if (!ready) {
       ready = new Promise(resolve => {
         const source = new Image();
         source.onload = () => {
-          const fitted = fitImage(source, id, rect.width / .5, canvasElement);
+          const fitted = fitImage(source, art, rect.width / .5, canvasElement);
           resolve({ src: fitted.canvas.toDataURL(), top: fitted.top * rect.width,
             height: fitted.canvas.height / TEXTURE_WIDTH * rect.width });
         };
         source.onerror = () => resolve({ src: item.icon, top: 0, height: rect.height });
         source.src = item.icon;
       });
-      portraitImages.set(id, ready);
+      portraitImages.set(art, ready);
     }
     ready.then(({ src, top, height }) => apply(src, top, height));
   }

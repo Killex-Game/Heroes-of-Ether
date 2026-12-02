@@ -11,7 +11,7 @@ const pets = require("../pets/pet-service");
 const petRules = require("../../../public/shared/pet-rules");
 const slots = require("../../../public/shared/quick-slot-rules");
 const identity = require("../../../public/shared/player-identity");
-const accessories = require("../../../public/shared/accessory-catalog");
+
 const accessoryAccess = require("../profiles/accessory-access");
 const events = require("./studio-player-events");
 const money = { coins: "Монеты", crystals: "Кристаллы", bucks: "Концентрированный эфир" };
@@ -170,7 +170,8 @@ function detail(service, actor, id) {
   const giftCatalog = require("../profiles/gift-catalog");
   for (const gift of giftCatalog.groups(p.social))
     facts.push(readOnly("Подарки", giftCatalog.find(store.data, gift.id)?.name || gift.id, gift.count));
-  for (const item of accessories.items.filter(item => accessoryAccess.isOwned(p, item.id)))
+  const wardrobeCatalog = store.accessoryCatalog();
+  for (const item of wardrobeCatalog.items.filter(item => accessoryAccess.isOwned(p,item.id,wardrobeCatalog)))
     facts.push(readOnly("Гардероб", item.name, Object.values(p.outfit || {}).includes(item.id) ? "Надето" : "В наличии"));
   for (const id of p.grantedSkins || [])
     facts.push(readOnly("Гардероб", identity.lookupSkin(id)?.name || id, "Полученный портрет"));

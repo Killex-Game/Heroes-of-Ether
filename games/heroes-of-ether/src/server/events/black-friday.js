@@ -27,7 +27,7 @@ const orders = [
     description: "Собери 150 частиц еды на арене.",
     target: 150,
     tokens: 10,
-    icon: "assets/menu-icons/128/currency_bucks.webp",
+    icon: "assets/menu-icons/128/currency_ether.webp",
   },
   {
     id: "mass",
@@ -105,7 +105,7 @@ const shop = [
     tokens: 20,
     currency: "bucks",
     count: 1,
-    icon: "assets/menu-icons/128/currency_bucks.webp",
+    icon: "assets/menu-icons/128/currency_ether.webp",
   },
   {
     id: "vip",

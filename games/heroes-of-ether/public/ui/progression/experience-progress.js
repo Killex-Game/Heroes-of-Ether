@@ -49,7 +49,7 @@
             ? "assets/events/black-friday/token-v2.webp?art=20261123-interface-art"
             : currency === "tickets"
             ? "assets/roulette/ticket-v2.webp?art=20261123-interface-art"
-            : "assets/menu-icons/128/currency_" + currency + ".webp";
+            : "assets/menu-icons/128/currency_" + window.KillexProgressionArt.currencyKey(currency) + ".webp";
         image.alt = label;
         image.setAttribute("aria-label", label);
         line.append(el("b", "", "+" + number(count)), image);

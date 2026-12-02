@@ -209,7 +209,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -346,7 +346,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 750,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
@@ -375,7 +375,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 250,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       }
     ]
   },
@@ -528,7 +528,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -629,7 +629,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
@@ -765,7 +765,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -808,7 +808,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 500,
-        "icon": "assets/menu-icons/128/currency_bucks.webp?art=20261123-interface-art"
+        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",

@@ -8,6 +8,7 @@ const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.heigh
 const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
 const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../arena/arena-simulation");
 const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
+const {catalogFor} = require("../boosters/arena-booster-rules");
 const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
 const SHOTS = require("./joker-weapons");
 const abilities = require("./joker-abilities");
@@ -47,7 +48,8 @@ class JokerBattle {
     this.castMs=mechanics.jokerCastSeconds*1000;
     this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start; this.fightEndsAt=start+this.fightMs;
     this.width=WIDTH;this.height=HEIGHT;
-    this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng);
+    this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng,mechanics);
+    this.physics.boosters=catalogFor(mechanics);
     this.maxHp=mechanics.jokerHealth;this.hp=this.maxHp; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+this.castMs;this.castNumber=0;
     this.players=[];
     this.physics.combat=new JokerCombat(this);
@@ -211,7 +213,7 @@ class JokerBattle {
     p.aimX=p.targetX;p.aimY=p.targetY;
   }
   prepareUse(p,id,now,x=p.aimX,y=p.aimY,temporary=false){
-    const item=abilities.itemFor(id),rule=this.weapons[id],arena=this.physics;
+    const arena=this.physics, item=abilities.itemFor(id, arena.boosters), rule=this.weapons[id];
     if(!item||this.end||(!this.forming && now>=this.fightEndsAt)||p.abandoned||p.dead||p.respawnAt>now||p.itemReady[id]>now)
       throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
     const message={boosterId:id,spawnSerial:p.spawnSerial,aimX:x,aimY:y};
@@ -354,7 +356,7 @@ class JokerBattle {
         const victim=victims[j];
         if(consumed.has(victim)||!canAbsorb(eater,victim,now))continue;
         consumed.add(victim);
-        this.gainMass(eater.p,absorptionGain(victim.mass),live(eater));
+        this.gainMass(eater.p,absorptionGain(victim.mass,this.physics.physics),live(eater));
         this.loseCell(victim.p,live(victim),now);
       }
     }
@@ -385,14 +387,14 @@ class JokerBattle {
   }
   tickPowers(p,now){
 
-    if(SHOTS.ice_shield.damage>0 && p.shield==="ice_shield" && p.shieldUntil>now){
+    if(this.weapons.ice_shield.damage>0 && p.shield==="ice_shield" && p.shieldUntil>now){
       p.iceContacts??=new Set();
       const nearby=new Set();
       for(const part of this.tactics.parts){
         if(!this.bodies(p).some(cell=>dist(cell,part)<=radius(cell.mass)+this.tactics.radius(part)+45))continue;
         nearby.add(part.id);
         if(!p.iceContacts.has(part.id)){
-          damage(this,p,SHOTS.ice_shield.damage*(p.icePower||1));
+          damage(this,p,this.weapons.ice_shield.damage*(p.icePower||1));
         }
       }
       p.iceContacts=nearby;
@@ -408,7 +410,7 @@ class JokerBattle {
       for(const part of this.tactics.parts){
         const r=this.tactics.radius(part);
         if(id==="laser"){
-          const reach=bodyRadius+BOOSTERS.get(id).reach;
+          const reach=bodyRadius+this.physics.boosters.get(id).reach;
           const t=limit(((part.x-origin.x)*dx+(part.y-origin.y)*dy)/n,bodyRadius,reach);
           if(Math.hypot(origin.x+t*dx/n-part.x,origin.y+t*dy/n-part.y)>r+5)continue;
           channel.drainDistance=Math.max(channel.drainDistance||0,Math.max(1,t-bodyRadius));
@@ -424,6 +426,8 @@ class JokerBattle {
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);
     const count=this.players.reduce((total,p)=>total+Number(!p.bot&&!p.abandoned),0);
     return {id:this.id,forming:!!this.forming,deadline:this.deadline,fightEndsAt:this.forming?null:this.fightEndsAt,count,hp:this.hp,maxHp:this.maxHp,boss:{x:this.boss.x,y:this.boss.y},...this.tactics.view(now),castAt:this.castAt,castNumber:this.castNumber,end:this.end,
+      ...(this.physics.physics.minSplitMass === RULES.MIN_SPLIT_MASS ? {} : {minSplitMass:this.physics.physics.minSplitMass}),
+      ...(this.physics.physics.feedCooldownMs === RULES.FEED_COOLDOWN_MS ? {} : {feedCooldownMs:this.physics.physics.feedCooldownMs}),
       width:WIDTH,height:HEIGHT,players:this.players.filter(p=>!p.abandoned).map(p=>({id:p.id,name:p.name,level:p.level||1,clanPrefix:p.clanPrefix||"",title:p.title||null,skinId:p.skinId,portrait:p.portrait,account:{vip:p.vipUntil>now,premium:p.premiumUntil>now},bot:!!p.bot,x:p.x,y:p.y,
         parts:this.bodies(p).map(c=>({x:c.x,y:c.y,mass:c.mass,id:parts.bodyId(p,c),radius:radius(c.mass)})),feedSequence:p.feedSequence||0,splitSequence:p.splitSequence||0,mass:Math.round(p.mass),damage:p.damage,life:p.life,spawnSerial:p.spawnSerial,outfit:p.outfit,respawnAt:p.respawnAt||0,guardUntil:p.guardUntil||0,stacks:p.stacks,
         stackLimit:elixirLimit(p,now),shield:p.shieldUntil>now?p.shield:null,

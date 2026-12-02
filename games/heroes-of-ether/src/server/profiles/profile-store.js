@@ -45,6 +45,7 @@ const accessoryAccess = require("./accessory-access");
 const wardrobeState = require("./wardrobe-state");
 const activity = require("../progression/activity-achievements");
 const quests = require("../progression/personal-quests");
+const physicsRules = require("../arena/physics-rules");
 const clanQuests = require("../clans/daily-quests/service");
 const clanSettlement = require("../clans/arena-settlement");
 const easter = require("../events/easter-hunt");
@@ -391,12 +392,13 @@ class ProfileStore {
         }
         data.version = 5;
       }
+      const wardrobeCatalog = this.accessoryCatalog(data);
       for (const p of Object.values(data.profiles)) {
         if (
           p.purchasedAccessories !== undefined &&
           (!Array.isArray(p.purchasedAccessories) ||
             p.purchasedAccessories.some(
-              (id) => typeof id !== "string" || !accessories.item(id)?.price,
+              (id) => typeof id !== "string" || !(accessories.item(id)?.price || data.administration?.studioAccessories?.items[id]?.id === id),
             ) ||
             new Set(p.purchasedAccessories).size !== p.purchasedAccessories.length)
         )
@@ -412,7 +414,7 @@ class ProfileStore {
             typeof p.outfit !== "object" ||
             Object.keys(p.outfit).some((slot) => !accessories.slots.includes(slot)) ||
             accessories.slots.some(
-              (slot) => p.outfit[slot] !== null && accessories.item(p.outfit[slot])?.slot !== slot,
+              (slot) => p.outfit[slot] !== null && wardrobeCatalog.item(p.outfit[slot])?.slot !== slot,
             )
           )
             throw Error("Повреждены данные гардероба. Файл сохранений не перезаписан.");
@@ -878,9 +880,17 @@ class ProfileStore {
     this.writeSnapshot({ ...this.data, profiles });
     return token;
   }
+  accessoryCatalog(world = this.data) {
+    return accessories.resolve(world?.administration?.studioAccessories);
+  }
+  bindAccessoryOutfit(profile,world) {
+    if (profile?.outfit && world?.administration?.studioAccessories)
+      this.accessoryCatalog(world).bind(profile.outfit);
+    return profile;
+  }
   find(token, world = this.data) {
     return typeof token === "string" && /^[a-f0-9]{64}$/.test(token)
-      ? world.profiles[tokenHash(token)]
+      ? this.bindAccessoryOutfit(world.profiles[tokenHash(token)],world)
       : undefined;
   }
   open(token) {
@@ -890,7 +900,7 @@ class ProfileStore {
       const draft = lobbyDraft(existing),
         at = this.now();
       activity.refreshCalendar(draft, at, true);
-      quests.ensure(draft, at);
+      quests.ensure(draft, at, physicsRules.forWorld(this.data));
       require("../progression/treasury-capacity").fill(draft, at);
       awardTitles(draft, at);
       if (shareArenaData(existing, draft) !== existing) {
@@ -928,7 +938,7 @@ class ProfileStore {
       clanQuestAchievements: require('../progression/clan-quest-achievements').fresh(),
     };
     activity.refreshCalendar(profile, this.now(), true);
-    quests.ensure(profile, this.now());
+    quests.ensure(profile, this.now(), physicsRules.forWorld(this.data));
     const next = {
       ...this.data,
       profiles: { ...this.data.profiles, [tokenHash(freshToken)]: profile },
@@ -937,6 +947,7 @@ class ProfileStore {
     return { token: freshToken, profile: this.view(profile), created: true };
   }
   view(profile) {
+    const wardrobe = this.accessoryCatalog(), wornAbility = accessoryAccess.ability(profile,wardrobe);
     const progress = publicProgress(profile);
     const easterPictures = easter.albumPictures(profile);
     return {
@@ -993,11 +1004,13 @@ class ProfileStore {
         this.events?.active(this.now()),
         this.rouletteConfig,
         this.events,
+        physicsRules.forWorld(this.data),
       ),
       arenaObjectives: require("../progression/arena-objectives").view(
         profile,
         this.events,
         this.now(),
+        physicsRules.forWorld(this.data),
       ),
       promotions: promotions.view(profile, this.promotionSettings(), this.now()),
       promotionProducts: promotions.definitions(profile, this.promotionSettings(), this.now()),
@@ -1031,11 +1044,12 @@ class ProfileStore {
       clanChests: clanChests.view(profile, this.now(), this.rouletteConfig, this.events),
       wardrobe: {
         seen: [...(profile.wardrobeState?.seen || [])],
-        owned: accessories.items
-          .filter((item) => accessoryAccess.isOwned(profile, item.id))
+        ...(wardrobe.revision && {catalogRevision:wardrobe.revision}),
+        owned: wardrobe.items
+          .filter((item) => accessoryAccess.isOwned(profile,item.id,wardrobe))
           .map((item) => item.id),
-        equipped: accessoryAccess.outfit(profile),
-        ...(accessoryAccess.ability(profile) ? { ability: accessoryAccess.ability(profile) } : {}),
+        equipped: accessoryAccess.outfit(profile,wardrobe),
+        ...(wornAbility && {ability:wornAbility}),
       },
       quickSlots: profile.quickSlots ? [...profile.quickSlots] : null,
       inventory: Object.fromEntries(
@@ -1063,6 +1077,7 @@ class ProfileStore {
         profile,
         this.events,
         this.now(),
+        physicsRules.forWorld(this.data),
       ),
       progress: publicProgress(profile, { achievements: false }),
       quickSlots: profile.quickSlots ? [...profile.quickSlots] : null,
@@ -1085,7 +1100,8 @@ class ProfileStore {
   }
   identity(profile) {
     const clan = this.data.clans[profile.clanId];
-    const account = accounts.publicAccount(profile, this.now());
+    const physics = physicsRules.forWorld(this.data);
+    const account = accounts.publicAccount(profile, this.now(), physics);
     return {
       name: profile.name,
       giftAppearance: require("./gift-effects").appearance(profile, this.now()),
@@ -1107,7 +1123,7 @@ class ProfileStore {
         this.unlockLeagueBackgrounds,
         this.unlockLeagueFrames,
       ),
-      outfit: accessoryAccess.outfit(profile),
+      outfit: accessoryAccess.outfit(profile,this.accessoryCatalog()),
       potionEquipped: profile.alchemy?.equipped || null,
       potionQueue: [...alchemy.rules.equipped(profile.alchemy)],
       level: profile.level,
@@ -1152,7 +1168,7 @@ class ProfileStore {
   }
   byId(id, data = this.data) {
     const key = profileKeys(data.profiles).get(id);
-    return key === undefined ? undefined : data.profiles[key];
+    return key === undefined ? undefined : this.bindAccessoryOutfit(data.profiles[key],data);
   }
   startLife(profileId, lifeId, newArena = true, batch) {
     if (this.residentRecoveryProfiles.has(profileId)) throw Error("Resident progress recovery is still pending");
@@ -1239,6 +1255,7 @@ class ProfileStore {
       clanDrafts = new Map(),
       keys = profileKeys(previous.profiles);
     const receiptDraft = new WeakMap();
+    const physics = physicsRules.forWorld(previous);
     const draftModes = new Map();
     for (const event of events) {
       // Natural ether outside an ingredient run only advances the life counter
@@ -1262,7 +1279,7 @@ class ProfileStore {
           drafts.set(key, draft);
         }
       }
-      const p = drafts.get(key);
+      const p = this.bindAccessoryOutfit(drafts.get(key),previous);
       // Gathering only updates its cumulative counters. Arena food, XP and
       // achievements are already accounted by their existing simulation events.
       if (event.type === "alchemyGather") { alchemy.progress(p, this.events, event, at); continue; }
@@ -1276,7 +1293,7 @@ class ProfileStore {
       // that do not use it must not copy this growing object on every event.
       const questSession = blackFriday.usesQuestSession(event) && p.quests?.session
         ? { ...p.quests.session } : undefined;
-      const questChanges = quests.progress(p, event, at, this.events?.active(at), receiptDraft);
+      const questChanges = quests.progress(p, event, at, this.events?.active(at), receiptDraft, physics);
       blackFriday.progress(p, this.events, event, at, questSession, questChanges);
       easter.progress(p, this.events, event, at);
       alchemy.progress(p, this.events, event, at);
@@ -1453,16 +1470,18 @@ class ProfileStore {
     );
   }
   setAccessory(token, input) {
+    const rules = this.accessoryCatalog();
     if (input.action === "buy") {
-      const item = accessories.item(input.accessoryId);
-      if (!item?.price || !["coins", "crystals"].includes(item.currency))
-        throw new BoosterError("Этот аксессуар не продаётся.");
       return this.transactProfile(
         token,
         input.requestId,
-        JSON.stringify(["buy-accessory", item.id]),
+        JSON.stringify(["buy-accessory", input.accessoryId]),
         (p) => {
-          if (p.purchasedAccessories?.includes(item.id)) return;
+          const item = rules.item(input.accessoryId);
+          if (!item || !(item.onSale ?? !!item.price)) throw new BoosterError("Этот аксессуар не продаётся.",409);
+          if (accessoryAccess.isOwned(p,item.id,rules)) return;
+          const offerRevision = this.data.administration?.studioAccessories?.items[item.id]?.revision || 0;
+          if ((input.offerRevision ?? 0) !== offerRevision) throw new BoosterError("Условия продажи изменились. Обнови магазин.",409);
           const at = this.now(), amount = discountedPrice(item.price, trophyBenefits(this.data.clans[p.clanId], at).discount);
           if (p.wallet[item.currency] < amount)
             throw new BoosterError(
@@ -1483,7 +1502,7 @@ class ProfileStore {
       );
     if (
       !accessories.slots.includes(input.slot) ||
-      (input.accessoryId !== null && accessories.item(input.accessoryId)?.slot !== input.slot)
+      (input.accessoryId !== null && rules.item(input.accessoryId)?.slot !== input.slot)
     )
       throw new BoosterError("Выбери доступный аксессуар для этого места.");
     return this.transactProfile(
@@ -1491,14 +1510,14 @@ class ProfileStore {
       input.requestId,
       JSON.stringify(["accessory", input.slot, input.accessoryId]),
       (p) => {
-        if (input.accessoryId && !accessoryAccess.isOwned(p, input.accessoryId))
+        if (input.accessoryId && !accessoryAccess.isOwned(p,input.accessoryId,rules))
           throw new BoosterError(
-            accessories.item(input.accessoryId)?.eventReward
+            rules.item(input.accessoryId)?.eventReward
               ? "Сначала собери все четыре коллекции Пасхальной охоты."
               : "Этот аксессуар пока недоступен.",
             409,
           );
-        p.outfit = { ...accessories.outfit(p.outfit), [input.slot]: input.accessoryId };
+        p.outfit = rules.outfit({...p.outfit,[input.slot]:input.accessoryId});
         if (input.accessoryId) wardrobeState.mark(p, "accessory:" + input.accessoryId);
       },
     );
@@ -1906,7 +1925,7 @@ class ProfileStore {
         throw new BoosterError("Этот номер уже использован для другой операции.", 409);
       return batch ? { replay: true } : { profile: project(current), replay: true };
     }
-    const draft = makeDraft(current);
+    const draft = this.bindAccessoryOutfit(makeDraft(current),world);
     const at = this.now();
     activity.refreshCalendar(draft, at);
     const balance = transactions.snapshot(draft);
@@ -2035,7 +2054,7 @@ class ProfileStore {
       token,
       input.requestId,
       JSON.stringify(["quest", input.action, input.questId, input.expectedCost]),
-      (p, at) => quests.act(p, input, at),
+      (p, at) => quests.act(p, input, at, physicsRules.forWorld(this.data)),
       input.action === "claim",
       "quest",
     );

@@ -1,4 +1,5 @@
 "use strict";
+const {currencyKey: currencyArtKey} = require("../../../public/shared/progression-asset-paths");
 const crypto = require("node:crypto");
 const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
 const accounts = require("../accounts/account-benefits");
@@ -238,7 +239,7 @@ function describe(reward) {
     return {
       ...reward,
       name: reward.amount + (reward.category === "coins" ? " монет" : " кристаллов"),
-      icon: "assets/menu-icons/128/currency_" + reward.category + ".webp",
+      icon: "assets/menu-icons/128/currency_" + currencyArtKey(reward.category) + ".webp",
       label: String(reward.amount),
     };
   const b = BOOSTERS.get(reward.boosterId);

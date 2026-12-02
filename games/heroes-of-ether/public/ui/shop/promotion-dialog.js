@@ -17,7 +17,7 @@
     if (offer.rewards) return offer.rewards;
     const items = Object.entries(offer.wallet).map(([id, amount]) => ({
       id, amount, name: {coins:"Монеты",crystals:"Кристаллы",bucks:"Эфир"}[id],
-      icon:"assets/menu-icons/128/currency_"+id+".webp",
+      icon:"assets/menu-icons/128/currency_"+window.KillexProgressionArt.currencyKey(id)+".webp",
     }));
     for (const [id, label] of [["common","Обычные бустеры"],["advanced","Улучшенные бустеры"],["rare","Редкие бустеры"]]) {
       if (offer.boosters[id]) items.push({id, name:label, amount:offer.boosters[id],

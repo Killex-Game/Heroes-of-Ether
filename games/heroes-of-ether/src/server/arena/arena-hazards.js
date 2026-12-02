@@ -237,7 +237,7 @@ class ArenaHazards {
     else
       item.mass = Math.min(
         HAZARD_RULES.FEED_LIMIT,
-        item.mass + RULES.FEED_MASS * HAZARD_RULES.FEED_GROWTH_MULTIPLIER,
+        item.mass + (orb.feedMassAtLaunch ?? RULES.FEED_MASS) * HAZARD_RULES.FEED_GROWTH_MULTIPLIER,
       );
     item.radius = radius(item.mass);
     this.contacts.push({

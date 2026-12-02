@@ -82,54 +82,5 @@
     "height": 512,
     "alpha": true,
     "bytes": 109300
-  },
-  {
-    "id": "bucks-change",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 90596
-  },
-  {
-    "id": "bucks-stash",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 86754
-  },
-  {
-    "id": "bucks-piggy",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 79680
-  },
-  {
-    "id": "bucks-gift",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 95586
-  },
-  {
-    "id": "bucks-treasure",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 109516
-  },
-  {
-    "id": "bucks-bank",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 98320
-  },
-  {
-    "id": "bucks-stack",
-    "width": 512,
-    "height": 512,
-    "alpha": true,
-    "bytes": 78962
   }
 ]

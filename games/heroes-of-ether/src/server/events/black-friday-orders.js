@@ -34,7 +34,7 @@ const templates = [
     metric: "food",
     name: "Запасы для лавки",
     text: (n) => `Собери ${n} частиц еды на арене.`,
-    icon: "assets/menu-icons/128/currency_bucks.webp",
+    icon: "assets/menu-icons/128/currency_ether.webp",
   },
   {
     metric: "life",

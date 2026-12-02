@@ -10,31 +10,28 @@ if (
 )
   throw Error("Некорректная настройка тестового гардероба.");
 // Серверная витрина для конкретных ID. Имя, клиентские флаги и кошелёк не дают доступ.
-function isOwned(profile, id) {
+function isOwned(profile, id, rules = catalog.scope(profile?.outfit)) {
   return (
-    catalog.isOwned(profile, id) ||
+    rules.isOwned(profile, id) ||
     !!(
       preview.enabled &&
-      catalog.item(id)?.previewOnly &&
+      rules.item(id)?.previewOnly &&
       preview.profileIds.includes(profile?.id) &&
       preview.accessoryIds.includes(id)
     )
   );
 }
-function outfit(profile) {
-  return Object.fromEntries(
-    Object.entries(catalog.outfit(profile.outfit)).map(([slot, id]) => [
-      slot,
-      id && isOwned(profile, id) ? id : null,
-    ]),
-  );
+function outfit(profile, rules = catalog.scope(profile?.outfit)) {
+  const worn = rules.outfit(profile.outfit);
+  for (const slot of catalog.slots) if (worn[slot] && !isOwned(profile,worn[slot],rules)) worn[slot] = null;
+  return worn;
 }
 // Порядок E фиксирован: все заряды бабочки, затем шапки.
-function abilities(profile) {
-  const worn = outfit(profile);
-  return [worn.bow, worn.hat].filter((id) => catalog.abilityList(catalog.item(id)).length);
+function abilities(profile,rules = catalog.scope(profile?.outfit)) {
+  const worn = outfit(profile,rules);
+  return [worn.bow, worn.hat].filter((id) => catalog.abilityList(rules.item(id)).length);
 }
-function ability(profile) {
-  return abilities(profile)[0] || null;
+function ability(profile,rules) {
+  return abilities(profile,rules)[0] || null;
 }
 module.exports = { isOwned, outfit, ability, abilities };

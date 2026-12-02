@@ -33,7 +33,7 @@
       const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
       this.exchange = button("", () => this.convert()); this.exchange.id = "alchemyExchange";
       this.exchangeLabel = document.createTextNode(""); this.exchange.append(this.exchangeLabel);
-      const currency = el("img", "ether-generator-currency"); currency.src = "assets/menu-icons/128/currency_bucks.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
+      const currency = el("img", "ether-generator-currency"); currency.src = "assets/menu-icons/128/currency_ether.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
       gauge.append(el("span", "", "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
       this.dialog.append(head, main); document.body.append(this.dialog);
       this.dialog.addEventListener("close", () => { this.visit++; this.trigger.focus({preventScroll:true}); });

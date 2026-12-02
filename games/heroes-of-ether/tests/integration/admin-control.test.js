@@ -31,6 +31,12 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  const coldMonitor=await call('monitoring?graphs=1');assert.equal(coldMonitor.status,200);assert.equal(coldMonitor.data.control.gameReady,false);assert.ok(coldMonitor.data.independent);
  assert.equal((await call('overview-calendar')).data.available,false);
  await start();assert.equal((await call('players?view=online')).status,200);
+ const page=await fetch(gameUrl+'/admin.html');
+ assert.equal(page.status,200); assert.equal(page.headers.get('cache-control'),'no-store');
+ assert.equal(page.headers.get('x-frame-options'),'DENY'); assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
+ const alias=await fetch(gameUrl+'/admin.htm',{redirect:'manual'}); assert.equal(alias.status,302); assert.equal(alias.headers.get('location'),'/admin.html');
+ const gated=await fetch(gameUrl+'/api/admin/studio-mechanics'); assert.equal(gated.status,401);
+ assert.equal(gated.headers.get('cache-control'),'no-store');
  const measured=await call('performance');assert.equal(measured.status,200);assert.equal(measured.data.stale,undefined);
  assert.equal((await call('overview-calendar')).status,200);
  assert.equal((await call('news')).status,200);

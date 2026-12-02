@@ -10,9 +10,11 @@ const secretChest = require("./secret-chest");
 const fail = (message, status = 400) => { throw new BoosterError(message, status); };
 const stepFor = item => item.tier === "potion" ? 1 : 10;
 function view(player, at, world) {
+  const settings = require("../runtime/game-mechanics").values(world);
+  const catalog = require("../boosters/arena-booster-rules").catalogFor(settings);
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
-    const item = BOOSTERS.get(id);
+    const item = catalog.get(id);
     if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, usage:item.usage, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
   }
   return {...studio.rotation(at, world), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};

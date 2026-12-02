@@ -13,12 +13,15 @@
       this.version = 0;
       this.session = 0;
       this.noticeRequest = 0;
-      this.roots = Object.fromEntries(["Players", "Catalog", "Mechanics", "Recipes", "Rooms", "Editors"]
+      this.roots = Object.fromEntries(["Players", "Catalog", "Mechanics", "Physics", "Boosters", "Accessories", "Recipes", "Rooms", "Editors"]
         .map(name => [name.toLowerCase(), byId("studio" + name)]));
       this.components = {
         players: new window.KillexStudioPlayers({ api, root: this.roots.players }),
         catalog: new window.KillexStudioCatalog({ api, root: this.roots.catalog }),
         mechanics: new window.KillexStudioMechanics({ api, root: this.roots.mechanics }),
+        physics: new window.KillexStudioMechanics({ api, root: this.roots.physics, panel:"physics" }),
+        boosters: new window.KillexStudioMechanics({ api, root: this.roots.boosters, panel:"boosters" }),
+        accessories: new window.KillexStudioAccessories({ api, root: this.roots.accessories }),
         recipes: new window.KillexStudioRecipes({ api, root: this.roots.recipes }),
       };
       this.active = "players";

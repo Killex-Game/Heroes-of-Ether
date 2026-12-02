@@ -1,4 +1,5 @@
 "use strict";
+const physicsRules = require("../arena/physics-rules");
 const accounts = require("../accounts/account-benefits");
 const appearance = require("./league-appearance");
 const identity = require("../../../public/shared/player-identity");
@@ -13,7 +14,8 @@ class ArenaAppearanceCache {
   get(store, profile, at) {
     const key = profile.appearance || profile;
     const cached = this.entries.get(key);
-    if (cached && cached.id === profile.id && cached.accountInput === profile.account &&
+    const physics = physicsRules.forWorld(store.data);
+    if (cached && cached.physics === physics && cached.id === profile.id && cached.accountInput === profile.account &&
         cached.skinInput === profile.skinId && cached.collections === profile.purchasedSkinCollections &&
         cached.grantedSkins === profile.grantedSkins && cached.claimed === profile.honors?.claimed &&
         cached.medals === profile.honors?.medals &&
@@ -24,7 +26,7 @@ class ArenaAppearanceCache {
       cached.revision = profile.revision;
       return cached.value;
     }
-    const account = accounts.publicAccount(profile, at);
+    const account = accounts.publicAccount(profile, at, physics);
     const skinId = identity.skinAllowed(profile.skinId, account, appearance.skinSets(profile),
       profile.purchasedSkinCollections, profile.grantedSkins) ? profile.skinId : "moon-dragon";
     const selected = appearance.selected(profile, store.data.clans, at,
@@ -33,7 +35,7 @@ class ArenaAppearanceCache {
     for (const end of [account.vipUntil, account.premiumUntil, ...Object.values(profile.appearance?.grants || {})])
       if (Number.isFinite(end) && end > at) until = Math.min(until, end);
     const value = { account, skinId, appearance: selected };
-    this.entries.set(key, { value, from: at, until, id: profile.id, source: new WeakRef(profile),
+    this.entries.set(key, { value, physics, from: at, until, id: profile.id, source: new WeakRef(profile),
       revision: profile.revision, accountInput: profile.account, skinInput: profile.skinId,
       collections: profile.purchasedSkinCollections, grantedSkins: profile.grantedSkins,
       claimed: profile.honors?.claimed, medals: profile.honors?.medals,

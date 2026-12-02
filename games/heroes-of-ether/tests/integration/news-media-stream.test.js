@@ -1,0 +1,26 @@
+"use strict";
+const test=require("node:test"), assert=require("node:assert/strict"), path=require("node:path"), fs=require("node:fs/promises");
+const {once}=require("node:events"), http=require("node:http");
+const {NewsMedia}=require("../../src/server/admin/news-media");
+const {temporary}=require("../temp");
+test("public news media streams GET, metadata-only HEAD/304, bounded validated uploads, and survives cancellation",async t=>{
+  const dir=temporary(t,"media-stream"), bytes=await fs.readFile(path.join(__dirname,"../fixtures/news-banner.png"));
+  const data="data:image/png;base64,"+bytes.toString("base64"), media=new NewsMedia(dir);
+  const {image}=await media.upload(data);
+  await assert.rejects(()=>media.upload("a".repeat(1400000)),{status:400});
+  const uploads=await Promise.allSettled([media.upload(data),media.upload(data),media.upload(data)]);
+  assert.deepEqual(uploads.map(r=>r.status),["fulfilled","fulfilled","rejected"]); assert.equal(uploads[2].reason.status,429);
+  assert.equal(media.uploading,0); assert.equal((await fs.readdir(dir)).length,1);
+  const server=http.createServer((req,res)=>media.serve(req,res,req.url));
+  server.listen(0,"127.0.0.1"); await once(server,"listening");
+  t.after(()=>{server.closeAllConnections();return new Promise(done=>server.close(done));});
+  const url="http://127.0.0.1:"+server.address().port+image;
+  const head=await fetch(url,{method:"HEAD"}); assert.equal(head.status,200);
+  assert.equal(head.headers.get("content-length"),String(bytes.length)); assert.equal((await head.arrayBuffer()).byteLength,0);
+  const cached=await fetch(url,{headers:{"If-None-Match":"W/"+head.headers.get("etag")}});
+  assert.equal(cached.status,304); assert.equal((await cached.arrayBuffer()).byteLength,0);
+  const response=await fetch(url); assert.equal(response.status,200); assert.deepEqual(Buffer.from(await response.arrayBuffer()),bytes);
+  const cancelled=await fetch(url); await cancelled.body.cancel();
+  assert.equal((await fetch(url,{method:"HEAD"})).status,200);
+  assert.equal((await fetch(url.replace(/[a-f0-9]{64}/,"0".repeat(64)))).status,404);
+});

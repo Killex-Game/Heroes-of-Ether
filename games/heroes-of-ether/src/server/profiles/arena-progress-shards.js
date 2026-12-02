@@ -5,14 +5,21 @@ const { difference } = require("./profile-journal");
 const { applyTransfer } = require("./profile-transfer");
 const tableDeltas = require("./immutable-table-delta");
 const { profileKeys } = require("./profile-index");
+const physicsRules = require("../arena/physics-rules");
 const optionKeys = ["petEvents", "baseRouletteConfig", "promotionConfig", "unlockLeagueBackgrounds",
   "unlockLeagueFrames", "unlockClanCrests"];
-const context = store => ({ options: Object.fromEntries(optionKeys.map(k => [k, store[k]])),
-  events: store.events?.data, rankingReady: store.eventRankingReady?.() !== false });
+function calculationContext(store, keys = optionKeys) {
+  const physics = physicsRules.forWorld(store.data);
+  return { options: Object.fromEntries(keys.map(k => [k, store[k]])),
+    physics: physics === physicsRules.defaults ? undefined : physics,
+    accessories: store.data.administration?.studioAccessories,
+    events: store.events?.data, rankingReady: store.eventRankingReady?.() !== false };
+}
 const sameContext = (store, ctx) => store.events?.data === ctx.events &&
   (store.eventRankingReady?.() !== false) === ctx.rankingReady && optionKeys.every(k => store[k] === ctx.options[k]);
 function sameCalculationContext(previous, next) {
-  if (!previous || previous.events !== next.events || previous.rankingReady !== next.rankingReady) return false;
+  if (!previous || previous.events !== next.events || previous.rankingReady !== next.rankingReady ||
+      previous.physics !== next.physics || previous.accessories !== next.accessories) return false;
   const keys = Object.keys(next.options);
   return keys.length === Object.keys(previous.options).length && keys.every(key =>
     Object.hasOwn(previous.options, key) && previous.options[key] === next.options[key]);
@@ -136,7 +143,7 @@ class ArenaProgressShards {
     if (store.data.clanQuests || store.clanDailyQuests) return undefined;
     if (this.pending) throw Error("Concurrent arena progress preparation");
     this.pending = true;
-    const base = store.data, ctx = context(store), started = performance.now(), batch = batches[0];
+    const base = store.data, ctx = calculationContext(store), started = performance.now(), batch = batches[0];
     try {
       if (base.progressReceipt === batch.id) return { snapshot: base, changes: [[]] };
       const keys = profileKeys(base.profiles);
@@ -230,4 +237,4 @@ class ArenaProgressShards {
     await Promise.all(this.lanes.filter(Boolean).map(lane => lane.stopped));
   }
 }
-module.exports = { ArenaProgressShards, laneFor };
+module.exports = { ArenaProgressShards, laneFor, calculationContext };

@@ -86,7 +86,9 @@
   }
   async function api(body){
     const res=await fetch("/api/joker",{cache:"no-store",headers:{"X-Killex-Event-View":JokerTransition.view,...(body?{"Content-Type":"application/json"}:{})},...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",body:JSON.stringify(body)}:{})});
-    const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");return data;
+    const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
+    if(data.accessoryCatalogRevision)await window.KillexAccessories?.refresh(data.accessoryCatalogRevision);
+    return data;
   }
   async function command(action,args={}){
     if(sending)return null;sending=true;++rev;
@@ -227,7 +229,7 @@
       const item=state?.loadout?.items?.find(item=>item.id===r.id);
       return [(r.name||item?.name||gifts[r.id]||"Бустер")+" ×"+r.amount,r.icon||item?.icon||"assets/boosters/png/"+r.id+".png"];
     }
-    return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+r.kind+".webp"];
+    return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+window.KillexProgressionArt.currencyKey(r.kind)+".webp"];
   }
   function card(i){
     const b=document.createElement("button");b.className="card";b.disabled=true;b.setAttribute("aria-label","Карта "+(i+1));
@@ -417,7 +419,7 @@
       motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000),t);
       if(stickVector&&!modalOpen()&&t-lastInput>=80)steer();
       else if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
-      if(feeding&&!modalOpen()&&t-lastFeed>=200)feed();
+      if(feeding&&!modalOpen()&&t-lastFeed>=(battle.feedCooldownMs??200))feed();
     }
     lastPaint=t;animation=requestAnimationFrame(frame);
   }
@@ -505,7 +507,7 @@
   }
   function updateHud(b,me,now){
     if(!me)return;
-    const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=4) || me.effects.includes("web");
+    const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=(b.minSplitMass??4)) || me.effects.includes("web");
     if(split.disabled!==disabled)split.disabled=disabled;
     hudText("healthLabel",b.forming?"До начала боя":"Джокер");
     const maxHp=b.maxHp ?? 384000;
