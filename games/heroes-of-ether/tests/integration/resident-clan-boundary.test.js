@@ -75,6 +75,7 @@ test('pending boundary and post-cutoff frames recover before prizes; failed prof
  const f=await fixture(t),[a,b]=f.rooms;
  for(const room of f.rooms)await f.send(room,{at:end-10});
  f.at(end+5);const wallet=f.store.byId(a.profileId).wallet.crystals;
+ const otherWallet=f.store.byId(b.profileId).wallet.crystals;
  const sample=await a.box.append({at:end-10,kind:'boundary',boundaryAt:end,progress:[{type:'clanFoodSample',profileId:a.profileId,lifeId:a.lifeId,clanFood:4}]});
  const failed=t.mock.method(fs,'fsync',(_fd,cb)=>setImmediate(()=>cb(Error('injected boundary fsync'))));
  await assert.rejects(f.ledger.accept(f.child,sample),/boundary fsync/);failed.mock.restore();
@@ -88,5 +89,5 @@ test('pending boundary and post-cutoff frames recover before prizes; failed prof
  }
  f.store.refreshCompetition();assert.equal(f.board().quests[0].progress,4);
  assert.equal(f.store.byId(a.profileId).wallet.crystals,wallet+500);
- assert.equal(f.store.byId(b.profileId).wallet.crystals,10);
+ assert.equal(f.store.byId(b.profileId).wallet.crystals,otherWallet);
 });
