@@ -93,8 +93,15 @@ class PostgreSQLState{
   });
   const verified=await this.read();if(verified.snapshot.digest!==snapshot.digest)fail('PG_CHECKSUM_FAILED');return verified;
  }
+ async verifiedIndex(){
+  const {manifest,snapshot}=await this.read();
+  return {manifest,snapshot:compact(snapshot)};
+ }
  async acquire(local){
-  const remote=await this.read();compatible(remote.manifest,local,this.config.sourceId);
+  const remote=await this.verifiedIndex();
+  // The worker can defer reading the local world until the verified cloud
+  // world and decoded documents are eligible for collection.
+  compatible(remote.manifest,typeof local==='function'?local():local,this.config.sourceId);
   const acquired=await this.transaction(async c=>{
    const current=await this.manifest(c,true);if(!isDeepStrictEqual(current,remote.manifest))fail('PG_CONCURRENT_WRITE');
    const now=Number((await c.query('SELECT extract(epoch from clock_timestamp())*1000 AS now')).rows[0].now);
@@ -102,7 +109,7 @@ class PostgreSQLState{
    const value={...current,writer:this.writer,leaseUntil:new Date(now+120000).toISOString()};
    await c.query(`UPDATE ${this.table}.metadata SET document=$1::jsonb WHERE id='state'`,[JSON.stringify(value)]);return value;
   });
-  this.previous=compact(remote.snapshot);this.manifestValue=acquired;return {revision:acquired.revision,generation:acquired.generation};
+  this.previous=remote.snapshot;this.manifestValue=acquired;return {revision:acquired.revision,generation:acquired.generation};
  }
  prepare(next){compatible(this.manifestValue,next,this.config.sourceId);this.prepared={previous:this.previous,next,...differences(this.previous,next)};}
  async sync(next){
