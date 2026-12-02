@@ -58,6 +58,8 @@ function validate(data, keys) {
     if (
       !a ||
       a.version !== 1 ||
+      (a.killSettings !== undefined && (typeof a.killSettings?.enabled !== "boolean" ||
+        !Number.isSafeInteger(a.killSettings.revision) || a.killSettings.revision < 0)) ||
       !Array.isArray(a.audit) ||
       !a.receipts ||
       Array.isArray(a.receipts) ||

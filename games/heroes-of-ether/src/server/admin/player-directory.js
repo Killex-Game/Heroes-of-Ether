@@ -36,6 +36,7 @@ function read(service, query = '', page = 1, options = {}) {
   const pages = Math.max(1, Math.ceil(found.length / 20));
   page = Math.min(pages, Math.max(1, Math.floor(Number(page) || 1)));
   return { view, sort, order, total: found.length, page, pages, capturedAt: at, killPending,
+    ...(view === "kill" ? { killSettings: require("./kill-settings").read(service.profiles) } : {}),
     players: found.slice((page - 1) * 20, page * 20).map(row => ({
       ...service.summary(row.p), online: row.online, inArena: row.inArena,
       ...(registrations ? { registeredAt: row.registeredAt } : {}),

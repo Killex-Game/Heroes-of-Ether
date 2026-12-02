@@ -25,6 +25,7 @@
     paint() {
       $('playerSettings').hidden = this.view !== 'settings'; $('playerDirectory').hidden = !['online','violators','registrations','kill'].includes(this.view); $('gameGrants').hidden = this.view !== 'grants';
       this.handbook.hidden = this.view !== 'violators';
+      this.killControls.hidden = this.view !== 'kill';
       for (const [id, b] of this.buttons) b.setAttribute('aria-pressed', String(id === this.view));
     }
     select(id) {
@@ -36,6 +37,13 @@
     buildDirectory() {
       const panel = $('playerDirectory'); this.heading = el('h2'); this.hint = el('p', '', 'muted');
       this.handbook = window.KillexModerationCatalog.createHandbook();
+      this.killControls = el('div', undefined, 'toolbar');
+      this.killSwitch = button('Сбор подозрений', () => this.changeKill());
+      this.killSwitch.setAttribute('role', 'switch');
+      this.killSwitch.setAttribute('aria-label', 'Сбор подозрений Kill');
+      this.killStatus = el('span');
+      this.killStatus.setAttribute('role', 'status');
+      this.killControls.append(this.killSwitch, this.killStatus);
       const form = el('form', undefined, 'player-directory-filters');
       const search = el('label', 'Поиск по нику или ID'), sort = el('label', 'Сортировка');
       this.query = el('input'); this.query.maxLength = 64; this.query.placeholder = 'Ник или ID'; search.append(this.query);
@@ -45,7 +53,33 @@
       this.rows = el('div', undefined, 'player-directory-rows'); this.directoryStatus = el('p', '', 'muted'); this.directoryStatus.setAttribute('role','status');
       this.previous = button('←', () => { this.page--; this.loadDirectory(); }); this.next = button('→', () => { this.page++; this.loadDirectory(); });
       this.previous.setAttribute('aria-label','Предыдущая страница'); this.next.setAttribute('aria-label','Следующая страница'); this.pageText = el('span');
-      const pager = el('div', undefined, 'pager'); pager.append(this.previous, this.pageText, this.next); panel.append(this.heading, this.hint, this.handbook, form, this.rows, this.directoryStatus, pager);
+      const pager = el('div', undefined, 'pager'); pager.append(this.previous, this.pageText, this.next); panel.append(this.heading, this.hint, this.killControls, this.handbook, form, this.rows, this.directoryStatus, pager);
+    }
+    showKill(state) {
+      this.killState = state;
+      this.killSwitch.hidden = !state || this.role !== 'owner';
+      this.killSwitch.disabled = !state || !!this.killBusy;
+      this.killSwitch.setAttribute('aria-checked', String(state?.enabled === true));
+      this.killSwitch.textContent = state?.enabled ? 'Выключить Kill' : 'Включить Kill';
+      this.killStatus.textContent = state ? (state.enabled ? 'Kill включена' : 'Kill выключена') : 'Загрузка состояния Kill…';
+    }
+    async changeKill() {
+      if (!this.active || this.view !== 'kill' || this.role !== 'owner' || !this.killState || this.killBusy) return;
+      const current = this.killState;
+      this.killBusy = true;
+      this.killSwitch.disabled = true;
+      try {
+        await this.api('kill-settings', { enabled: !current.enabled, revision: current.revision });
+      } catch (error) {
+        this.killBusy = false;
+        if (this.active && this.view === 'kill') {
+          await this.loadDirectory();
+          if (this.active && this.view === 'kill') this.directoryStatus.textContent = error.message;
+        }
+        return;
+      }
+      this.killBusy = false;
+      if (this.active && this.view === 'kill') await this.loadDirectory();
     }
     configureSort(view) {
       const choices = [['name:asc','Ник: А–Я'],['name:desc','Ник: Я–А'],['level:desc','Уровень: по убыванию'],['level:asc','Уровень: по возрастанию']];
@@ -61,10 +95,12 @@
       if(view==='kill'){this.heading.textContent='Kill: проверка подозрений';this.hint.textContent='Ритм команд и серии отправки подарков служат поводом для проверки, а не доказательством. Отклоняйте случаи, вызванные задержками сети или обычной игрой. Подтверждение скрипта блокирует аккаунт на 180 дней по п. 3.2.';}
       this.rows.replaceChildren();
       this.directoryStatus.textContent = '';
+      if (view === 'kill') this.showKill(null);
       try {
         const result = await this.api('players?' + new URLSearchParams({view,sort,order,q:this.query.value,page:this.page}));
         if (!this.active || serial !== this.serial) return;
         this.killCount(result.killPending);
+        if (view === 'kill') this.showKill(result.killSettings);
         this.page = result.page; this.rows.replaceChildren();
         for (const p of result.players) {
           if(view==='kill'){this.rows.append(this.killRow(p,serial));continue;}

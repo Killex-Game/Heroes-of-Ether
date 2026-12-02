@@ -224,6 +224,8 @@ class OwnerService {
       return { duplicate: true, eventId: previous.eventId, player: this.player(command.targetId) };
     }
     const current = this.profiles.byId(command.targetId);
+    if (command.action === "killReport" && !require("./kill-settings").read(this.profiles).enabled)
+      throw new BoosterError("Kill выключена.", 409);
     if (!current) throw new BoosterError("Игрок не найден.", 404);
     if (this.access.isOwner(current) && !this.access.isOwner(actor))
       throw new BoosterError("Аккаунт владельца изменяет только владелец.", 403);

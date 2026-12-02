@@ -13,6 +13,7 @@ async function fixture(t){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'kill-review-')),file=path.join(dir,'profiles.json'),at=Date.UTC(2026,10,21,10);
  const profiles=new ProfileStore({filePath:file,journal:true,incrementalSettlement:true,now:()=>at});const a=profiles.open(),b=profiles.open();
  const queue=new ArenaBoosterQueue(profiles),kill=new KillDetector({profiles,actionQueue:queue,now:()=>at});
+ profiles.save({...profiles.data,administration:{version:1,audit:[],receipts:{},killSettings:{enabled:true,revision:1}}},at);
  const access=new OwnerAccess({ownerId:a.profile.id,now:()=>at}),owner=profiles.find(a.token),target=profiles.find(b.token);profiles.ownerId=owner.id;
  const service=new OwnerService({profiles,access,inArena:()=>true,now:()=>at});
  t.after(async()=>{await profiles.close();fs.rmSync(dir,{recursive:true,force:true});});

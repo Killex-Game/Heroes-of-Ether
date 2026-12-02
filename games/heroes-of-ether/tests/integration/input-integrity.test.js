@@ -8,6 +8,7 @@ const {recover}=require('../../src/server/profiles/profile-journal');
 async function fixture(t,journal=false){
   let at=5000;const wall=Date.now(),dir=journal?fs.mkdtempSync(path.join(os.tmpdir(),'integrity-ws-')):null,filePath=dir?path.join(dir,'profiles.json'):null;
   const profiles=new ProfileStore({filePath,journal,incrementalSettlement:true,now:()=>wall}),auth=profiles.open();
+  profiles.data.administration={version:1,audit:[],receipts:{},killSettings:{enabled:true,revision:1}};
   profiles.transact(auth.token,randomUUID(),'integrity-test-setup',p=>{p.quickSlots=['sphere'];p.inventory.sphere=10;});
   const app=createGameServer({profiles,now:()=>at,wallNow:()=>wall,autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});
   let ws;

@@ -64,6 +64,39 @@ async function setup(t) {
   });
   return { app, profiles, a, b, access, url, request, login, command, ownerCookie, targetCookie };
 }
+test("Kill switch defaults off, requires owner and CSRF, and takes effect on an existing connection", async t => {
+  const f = await setup(t), route = "/api/admin/kill-settings";
+  const enabled = { enabled: true, revision: 0 };
+  assert.notEqual((await f.request(route, enabled)).status, 200);
+  await f.login();
+  assert.deepEqual((await f.request(route)).data, { enabled: false, revision: 0 });
+  assert.equal((await f.request(route, enabled, { headers: { "X-Owner-CSRF": "invalid" } })).status, 403);
+  assert.equal((await f.request(route, { ...enabled, enabled: "false" })).status, 400);
+  const { KillDetector } = require("../../src/server/arena/kill-detector");
+  const seen = [];
+  t.mock.method(KillDetector.prototype, "observe", session => seen.push(session));
+  const ws = new WebSocket(f.url, { headers: { Cookie: f.targetCookie } });
+  t.after(() => ws.terminate());
+  await once(ws, "open");
+  async function move() {
+    ws.send(JSON.stringify({ type: "move", x: 200, y: 100 }));
+    const handled = once(ws, "pong"); ws.ping(); await handled;
+  }
+  await move();
+  assert.equal(seen.length, 0);
+  assert.deepEqual((await f.request(route, enabled)).data, { enabled: true, revision: 1 });
+  await move(); await move(); assert.equal(seen.length, 2); assert.equal(seen[0], seen[1]);
+  assert.equal((await f.request(route, { enabled: false, revision: 0 })).status, 409);
+  const off = { enabled: false, revision: 1 };
+  assert.deepEqual((await f.request(route, off)).data, { enabled: false, revision: 2 });
+  await move(); assert.equal(seen.length, 2);
+  assert.equal((await f.request(route, off)).data.revision, 2);
+  assert.equal((await f.request("/api/admin/players?view=kill")).data.killSettings.enabled, false);
+  assert.equal((await f.request(route, { enabled: true, revision: 2 })).data.revision, 3);
+  await move(); assert.equal(seen.length, 3); assert.notEqual(seen[0], seen[2]);
+  assert.equal(f.profiles.data.administration.audit.filter(e => e.action === "killSettings").length, 3);
+  ws.close(); await once(ws, "close");
+});
 test("HTTP owner boundary, setup, CSRF, immutable ID and reserved nickname", async (t) => {
   const f = await setup(t);
   assert.equal(

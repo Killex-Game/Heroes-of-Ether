@@ -169,13 +169,27 @@ function createGameServer({
     profiles, now: wallNow, onBan: disconnectBanned, actionQueue: boosterQueue,
   });
   const { inspect: inspectArenaInput } = require("./arena/input-integrity");
-  const kill = new (require('./arena/kill-detector').KillDetector)({profiles,actionQueue:boosterQueue,now:wallNow,
-    onError:error=>console.error('Не удалось сохранить подозрение Kill:',error.message)});
-  const lobbyKill = new (require('./arena/kill-lobby-detector').KillLobbyDetector)({ profiles,
-    report: (id, evidence) => kill.report(id, evidence),
-    onError: error => console.error('Не удалось сохранить наблюдение Kill в лобби:', error.message) });
-  function observeLobbyAction(token, path, body, result, at, req) {
-    try { lobbyKill.accept(profiles.find(token), path, body, result, at,
+  const killSettings = require("./admin/kill-settings");
+  let kill, lobbyKill, killSessions;
+  function syncKill() {
+    const enabled = killSettings.read(profiles).enabled;
+    if (enabled === !!kill) return;
+    if (enabled) {
+      const detector = new (require("./arena/kill-detector").KillDetector)({ profiles, actionQueue: boosterQueue, now: wallNow,
+        onError: error => console.error("Не удалось сохранить подозрение Kill:", error.message) });
+      lobbyKill = new (require("./arena/kill-lobby-detector").KillLobbyDetector)({ profiles,
+        report: (id, evidence) => detector.report(id, evidence), onError: detector.onError });
+      killSessions = new WeakMap();
+      kill = detector;
+    } else {
+      kill.stopped = true;
+      kill = lobbyKill = killSessions = null;
+    }
+  }
+  syncKill();
+  function observeLobbyAction(observer, token, path, body, result, at, req) {
+    if (!observer || observer !== lobbyKill) return;
+    try { observer.accept(profiles.find(token), path, body, result, at,
       { stalled: wallNow() - at > 1000 || rateNow() - stalledAt < 2000,
         address:req && clientAddress(req, trustLoopbackProxy), agent:req?.headers["user-agent"] }); }
     catch (error) { console.error('Не удалось обработать наблюдение Kill в лобби:', error.message); }
@@ -769,6 +783,16 @@ function createGameServer({
             if(req.method==='GET')return reply(200,adminUrl.searchParams.has('number')?feedback.detail(adminUrl.searchParams.get('number')):feedback.list(Object.fromEntries(adminUrl.searchParams)));
             if(req.method==='POST'){const body=await adminBody(req);return reply(200,await feedback.update(ownerAccess.principal(req),body,()=>ownerAccess.authorize(req)));}
           }
+          if (adminUrl.pathname === "/api/admin/kill-settings") {
+            if (req.method === "GET") return reply(200, killSettings.read(profiles));
+            if (req.method === "POST") {
+              const body = await adminBody(req);
+              if (!commitProgress()) throw new BoosterError("Прогресс арены сохраняется. Повтори позже.", 503);
+              const state = killSettings.apply(profiles, ownerAccess, actorProfile(), body);
+              syncKill();
+              return reply(200, state);
+            }
+          }
           if (adminUrl.pathname === "/api/admin/action" && req.method === "POST") {
             const body = await adminBody(req);
             ownerAccess.authorize(req); // Сессия могла истечь, пока поступало тело запроса.
@@ -778,7 +802,7 @@ function createGameServer({
                 503,
               );
             const result = owner.apply(actorProfile(), body);
-            if (body.action === 'killReview' && !result.duplicate) { kill.retrain(); lobbyKill.retrain(); }
+            if (kill && body.action === 'killReview' && !result.duplicate) { kill.retrain(); lobbyKill.retrain(); }
             disconnectBanned(result.player.id);
             return reply(200, result);
           }
@@ -1135,10 +1159,10 @@ function createGameServer({
             return reply(200, require("./events/easter-hunt").mutate(profiles, token, body));
           }
           if (req.url === "/api/exchange" || req.url === "/api/alchemy/action") {
-            const observedAt = wallNow();
+            const observer = lobbyKill, observedAt = observer && wallNow();
             const mutate = req.url === "/api/exchange" ? require("./shop/booster-exchange").exchange : require("./events/ether-alchemy").mutate;
             const result = await durableLobbyAction(token, batch => mutate(profiles, token, body, batch));
-            observeLobbyAction(token, req.url, body, result, observedAt);
+            observeLobbyAction(observer, token, req.url, body, result, observedAt);
             return reply(200, result);
           }
           if (req.url === "/api/events/album/claim")
@@ -1155,8 +1179,8 @@ function createGameServer({
                 profiles.buySkinCollection(token, body, batch),
               ),
             );
-          const lobbyObservedAt = wallNow();
-          if (req.url === '/api/mock-payments/confirm') {
+          const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
+          if (observer && req.url === '/api/mock-payments/confirm') {
             try { lobbyKill.currencyAttempt(profiles.find(token), body, lobbyObservedAt,
               { stalled: rateNow() - stalledAt < 2000 }); }
             catch (error) { console.error('Не удалось обработать сигнал покупок Kill:', error.message); }
@@ -1164,7 +1188,7 @@ function createGameServer({
           if (arenaGift) {
             const result = await durableLobbyAction(token, batch => profiles.socialAction(token, body, batch),
               { allowArena: true, target: body.targetId, gift: true });
-            observeLobbyAction(token, req.url, body, result, lobbyObservedAt, req);
+            observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt, req);
             return reply(200, result);
           }
           const clanWorldBefore = req.url === "/api/clans/action" ? profiles.data : null;
@@ -1200,7 +1224,7 @@ function createGameServer({
                                     : req.url === "/api/chests/open"
                                       ? profiles.openChest(token, body.chestId, body.requestId)
                                       : clans.mutate(token, body);
-          observeLobbyAction(token, req.url, body, result, lobbyObservedAt);
+          observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
           if (req.url === "/api/clans/action") syncIdentities(clanWorldBefore);
           return reply(200, result);
         }
@@ -1211,11 +1235,11 @@ function createGameServer({
           requireRunning();
           const token = sessionToken(req);
           // Recheck lobby access both before preparation and after durable staging.
-          const lobbyObservedAt = wallNow();
+          const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
           const result = await durableLobbyAction(token, (batch) =>
             profiles.buy(token, body.boosterId, body.requestId, batch, body.quantity),
           );
-          observeLobbyAction(token, req.url, body, result, lobbyObservedAt);
+          observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
           return reply(200, result);
         }
         return reply(404, { error: "Такой операции нет." });
@@ -1469,7 +1493,6 @@ function createGameServer({
       ws.alive = true;
     });
     let continuingLife = null;
-    const killSession = kill.session();
     ws.on("message", async (raw, isBinary) => {
       if (closing || maintenance.active || arenaTesting.active) return;
       if (profile && activeBan(profiles.byId(profile.id), wallNow())) {
@@ -1518,15 +1541,19 @@ function createGameServer({
       if (profile) {
         const evidence = inspectArenaInput(message);
         if (evidence) {
-          if (!kill.pending.has(profile.id) && profiles.byId(profile.id)?.kill?.status !== "new") {
+          if (kill && !kill.pending.has(profile.id) && profiles.byId(profile.id)?.kill?.status !== "new") {
             kill.report(profile.id, { reason:"server-state-in-command", integrityEvidence:evidence, features:null,
               windows:[], modelReady:false, modelScore:null }).catch(kill.onError);
           }
           return;
         }
       }
-      if (profile && !p.dead) kill.observe(killSession,profile.id,message,receivedAt,{
-        stalled:receivedAt-stalledAt<2000,spawn:p.spawnSerial,width:arena.world.width,height:arena.world.height});
+      if (kill && profile && !p.dead) {
+        let session = killSessions.get(ws);
+        if (!session) { session = kill.session(); killSessions.set(ws, session); }
+        kill.observe(session, profile.id, message, receivedAt, {
+          stalled: receivedAt - stalledAt < 2000, spawn: p.spawnSerial, width: arena.world.width, height: arena.world.height });
+      }
       if (message?.type === "emote") {
         emotes.send(room, p, message, receivedAt, safeSend,
           (profiles.byId(p.profileId)?.account?.premiumUntil || 0) > wallNow());

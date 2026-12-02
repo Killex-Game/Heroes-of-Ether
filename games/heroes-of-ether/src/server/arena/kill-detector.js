@@ -79,8 +79,10 @@ class KillDetector {
     c.maxBurst=Math.max(c.maxBurst,c.burst);c.n++;c.kinds.add(message.boosterId);c.lastKey=message.boosterId;c.last=at;
   }
   report(id,evidence) {
+    if (this.stopped) return Promise.resolve(false);
     if(this.pending.has(id))return this.pending.get(id);
     const prepare=batch=>{
+      if (this.stopped) return { finish: () => false };
       const world=batch?.next||this.profiles.data,index=profileKeys(world.profiles),key=index.get(id),p=world.profiles[key];
       if(!p||p.testBot||p.kill?.status==='new'||(p.kill&&this.now()-p.kill.createdAt<RETRY))return {finish:()=>false};
       const at=this.now(),record={id:randomUUID(),version:1,status:'new',createdAt:at,...evidence};
@@ -94,6 +96,7 @@ class KillDetector {
       return {finish:()=>true};
     };
     const pending=Promise.resolve().then(()=>{
+      if (this.stopped) return false;
       if(!this.profiles.journal||!this.actionQueue)return prepare().finish();
       return new Promise((resolve,reject)=>this.actionQueue.use({owner:id,prepare:batch=>{const r=prepare(batch);return {finish:()=>resolve(r.finish())};},fail:reject}));
     }).finally(()=>this.pending.delete(id));this.pending.set(id,pending);return pending;
