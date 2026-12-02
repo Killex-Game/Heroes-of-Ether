@@ -12,6 +12,7 @@
   const SCHEMA_PROTOCOL = platform.stateProtocol(9);
   const PLAYER_SCHEMA_PROTOCOL = platform.stateProtocol(10);
   const FOOD_MOTION_PROTOCOL = platform.stateProtocol(11);
+  const PLAYER_REF_PROTOCOL = platform.stateProtocol(12);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -47,9 +48,15 @@
       return { id, remainingMs: row[1] };
     });
   }
-  function unpackPlayerChange(row) {
+  function resolvePlayerId(value, previousIds) {
+    if (typeof value !== "number") return value;
+    if (!Number.isSafeInteger(value) || value < 0 || !previousIds || value >= previousIds.length)
+      throw Error("Invalid player reference");
+    return previousIds[value];
+  }
+  function unpackPlayerChange(row, previousIds) {
     if (!Array.isArray(row)) return row;
-    const [id, mask] = row;
+    const id = resolvePlayerId(row[0], previousIds), mask = row[1];
     if (typeof id !== "string" || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** playerKeys.length)
       throw Error("Invalid player schema");
     let cursor = 2;
@@ -342,6 +349,7 @@
     decode(packet) {
       if (packet.stateReset) {
         this.players.clear(); this.food.clear(); this.projectiles.clear(); this.hazards.clear();
+        this.sortedPlayerIds = null;
         this.self = null;
       }
       if (!packet.playersDelta) return packet;
@@ -369,10 +377,18 @@
         }
       }
       if (packet.foodDelta?.relativeMoves) readFoodMotion(packet.foodDelta.relativeMoves, this.food, upsert);
-      for (const id of packet.playersDelta.removed) this.players.delete(id);
+      // Ordinals describe the visible set before this packet, including departures.
+      const previousIds = packet.playersDelta.refs ? (this.sortedPlayerIds ??= [...this.players.keys()].sort()) : null;
+      for (const value of packet.playersDelta.removed) {
+        const id = previousIds ? resolvePlayerId(value, previousIds) : value;
+        this.players.delete(id);
+        this.sortedPlayerIds = null;
+      }
       for (const row of packet.playersDelta.upsert) {
-        const change = unpackPlayerChange(row);
-        const value = { ...this.players.get(change.id), ...change };
+        const change = unpackPlayerChange(row, previousIds);
+        const prior = this.players.get(change.id);
+        if (!prior) this.sortedPlayerIds = null;
+        const value = { ...prior, ...change };
         for (const key of value.unset || []) delete value[key];
         delete value.unset;
         if (typeof change.parts === "string")
@@ -432,5 +448,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

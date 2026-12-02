@@ -14,7 +14,7 @@ const wire = require("../../public/shared/arena-wire");
 const { randomUUID } = require("node:crypto");
 
 for (const stateWorkerCount of [0, 2])
-for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL])
+for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL])
 test(`Arena profile patches preserve inventory receipts, live XP, replay safety and full exit profile (${stateWorkerCount} state workers, ${protocol})`, async (t) => {
   const { app, connect, advance } = await setup(t, stateWorkerCount);
   const c = await connect(protocol);

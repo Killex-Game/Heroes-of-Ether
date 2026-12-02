@@ -601,7 +601,9 @@ function playerDelta(player, previous, motion = false, schema = false) {
       wire.playerKeys.forEach((key, i) => { if (fields.has(key)) { mask |= 1 << i; values.push(fields.get(key)); } });
       for (const [key, value] of fields) if (!playerSchemaFields.has(key)) extra.push(fieldPrefix(key) + value);
       if (extra.length) values.push("{" + extra.join(",") + "}");
-      result = "[" + JSON.stringify(player.id) + "," + mask + (values.length ? "," + values.join(",") : "") + "]";
+      // The receiver's camera determines how the row ID is encoded. The
+      // field mask and values can still be shared by all cameras.
+      result = "," + mask + (values.length ? "," + values.join(",") : "") + "]";
     }
     cache.set(history, result);
     return result;
@@ -653,28 +655,48 @@ function entityDelta(rows, next, previous, motion) {
       "}";
 }
 
-function playersDelta(rows, next, previous, motion, schema) {
-  const updates = [], removed = [];
-  for (const row of rows) {
-    const delta = playerDelta(row, previous.get(row.id), motion, schema);
-    if (delta) updates.push(delta);
+const playerOrdinals = new WeakMap();
+function ordinalsFor(players) {
+  let ordinals = playerOrdinals.get(players);
+  if (!ordinals) {
+    ordinals = new Map();
+    for (const id of [...players.keys()].sort()) ordinals.set(id, ordinals.size);
+    playerOrdinals.set(players, ordinals);
   }
-  for (const id of previous.keys()) if (!next.has(id)) removed.push(id);
-  return '{"removed":' + JSON.stringify(removed) + ',"upsert":[' + updates.join(",") + "]}";
+  return ordinals;
+}
+function playersDelta(rows, next, previous, motion, schema, useRefs) {
+  const updates = [], removed = [];
+  const ordinals = useRefs && previous.size ? ordinalsFor(previous) : null;
+  let referenced = false;
+  for (const row of rows) {
+    const prior = previous.get(row.id);
+    const delta = playerDelta(row, prior, motion, schema);
+    if (!delta) continue;
+    if (!schema) updates.push(delta);
+    else if (ordinals && prior) {
+      referenced = true;
+      updates.push("[" + ordinals.get(row.id) + delta);
+    } else updates.push("[" + row.fields.get("id") + delta);
+  }
+  for (const id of previous.keys()) if (!next.has(id)) removed.push(ordinals ? ordinals.get(id) : id);
+  if (ordinals && !removed.length && next.size === previous.size) playerOrdinals.set(next, ordinals);
+  const prefix = referenced || (ordinals && removed.length) ? '{"refs":1,"removed":' : '{"removed":';
+  return prefix + JSON.stringify(removed) + ',"upsert":[' + updates.join(",") + "]}";
 }
 
 const deltaSections = new WeakMap();
-function sectionFor(key, rows, previous, motion, schema = false) {
+function sectionFor(key, rows, previous, motion, schema = false, useRefs = false) {
   let section = deltaSections.get(rows);
   if (!section) {
     section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
     deltaSections.set(rows, section);
   }
-  const cache = schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
+  const cache = useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
   let bytes = cache.get(previous);
   if (!bytes) {
     const encode = key === "players" ? playersDelta : entityDelta;
-    bytes = Buffer.from(',"' + key + 'Delta":' + encode(rows, section.next, previous, motion, schema));
+    bytes = Buffer.from(',"' + key + 'Delta":' + encode(rows, section.next, previous, motion, schema, useRefs));
     cache.set(previous, bytes);
   }
   return { next: section.next, bytes };
@@ -688,7 +710,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.relativeFood = ws.protocol === wire.FOOD_MOTION_PROTOCOL;
+    this.playerRefs = ws.protocol === wire.PLAYER_REF_PROTOCOL;
+    this.relativeFood = this.playerRefs || ws.protocol === wire.FOOD_MOTION_PROTOCOL;
     this.playerSchema = this.relativeFood || ws.protocol === wire.PLAYER_SCHEMA_PROTOCOL;
     this.schema = this.playerSchema || ws.protocol === wire.SCHEMA_PROTOCOL;
     this.formation = this.schema || ws.protocol === wire.PROTOCOL;
@@ -802,7 +825,7 @@ class ArenaStateStream {
       const format = Number(this.compact) | (Number(this.entityDeltas) << 1) |
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
-        (Number(this.relativeFood) << 8);
+        (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -823,7 +846,7 @@ class ArenaStateStream {
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
       const pieces = [Buffer.from(common + "," + foodWire)];
       if (this.compact) {
-        const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema);
+        const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema, this.playerRefs);
         pieces.push(section.bytes);
         this.players = section.next;
       }

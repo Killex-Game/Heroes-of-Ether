@@ -106,9 +106,22 @@ process.on("message", async (m) => {
           // The 35 renderers normally run on 35 other machines. This driver parses
           // actual packets and ACKs them, but does not render/decode 35 entire worlds
           // on the same two CPU cores as the server under test.
+          let previousIds;
+          if (c.ws.protocol === wire.PLAYER_REF_PROTOCOL && v.playersDelta) {
+            if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
+            if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
+            for (const ref of v.playersDelta.removed) {
+              c.visibleIds.delete(wire.resolvePlayerId(ref, previousIds));
+              c.sortedIds = null;
+            }
+            for (const row of v.playersDelta.upsert) if (typeof row[0] === "string") {
+              c.visibleIds.add(row[0]);
+              c.sortedIds = null;
+            }
+          }
           const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
-            (Array.isArray(p) ? p[0] : p.id) === c.playerId);
-          const previousSerial = c.serial, me = wire.unpackPlayerChange(ownRow);
+            (Array.isArray(p) ? wire.resolvePlayerId(p[0], previousIds) : p.id) === c.playerId);
+          const previousSerial = c.serial, me = wire.unpackPlayerChange(ownRow, previousIds);
           if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
           if (me?.x !== undefined) c.x = me.x;
           if (me?.y !== undefined) c.y = me.y;
@@ -119,7 +132,7 @@ process.on("message", async (m) => {
             for (const [key, value] of Object.entries(v))
               c.fieldBytes[key] = (c.fieldBytes[key] || 0) + Buffer.byteLength(JSON.stringify(value));
             if (c === clients[0]) for (const p of v.playersDelta?.upsert || [])
-              for (const [key, value] of Object.entries(wire.unpackPlayerChange(p))) {
+              for (const [key, value] of Object.entries(wire.unpackPlayerChange(p, previousIds))) {
                 const label = "samplePlayer:" + key;
                 c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
               }

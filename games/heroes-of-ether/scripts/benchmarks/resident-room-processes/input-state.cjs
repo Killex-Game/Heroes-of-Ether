@@ -2,6 +2,7 @@
 // Headless movement bots consume only these public/own fields. The optional
 // full-browser decoder remains a separate, more expensive client workload.
 const FIELDS = Object.freeze(['id', 'x', 'y', 'spawnSerial', 'dead', 'departure']);
+const wire = require('../../../public/shared/arena-wire');
 function project(change, previous) {
   const next = { ...previous };
   for (const key of FIELDS) if (Object.hasOwn(change, key)) next[key] = change[key];
@@ -16,9 +17,12 @@ class InputState {
       if (Array.isArray(packet.players)) this.players = new Map(packet.players.map(p => [p.id, project(p)]));
       return this.players;
     }
-    for (const id of packet.playersDelta.removed) this.players.delete(id);
-    for (const change of packet.playersDelta.upsert)
+    const ids = packet.playersDelta.refs ? [...this.players.keys()].sort() : null;
+    for (const ref of packet.playersDelta.removed) this.players.delete(ids ? wire.resolvePlayerId(ref, ids) : ref);
+    for (const row of packet.playersDelta.upsert) {
+      const change = wire.unpackPlayerChange(row, ids);
       this.players.set(change.id, project(change, this.players.get(change.id)));
+    }
     if (Object.hasOwn(packet, 'selfDelta')) {
       const delta = packet.selfDelta;
       this.self = delta ? project(delta, this.self?.id === delta.id ? this.self : null) : null;

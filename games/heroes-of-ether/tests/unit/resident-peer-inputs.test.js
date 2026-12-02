@@ -18,6 +18,20 @@ test('headless input projection matches the browser fields through removals, res
   }
 });
 
+test('headless movement consumes compact rows and resolves references before applying removals',()=>{
+  const {InputState}=require('../../scripts/benchmarks/resident-room-processes/input-state.cjs');
+  const client=new InputState();
+  const update=(removed,upsert,flags={})=>client.decode({playersDelta:{...flags,removed,upsert}});
+  update([],[['z',3,1,2],['a',3,3,4]]);
+  assert.deepEqual([...client.players.keys()],['z','a']);
+  update([0],[[1,1,7],['b',3,10,12]],{refs:1});
+  assert.deepEqual([...client.players.values()],[{id:'z',x:7,y:2},{id:'b',x:10,y:12}]);
+  update([1],[[0,2,18]],{refs:1});
+  assert.deepEqual([...client.players.values()],[{id:'b',x:10,y:18}]);
+  client.decode({stateReset:true,playersDelta:{upsert:[['new',3,25,35]],removed:[]}});
+  assert.deepEqual([...client.players.values()],[{id:'new',x:25,y:35}]);
+});
+
 test('socket input driver decodes departures, removals, HUD and packed parts like the browser',()=>{
   const inputs=new PeerInputs();
   try{

@@ -44,6 +44,9 @@ test("effect schema preserves known and unknown effects, extensions, null and le
     assert.throws(() => wire.unpackEffects(value));
 });
 test("player schema validates masks, row lengths and extension collisions", () => {
+  assert.equal(wire.resolvePlayerId(0, ["a", "z"]), "a");
+  for (const invalid of [-1, 0.5, NaN, Infinity, 2, 2 ** 54])
+    assert.throws(() => wire.resolvePlayerId(invalid, ["a", "z"]), /Invalid player reference/);
   for (const value of [["p", -1], ["p", 65536], ["p", 1], ["p", 0, 1], ["p", 0, { x: 4 }],
     ["p", 0, { id: "q" }], ["p", 0, {}, {}], [4, 0], ["p", 64, [1, [[999, 2]]]]])
     assert.throws(() => wire.unpackPlayerChange(value));
@@ -53,8 +56,8 @@ test("player schema validates masks, row lengths and extension collisions", () =
   assert.deepEqual(value.__proto__, { test: 1 }); assert.deepEqual(value.unknown, [1, null]);
   assert.equal(value.x, 0);
 });
-test("v8/v9/v10 yield exact states through splits, field deletion, view changes and backpressure", () => {
-  const peers = [peer(wire.PROTOCOL), peer(wire.SCHEMA_PROTOCOL), peer(wire.PLAYER_SCHEMA_PROTOCOL)];
+test("mixed schema versions yield exact states through splits, field deletion, view changes and backpressure", () => {
+  const peers = [wire.PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL].map(protocol => peer(protocol));
   let retained, original;
   for (let tick = 1; tick <= 120; tick++) {
     const frame = scene(tick);
@@ -71,13 +74,18 @@ test("v8/v9/v10 yield exact states through splits, field deletion, view changes 
   assert.deepEqual(retained, original);
   assert(peers[2].raw.some(p => p.playersDelta.upsert.some(Array.isArray)));
   assert(peers[0].raw.every(p => p.playersDelta.upsert.every(row => !Array.isArray(row))));
-  const rejoin = peer(wire.PLAYER_SCHEMA_PROTOCOL); rejoin.stream.publish(scene(121));
+  assert(peers.slice(0,-1).every(c => c.raw.every(p => !p.playersDelta.refs)));
+  assert(peers.at(-1).raw.some(p => p.playersDelta.upsert.some(row => typeof row[0] === "number")));
+  assert(peers.at(-1).raw.some(p => p.playersDelta.removed.some(ref => typeof ref === "number")));
+  const rejoin = peer(wire.PLAYER_REF_PROTOCOL); rejoin.stream.publish(scene(121));
+  assert(rejoin.raw[0].playersDelta.upsert.every(row => typeof row[0] === "string"));
   const fresh = peer(wire.PROTOCOL); fresh.stream.publish(scene(121));
   assert.deepEqual(rejoin.states, fresh.states);
 });
-test("v10 survives encoding worker failure and starts a complete fresh baseline", async t => {
+for (const protocol of [wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL])
+test(protocol + " survives encoding worker failure and starts a complete fresh baseline", async t => {
   const pool = new ArenaStateWorkers({ maxWorkers: 1, onError: () => {} }); t.after(() => pool.close());
-  const worker = peer(wire.PLAYER_SCHEMA_PROTOCOL, pool), legacy = peer(wire.PROTOCOL);
+  const worker = peer(protocol, pool), legacy = peer(wire.PROTOCOL);
   async function until(fn) { const end = Date.now() + 5000; while (!fn()) { if (Date.now() > end) throw Error("Worker timeout"); await delay(5); } }
   for (let tick = 1; tick < 6; tick++) {
     const frame = scene(tick); for (const c of [worker, legacy]) c.stream.publish(frame);
