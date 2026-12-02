@@ -37,8 +37,8 @@ class ArenaRooms {
         for (const p of room.arena.players.values())
           if (p.isRemnant && !p.dead && p.removeAt > this.gameNow())
             this.directory.remnants.set(p.id, room.id);
-    for (const [id, player] of this.directory.players) {
-      if (player.state !== "playing" || this.connections.has(id)) continue;
+    for (const [player, id] of this.directory.playing) {
+      if (this.connections.has(id)) continue;
       this.directory.toLobby(player);
     }
     this.directory.sweep();

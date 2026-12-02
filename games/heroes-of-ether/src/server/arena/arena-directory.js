@@ -43,6 +43,8 @@ class ArenaDirectory {
     this.now = now;
     this.rooms = new Map();
     this.players = new Map();
+    this.roomMembers = new Map();
+    this.playing = new Map(); // Player record -> profile ID, for disconnected-session reconciliation.
     this.nextPlayerExpiry = Infinity;
     this.remnants = new Map(); // ID оставшейся модели -> комната, отдельно от профиля.
     this.expand();
@@ -50,7 +52,7 @@ class ArenaDirectory {
 
   occupancy() {
     let total = this.remnants.size;
-    for (const player of this.players.values()) if (player.state !== "lobby") total++;
+    for (const counts of this.roomMembers.values()) total += counts.members;
     return total;
   }
 
@@ -62,12 +64,15 @@ class ArenaDirectory {
       if (!value) rooms.set(id, value = { members: 0, active: 0, lingering: 0 });
       return value;
     };
-    for (const player of this.players.values()) {
-      if (player.state !== "lobby") occupied++;
-      const value = row(player.arenaId);
-      value.members++;
-      if (player.state === "playing") value.active++;
+    let lobbyCount = this.players.size;
+    for (const [id, counts] of this.roomMembers) {
+      const value = row(id);
+      value.members = counts.members;
+      value.active = counts.active;
+      occupied += counts.members;
+      lobbyCount -= counts.members;
     }
+    if (lobbyCount) row(null).members = lobbyCount;
     for (const id of this.remnants.values()) row(id).lingering++;
     return { rooms, occupied };
   }
@@ -78,8 +83,7 @@ class ArenaDirectory {
 
   expand() {
     if (this.levelGroups) {
-      // A fresh operation-local census cannot go stale when a reservation,
-      // remnant or worker changes. Each player is visited once, not per room.
+      // Include the current remnant population when choosing new rooms.
       const counts = this.census().rooms;
       // One permanent home per level band; additional rooms follow actual demand.
       // A single global room/player budget applies across all three bands.
@@ -112,8 +116,8 @@ class ArenaDirectory {
   }
 
   roomOccupancy(id) {
-    let total = 0;
-    for (const player of this.players.values()) if (player.arenaId === id) total++;
+    let total = this.roomMembers.get(id)?.members || 0;
+    if (id === null) total = this.players.size - (this.occupancy() - this.remnants.size);
     for (const roomId of this.remnants.values()) if (roomId === id) total++;
     return total;
   }
@@ -147,6 +151,7 @@ class ArenaDirectory {
   }
 
   toLobby(player) {
+    this.releaseMembership(player);
     Object.assign(player, {
       state: "lobby",
       clanMemberId: null,
@@ -156,6 +161,20 @@ class ArenaDirectory {
       seenAt: this.now(),
     });
     this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.seenAt + this.policy.lobbyPresenceTtlMs);
+  }
+
+  releaseMembership(player) {
+    if (!player.arenaId) return;
+    const counts = this.roomMembers.get(player.arenaId);
+    if (this.playing.delete(player)) counts.active--;
+    if (--counts.members === 0) this.roomMembers.delete(player.arenaId);
+  }
+
+  clearPlayers() {
+    this.players.clear();
+    this.playing.clear();
+    this.roomMembers.clear();
+    this.nextPlayerExpiry = Infinity;
   }
 
   sweep() {
@@ -233,6 +252,9 @@ class ArenaDirectory {
       ticket: randomBytes(32).toString("base64url"),
       expiresAt: this.now() + this.policy.reservationTtlMs,
     });
+    const members = this.roomMembers.get(room.id);
+    if (members) members.members++;
+    else this.roomMembers.set(room.id, { members: 1, active: 0 });
     // Учитываем и короткие брони: одновременные входы не переполняют комнату.
     this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.expiresAt);
     this.expand();
@@ -260,6 +282,8 @@ class ArenaDirectory {
     )
       return { ok: false, code: "INVALID_RESERVATION" };
     player.state = "playing";
+    this.roomMembers.get(room.id).active++;
+    this.playing.set(player, playerId);
     player.ticket = null; // Однократное использование, в том числе при повторном запросе.
     player.expiresAt = null;
     return { ok: true, arenaId: player.arenaId };
@@ -275,6 +299,9 @@ class ArenaDirectory {
 
   disconnect(playerId) {
     // Вызывается координатором после завершения сессии, не из неподтверждённого HTTP.
+    const player = this.players.get(playerId);
+    if (!player) return false;
+    this.releaseMembership(player);
     return this.players.delete(playerId);
   }
 

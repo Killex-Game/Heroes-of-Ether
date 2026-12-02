@@ -44,3 +44,28 @@ test('reservations and lobby presence expire exactly on the next deadline, inclu
   now=5000;directory.sweep();
   assert(!directory.players.has('renewed'));
 });
+
+test('room totals follow lease loss, cancelled seats, disconnected players and maintenance reset',()=>{
+  let clock=100;
+  const d=new ArenaDirectory({now:()=>clock});
+  for(const room of d.rooms.values()) d.markReady(room.id);
+  for(const id of ['arrived','pending','spectator']) d.enterLobby(id);
+  const first=d.reserve('arrived','arena-1');
+  assert(d.confirm('arrived',first.ticket,first.workerLease).ok);
+  assert(d.reserve('pending','arena-1').ok);
+  d.remnants.set('departed-body','arena-1');
+  const summary=()=>[d.occupancy(),d.roomOccupancy(null),d.roomOccupancy('arena-1'),d.list()[0].playing];
+  assert.deepEqual(summary(),[3,1,3,2]);
+  assert(d.disconnect('arrived'));
+  assert.deepEqual(summary(),[2,1,2,1]);
+  assert(d.markOffline('arena-1',first.workerLease));
+  assert.deepEqual(summary(),[0,2,0,0]);
+  const lease=d.markReady('arena-1'),again=d.reserve('pending','arena-1');
+  assert(d.confirm('pending',again.ticket,lease).ok);
+  d.clearPlayers();
+  assert.deepEqual(summary(),[0,0,0,0]);
+  d.enterLobby('future');
+  clock+=d.policy.lobbyPresenceTtlMs;
+  d.sweep();
+  assert.equal(d.players.size,0);
+});

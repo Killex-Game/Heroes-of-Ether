@@ -2402,7 +2402,7 @@ function createGameServer({
         ws.close(1012,'Game temporarily closed');
       }
       for(const room of rooms.values())for(const p of room.arena.players.values())if(p.isRemnant)room.arena.removePlayer(p.id);
-      arenaRooms.directory.players.clear();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();eventViews.views.clear();
+      arenaRooms.directory.clearPlayers();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();eventViews.views.clear();
       maintenance.release();
     })().catch(error=>{
       console.error('Завершение сеансов отложено до сохранения прогресса:',error.message);
