@@ -175,7 +175,15 @@ class DatabaseSync {
     this.pause();
     try {
       await this.running?.catch((error) => this.warn(error));
-      if (final) await this.flush(true);
+      if (final) {
+        try { await this.flush(true); }
+        catch (error) {
+          if (safeError(error) !== 'PG_CONNECTION_FAILED') throw error;
+          // A closed journal pins the same immutable final revision. The
+          // database adapter reconciles a lost COMMIT acknowledgement by digest.
+          await this.flush(true);
+        }
+      }
       await this.command("close");
     } catch (error) {
       this.warn(error);

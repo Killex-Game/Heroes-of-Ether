@@ -3,6 +3,18 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 const { EventEmitter } = require("node:events");
 const { createRequire } = require("node:module");
+test("final flush only retries a dropped connection and leaves integrity or ownership errors visible",async()=>{
+  const {DatabaseSync}=require("../../src/server/persistence/database-sync");
+  const {safeError}=require("../../src/server/persistence/postgresql-config");
+  assert.equal(safeError(Error("Connection terminated unexpectedly")),"PG_CONNECTION_FAILED");
+  assert.equal(safeError(Error("unexpected private diagnostic")),"PG_OPERATION_FAILED");
+  for(const [code,attempts] of [["PG_CONNECTION_FAILED",2],["PG_DIVERGED",1],["PG_WRITER_BUSY",1],["PG_CHECKSUM_FAILED",1]]){
+    let called=0,warned,terminated=0;
+    await DatabaseSync.prototype.close.call({pause(){},flush:async()=>{called++;throw Object.assign(Error(code),{code});},
+      warn(error){warned=error.code;},worker:{terminate:async()=>{terminated++;}}});
+    assert.equal(called,attempts);assert.equal(warned,code);assert.equal(terminated,1);
+  }
+});
 function fixture() {
   class Worker extends EventEmitter {
     postMessage(message) { this.sent = message; }
