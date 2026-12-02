@@ -2,7 +2,7 @@
 const {Pool}=require('pg'),{randomUUID}=require('node:crypto');
 const {gunzipSync}=require('node:zlib');
 const {isDeepStrictEqual}=require('node:util');
-const {unpack,hash}=require('./state-snapshot');
+const {unpack,hashParsed}=require('./state-snapshot');
 const {connection}=require('./postgresql-config');
 const {gzipDocumentValue}=require('./snapshot-builder');
 const fail=code=>{throw Object.assign(Error(code),{code});};
@@ -21,7 +21,7 @@ function parseRow(row){
 }
 function decode(row){
  const doc=parseRow(row);
- if(hash(doc.value)!==doc.hash)fail('PG_CHECKSUM_FAILED');
+ if(hashParsed(doc.value)!==doc.hash)fail('PG_CHECKSUM_FAILED');
  return doc;
 }
 function differences(previous,next){
@@ -66,7 +66,7 @@ class PostgreSQLState{
    // copied. Release each buffer as it is decoded. The shared restore path
    // verifies each physical row once, then verifies the logical world and chat.
    for(let i=0;i<documents.length;i++)documents[i]=parseRow(documents[i]);
-   return unpack(documents,manifest,'PG_CHECKSUM_FAILED');
+   return unpack(documents,manifest,'PG_CHECKSUM_FAILED',hashParsed);
   });
  }
  async put(c,docs){
