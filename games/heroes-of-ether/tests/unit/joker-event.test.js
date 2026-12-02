@@ -213,6 +213,7 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
       }};
   }
   const first=client(),second=client(),peers=new Map([[a.id,first],[b.id,second]]);
+  second.motionJoker=true;
   function send(at){
     JokerEvent.prototype.send.call({peers},room,{now:at},true);
     const expected=wire.pack(room.view(at));
@@ -221,6 +222,7 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   }
   send(1000);
   send(1100);
+  assert.equal(second.update.motion,1);
   assert(!Object.hasOwn(first.update,"context"));
   assert.equal(first.update.players[0].length,3);
   second.bufferedAmount=65536;
@@ -233,6 +235,7 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   second.bufferedAmount=0;
   send(1300);
   assert(second.update.context);
+  assert.equal(second.update.motion,undefined);
   room.split(a,1400);
   send(1400);
   assert(first.kept);
@@ -252,6 +255,29 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   assert(first.update.context && !Array.isArray(first.update.context));
   assert.equal(wire.readUpdate({players:[[1,2,[]]]},null),null);
   assert.equal(wire.readUpdate({context:[{count:1}],players:[],shots:[]},null),null);
+});
+
+test("motion frames restore changed food, single cell centres, reordered shots and numeric IDs exactly",()=>{
+  const wire=require("../../public/shared/joker-wire");
+  const first={id:"r",hp:10,boss:{x:0,y:0},bossParts:[],rays:[],ropes:[],
+    players:[{x:1,y:2,parts:[[1,2,30,6]],shield:"gold"}],
+    shots:[{id:8,x:7,y:3,kind:"rocket"},{id:"b",x:5,y:9,kind:"fire"}],
+    food:[[1,2,4,"a",5,null,null],[4,5,3,"b",1,1,null]]};
+  const second={...first,players:[{x:2,y:2,parts:[[2,2,30,6]],shield:null}],
+    shots:[{id:"b",x:8,y:4,kind:"fire"},{id:0,x:2,y:1,kind:"hook"},{id:8,x:9,y:4,kind:"rocket"}],
+    food:[[1,2,4,"a",5,null,null],[7,8,3,"b",1,1,null],[1,5,6,"new",9,3,null]]};
+  const base=wire.updates(first),now=wire.updates(second,base.keys);
+  const wireCopy=x=>JSON.parse(JSON.stringify(x));
+  const oldState=wire.readUpdate(wireCopy(base.full));
+  const delta=wire.motionUpdate(wire.sparseUpdate(now.delta,base.keys),wire.motionBase(first));
+  assert.deepEqual(delta.food.slice(0,2),[0,[7,8]]);
+  assert.deepEqual(delta.shots.map(s=>s[0]),[1,[0],0]);
+  assert.equal(wire.readUpdate(wireCopy(delta),null),null);
+  assert.deepEqual(wire.readUpdate(wireCopy(delta),oldState).frame,wire.readUpdate(wireCopy(now.full)).frame);
+  const last=wire.updates(second,now.keys),same=wire.motionUpdate(wire.sparseUpdate(last.delta,now.keys),wire.motionBase(second));
+  assert.equal(same.food,undefined);
+  const current=wire.readUpdate(wireCopy(now.full));
+  assert.deepEqual(wire.readUpdate(wireCopy(same),current).frame,current.frame);
 });
 test("a status field removed from the next sparse frame disappears from the decoded state",()=>{
   const wire=require("../../public/shared/joker-wire");

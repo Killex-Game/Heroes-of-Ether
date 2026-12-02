@@ -85,7 +85,65 @@
     for (const key of value[1] || []) delete next[key];
     return next;
   }
+  // Food and body tuples are newly allocated numeric presentations. Retaining
+  // just these tuples and the shot order never retains the mutable simulation.
+  function motionBase(frame) {
+    return {parts:frame.players.map(p=>p.parts), food:frame.food,
+      shotOrdinals:new Map(frame.shots.map((shot,index)=>[shot.id,index]))};
+  }
+  function changedTuple(tuple, old) {
+    if (!old || old.length!==tuple.length) return tuple;
+    for (let i=2;i<tuple.length;i++) if (tuple[i]!==old[i]) return tuple;
+    return tuple[0]===old[0] && tuple[1]===old[1] ? 0 : [tuple[0],tuple[1]];
+  }
+  function motionUpdate(update, base) {
+    const players=update.players.map(([x,y,parts,...status],i)=>{
+      const old=base.parts[i];
+      const cells=parts.map((cell,j)=>changedTuple(cell,old?.[j]));
+      return parts.length===1 && parts[0][0]===x && parts[0][1]===y ?
+        [cells,...status] : [x,y,cells,...status];
+    });
+    // Number is a previous ordinal. A new numeric ID is escaped explicitly.
+    const shots=update.shots.map(([id,...shot])=>[
+      base.shotOrdinals.get(id) ?? (typeof id==="number"?[id]:id), ...shot]);
+    let sameFood=update.food.length===base.food.length;
+    const food=update.food.map((entry,i)=>{
+      const result=changedTuple(entry,base.food[i]);
+      if(result!==0)sameFood=false;
+      return result;
+    });
+    return {...update,players,shots,food:sameFood?undefined:food,motion:1};
+  }
+  function restoreTuple(tuple,old) {
+    if(tuple===0)return old;
+    if(!Array.isArray(tuple))return null;
+    return tuple.length===2 ? old && [tuple[0],tuple[1],...old.slice(2)] : tuple;
+  }
+  function restoreMotion(update,previous) {
+    if(!previous)return null;
+    const players=[];
+    for(const [i,row] of update.players.entries()){
+      const centered=Array.isArray(row[0]), at=centered?0:2, old=previous.players[i]?.parts;
+      const parts=row[at].map((cell,j)=>restoreTuple(cell,old?.[j]));
+      if(parts.some(cell=>!cell)||(centered&&parts.length!==1))return null;
+      players.push([centered?parts[0][0]:row[0],centered?parts[0][1]:row[1],parts,...row.slice(at+1)]);
+    }
+    const shots=[];
+    for(const [ref,...shot] of update.shots){
+      const id=typeof ref==="number"?previous.shots[ref]?.id:Array.isArray(ref)?ref[0]:ref;
+      if(id==null)return null;
+      shots.push([id,...shot]);
+    }
+    const food=update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
+    if(food.some(item=>!item))return null;
+    const {motion,...fields}=update;
+    return {...fields,players,shots,food};
+  }
   function readUpdate(update, previous) {
+    if(update.motion===1){
+      update=restoreMotion(update,previous?.frame);
+      if(!update)return null;
+    }
     const { context: roomContext, players: rows, shots: shotRows, ...moving } = update;
     const context = readFields(roomContext, previous?.context);
     if (!context) return null;
@@ -100,5 +158,5 @@
     }
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
-  return {pack,expand,updates,sparseUpdate,readUpdate};
+  return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate};
 });

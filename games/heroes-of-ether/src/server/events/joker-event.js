@@ -119,7 +119,8 @@ class JokerEvent {
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
-      ws.sparseJoker=protocols.includes("joker-frame-v3");
+      ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
       ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
       this.peers.set(id,ws);let lastInput=-Infinity;
@@ -294,7 +295,7 @@ class JokerEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket,sparsePacket;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket;
 
     for(const id of room.tokens.keys()){
       const ws=this.peers.get(id);
@@ -315,10 +316,17 @@ class JokerEvent {
               updates=wire.updates(packed.frame,previous?.keys);
               next={token:Symbol(),roster:packed.roster,keys:updates.keys};
             }
+            if(ws.motionJoker)next.motion ||= wire.motionBase(packed.frame);
             if(continuous && (ws.sparseJoker || previous.roster===packed.roster)){
               if (ws.sparseJoker) {
-                sparsePacket ||= JSON.stringify({battleUpdate:wire.sparseUpdate(updates.delta,previous.keys),now:payload.now});
-                ws.send(sparsePacket);
+                sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
+                if(ws.motionJoker&&previous.motion){
+                  motionPacket ||= JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now});
+                  ws.send(motionPacket);
+                }else{
+                  sparsePacket ||= JSON.stringify({battleUpdate:sparse,now:payload.now});
+                  ws.send(sparsePacket);
+                }
               } else {
                 deltaPacket ||= JSON.stringify({battleUpdate:updates.delta,now:payload.now});
                 ws.send(deltaPacket);

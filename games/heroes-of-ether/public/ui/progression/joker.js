@@ -260,6 +260,7 @@
     const protocols=["view."+JokerTransition.view,"joker-frame-v1"];
     if(typeof JokerWire.readUpdate==="function")protocols.push("joker-frame-v2");
     if(typeof JokerWire.sparseUpdate==="function")protocols.push("joker-frame-v3");
+    if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",protocols);ws=socket;
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
