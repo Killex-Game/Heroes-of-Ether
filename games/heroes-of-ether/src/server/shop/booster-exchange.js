@@ -12,7 +12,7 @@ function view(player, at) {
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
     const item = BOOSTERS.get(id);
-    if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
+    if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, usage:item.usage, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
   }
   return {...catalog.rotation(at), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
@@ -41,14 +41,16 @@ function exchange(store, token, input, batch) {
   const rows = selection(input.items);
   if (input.destination !== undefined && !["store","open"].includes(input.destination)) fail("Неверный способ получения.");
   const instantSecret = input.offerId === "secret" && input.destination === "open";
-  const describeReward = instantSecret ? secretChest.describePrize : catalog.describe;
+  const resultFor = prize => instantSecret
+    ? {reward:secretChest.totals(prize), rewardText:secretChest.describePrize(prize), chestReward:secretChest.preview(input.requestId,prize)}
+    : {reward:prize, rewardText:catalog.describe(prize)};
   const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : [])])).digest("hex");
   const receipt = ledger.read(player,input.requestId);
   if (receipt !== ledger.MISSING) {
     let old;
     try { old = JSON.parse(receipt); } catch {}
     if (old?.[0] !== "booster-exchange" || old[1] !== fingerprint) fail("Этот номер уже использован.",409);
-    return {replay:true, reward:old[2], rewardText:describeReward(old[2]), ...(batch ? {} : {profile:store.view(player)})};
+    return {replay:true, ...resultFor(old[2]), ...(batch ? {} : {profile:store.view(player)})};
   }
   const rotation = catalog.rotation(now);
   if (rotation.day !== input.day) fail("Наступил новый день. Выбери предложение заново.",409);
@@ -109,6 +111,6 @@ function exchange(store, token, input, batch) {
     }
     if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
   },undefined,undefined,batch);
-  return {...result,reward,rewardText:describeReward(reward)};
+  return {...result,...resultFor(reward)};
 }
 module.exports = {view,exchange};

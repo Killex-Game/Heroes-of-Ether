@@ -2,7 +2,7 @@
 const { test } = require("node:test"), assert = require("node:assert/strict");
 const {randomUUID} = require("node:crypto");
 const {ProfileStore} = require("../../src/server/profiles/profile-store");
-const {rotation, offerList, secretPrizes} = require("../../src/server/shop/exchange-catalog");
+const {rotation, offerList} = require("../../src/server/shop/exchange-catalog");
 const {exchange, view} = require("../../src/server/shop/booster-exchange");
 const monday = Date.parse("2026-11-29T21:00:00Z");
 test("Full treasury refuses storage without charging, and ordinary instant opening is atomic and retry-safe", () => {
@@ -73,7 +73,7 @@ test("Seven Moscow days each rotate five distinct offers; the secret chest is al
   }
   assert.equal(new Set(all).size,35);
   assert.equal(rotation(monday-1).offers[0].id,"v2-6-0");
-  assert.equal(secretPrizes.reduce((sum,[weight])=>sum+weight,0),100);
+  assert(!Object.hasOwn(rotation(monday).offers[5],"chances"));
 });
 test("Currency price, exact batch debit, empty quick slots and replay survive midnight",()=>{
   const f=setup(), first=f.input("v2-0-0");f.run(first);
@@ -104,29 +104,11 @@ test("Invalid selections, insufficient stock and failed persistence debit nothin
   assert.deepEqual(f.run(input,0).reward,result.reward);
   assert.equal(f.p().inventory.hook,400);
 });
-test("Daily chest enters treasury once; guaranteed odds boundaries and VIP extension",(t)=>{
+test("Daily clan chest enters the treasury once",(t)=>{
   const f=setup(), pick=()=>f.input("v2-0-4",[{id:"freeze",count:500}]);
   f.run(pick());assert.equal(f.p().clanChests.items.length,1);
   assert.equal(f.p().clanChests.items[0].tier,"low");assert.throws(()=>f.run(pick()),/уже получен/);
   assert.equal(view(f.p(),monday).chestDay,rotation(monday).day);
-  let r=0;
-  for (const [weight,reward] of secretPrizes){
-    for(const edge of [r,r+weight-1]){
-      f.p().inventory.hook=1000;f.p().account ||= require("../../src/server/accounts/account-benefits").fresh();f.p().account.vipUntil=monday+7200000;
-      const secret=require("../../src/server/shop/secret-chest"), draw=secret.draw;
-      const stub=t.mock.method(secret,"draw",()=>draw(max=>max===100 ? edge : 0));
-      f.run(f.input("secret",[{id:"hook",count:1000}]));
-      const chestId=f.p().clanChests.items.at(-1).id;
-      f.store.clanChestAction(f.token,{action:"prepare",chestId,requestId:randomUUID()});
-      stub.mock.restore();
-      assert.deepEqual(f.p().clanChests.items.at(-1).secretPrize,reward);
-      const request={action:"open",chestId,requestId:randomUUID()};
-      f.store.clanChestAction(f.token,request);
-      assert.equal(f.store.clanChestAction(f.token,request).replay,true);
-      if(reward.vipHours)assert.equal(f.p().account.vipUntil,monday+10800000);
-    }
-    r+=weight;
-  }
 });
 
 test("Exchange milestones use lifetime totals, grant fixed greatness once and read untouched profiles",()=>{
@@ -140,7 +122,7 @@ test("Exchange milestones use lifetime totals, grant fixed greatness once and re
   assert.equal(f.p().greatness,before+25);
   const chestId=f.p().clanChests.items.at(-1).id;
   f.store.clanChestAction(f.token,{action:"prepare",chestId,requestId:randomUUID()});
-  const prize = f.p().clanChests.items.at(-1).secretPrize.greatness || 0;
+  const prize = require("../../src/server/shop/secret-chest").totals(f.p().clanChests.items.at(-1).secretPrize).greatness || 0;
   f.store.clanChestAction(f.token,{action:"open",chestId,requestId:randomUUID()});
   assert.equal(f.p().greatness,before+50+prize);
   assert.deepEqual(tracker.view(f.p()).map(a=>[a.value,a.claimed]),[[1,1],[1,1]]);
@@ -205,63 +187,65 @@ test("Latest expired battle entitlement returns once, stored or redeemed claims 
   assert.equal(C.migrateBattleClaim(superseded),false);
 });
 
-test("Secret chest pays all three table rows once through both opening paths", t => {
-  const f=setup(), secret=require("../../src/server/shop/secret-chest"), original=secret.draw;
-  const treasury=require("../../src/server/progression/treasury-capacity");
-  const loot={axe:12,golden_shield:12,mega_poison:12,laser:8,magician_card:8,ice_shield:8,vipHours:1};
-  const draw=t.mock.method(secret,"draw",()=>{
-    const rolls=[99,2,67,67];
-    return original(()=>rolls.shift());
-  });
-  for (const destination of ["store","open"]) {
+test("Instant and stored secret chests award the same five slots and optional VIP exactly once", t => {
+  const f=setup(), secret=require("../../src/server/shop/secret-chest");
+  const slots=[{coins:150},{crystals:50},{coins:200},{axe:12,golden_shield:38},{laser:30},{vipHours:1}];
+  const prize={slots}, total=secret.totals(prize);
+  assert(secret.valid(prize));
+  const draw=t.mock.method(secret,"draw",()=>structuredClone(prize));
+  for(const destination of ["store","open"]){
     f.p().inventory.hook=1000;
-    const before=structuredClone(f.p()), input={...f.input("secret",[{id:"hook",count:1000}]),destination};
-    const result=f.run(input);
+    f.p().account ||= require("../../src/server/accounts/account-benefits").fresh();
+    f.p().account.vipUntil=monday+7200000;
+    const before=structuredClone(f.p()), request={...f.input("secret",[{id:"hook",count:1000}]),destination};
+    const result=f.run(request);
     if(destination==="store"){
       const id=f.p().clanChests.items.at(-1).id;
-      const prepare=()=>f.store.clanChestAction(f.token,{action:"prepare",chestId:id,requestId:randomUUID()});
-      prepare();prepare();
-      assert.deepEqual(f.p().clanChests.items.at(-1).secretPrize,loot);
-      const open={action:"open",chestId:id,requestId:randomUUID()};
-      f.store.clanChestAction(f.token,open);assert(f.store.clanChestAction(f.token,open).replay);
-    } else {
-      assert.deepEqual(result.reward,loot);
-      assert.equal(result.rewardText.split(" • ").length,3);
+      for(let i=0;i<2;i++) f.store.clanChestAction(f.token,{action:"prepare",chestId:id,requestId:randomUUID()});
+      assert.deepEqual(f.p().clanChests.items.at(-1).secretPrize,prize);
+      const req={action:"open",chestId:id,requestId:randomUUID()};
+      f.store.clanChestAction(f.token,req); assert(f.store.clanChestAction(f.token,req).replay);
+    }else{
+      assert.deepEqual(result.reward,total);
+      assert.deepEqual(result.chestReward.slots,slots);
     }
-    const paid=structuredClone(f.p()), replay=f.run(input);
+    const paid=structuredClone(f.p()), replay=f.run(request);
     assert(replay.replay);assert.deepEqual(replay.reward,result.reward);assert.equal(replay.rewardText,result.rewardText);
-    assert.deepEqual(f.p(),paid);assert.equal(treasury.stored(paid),0);
-    for(const [key,value] of Object.entries(loot))
-      if(key!=="vipHours")assert.equal(paid.inventory[key],(before.inventory[key]||0)+value);
-    assert.equal(paid.account.vipUntil,Math.max(monday,before.account?.vipUntil||0)+3600000);
+    assert.deepEqual(paid,f.p());assert.equal(paid.wallet.coins-before.wallet.coins,350);
+    assert.equal(paid.wallet.crystals-before.wallet.crystals,50);assert.equal(paid.account.vipUntil,monday+10800000);
+    for(const id of ["axe","golden_shield","laser"])assert.equal(paid.inventory[id]-(before.inventory[id]||0),total[id]);
   }
   assert.equal(draw.mock.callCount(),2);
 });
-test("Secret draws contain one to three complete distinct rows; VIP has one chance per chest",()=>{
+
+test("Secret chest bounds, distinct bonus categories, independent VIP and sealed legacy prizes",()=>{
   const secret=require("../../src/server/shop/secret-chest");
-  const total=rows=>rows.reduce((sum,[weight])=>sum+weight,0);
-  function check(chosen,rolls,remaining,count){
-    if(chosen.length<count){
-      let point=0;
-      for(const row of remaining){
-        check([...chosen,row],[...rolls,[total(remaining),point]],remaining.filter(other=>other!==row),count);
-        point+=row[0];
-      }
-      return;
-    }
-    const result=secret.draw(max=>{const [expected,point]=rolls.shift();assert.equal(max,expected);return point;});
-    assert.equal(rolls.length,0);assert.deepEqual(result,Object.assign({},...chosen.map(([,prize])=>prize)));
-    assert(secret.valid(result));
-    assert.equal(secret.describePrize(result).split(" • ").length,count);
-    assert.equal(!!result.vipHours,!!chosen[0][1].vipHours);
+  const {BOOSTERS}=require("../../src/server/boosters/booster-catalog");
+  const kinds=new Set(),items=new Set();let seed=20261202;
+  const next=max=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return Math.floor(seed/4294967296*max);};
+  for(let i=0;i<5000;i++){
+    const prize=secret.draw(next);assert(secret.valid(prize));
+    const {slots}=prize;
+    assert(slots[0].coins>=50 && slots[0].coins<=150 && slots[1].crystals>=15 && slots[1].crystals<=50);
+    const bonuses=slots.slice(2,5).map(row=>{
+      const ids=Object.keys(row),kind=BOOSTERS.get(ids[0])?.tier || ids[0];
+      const cap={coins:200,crystals:80,greatness:10,rare:50,event:30}[kind];
+      assert(Object.values(row).reduce((s,n)=>s+n,0)<=cap);
+      if(["rare","event"].includes(kind)) for(const id of ids){assert.equal(BOOSTERS.get(id).tier,kind);items.add(id);}
+      kinds.add(kind);return kind;
+    });
+    assert.equal(new Set(bonuses).size,3);
   }
-  let firstPoint=0;
-  for(const first of secretPrizes){
-    for(const count of [1,2,3])
-      check([first],[[100,firstPoint],[3,count-1]],secretPrizes.filter(other=>other!==first&&!other[1].vipHours),count);
-    firstPoint+=first[0];
+  assert.equal(kinds.size,5);
+  assert.equal(items.size,[...BOOSTERS.values()].filter(i=>i.ready && ["rare","event"].includes(i.tier)).length);
+  for(let roll=0;roll<100;roll++){
+    const {slots}=secret.draw(max=>max===100?roll:0);
+    assert.equal(slots.length,roll===0?6:5);
+    if(roll===0)assert.deepEqual(slots[5],{vipHours:1});
   }
-  assert(secret.valid({greatness:75}));
-  for(const bad of [null,[],{}, {axe:12}, {coins:451}, {coins:450,extra:1}, {greatness:75,coins:450},
-    {coins:450,crystals:80,greatness:10,vipHours:1}])assert(!secret.valid(bad));
+  const high=secret.draw(max=>max-1);assert.equal(high.slots[0].coins,150);assert.equal(high.slots[1].crystals,50);
+  assert(secret.valid({greatness:75}));assert(secret.valid({coins:450,laser:8,magician_card:8,ice_shield:8}));
+  for(const bad of [null,[],{}, {axe:12}, {coins:451}, {slots:[{coins:49},{crystals:15},{coins:5},{crystals:1},{greatness:1}]},
+    {slots:[{coins:50},{crystals:15},{coins:5},{coins:1},{greatness:1}]},
+    {slots:[{coins:50},{crystals:15},{axe:25,golden_shield:26},{laser:1},{greatness:1}]}])assert(!secret.valid(bad));
 });

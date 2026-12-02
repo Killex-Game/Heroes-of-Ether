@@ -54,14 +54,6 @@ const week = [
     ["medium",800,{"ice_shield":30}],
   ],
 ];
-const secretPrizes = [
-  [25,{"coins":450}],
-  [22,{"crystals":80}],
-  [20,{"greatness":10}],
-  [16,{"axe":12,"golden_shield":12,"mega_poison":12}],
-  [16,{"laser":8,"magician_card":8,"ice_shield":8}],
-  [1,{"vipHours":1}],
-];
 const labels = {coins:"монет", crystals:"кристаллов", greatness:"величия", vipHours:"ч VIP"};
 const currencyArt = id => "assets/menu-icons/128/currency_" + id + ".webp";
 const chestArt = tier => "assets/chests/prism-unified-v4/128/clan-" + tier + ".webp";
@@ -84,6 +76,7 @@ function offerList(index) {
       cost = {amount:row[1]}; reward = {chest:row[0], ...row[2]}; icon = chestArt(row[0]);
     }
     const artwork = Object.entries(reward).map(([id, count]) => ({
+      ...(BOOSTERS.has(id) && {hint:{name:BOOSTERS.get(id).name, usage:BOOSTERS.get(id).usage}}),
       icon: id === "chest" ? chestArt(count) : labels[id] ? currencyArt(id) : BOOSTERS.get(id).icon,
       count: id === "chest" ? 1 : count,
     }));
@@ -91,9 +84,7 @@ function offerList(index) {
   });
 }
 const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret",
-  description:"Одна, две и три позиции выпадают одинаково часто. Каждый набор бустеров занимает одну позицию и выдаётся целиком.",
-  chanceTitle:"Шансы первой позиции", chanceNote:"Дальше разыгрываются оставшиеся позиции пропорционально их шансам. VIP разыгрывается только в первой позиции.",
-  chances:secretPrizes.map(([chance,reward]) => ({chance,label:describe(reward)}))};
+  description:"В каждом сундуке от 50 до 150 монет и от 15 до 50 кристаллов. Ещё три награды выбираются из списка: до 200 монет, до 80 кристаллов, до 10 величия, до 50 редких бустеров или до 30 ивентовых бустеров. Дополнительно можно получить VIP на 1 час."};
 const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1,variable:true},
   reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
 const potionCrystals = { id:"potion-crystals", name:"Зелья на кристаллы", cost:{potions:true,amount:3,variable:true},
@@ -104,4 +95,4 @@ function rotation(now) {
   return {day:new Date(moscow).toISOString().slice(0,10), until:(dayNumber+1)*DAY-3*3600000,
     offers:[...offerList(weekday),secret,potionCoins,potionCrystals]};
 }
-module.exports = { rotation, offerList, secretPrizes, describe };
+module.exports = { rotation, offerList, describe };

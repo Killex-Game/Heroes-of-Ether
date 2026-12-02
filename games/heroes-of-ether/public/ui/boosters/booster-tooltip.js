@@ -139,7 +139,7 @@
   const find = (node) =>
     node instanceof Element
       ? anchor?.contains(node)
-        ? anchor
+        ? node.closest("[data-booster-hint]") || anchor
         : node.closest("[data-booster-hint],[title]")
       : null;
   document.addEventListener("pointerover", (e) => {

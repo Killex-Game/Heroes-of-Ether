@@ -100,9 +100,17 @@
         const price = item.cost.variable ? item.cost.amount + (item.cost.amount === 1 ? " зелье" : " зелья") + " за " + Object.values(item.reward)[0] + " " + units[Object.keys(item.reward)[0]] : item.cost.potions ? "1 зелье" : item.cost.amount + " " + (units[item.cost.currency] || "бустеров");
         const art = el("span","exchange-offer-art");
         const rewards = item.artwork || [{icon:item.icon,count:1}];
+        const hints = rewards.filter(reward => reward.hint).map(reward => reward.hint);
+        if (hints.length) window.KillexBoosterTooltip.attach(tile,hints.length === 1 ? hints[0] : {
+          name:item.name, usage:hints.map(hint => hint.name + " - " + hint.usage).join("\n")
+        });
         for (const reward of rewards) {
           const part = el("span","exchange-item-art");
           part.append(picture(reward.icon));
+          if (reward.hint && rewards.length > 1) {
+            window.KillexBoosterTooltip.attach(part,reward.hint);
+            part.removeAttribute("tabindex");
+          }
           if (reward.count > 1) part.append(el("span","exchange-item-count","×"+reward.count));
           art.append(part);
         }
@@ -116,14 +124,6 @@
       picker.onchange = () => { this.active = picker.value; this.selected.clear(); this.render(); this.body.querySelector("select").focus(); };
       const details = el("section","exchange-detail");
       details.append(el("h3","",item.name),el("p","exchange-description",item.description));
-      if (item.chances) {
-        const list = el("details"), title = el("summary","",item.chanceTitle || "Шансы выпадения"); list.append(title);
-        const chances = el("div","exchange-chances");
-        for (const prize of item.chances) chances.append(el("div","exchange-chance",prize.chance+"% - "+prize.label));
-        if (item.chanceNote) chances.append(el("p","exchange-help",item.chanceNote));
-        list.append(chances);
-        details.append(list);
-      }
       const amount = item.cost.amount, currency = item.cost.currency, variable = item.cost.variable;
       const cost = el("p","exchange-cost");
       const confirm = button("Обменять", () => {
@@ -170,7 +170,13 @@
           plus.setAttribute("aria-label","Добавить "+step+" - "+stock.name);
           plus.dataset.value = step * worth(stock); plus.dataset.step = step; plus.dataset.add = stock.id; plus.dataset.stock = stock.count;
           const update = () => { const n=this.selected.get(stock.id)||0; count.value=String(n); minus.disabled=n===0; plus.disabled=n+step>stock.count || (!variable && selectedTotal() + step * worth(stock) > amount); };
-          update(); row.append(picture(stock.icon),name,minus,count,plus); grid.append(row);
+          const icon = picture(stock.icon);
+          if (stock.usage) {
+            window.KillexBoosterTooltip.attach(icon,stock);
+            window.KillexBoosterTooltip.attach(name,stock);
+            name.removeAttribute("tabindex");
+          }
+          update(); row.append(icon,name,minus,count,plus); grid.append(row);
         }
         details.append(grid);
       }
@@ -207,7 +213,7 @@
         const openedSecret = input.offerId === "secret" && input.destination === "open";
         if(openedSecret){
           const {coins,crystals,greatness,vipHours,...items}=result.reward;
-          this.chests.showSpecial("secret",{coins,crystals,greatness,vipMs:(vipHours||0)*3600000,items},input.requestId);
+          this.chests.showSpecial("secret",result.chestReward || {coins,crystals,greatness,vipMs:(vipHours||0)*3600000,items},input.requestId);
         }else window.KillexWindows.notice(this.dialog,"Обмен завершён",result.rewardText);
       } catch (error) {
         if (!window.KillexChestDestination.showIfFull(error.message))

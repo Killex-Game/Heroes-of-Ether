@@ -239,7 +239,8 @@
       shift += vec2(sin(time * .105 + p.y * .003) * 15.0,
         sin(time * .14 + p.x * .003) * 4.0) * cloudMask;
       vec2 samplePoint = clamp(p - shift, vec2(.5), sourceSize - .5);
-      vec3 color = texture2D(scene, samplePoint / sourceSize).rgb;
+      vec3 original = texture2D(scene, clamp(p, vec2(.5), sourceSize - .5) / sourceSize).rgb;
+      vec3 color = cloudMask > 0.0 ? texture2D(scene, samplePoint / sourceSize).rgb : original;
       if (heroic > .5) {
         color = heroicScene(color, p);
       } else if (royal > .5) {
@@ -247,7 +248,13 @@
       } else if (citadel < .5) {
         for (int i = 0; i < 7; i++) color = bubble(color, p, float(i) + 1.0);
       }
-      gl_FragColor = vec4(color, 1.0);
+      // The browser paints the original background at display resolution.
+      // Compose only the animation's change, using premultiplied alpha.
+      vec3 delta = clamp(color, 0.0, 1.0) - original;
+      vec3 coverage = max(delta / max(vec3(.00001), 1.0 - original),
+                         -delta / max(vec3(.00001), original));
+      float alpha = clamp(max(coverage.r, max(coverage.g, coverage.b)), 0.0, 1.0);
+      gl_FragColor = vec4(clamp(delta + alpha * original, vec3(0.0), vec3(alpha)), alpha);
     }`;
 
   function wanted() {
@@ -279,7 +286,8 @@
     canvas.hidden = true;
     lobby.prepend(canvas);
     gl = canvas.getContext("webgl", {
-      alpha: false,
+      alpha: true,
+      premultipliedAlpha: true,
       antialias: false,
       depth: false,
       stencil: false,

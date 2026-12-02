@@ -320,6 +320,20 @@
         this.showReward();
       } else return this.perform("prepare", this.selected);
     }
+    addSecretSlots(slots,add) {
+      for (const slot of slots) {
+        if (slot.coins || slot.crystals) {
+          const id = slot.coins ? "coins" : "crystals";
+          add(slot.coins ? "Монеты" : "Кристаллы","assets/menu-icons/128/currency_"+id+".webp",slot[id]);
+        } else if (slot.greatness) add("Величие",window.KillexGreatnessUI.SOURCE,slot.greatness);
+        else if (slot.vipHours) add("VIP на 1 час","assets/accounts/vip.png");
+        else {
+          const items = Object.entries(slot).map(([id,count]) => ({item:this.owner.item(id),count}));
+          const label = items.map(({item,count}) => items.length === 1 ? item.name : item.name+" ×"+count).join(", ");
+          add(label,items[0].item.icon,items.reduce((total,row) => total+row.count,0));
+        }
+      }
+    }
     showReceived(reward, offer) {
       this.showReward({ ...reward, id: reward.requestId, items: reward.items || {} }, offer);
     }
@@ -361,7 +375,8 @@
         this.rewardGrid.append(cell);
         return cell;
       };
-      for (const [id, count] of Object.entries(r.items)) {
+      if (r.slots) this.addSecretSlots(r.slots,add);
+      for (const [id, count] of Object.entries(r.slots ? {} : r.items)) {
         const item = this.owner.item(id);
         add(item.name, item.icon, count);
       }
@@ -370,7 +385,7 @@
         ["crystals", "Кристаллы"],
         ["bucks", "Эфир"],
       ])
-        if (r[id]) add(name, `assets/menu-icons/128/currency_${id}.webp?art=20261123-interface-art`, r[id]);
+        if (!r.slots && r[id]) add(name, `assets/menu-icons/128/currency_${id}.webp?art=20261123-interface-art`, r[id]);
       for (const [kind, days] of Object.entries(r.accountDays || {})) {
         const name = { vip: "VIP", premium: "Premium", lite: "Lite" }[kind];
         if (!name || !Number.isSafeInteger(days) || days <= 0) continue;
@@ -382,9 +397,9 @@
         cell.classList.add("chest-account-reward");
         cell.firstElementChild.alt = "";
       }
-      if (r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
+      if (!r.slots && r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
       if (r.scratchPacks) add("Скретч-набор", "assets/boosters/event-specials/magician_card.webp", r.scratchPacks);
-      if (r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
+      if (!r.slots && r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
       if (r.tickets) add("Билеты рулетки", "assets/roulette/ticket-v2.webp?art=20261123-interface-art", r.tickets);
       if (r.fridayTokens)
         add("Жетоны Мани", "assets/events/black-friday/token-v2.webp?art=20261123-interface-art", r.fridayTokens);
