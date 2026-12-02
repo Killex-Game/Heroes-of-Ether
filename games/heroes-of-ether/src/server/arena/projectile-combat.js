@@ -1026,57 +1026,34 @@ class Combat {
     for (const food of this.arena.ether) move(food, nearestSource(food));
   }
   snapshot() {
-    return this.shots.flatMap(
-      ({
-        id,
-        boosterId,
-        ownerId,
-        ownerLife,
-        x,
-        y,
-        dx,
-        dy,
-        landed,
-        boundary,
-        beamLength,
-        drainDistance,
-        sourcePartId,
-        motionVersion = 0,
-      }) => {
-        const owner = boosterId === "vortex" || boosterId === "laser" ? this.alive(ownerId, ownerLife) : null;
-        if (boosterId === "laser" && (!owner || !this.arena.bodyById(owner, sourcePartId))) return [];
-        if (boosterId === "vortex" && !owner) return [];
-        if (boosterId === "vortex")
-          return this.arena.bodies(owner).map((part) => ({
-            id: id + ":" + this.arena.bodyId(owner, part),
-            boosterId,
-            ownerId,
-            partId: this.arena.bodyId(owner, part),
-            followPart: true,
-            x: part.x,
-            y: part.y,
-            dx: 0,
-            dy: 0,
-            landed: true,
-            moving: false,
+    const rows = [];
+    for (const shot of this.shots) {
+      const { id, boosterId, ownerId, ownerLife, sourcePartId } = shot;
+      if (boosterId === "vortex") {
+        const owner = this.alive(ownerId, ownerLife);
+        if (owner) for (const part of this.arena.bodies(owner)) {
+          const partId = this.arena.bodyId(owner, part);
+          rows.push({
+            id: id + ":" + partId, boosterId, ownerId, partId, followPart: true,
+            x: part.x, y: part.y, dx: 0, dy: 0, landed: true, moving: false,
             areaRadius: vortexRadius(part),
-          }));
-        return [
-          {
-            id,
-            motionVersion,
-            boosterId,
-            x,
-            y,
-            dx,
-            dy,
-            landed,
-            moving: !landed && !boundary,
-            ...(boosterId === "laser" ? { ownerId, partId:sourcePartId, beamLength:beamLength ?? BOOSTERS.get("laser").reach, drainDistance:drainDistance || 0 } : {}),
-          },
-        ];
-      },
-    );
+          });
+        }
+        continue;
+      }
+      const { motionVersion = 0, x, y, dx, dy, landed } = shot;
+      const row = { id, motionVersion, boosterId, x, y, dx, dy, landed, moving: !landed && !shot.boundary };
+      if (boosterId === "laser") {
+        const owner = this.alive(ownerId, ownerLife);
+        if (!owner || !this.arena.bodyById(owner, sourcePartId)) continue;
+        row.ownerId = ownerId;
+        row.partId = sourcePartId;
+        row.beamLength = shot.beamLength ?? BOOSTERS.get("laser").reach;
+        row.drainDistance = shot.drainDistance || 0;
+      }
+      rows.push(row);
+    }
+    return rows;
   }
 }
 module.exports = { Combat, intersection, vortexRadius, launchDirection, launchOffset };

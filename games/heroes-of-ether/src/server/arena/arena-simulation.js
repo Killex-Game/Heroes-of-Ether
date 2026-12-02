@@ -582,6 +582,7 @@ class Arena {
   }
   moveFeed(now) {
     let movingCount = 0, feedIndex;
+    let previousUpdateAt, decay;
     const food = this.ether;
     let removed;
     for (let i = this.ether.length - 1; i >= 0; i--) {
@@ -591,10 +592,14 @@ class Arena {
         (removed ??= new Uint8Array(food.length))[i] = 1;
         continue;
       }
-      const dt = Math.max(0, now - orb.updatedAt) / 1000,
-        decay = Math.exp(-RULES.FEED_DRAG * dt),
-        ax = orb.x,
-        ay = orb.y;
+      // Particles advanced on the previous tick have the same elapsed time.
+      // Freshly ejected particles keep their own launch time.
+      if (decay === undefined || orb.updatedAt !== previousUpdateAt) {
+        previousUpdateAt = orb.updatedAt;
+        const dt = Math.max(0, now - previousUpdateAt) / 1000;
+        decay = Math.exp(-RULES.FEED_DRAG * dt);
+      }
+      const ax = orb.x, ay = orb.y;
       orb.x = clamp(
         orb.x + (orb.vx * (1 - decay)) / RULES.FEED_DRAG,
         orb.radius,
@@ -1078,12 +1083,7 @@ class Arena {
     let removedCount = 0;
     const foodIndex =
       this.spatialIndex && food.length >= 128
-        ? new CircleIndex(
-            // Store ordinals without allocating a wrapper for every particle.
-            // Preserve the radius fallback used by legacy/test food rows.
-            food.map(orb => orb.radius ? orb : { x: orb.x, y: orb.y, radius: 5.5 }),
-            RULES.SPATIAL_CELL_SIZE,
-          )
+        ? new CircleIndex(food, RULES.SPATIAL_CELL_SIZE, false, 5.5)
         : null;
     const candidateBuffer = [];
     for (const p of ordered) {

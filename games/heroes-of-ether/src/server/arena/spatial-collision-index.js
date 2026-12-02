@@ -4,7 +4,7 @@
 // Индекс одного снимка столкновений. Хранит только номера элементов,
 // не изменяет тела и возвращает кандидатов в исходном порядке снимка.
 class CircleIndex {
-  constructor(bodies, cellSize = 256, centersOnly = false) {
+  constructor(bodies, cellSize = 256, centersOnly = false, fallbackRadius = 0) {
     if (!Number.isFinite(cellSize) || cellSize <= 0)
       throw new RangeError("Invalid spatial cell size");
     this.bodies = bodies;
@@ -37,7 +37,9 @@ class CircleIndex {
     };
     for (; index < bodies.length; index++) {
       const body = bodies[index];
-      this.visitCells(body, insert, centersOnly ? 0 : body.radius);
+      const bounds = fallbackRadius && !body.radius
+        ? { x: body.x, y: body.y, radius: fallbackRadius } : body;
+      this.visitCells(bounds, insert, centersOnly ? 0 : bounds.radius);
     }
   }
 
