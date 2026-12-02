@@ -25,6 +25,7 @@ test('Real PostgreSQL worker resumes a pinned newer WAL after termination withou
     journal.commit(next);
     await sync.worker.terminate();assert.equal(sync.failed,true);
     const result=await sync.flush();assert.equal(result.revision,2);assert.equal(sync.failed,false);
+    assert.equal(result.pinnedRead.cacheHit,true);
     const verified=await state.read();assert.deepEqual(verified.world,{...next,_journalRevision:2});
     assert.deepEqual(verified.auxiliary,auxiliary);
     await sync.flush();assert.deepEqual((await state.read()).world,verified.world);
@@ -38,10 +39,22 @@ test('Real PostgreSQL worker resumes a pinned newer WAL after termination withou
     const finalWorld={...after.world,profiles:{a:{...after.world.profiles.a,wallet:{coins:92}}}};
     journal.commit(finalWorld);
     await journal.close();
-    assert.equal((await sync.flush(true)).revision,4);
-    const final=await state.read();
-    assert.deepEqual(final.world,{...finalWorld,_journalRevision:4});
-    assert.deepEqual(final.auxiliary,auxiliary);
+    await sync.worker.terminate();
+    const send=sync.command.bind(sync);let syncAttempts=0,finalSync;
+    sync.command=async(command,...args)=>{
+      if(command==='sync'&&++syncAttempts===1)throw Object.assign(Error('simulated dropped socket'),{code:'PG_CONNECTION_FAILED'});
+      const result=await send(command,...args);
+      if(command==='sync')finalSync=result;
+      return result;
+    };
+    await sync.close();
+    assert.equal(syncAttempts,2);
+    assert.equal(finalSync.revision,4);
+    assert.equal(finalSync.pinnedRead.cacheHit,true);
+    const closed=await state.read();
+    assert.deepEqual(closed.world,{...finalWorld,_journalRevision:4});assert.deepEqual(closed.auxiliary,auxiliary);
+    assert(!closed.manifest.writer);
+    sync=null;
   }finally{
     await sync?.close(false);await journal.close();
     assert(/^heroether_test_[a-f0-9]{32}$/.test(config.schema));

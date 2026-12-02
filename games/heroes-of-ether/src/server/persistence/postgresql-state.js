@@ -2,7 +2,7 @@
 const {Pool}=require('pg'),{randomUUID}=require('node:crypto');
 const {gunzipSync}=require('node:zlib');
 const {isDeepStrictEqual}=require('node:util');
-const {unpack,hash}=require('./state-snapshot');
+const {unpack,hashParsed}=require('./state-snapshot');
 const {connection}=require('./postgresql-config');
 const {gzipDocumentValue}=require('./snapshot-builder');
 const fail=code=>{throw Object.assign(Error(code),{code});};
@@ -14,11 +14,15 @@ function compatible(remote,local,sourceId){
  if(remote.chatHash&&local.chatRevision===remote.chatRevision&&local.chatHash!==remote.chatHash)fail('PG_CHAT_DIVERGED');
 }
 function encode(doc){return {_id:doc._id,value:gzipDocumentValue(doc),hash:doc.hash,chunked:!!doc.chunked};}
-function decode(row){
+function parseRow(row){
  if(typeof row.id!=='string'||!Buffer.isBuffer(row.value)||!/^[a-f0-9]{64}$/.test(row.hash))fail('PG_CORRUPT_DOCUMENT');
  let value;try{value=JSON.parse(gunzipSync(row.value,{maxOutputLength:32*1024*1024}).toString('utf8'));}catch{fail('PG_CORRUPT_DOCUMENT');}
- if(hash(value)!==row.hash)fail('PG_CHECKSUM_FAILED');
  return {_id:row.id,value,hash:row.hash,...(row.chunked?{chunked:true}:{})};
+}
+function decode(row){
+ const doc=parseRow(row);
+ if(hashParsed(doc.value)!==doc.hash)fail('PG_CHECKSUM_FAILED');
+ return doc;
 }
 function differences(previous,next){
  const writes=[],deletes=[];
@@ -55,10 +59,14 @@ class PostgreSQLState{
     const manifest=await this.manifest(c);if(!manifest)fail('PG_NOT_INITIALIZED');
     const documents=[];let after='';
     for(;;){const rows=(await c.query(`SELECT id,value,hash,chunked FROM ${this.table}.state WHERE id>$1 ORDER BY id LIMIT 64`,[after])).rows;if(!rows.length)break;
-     for(const row of rows)documents.push(decode(row));after=rows.at(-1).id;}
+     documents.push(...rows);after=rows.at(-1).id;}
     return {manifest,documents};
    },{readOnly:true});
-   return unpack(documents,manifest);
+   // The repeatable-read transaction ends as soon as its compressed rows are
+   // copied. Release each buffer as it is decoded. The shared restore path
+   // verifies each physical row once, then verifies the logical world and chat.
+   for(let i=0;i<documents.length;i++)documents[i]=parseRow(documents[i]);
+   return unpack(documents,manifest,'PG_CHECKSUM_FAILED',hashParsed);
   });
  }
  async put(c,docs){
@@ -93,8 +101,15 @@ class PostgreSQLState{
   });
   const verified=await this.read();if(verified.snapshot.digest!==snapshot.digest)fail('PG_CHECKSUM_FAILED');return verified;
  }
+ async verifiedIndex(){
+  const {manifest,snapshot}=await this.read();
+  return {manifest,snapshot:compact(snapshot)};
+ }
  async acquire(local){
-  const remote=await this.read();compatible(remote.manifest,local,this.config.sourceId);
+  const remote=await this.verifiedIndex();
+  // The worker can defer reading the local world until the verified cloud
+  // world and decoded documents are eligible for collection.
+  compatible(remote.manifest,typeof local==='function'?local():local,this.config.sourceId);
   const acquired=await this.transaction(async c=>{
    const current=await this.manifest(c,true);if(!isDeepStrictEqual(current,remote.manifest))fail('PG_CONCURRENT_WRITE');
    const now=Number((await c.query('SELECT extract(epoch from clock_timestamp())*1000 AS now')).rows[0].now);
@@ -102,7 +117,7 @@ class PostgreSQLState{
    const value={...current,writer:this.writer,leaseUntil:new Date(now+120000).toISOString()};
    await c.query(`UPDATE ${this.table}.metadata SET document=$1::jsonb WHERE id='state'`,[JSON.stringify(value)]);return value;
   });
-  this.previous=compact(remote.snapshot);this.manifestValue=acquired;return {revision:acquired.revision,generation:acquired.generation};
+  this.previous=remote.snapshot;this.manifestValue=acquired;return {revision:acquired.revision,generation:acquired.generation};
  }
  prepare(next){compatible(this.manifestValue,next,this.config.sourceId);this.prepared={previous:this.previous,next,...differences(this.previous,next)};}
  async sync(next){

@@ -3,6 +3,18 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {encode,decode,differences,compatible,PostgreSQLState}=require('../../src/server/persistence/postgresql-state');
 const {pack,hash}=require('../../src/server/persistence/state-snapshot');
 const {safeError}=require('../../src/server/persistence/postgresql-config');
+test('decoded checksums preserve canonical nested strings and array-index key boundaries',()=>{
+ const {canonical,hashParsed}=require('../../src/server/persistence/state-snapshot');
+ const keys=['','0','01','2','10','-0','4294967294','4294967295','__proto__','а','😀'];
+ let seed=71;
+ for(let i=0;i<100;i++){
+   const order=keys.slice();
+   for(let j=order.length-1;j>0;j--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+     const k=seed%(j+1);[order[j],order[k]]=[order[k],order[j]];}
+   const tree=Object.fromEntries(order.map((k,j)=>[k,[j,Object.fromEntries([...order].reverse().map(x=>[x,k]))]]));
+   for(const parsed of [tree,canonical(tree)])assert.equal(hashParsed(parsed),hash(parsed));
+ }
+});
 test('PostgreSQL compressed documents preserve Unicode, unusual keys, money and receipts',()=>{
  const value=JSON.parse('{"__proto__":{"wallet":3},"кириллица":"😀","wallet":{"coins":120},"receipts":[{"id":"buy","amount":120}]}');
  const doc={_id:'profiles:a',value,hash:hash(value)},saved=encode(doc);

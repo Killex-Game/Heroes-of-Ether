@@ -21,6 +21,9 @@ function safeError(error){
  if(code==='28P01')return 'PG_AUTH_FAILED';if(code==='42501')return 'PG_PERMISSION_DENIED';
  if(code==='57014')return 'PG_QUERY_TIMEOUT';if(code==='25P03')return 'PG_IDLE_TRANSACTION_TIMEOUT';if(code==='3D000')return 'PG_DATABASE_MISSING';
  if(['ECONNREFUSED','ETIMEDOUT','ENOTFOUND','ECONNRESET'].includes(code))return 'PG_CONNECTION_FAILED';
+ // pg and pg-pool can report a closed socket without a SQLSTATE or OS code.
+ if(!code&&['Connection terminated unexpectedly','Connection terminated','Connection terminated due to connection timeout',
+   'Client has encountered a connection error and is not queryable'].includes(error?.message))return 'PG_CONNECTION_FAILED';
  return 'PG_OPERATION_FAILED';
 }
 module.exports={loadConfig,connection,safeError};

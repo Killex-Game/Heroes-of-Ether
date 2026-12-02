@@ -31,6 +31,29 @@ const hashCanonical = (value) =>
     .update(JSON.stringify(value))
     .digest("hex");
 const hash = (value) => hashCanonical(canonical(value));
+// Only call for values just decoded from JSON. Array-index keys are already
+// in numeric order, including after canonical object construction. All other
+// keys must appear in UTF-16 order at every depth.
+function alreadyOrdered(value) {
+  if (value === null || typeof value !== "object") return true;
+  if (Array.isArray(value)) {
+    for (const child of value) if (!alreadyOrdered(child)) return false;
+    return true;
+  }
+  let previous;
+  for (const key of Object.keys(value)) {
+    if (previous === undefined) {
+      const n = Number(key);
+      if (!(Number.isInteger(n) && n >= 0 && n < 4294967295 && String(n) === key)) previous = key;
+    } else {
+      if (previous > key) return false;
+      previous = key;
+    }
+    if (!alreadyOrdered(value[key])) return false;
+  }
+  return true;
+}
+const hashParsed = value => alreadyOrdered(value) ? hashCanonical(value) : hash(value);
 const object = (value) => !!value && typeof value === "object" && !Array.isArray(value);
 function pack(world, auxiliary = {}, {chatFormat = 1, documentFormat = 1} = {}) {
   if (!object(world) || !object(world.profiles) || !object(world.clans))
@@ -80,10 +103,10 @@ function pack(world, auxiliary = {}, {chatFormat = 1, documentFormat = 1} = {}) 
     ),
   };
 }
-function unpack(documents, manifest) {
+function unpack(documents, manifest, documentChecksumError = 'DATABASE_CHECKSUM_FAILED', hashValue = hash) {
   const world = { profiles: {}, clans: {} },
     auxiliary = {}, chatShards=[];
-  for(const doc of documents)if(hash(doc.value)!==doc.hash)fail('DATABASE_CHECKSUM_FAILED');
+  for(const doc of documents)if(hashValue(doc.value)!==doc.hash)fail(documentChecksumError);
   for (const doc of documentStorage.restore(documents,manifest.documentFormat??0)) {
     if (doc._id === "world") Object.assign(world, doc.value);
     else if(doc._id.startsWith(chatStorage.PREFIX) && manifest.chatFormat===1)
@@ -151,4 +174,4 @@ function sameContents(left, right) {
   return hash(left.world) === hash(right.world) && hash(left.auxiliary) === hash(right.auxiliary);
 }
 
-module.exports={pack,unpack,hash,canonical,readLocal,sameContents,AUXILIARY};
+module.exports={pack,unpack,hash,hashParsed,canonical,readLocal,sameContents,AUXILIARY};
