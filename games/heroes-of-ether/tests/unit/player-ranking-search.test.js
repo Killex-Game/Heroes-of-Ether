@@ -17,3 +17,10 @@ test("Player search preserves global ranks, pagination, own place and other rank
  assert.equal(read("искатель",1,"dailyKills").playerMatches,13);
  assert.equal(read().playerLeaders.length,10);assert.equal(JSON.stringify(profiles.data),before);
 });
+test("a renamed player is searchable immediately using composed or decomposed spelling",()=>{
+ const profiles=new ProfileStore({now:()=>1795290000000});
+ const {token}=profiles.open(),p=profiles.find(token),service=new ClanService(profiles);
+ const matches=query=>service.state(token,"",1,"","greatness",1,"greatness","rankings",query).playerMatches;
+ p.name="Заря";assert.equal(matches("заря"),1);
+ p.name="И\u0306ога";assert.equal(matches("ЙОГА"),1);assert.equal(matches("заря"),0);
+});

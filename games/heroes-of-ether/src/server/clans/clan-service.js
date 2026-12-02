@@ -216,6 +216,15 @@ class ClanService {
   constructor(profiles) {
     this.profiles = profiles;
     this.playerRanks = new PlayerRankingIndex();
+    this.searchNames = new WeakMap();
+  }
+  searchName(profile) {
+    let known = this.searchNames.get(profile);
+    if (!known || known.name !== profile.name) {
+      known = { name: profile.name, folded: profile.name.normalize("NFC").toLocaleLowerCase("ru") };
+      this.searchNames.set(profile, known);
+    }
+    return known.folded;
   }
   publicClan(clan) {
     if (!clan) return null;
@@ -469,7 +478,7 @@ class ClanService {
     const needle = playerQuery.normalize("NFC").toLocaleLowerCase("ru");
     const matchingRanks = [];
     if (needle) eligible.forEach((p, i) => {
-      if (table[p.key].name.normalize("NFC").toLocaleLowerCase("ru").includes(needle)) matchingRanks.push(i);
+      if (this.searchName(table[p.key]).includes(needle)) matchingRanks.push(i);
     });
     const playerMatches = needle ? matchingRanks.length : eligible.length;
     const playerPages = Math.max(1, Math.ceil(playerMatches / 10));
