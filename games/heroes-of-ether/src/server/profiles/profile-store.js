@@ -505,6 +505,7 @@ class ProfileStore {
         blackFriday.validate(p);
         alchemy.validate(p);
         roulette.validate(p);
+        roulette.shareArchivedRewards(p.roulette);
         pets.validate(p);
         if (pets.migrateVitality(p)) {
           p.revision++;

@@ -9,6 +9,26 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   rules = require("../../public/shared/roulette-rules"),
   { temporary } = require("../temp");
 const NOW = Date.UTC(2026, 9, 23, 10);
+test("completed reward values can share memory without changing wheel replays or live offers", () => {
+  const make = () => {
+    const offer = R.makeOffer(NOW, () => 0);
+    offer.slots[1].legacy = { id: 7 };
+    offer.slots[2] = { amount: offer.slots[2].amount, category: offer.slots[2].category };
+    return { offer, results: { spin: { offer: structuredClone(offer),
+      extraSpins: Array.from({ length: 4 }, () => ({ offer: structuredClone(offer) })) } } };
+  };
+  const a = make(), b = make(), original = JSON.stringify(a);
+  R.shareArchivedRewards(a);
+  R.shareArchivedRewards(b);
+  assert.equal(JSON.stringify(a), original);
+  const slots = a.results.spin.offer.slots;
+  assert.equal(slots[0], b.results.spin.extraSpins[3].offer.slots[0]);
+  assert.ok(Object.isFrozen(slots[0]));
+  assert.notEqual(slots[0], a.offer.slots[0]);
+  assert.ok(!Object.isFrozen(a.offer.slots[0]));
+  assert.notEqual(slots[1], b.results.spin.offer.slots[1]);
+  assert.deepEqual(Object.keys(slots[2]), ["amount", "category"]);
+});
 function fixture(filePath = null, rouletteConfig = { testEnabled: true }) {
   const store = new ProfileStore({ filePath, now: () => NOW, rouletteConfig }),
     user = store.open();

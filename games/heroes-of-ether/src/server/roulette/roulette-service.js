@@ -152,6 +152,37 @@ function validOffer(offer) {
   );
 }
 const checkedArchives = new WeakMap();
+// Completed wheels keep the exact offered rewards for later replay.
+// Current offers and legacy slots with additional metadata stay independent.
+const archivedRewards = new Map();
+const maxArchivedRewards = 4096;
+function archivedReward(slot) {
+  const keys = Object.keys(slot);
+  if (typeof slot.category !== "string" || slot.category.length > 40 ||
+      !Number.isSafeInteger(slot.amount) || slot.amount < 1 ||
+      !(keys.length === 2 && keys.includes("category") && keys.includes("amount") ||
+        keys.length === 3 && keys.includes("category") && keys.includes("amount") &&
+        keys.includes("boosterId") && typeof slot.boosterId === "string" && slot.boosterId.length <= 80))
+    return slot;
+  const key = JSON.stringify(slot);
+  const found = archivedRewards.get(key);
+  if (found) return found;
+  if (archivedRewards.size >= maxArchivedRewards) return slot;
+  const value = Object.freeze({ ...slot });
+  archivedRewards.set(key, value);
+  return value;
+}
+function shareArchivedRewards(roulette) {
+  for (const result of Object.values(roulette.results)) {
+    shareOffer(result.offer);
+    if (result.extraSpins)
+      for (const spin of result.extraSpins) shareOffer(spin.offer);
+  }
+  function shareOffer(offer) {
+    for (let i = 0; i < offer.slots.length; i++)
+      offer.slots[i] = archivedReward(offer.slots[i]);
+  }
+}
 function validate(p, reuseArchive = false) {
   lite.validate(p);
   const r = p.roulette;
@@ -358,7 +389,7 @@ function mutate(store, token, input, randomInt = crypto.randomInt) {
         else p.inventory[reward.boosterId] = add(p.inventory[reward.boosterId] || 0, reward.amount);
         require("../events/lucky-week").spin(p, store.events, reward, at);
         friday.activity(p, store.events, { rouletteSpins: 1 }, at);
-        spins.push({ offer, index });
+        spins.push({ offer: { ...offer, slots: offer.slots.map(archivedReward) }, index });
       }
       r.tickets -= count;
       r.spent = add(r.spent, count);
@@ -385,6 +416,7 @@ module.exports = {
   configuration,
   available,
   validate,
+  shareArchivedRewards,
   view,
   mutate,
   makeOffer,
