@@ -115,9 +115,14 @@ class DatabaseSync {
       // A regular PostgreSQL sync must not rewrite the whole world on disk first.
       // Only paths/revision cross the worker boundary; no live-world clone.
       if (!final) await this.chat?.writer?.checkpoint();
-      const pinned = !final ? await this.profiles.journal.pinSnapshot() : null;
+      const journal = this.profiles?.journal;
+      const pinned = !final ? await journal.pinSnapshot() : null;
+      // A successfully closed journal has folded every sealed segment into
+      // its checkpoint. It stays immutable through shutdown and needs no lease.
+      const checkpoint = final && journal?.closed
+        ? { file: journal.file, revision: journal.revision, files: [] } : null;
       const source = pinned ? { file: pinned.file, revision: pinned.revision,
-        ...(pinned.files ? { files: pinned.files } : {}) } : null;
+        ...(pinned.files ? { files: pinned.files } : {}) } : checkpoint;
       try {
       if (this.failed) {
         await this.worker.terminate();

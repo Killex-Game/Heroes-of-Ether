@@ -52,11 +52,37 @@ test("Regular database flush syncs pinned WAL without calling a full checkpoint 
  const owner={profiles:{journal:{async pinSnapshot(){calls.push('pin');return{file:'immutable',revision:4,release(){calls.push('release');}}},requestCheckpoint(){throw Error('unnecessary full rewrite');}}},chat:{writer:{async checkpoint(){calls.push('chat');}}},async command(name,source){calls.push(name);assert.deepEqual(source,{file:'immutable',revision:4});if(fail)throw Error('network');return{revision:4};}};
  assert.deepEqual(await DatabaseSync.prototype.flush.call(owner),{revision:4});assert.deepEqual(calls,['chat','pin','prepare','sync','release']);fail=true;await assert.rejects(DatabaseSync.prototype.flush.call(owner),/network/);assert.equal(calls.at(-1),'release');
 });
-test("Final database flush uses the already closed durable checkpoint without opening new links",async()=>{
+test("Final database flush without a closed journal falls back to the on-disk checkpoint",async()=>{
  const commands=[];
  const owner={profiles:{journal:{pinSnapshot(){throw Error('journal closed');}}},async command(name,source){commands.push(name);assert.equal(source,null);return{revision:5};}};
  assert.deepEqual(await DatabaseSync.prototype.flush.call(owner,true),{revision:5});
  assert.deepEqual(commands,['prepare','sync']);
+});
+
+test("Final flush verifies the closed journal revision and includes a payment after the last pinned snapshot", async t => {
+  const { PinnedWorldReader } = require("../../src/server/persistence/pinned-world-reader");
+  const { SnapshotBuilder } = require("../../src/server/persistence/snapshot-builder");
+  const fixture = setup(t);
+  const reader = new PinnedWorldReader();
+  const builder = new SnapshotBuilder({immutableSource: reader});
+  const read = pin => readLocal(fixture.dir, false, pin,
+    (world, aux) => builder.pack(world, aux), source => reader.read(source)).snapshot;
+  read(await fixture.pin());
+  fixture.journal.commit({...fixture.initial, profiles: {p: {...fixture.initial.profiles.p,
+    coins: 7, receipts: {old: true, payment: 3}}}});
+  await fixture.journal.close();
+  const expected = readLocal(fixture.dir).snapshot;
+  assert.equal(expected.revision, 2);
+  const owner = {
+    profiles: {journal: fixture.journal},
+    async command(command, source) {
+      assert.deepEqual(source, {file: fixture.file, files: [], revision: 2});
+      if (command === "prepare") assert.equal(read(source).digest, expected.digest);
+      return {revision: source.revision};
+    },
+  };
+  assert.deepEqual(await DatabaseSync.prototype.flush.call(owner, true), {revision: 2});
+  assert.throws(() => read({file: fixture.file, files: [], revision: 3}), /DATABASE_INVALID_REVISION/);
 });
 
 test("Database sync waits for asynchronous pin cleanup after the durable response",async()=>{

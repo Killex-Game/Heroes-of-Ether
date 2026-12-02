@@ -34,6 +34,14 @@ test('Real PostgreSQL worker resumes a pinned newer WAL after termination withou
     const after=await state.read();assert.equal(after.world.profiles.a.wallet.coins,91);
     assert.deepEqual(after.world.profiles.a.history,initial.profiles.a.history);
     assert.deepEqual(Object.keys(after.world.profiles.a.receipts).sort(),['old','paid','second']);
+    // A last transaction can arrive after the final periodic sync.
+    const finalWorld={...after.world,profiles:{a:{...after.world.profiles.a,wallet:{coins:92}}}};
+    journal.commit(finalWorld);
+    await journal.close();
+    assert.equal((await sync.flush(true)).revision,4);
+    const final=await state.read();
+    assert.deepEqual(final.world,{...finalWorld,_journalRevision:4});
+    assert.deepEqual(final.auxiliary,auxiliary);
   }finally{
     await sync?.close(false);await journal.close();
     assert(/^heroether_test_[a-f0-9]{32}$/.test(config.schema));
