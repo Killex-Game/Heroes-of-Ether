@@ -119,10 +119,12 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(req.method==='POST'){const value=await transport.body(req);actor(req);const result=await access.security.manage(value,req);exportAudit();return json(res,200,result);}
       }
       if(url.pathname==='/api/admin/control-status'&&req.method==='GET'){
-        if(now()-lastCheck>4000)try{const value=await snapshot();if(!outbox.state)outbox.refresh(value);}catch{}return json(res,200,status());
+        if(now()-lastCheck>4000)try{const value=await snapshot();if(!outbox.state)outbox.refresh(value);}catch{}
+        actor(req);return json(res,200,status());
       }
       if(url.pathname==='/api/admin/control-discard'&&req.method==='POST'){
-        const input=await transport.body(req);actor(req);const value=await snapshot();outbox.discard(who,value,input);return json(res,200,status());
+        const input=await transport.body(req);actor(req);const value=await snapshot();
+        outbox.discard(actor(req),value,input);return json(res,200,status());
       }
       if(url.pathname==='/api/admin/news/banner'&&req.method==='POST'){
         const value=await transport.body(req,1450000);actor(req);return json(res,200,await media.upload(value.image));
@@ -146,6 +148,7 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(req.method==='GET'&&result.status===200&&monitorRoutes.has(url.pathname)){
           const view=await monitoring.result(url.pathname,JSON.parse(result.body.toString()),status());actor(req);return json(res,200,view);
         }
+        actor(req);
         res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(result.body);
       }catch(error){
         actor(req);

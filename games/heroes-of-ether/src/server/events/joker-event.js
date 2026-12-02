@@ -1,5 +1,6 @@
 "use strict";
 const WebSocket=require("ws");
+const {ArenaInputBudget}=require("../arena/input-budget");
 const {JokerBattle}=require("./joker-battle");
 const rewards=require("./joker-rewards");
 const {BoosterError}=require("../boosters/booster-catalog");
@@ -29,6 +30,7 @@ const keys=require("../../../public/shared/quick-slot-rules").keys;
 class JokerEvent {
   constructor(store,events,clock){
     this.store=store;this.events=events;this.clock=clock;
+    this.refreshInputBudget=budget=>budget.refresh(this.clock());
     this.openFights=new Set();this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
     this.ws=new WebSocket.Server({noServer:true,maxPayload:4096,perMessageDeflate:false});
     this.emotes=new (require("../arena/emotes").ArenaEmotes)();
@@ -129,10 +131,19 @@ class JokerEvent {
       if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
       let chatPending=false;
       ws.on("error",()=>ws.terminate());
-      ws.on("message",raw=>{
+      const inputBudget=new ArenaInputBudget();
+      this.refreshInputBudget(inputBudget);
+      ws.on("message",(raw,isBinary)=>{
         const room=this.positions.get(id),now=this.clock();
-        if(!room || room.end || this.peers.get(id)!==ws)return;
-        let msg;try{msg=JSON.parse(raw);}catch{return;}
+        if(ws.readyState!==WebSocket.OPEN || !room || room.end || this.peers.get(id)!==ws)return;
+        if(isBinary || this.blocked(id)){ws.terminate();return;}
+        if(this.disabled?.())return;
+        this.refreshInputBudget(inputBudget);
+        let msg;
+        try{msg=JSON.parse(raw);}catch{if(!inputBudget.take())ws.terminate();return;}
+        const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
+          !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
+        if(!inputBudget.take(movement)){ws.terminate();return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
           if(actor && !this.disabled?.()&&!this.blocked(id))

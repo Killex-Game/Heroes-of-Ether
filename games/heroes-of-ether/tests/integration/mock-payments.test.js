@@ -233,8 +233,29 @@ test("Ошибка сохранения и переполнение не выд�
   assert.deepEqual(store.find(token), before);
 });
 
+test("Disabled test commerce leaves the wallet, status and receipts unchanged", async t => {
+  const profiles = new ProfileStore({now: () => NOW});
+  const {token} = profiles.open();
+  const app = createGameServer({profiles, autoTick:false, testBots:{enabled:false}});
+  app.httpServer.listen(0,"127.0.0.1");
+  await once(app.httpServer,"listening");
+  t.after(() => app.close());
+  const base = "http://127.0.0.1:" + app.httpServer.address().port;
+  const before = structuredClone(profiles.find(token));
+  for (const [route, input] of [
+    ["/api/mock-payments/confirm", order("coins:handful")],
+    ["/api/profile/account", {kind:"vip",requestId:randomUUID()}],
+  ]) {
+    const res = await fetch(base + route, {method:"POST", headers:{
+      Origin:base, Cookie:"sferorumiya_session="+token, "Content-Type":"application/json"
+    }, body:JSON.stringify(input)});
+    assert.equal(res.status, 403);
+  }
+  assert.deepEqual(profiles.find(token), before);
+});
+
 test("HTTP: сессия, источник, JSON, подтверждение, повтор и запрет в арене", async (t) => {
-  const app = createGameServer({ arena: new Arena({ etherCount: 0 }), autoTick: false });
+  const app = createGameServer({ mockPaymentsEnabled: true, arena: new Arena({ etherCount: 0 }), autoTick: false });
   app.httpServer.listen(0, "127.0.0.1");
   await once(app.httpServer, "listening");
   t.after(() => app.close());

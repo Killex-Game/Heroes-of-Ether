@@ -12,7 +12,7 @@ const { createGameServer } = require("../../src/server/game-server"),
 const scratch = fs.mkdtempSync(path.join(__dirname, "../.tmp-mock-payments-"));
 process.env.TEMP = process.env.TMP = scratch;
 const profiles = new ProfileStore({ filePath: path.join(scratch, "profiles.json") });
-const app = createGameServer({ profiles, arena: new Arena({ etherCount: 0 }), autoTick: false });
+const app = createGameServer({ mockPaymentsEnabled: true, profiles, arena: new Arena({ etherCount: 0 }), autoTick: false });
 const artifacts = path.resolve(__dirname, "../artifacts");
 fs.mkdirSync(artifacts, { recursive: true });
 let browser;

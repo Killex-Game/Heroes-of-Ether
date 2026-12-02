@@ -20,6 +20,7 @@ const { BOOSTERS, BoosterError, publicCatalog } = require("./boosters/booster-ca
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
+const { ArenaInputBudget } = require("./arena/input-budget");
 const { serveStatic } = require("./http/static-file-server");
 const { clientAddress, secureRequest } = require("./http/trusted-proxy");
 const { ChatService } = require("./chat/chat-service");
@@ -40,12 +41,14 @@ function sessionToken(req) {
     .find((s) => s.startsWith(sessionCookie + "="))
     ?.slice(sessionCookie.length + 1);
 }
-function sameOrigin(req) {
-  if (!req.headers.origin) return true;
+function sameOrigin(req, trustLoopbackProxy = false) {
+  const {origin, host} = req.headers;
+  if (origin === undefined) return req.headers["sec-fetch-site"] !== "cross-site";
+  if (!host) return false;
   try {
-    const url = new URL(req.headers.origin);
-    return ["http:", "https:"].includes(url.protocol) && url.host === req.headers.host;
-  } catch (_) {
+    const scheme = secureRequest(req, trustLoopbackProxy) ? "https:" : "http:";
+    return origin === new URL(scheme + "//" + host).origin;
+  } catch {
     return false;
   }
 }
@@ -75,6 +78,7 @@ function createGameServer({
   rateNow = now,
   autoTick = true,
   testRegistrationCleanup = false,
+  mockPaymentsEnabled = false,
   maxPlayers = 32,
   profiles = new ProfileStore(),
   httpLimits = HTTP_LIMITS,
@@ -286,6 +290,13 @@ function createGameServer({
     }
     lastArenaTurn = at;
   }
+  function refreshInputBudget(budget) {
+    const receivedAt = rateNow();
+    observeArenaTurn(receivedAt);
+    budget.refresh(receivedAt, stalledAt, stalledControls);
+    return receivedAt;
+  }
+  joker.refreshInputBudget = refreshInputBudget;
   const owner = new OwnerService({
     profiles,
     access: ownerAccess,
@@ -527,7 +538,7 @@ function createGameServer({
         res.end(JSON.stringify(value));
       };
       try {
-        if (!sameOrigin(req))
+        if (!sameOrigin(req, trustLoopbackProxy || (pathname.startsWith("/api/admin/") && !!ownerAccess.publicOrigin)))
           throw new BoosterError("Запрос разрешён только со страницы игры.", 403);
         limitRequest(req, "api");
         if (req.method === "POST") limitRequest(req, "mutation");
@@ -1140,6 +1151,8 @@ function createGameServer({
         ) {
           if (!(req.headers["content-type"] || "").startsWith("application/json"))
             throw new BoosterError("Нужен JSON-запрос.", 415);
+          if (!mockPaymentsEnabled && (req.url === "/api/mock-payments/confirm" || req.url === "/api/profile/account"))
+            return reply(403, { error: "Тестовые покупки выключены." });
           const body = await playableBody(req),
             token = sessionToken(req);
           const arenaGift = req.url === "/api/social/action" &&
@@ -1318,7 +1331,7 @@ function createGameServer({
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
     }
-    if (!sameOrigin(req)) {
+    if (!sameOrigin(req, trustLoopbackProxy)) {
       socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
       return;
     }
@@ -1490,10 +1503,8 @@ function createGameServer({
     emotes.join(room, ws);
     ws.alive = true;
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
-    let tokens = 80,
-      tokenAt = rateNow(),
-      seenStall = stalledAt,
-      catchUpControls = 0;
+    const inputBudget = new ArenaInputBudget();
+    inputBudget.refresh(rateNow(), stalledAt);
     safeSend(
       ws,
       JSON.stringify({
@@ -1529,14 +1540,7 @@ function createGameServer({
         return;
       }
       let t = now();
-      const receivedAt = rateNow();
-      observeArenaTurn(receivedAt);
-      if (seenStall !== stalledAt) {
-        seenStall = stalledAt;
-        catchUpControls = stalledControls;
-      }
-      tokens = Math.min(80, tokens + Math.max(0, receivedAt - tokenAt) * 0.04);
-      tokenAt = Math.max(tokenAt, receivedAt);
+      const receivedAt = refreshInputBudget(inputBudget);
       if (isBinary) {
         ws.terminate();
         return;
@@ -1545,24 +1549,16 @@ function createGameServer({
       try {
         message = JSON.parse(raw.toString());
       } catch (_) {
-        if (--tokens < 0) ws.terminate();
+        if (!inputBudget.take()) ws.terminate();
         return;
       }
       // A valid acknowledgement is server-paced. It must not consume the
       // movement/booster budget; forged or repeated acknowledgements still do.
       if (message?.type === "stateAck" && ws.stateStream.acknowledge(message.sequence)) return;
       const control = message?.type;
-      if (
-        catchUpControls > 0 &&
-        receivedAt - stalledAt < 1000 &&
-        (control === "move" ||
-          control === "stop" ||
-          control === "viewport" ||
-          control === "split" ||
-          control === "feed")
-      ) {
-        catchUpControls--;
-      } else if (--tokens < 0) {
+      const movement = control === "move" || control === "stop" || control === "viewport" ||
+        control === "split" || control === "feed";
+      if (!inputBudget.take(movement)) {
         ws.terminate();
         return;
       }
@@ -2612,6 +2608,7 @@ async function startServer() {
   let app;
   try {
     app = createGameServer({
+      mockPaymentsEnabled: settings.mockPaymentsEnabled,
       testRegistrationCleanup: process.env.HEROETHER_TEST_REGISTRATION_CLEANUP === "1",
       monitorDirectory:path.join(dataDir,'monitoring'),
       databaseMonitor:()=>database?.monitoring()||null,

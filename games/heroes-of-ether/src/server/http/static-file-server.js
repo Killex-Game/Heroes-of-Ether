@@ -57,13 +57,18 @@ async function serveStatic(req, res, root) {
       res.writeHead(404);
       return res.end("Not found");
     }
+    const extension = path.extname(real).toLowerCase();
     const headers = {
-      "Content-Type": MIME[path.extname(real).toLowerCase()] || "application/octet-stream",
+      "Content-Type": MIME[extension] || "application/octet-stream",
       "Content-Length": stat.size,
     };
     let range;
+    if (extension === ".html" && (real === path.join(root, "index.html") || real === path.join(root, "joker.html"))) {
+      headers["Content-Security-Policy"] = "script-src 'self'; object-src 'none'; base-uri 'none'";
+      headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    }
     // MP3 в Safari/WebKit запрашивается частями, в том числе при повторе трека.
-    if (path.extname(real).toLowerCase() === ".mp3") {
+    if (extension === ".mp3") {
       headers["Accept-Ranges"] = "bytes";
       const match = req.method === "GET" && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
       if (match) {

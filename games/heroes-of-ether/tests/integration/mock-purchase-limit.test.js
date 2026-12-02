@@ -62,7 +62,7 @@ test("Existing journal counts only confirmed mock purchases in the current serve
 
 test("Concurrent HTTP requests cannot exceed five; retry stays idempotent and accounts remain independent", async t => {
   const profiles = new ProfileStore({ now: () => NOW }), a = profiles.open(), b = profiles.open();
-  const app = createGameServer({ profiles, autoTick: false, testBots: { enabled: false }, wallNow: () => NOW });
+  const app = createGameServer({ mockPaymentsEnabled: true, profiles, autoTick: false, testBots: { enabled: false }, wallNow: () => NOW });
   app.httpServer.listen(0, "127.0.0.1"); await once(app.httpServer, "listening");
   t.after(() => app.close());
   const url = "http://127.0.0.1:" + app.httpServer.address().port;

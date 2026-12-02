@@ -40,3 +40,21 @@ test("Different proxied testers have separate rate budgets and HTTPS cookies", a
   assert.equal(second.status, 200);
   assert.notEqual((await second.json()).profile.id, a.profile.id);
 });
+
+test("The public game origin includes its transport protocol", async t => {
+  const app = createGameServer({trustLoopbackProxy:true,autoTick:false,testBots:{enabled:false}});
+  app.httpServer.listen(0,"127.0.0.1");
+  await once(app.httpServer,"listening");
+  t.after(() => app.close());
+  const base = "http://127.0.0.1:" + app.httpServer.address().port;
+  const headers = {"X-Forwarded-Proto":"https"};
+  const host = new URL(base).host;
+  const profile = origin => fetch(base+"/api/profile",{headers:{...headers,Origin:origin}});
+  assert.equal((await profile("https://"+host)).status,200);
+  assert.equal((await profile("http://"+host)).status,403);
+  for (const page of ["/","/joker.html"]) {
+    const res=await fetch(base+page);
+    assert.equal(res.status,200);
+    assert.match(res.headers.get("content-security-policy"),/script-src 'self'/);
+  }
+});

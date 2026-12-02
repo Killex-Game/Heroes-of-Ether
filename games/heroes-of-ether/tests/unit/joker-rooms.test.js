@@ -2,6 +2,32 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {JokerEvent}=require("../../src/server/events/joker-event");
 const {JokerBattle}=require("../../src/server/events/joker-battle");
+test("Joker allows ordinary controls and stops accepting input when a player becomes blocked", t => {
+  const { EventEmitter } = require("node:events");
+  const { ProfileStore } = require("../../src/server/profiles/profile-store");
+  const now = () => 10000;
+  const store = new ProfileStore({persist:false, now});
+  const {token} = store.open();
+  const profile = store.find(token);
+  const event = new JokerEvent(store, {active:() => ({id:"run", startsAt:now(), manifest:{contentPack:"joker-v1"}})}, now);
+  t.after(() => event.close());
+  event.join(profile, token);
+  const room = event.positions.get(profile.id);
+  const peer = Object.assign(new EventEmitter(), {
+    readyState:1, bufferedAmount:0, send() {}, terminate() {this.readyState=3;}
+  });
+  event.ws.handleUpgrade = (_req, _socket, _head, accept) => accept(peer);
+  event.attach({headers:{}}, {}, Buffer.alloc(0), profile);
+  let aims = 0;
+  room.aim = () => {aims++;};
+  const move = JSON.stringify({x:1, y:0});
+  peer.emit("message", move, false);
+  assert.equal(aims, 1);
+  event.blocked = id => id === profile.id;
+  peer.emit("message", move, false);
+  assert.equal(peer.readyState, 3);
+  assert.equal(aims, 1);
+});
 test("event entrants use their signed-in profile and the ordinary per-life emote rules",()=>{
   const {ProfileStore}=require("../../src/server/profiles/profile-store");
   const now=10000,store=new ProfileStore({persist:false,now:()=>now}),{token}=store.open();

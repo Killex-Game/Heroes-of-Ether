@@ -59,7 +59,7 @@ test('WAL retains owner edit and purchase after immediate process exit, no dupli
 });
 test('HTTP requires owner and CSRF; edited price reaches profile and rejects stale checkout',async t=>{
  const profiles=new ProfileStore({now:()=>START,promotionConfig:config}),auth=profiles.open(),access=new OwnerAccess({ownerId:auth.profile.id,now:()=>START});
- const app=createGameServer({profiles,ownerAccess:access,wallNow:()=>START,autoTick:false,testBots:{enabled:false}});app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');t.after(()=>app.close());
+ const app=createGameServer({ mockPaymentsEnabled: true,profiles,ownerAccess:access,wallNow:()=>START,autoTick:false,testBots:{enabled:false}});app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');t.after(()=>app.close());
  const url='http://127.0.0.1:'+app.httpServer.address().port;let cookie='',csrf='';
  const call=async(route,body,headers={})=>{const r=await fetch(url+route,{method:body?'POST':'GET',headers:{Origin:url,Cookie:'sferorumiya_session='+auth.token+'; '+cookie,...(body?{'Content-Type':'application/json','X-Owner-CSRF':csrf}:{}),...headers},...(body?{body:JSON.stringify(body)}:{})});return {status:r.status,headers:r.headers,data:await r.json()};};
  assert.equal((await call('/api/admin/weekend-promotions')).status,401);
