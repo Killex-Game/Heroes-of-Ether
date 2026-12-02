@@ -58,7 +58,8 @@
   class Renderer {
     constructor(imageFactory = () => new Image()) {
       this.active = new Map(); this.images = new Map(); this.imageFactory = imageFactory;
-      this.motionPreference = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+      this.motionPreference = globalThis.KillexMotionPreference ||
+        (typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null);
       this.atlases = new Map();
       this.frameAt = null; this.renderMs = 0; this.clock = () => performance.now();
     }

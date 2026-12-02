@@ -2,7 +2,7 @@
 (() => {
   if (!window.JokerTransition) return;
   const $=id=>document.getElementById(id),numbers=new Intl.NumberFormat("ru-RU"),num=n=>numbers.format(Math.round(n||0));
-  const motionPreference=matchMedia("(prefers-reduced-motion: reduce)");
+  const motionPreference=window.KillexMotionPreference || matchMedia("(prefers-reduced-motion: reduce)");
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
   const asset="assets/events/joker/", status=$("queue");
   document.addEventListener("dragstart",event=>{

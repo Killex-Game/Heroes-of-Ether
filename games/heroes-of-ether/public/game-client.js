@@ -124,7 +124,7 @@
     chaosSeeds.set(key,seed % 1000);return seed % 1000;
   }
   const backgroundView = new window.KillexArenaBackgrounds.Renderer();
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotion = window.KillexMotionPreference || matchMedia("(prefers-reduced-motion: reduce)");
   let smoothPlayers = new Map();
   const smoothParts = new Map();
   const bodyMotion = new window.KillexArenaMotion.Motion();

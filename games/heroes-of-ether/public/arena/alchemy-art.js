@@ -11,7 +11,7 @@
     mushroom: [[0,.73],[.53,.20],[1,.65],[1,1],[0,1]],
     dew: [[0,.80],[.55,.20],[1,.67],[1,1],[0,1]],
   };
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = window.KillexMotionPreference || matchMedia("(prefers-reduced-motion: reduce)");
   function sprite(id) {
     let entry = entries.get(id);
     if (!entry) {

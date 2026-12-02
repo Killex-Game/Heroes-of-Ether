@@ -1,7 +1,7 @@
 /* Частицы еды, рамки аккаунтов и отдельные ободки лиг на арене. */
 "use strict";
 (() => {
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reducedMotion = window.KillexMotionPreference || window.matchMedia("(prefers-reduced-motion: reduce)");
   class FoodState {
     constructor(renderer) {
       this.renderer = renderer;
