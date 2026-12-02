@@ -80,10 +80,10 @@ function pack(world, auxiliary = {}, {chatFormat = 1, documentFormat = 1} = {}) 
     ),
   };
 }
-function unpack(documents, manifest) {
+function unpack(documents, manifest, documentChecksumError = 'DATABASE_CHECKSUM_FAILED') {
   const world = { profiles: {}, clans: {} },
     auxiliary = {}, chatShards=[];
-  for(const doc of documents)if(hash(doc.value)!==doc.hash)fail('DATABASE_CHECKSUM_FAILED');
+  for(const doc of documents)if(hash(doc.value)!==doc.hash)fail(documentChecksumError);
   for (const doc of documentStorage.restore(documents,manifest.documentFormat??0)) {
     if (doc._id === "world") Object.assign(world, doc.value);
     else if(doc._id.startsWith(chatStorage.PREFIX) && manifest.chatFormat===1)

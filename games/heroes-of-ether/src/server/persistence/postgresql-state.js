@@ -14,11 +14,15 @@ function compatible(remote,local,sourceId){
  if(remote.chatHash&&local.chatRevision===remote.chatRevision&&local.chatHash!==remote.chatHash)fail('PG_CHAT_DIVERGED');
 }
 function encode(doc){return {_id:doc._id,value:gzipDocumentValue(doc),hash:doc.hash,chunked:!!doc.chunked};}
-function decode(row){
+function parseRow(row){
  if(typeof row.id!=='string'||!Buffer.isBuffer(row.value)||!/^[a-f0-9]{64}$/.test(row.hash))fail('PG_CORRUPT_DOCUMENT');
  let value;try{value=JSON.parse(gunzipSync(row.value,{maxOutputLength:32*1024*1024}).toString('utf8'));}catch{fail('PG_CORRUPT_DOCUMENT');}
- if(hash(value)!==row.hash)fail('PG_CHECKSUM_FAILED');
  return {_id:row.id,value,hash:row.hash,...(row.chunked?{chunked:true}:{})};
+}
+function decode(row){
+ const doc=parseRow(row);
+ if(hash(doc.value)!==doc.hash)fail('PG_CHECKSUM_FAILED');
+ return doc;
 }
 function differences(previous,next){
  const writes=[],deletes=[];
@@ -55,10 +59,14 @@ class PostgreSQLState{
     const manifest=await this.manifest(c);if(!manifest)fail('PG_NOT_INITIALIZED');
     const documents=[];let after='';
     for(;;){const rows=(await c.query(`SELECT id,value,hash,chunked FROM ${this.table}.state WHERE id>$1 ORDER BY id LIMIT 64`,[after])).rows;if(!rows.length)break;
-     for(const row of rows)documents.push(decode(row));after=rows.at(-1).id;}
+     documents.push(...rows);after=rows.at(-1).id;}
     return {manifest,documents};
    },{readOnly:true});
-   return unpack(documents,manifest);
+   // The repeatable-read transaction ends as soon as its compressed rows are
+   // copied. Release each buffer as it is decoded. The shared restore path
+   // verifies each physical row once, then verifies the logical world and chat.
+   for(let i=0;i<documents.length;i++)documents[i]=parseRow(documents[i]);
+   return unpack(documents,manifest,'PG_CHECKSUM_FAILED');
   });
  }
  async put(c,docs){
