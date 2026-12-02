@@ -246,14 +246,16 @@
         price.append(token());
         const swap = button(
           s.swapCost ? "Сменить: 3" : "Сменить бесплатно",
-          () => this.act("swap", o.id),
+          () => {
+            if (!window.KillexDonationUI.offerIfShort(this.owner.getProfile()?.wallet, "bucks", s.swapCost)) this.act("swap", o.id);
+          },
           "sf-button manya-swap",
         );
         if (s.swapCost) swap.append(img("assets/menu-icons/64/currency_bucks.webp?art=20261123-interface-art"));
         window.KillexControls.state(
           swap,
-          !!this.busy || o.claimed || (this.owner.getProfile()?.wallet?.bucks || 0) < s.swapCost,
-          o.claimed || (this.owner.getProfile()?.wallet?.bucks || 0) < s.swapCost,
+          !!this.busy || o.claimed,
+          o.claimed,
         );
         reward.append(price, claim, swap);
         const icon = el("span", "manya-order-icon");
@@ -375,7 +377,9 @@
           grid.append(card);
         }
         const chest = el("article", "manya-prize");
-        const buyChest = button("", () => this.act("chest-ether"));
+        const buyChest = button("", () => {
+          if (!window.KillexDonationUI.offerIfShort(this.owner.getProfile()?.wallet, "bucks", 100)) this.act("chest-ether");
+        });
         buyChest.append(
           document.createTextNode("100 "),
           img("assets/menu-icons/64/currency_bucks.webp?art=20261123-interface-art", "manya-price-icon"),
@@ -383,8 +387,8 @@
         buyChest.setAttribute("aria-label", "Сундук Чёрной пятницы за 100 эфира");
         window.KillexControls.state(
           buyChest,
-          !!this.busy || (this.owner.getProfile()?.wallet?.bucks || 0) < 100,
-          (this.owner.getProfile()?.wallet?.bucks || 0) < 100,
+          !!this.busy,
+          false,
         );
         chest.append(
           img("assets/events/black-friday/chest.webp?art=20261123-interface-art"),
@@ -414,14 +418,13 @@
             document.createTextNode(" = " + o.tokens),
             token(),
           );
-          const buy = button("Обменять", () => this.act("exchange", o.id));
+          const buy = button("Обменять", () => {
+            if (!window.KillexDonationUI.offerIfShort(this.owner.getProfile()?.wallet, o.currency, o.cost)) this.act("exchange", o.id);
+          });
           window.KillexControls.state(
             buy,
-            !!this.busy ||
-              (o.limit != null && o.used >= o.limit) ||
-              (this.owner.getProfile()?.wallet?.[o.currency] || 0) < o.cost,
-            (o.limit != null && o.used >= o.limit) ||
-              (this.owner.getProfile()?.wallet?.[o.currency] || 0) < o.cost,
+            !!this.busy || (o.limit != null && o.used >= o.limit),
+            o.limit != null && o.used >= o.limit,
           );
           card.append(
             img("assets/events/black-friday/token-v2.webp?art=20261123-interface-art"),
@@ -451,7 +454,8 @@
           benefits,
           el("small", "", "Одна покупка на текущее событие."),
         );
-        const buy = button(s.coupon?.active ? "Купон активен" : "Купить за 50 голосов", () =>
+        const quote = window.KillexVirtualProducts.priceQuote(window.KillexVirtualProducts.get("event:manya-coupon"), this.owner.getProfile());
+        const buy = button(s.coupon?.active ? "Купон активен" : "Купить за " + quote.label, () =>
           window.KillexMockPayments.open("event:manya-coupon", {
             getProfile: () => this.owner.getProfile(),
             unavailable: () => !this.owner.isLobby() || !!this.busy,

@@ -51,7 +51,8 @@
       return stack.findLast((dialog) => dialog.isConnected && dialog.open) || null;
     },
     open(dialog) {
-      if(window.KillexMaintenance?.blocked || window.JokerTransition?.active)return false;
+      if(window.KillexMaintenance?.blocked || (window.JokerTransition?.active &&
+          !window.JokerTransition.allowsPurchaseDialog(dialog)))return false;
       if (window.KillexBoot?.active) {
         window.KillexBoot.defer(dialog, () => {
           if (dialog.isConnected) window.KillexWindows.open(dialog);

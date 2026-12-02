@@ -727,9 +727,9 @@
               icon.src=`assets/menu-icons/64/currency_${currency}.webp?art=20261123-interface-art`;
               price.append(icon);buy.append(size,price);
               buy.setAttribute("aria-label", `Купить ${item.name}: ${quantity} шт. за ${total} ${currency==='coins'?'монет':currency==='bucks'?'эфира':'кристаллов'}`);
-              const blocked=this.purchasesBlocked() || this.profile.wallet[currency]<total;
+              const blocked=this.purchasesBlocked();
               window.KillexControls.state(buy,blocked || !!this.purchase,blocked);
-              if(blocked)buy.title=this.purchasesBlocked()?"Покупки доступны только вне арены":"Недостаточно валюты";
+              if(blocked)buy.title="Покупки доступны только вне арены";
               action.append(buy);
             }
           } else {
@@ -863,10 +863,8 @@
         }
         window.KillexControls.state(
           action,
-          this.purchasesBlocked() ||
-            !!this.accessoryPurchase ||
-            (!owned && this.profile.wallet[item.currency] < price),
-          this.purchasesBlocked() || (!owned && this.profile.wallet[item.currency] < price),
+          this.purchasesBlocked() || !!this.accessoryPurchase,
+          this.purchasesBlocked(),
         );
         card.append(
           make("small", "booster-tier", item.slot === "hat" ? "Шапка" : "Бабочка"),
@@ -885,6 +883,7 @@
     }
     async buySkinCollection(item) {
       if (this.skinCollectionPurchase || this.purchasesBlocked()) return;
+      if (this.offerCosmeticTopUp(item)) return;
       const operation = { collectionId: item.id, requestId: requestId() };
       this.skinCollectionPurchase = operation;
       this.render();
@@ -906,7 +905,7 @@
         this.updateProfile(data.profile);
       } catch (error) {
         if (error.code === "ARENA_ACTIVE") this.serverInArena = true;
-        this.status(error.message, true);
+        if (!this.openTopUpForDeclinedPurchase(error, item.currency)) this.status(error.message, true);
         if (!error.serverResponse) await this.load(true).catch(() => {});
       } finally {
         this.skinCollectionPurchase = null;
@@ -915,6 +914,7 @@
     }
     async buyAccessory(item) {
       if (this.accessoryPurchase || this.purchasesBlocked()) return;
+      if (this.offerCosmeticTopUp(item)) return;
       const operation = { action: "buy", accessoryId: item.id, requestId: requestId() };
       this.accessoryPurchase = operation;
       this.render();
@@ -937,15 +937,28 @@
         this.status("Куплено: " + item.name + ". Аксессуар доступен в Гардеробе.");
       } catch (error) {
         if (error.code === "ARENA_ACTIVE") this.serverInArena = true;
-        this.status(error.message, true);
+        if (!this.openTopUpForDeclinedPurchase(error, item.currency)) this.status(error.message, true);
         if (!error.serverResponse) await this.load(true).catch(() => {});
       } finally {
         this.accessoryPurchase = null;
         this.render();
       }
     }
+    openTopUpForDeclinedPurchase(error, currency) {
+      const insufficient = {coins: "Недостаточно монет.", crystals: "Недостаточно кристаллов.", bucks: "Недостаточно эфира."};
+      if (!error.serverResponse || error.message !== insufficient[currency] || this.purchasesBlocked()) return false;
+      this.donation.open(null, currency);
+      return true;
+    }
+    offerCosmeticTopUp(item) {
+      const discount = window.KillexClanRules.currentDiscount(this.profile?.seasonBenefits, this.shopNow());
+      const price = window.KillexClanRules.discountedPrice(item.price, discount);
+      return window.KillexDonationUI.offerIfShort(this.profile?.wallet, item.currency, price);
+    }
     async buy(item, quantity = item.price.quantity) {
       if (this.purchase || this.purchasesBlocked()) return;
+      const price = item.price.amount * quantity / item.price.quantity;
+      if (window.KillexDonationUI.offerIfShort(this.profile?.wallet, item.price.currency, price)) return;
       const operation = { boosterId: item.id, quantity, requestId: requestId() };
       this.purchase = operation;
       this.render();
@@ -969,6 +982,7 @@
         this.status(`Куплено: ${item.name}, ${quantity} шт. Предметы в инвентаре.`);
       } catch (error) {
         if (error.code === "ARENA_ACTIVE") this.serverInArena = true;
+        if (this.openTopUpForDeclinedPurchase(error, item.price.currency)) return;
         this.status(
           error.message +
             (error.serverResponse

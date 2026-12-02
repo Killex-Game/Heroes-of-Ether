@@ -308,13 +308,28 @@
       icon: "assets/promotions/century-v2.webp?art=20261123-interface-art",
     });
   };
+  const votesLabel = n => `${n.toLocaleString('ru-RU')} ${n % 100 >= 11 && n % 100 <= 14 ? 'голосов' : n % 10 === 1 ? 'голос' : n % 10 >= 2 && n % 10 <= 4 ? 'голоса' : 'голосов'}`;
+  function priceQuote(product, profile) {
+    // The merchant supplies per-product OK prices for its verified session.
+    // Launch parameters alone cannot select a tariff or authorize an order.
+    const catalog = profile?.paymentCatalog;
+    const price = catalog?.provider === "ok" && catalog.enabled === true &&
+      globalThis.KillexPlatform?.launchNetwork?.() === "ok" && catalog.prices?.[product.id];
+    if (Number.isSafeInteger(price?.amount) && price.amount > 0) {
+      return {currency: "ok", label: price.amount.toLocaleString("ru-RU") + " ОК",
+        previousLabel: Number.isSafeInteger(price.originalAmount) && price.originalAmount > price.amount
+          ? price.originalAmount.toLocaleString("ru-RU") + " ОК" : null};
+    }
+    return {currency: "votes", label: votesLabel(product.votes),
+      previousLabel: product.originalVotes > product.votes ? votesLabel(product.originalVotes) : null};
+  }
   return Object.freeze({
     mockDailyPurchaseLimit: 5,
     currencies: catalogs,
     accountLoginRewards,
     products,
     eventBannerProducts,
-    votesLabel: n => `${n.toLocaleString('ru-RU')} ${n % 100 >= 11 && n % 100 <= 14 ? 'голосов' : n % 10 === 1 ? 'голос' : n % 10 >= 2 && n % 10 <= 4 ? 'голоса' : 'голосов'}`,
+    votesLabel, priceQuote,
     get: (id, profile) => profile?.promotionProducts?.[id] || products.find((product) => product.id === id) || centuryOffer(id) || weekend.get(id),
   });
 });

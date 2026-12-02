@@ -130,7 +130,20 @@
     entering = false; signal(); changed();
     leaseTimer = setInterval(renew,15000);
   }
-  window.JokerTransition = {enter,show,close,failed,leave,block,checkBusy,
+  let openingCurrencyShop = false;
+  function offerEtherTopUp(source, balance, price) {
+    if (!layer?.open || frame?.contentWindow !== source) return false;
+    openingCurrencyShop = true;
+    try { return window.KillexDonationUI.offerIfShort({bucks:balance}, "bucks", price); }
+    finally { openingCurrencyShop = false; }
+  }
+  function allowsPurchaseDialog(dialog) {
+    if (!layer?.open) return false;
+    if (dialog.id === "donationDialog") return openingCurrencyShop;
+    return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
+      !!document.getElementById("donationDialog")?.open;
+  }
+  window.JokerTransition = {enter,show,close,failed,leave,block,checkBusy,offerEtherTopUp,allowsPurchaseDialog,
     get active(){return active();}, get view(){return host ? host.view : view;},
     ownsFrame:win=>!!frame && frame.contentWindow===win};
   if (child) {

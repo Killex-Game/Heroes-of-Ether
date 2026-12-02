@@ -564,11 +564,8 @@
           note.textContent = owned ? "Куплено навсегда" : "";
           window.KillexControls.state(
             action,
-            blocked ||
-              (!owned &&
-                (!!pending || !profile || profile.wallet[collection.currency] < price)),
-            blocked ||
-              (!owned && (!profile || profile.wallet[collection.currency] < price)),
+            blocked || !profile || (!owned && !!pending),
+            blocked || !profile,
           );
         });
         card.append(heading, stage, footer);

@@ -106,13 +106,13 @@
           activate = el(
             "button",
             "sf-button sf-secondary",
-            `Купить за ${product.votes} голосов на ${product.days} дней`,
+            "Купить",
           );
         activate.type = "button";
         activate.onclick = () => this.activate(kind);
         card.append(cardHeading, list, state, activate);
         grid.append(card);
-        this.controls.set(kind, { state, activate, activeBadge });
+        this.controls.set(kind, { state, activate, activeBadge, product });
       }
       const lite = (this.liteCard = el("article", "account-plan lite"));
       const liteHead = el("header", "account-plan-heading"),
@@ -132,7 +132,7 @@
       ])
         features.append(el("li", "", text));
       this.liteState = el("p", "account-expiry");
-      this.liteBuy = el("button", "sf-button sf-secondary", "Купить Lite - 50 голосов");
+      this.liteBuy = el("button", "sf-button sf-secondary", "Купить Lite");
       this.liteBuy.type = "button";
       this.liteBuy.onclick = () => this.activate("lite");
       lite.append(
@@ -208,7 +208,8 @@
         this.liteBuy,
         !available || !!lite?.active || this.owner.inArena(),
       );
-      this.liteBuy.textContent = lite?.active ? "Lite активен" : "Купить Lite - 50 голосов";
+      this.liteBuy.textContent = lite?.active ? "Lite активен" : "Купить Lite - " +
+        window.KillexVirtualProducts.priceQuote(window.KillexVirtualProducts.get("account:lite"), this.profile).label;
       const a = this.profile?.account || {};
       document.body.classList.toggle("account-vip", !!a.vip);
       document.body.classList.toggle("account-premium", !!a.premium);
@@ -216,7 +217,9 @@
       const marksKey = JSON.stringify([!!a.vip, a.vipUntil, !!a.premium, a.premiumUntil]);
       const updateMarks = marks.dataset.renderKey !== marksKey;
       if (updateMarks) { marks.dataset.renderKey = marksKey; marks.replaceChildren(); }
-      for (const [kind, { state, activate, activeBadge }] of this.controls) {
+      for (const [kind, { state, activate, activeBadge, product }] of this.controls) {
+        const caption = `Купить за ${window.KillexVirtualProducts.priceQuote(product, this.profile).label} на ${product.days} дней`;
+        if (activate.textContent !== caption) activate.textContent = caption;
         const active = !!a[kind];
         activeBadge.hidden = !active;
         window.KillexControls.state(activate, !this.profile || this.owner.inArena());

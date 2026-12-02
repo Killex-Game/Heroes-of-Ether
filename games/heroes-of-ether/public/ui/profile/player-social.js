@@ -530,6 +530,7 @@
       img.src = window.KillexArtRevision.url(item.icon);
       img.alt = "";
       const choose = button("", () => {
+        if (window.KillexDonationUI.offerIfShort(own?.wallet, item.currency, item.price)) return;
         const confirmation = el("section", "social-gift-confirm"),
           send = button("Подарить"),
           back = button("Отмена", () => {
@@ -608,8 +609,8 @@
       choose.append(giftPrice(item));
       choose.setAttribute("aria-label", item.price + " " + currency[item.currency]);
       const locked = item.unlocked === false;
-      window.KillexControls.state(choose, locked || (own?.wallet?.[item.currency] || 0) < item.price);
-      if (choose.disabled) choose.title = locked ? item.unlockHint : "Недостаточно валюты";
+      window.KillexControls.state(choose, locked || !own?.wallet);
+      if (locked) choose.title = item.unlockHint;
       card.append(img, el("strong", "", item.name), el("small", "", item.durationMs ? `${item.durationMs / 60000} мин.` : "Без срока"), choose);
       window.KillexBoosterTooltip.attach(card, { name: item.name,
         usage: item.description + (item.durationMs ? ` Действует ${item.durationMs / 60000} мин.` : "") });

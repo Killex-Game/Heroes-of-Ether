@@ -30,6 +30,13 @@
       dialog.append(head,this.countdown,this.body); document.body.append(dialog);
       document.getElementById("boosterExchangeButton").onclick = () => this.open();
       dialog.onclose = () => { ++this.visit; clearTimeout(this.timer); };
+      document.addEventListener("killex:profile", ({detail: profile}) => {
+        if (!dialog.open || !this.data || profile?.id !== this.data.playerId) return;
+        if (Object.keys(units).some(k => profile.wallet[k] !== this.data.wallet[k])) {
+          this.data.wallet = {...profile.wallet};
+          this.render();
+        }
+      });
       document.addEventListener("visibilitychange", () => {
         clearTimeout(this.timer);
         if (!document.hidden && dialog.open && this.data) this.tick();
@@ -119,7 +126,9 @@
       }
       const amount = item.cost.amount, currency = item.cost.currency, variable = item.cost.variable;
       const cost = el("p","exchange-cost");
-      const confirm = button("Обменять",()=>this.trade(item));
+      const confirm = button("Обменять", () => {
+        if (!window.KillexDonationUI.offerIfShort(this.data.wallet, currency, amount)) this.trade(item);
+      });
       const inventory = data.inventory.filter(stock => !item.cost.potions || stock.potion);
       const worth = stock => stock.potion && !item.cost.potions ? 10 : 1;
       const selectedTotal = () => inventory.reduce((sum,stock) => sum + (this.selected.get(stock.id) || 0) * worth(stock), 0);
@@ -130,7 +139,7 @@
         cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" - Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
           variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" - К получению: "+(Math.floor(n/amount)*item.reward[currencyReward]).toLocaleString("ru-RU")+" "+units[currencyReward] :
           "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
-        confirm.disabled = !!(this.busy || claimed || (currency ? data.wallet[currency] < amount : variable ? n < amount || n % amount !== 0 : n !== amount));
+        confirm.disabled = !!(this.busy || claimed || (!currency && (variable ? n < amount || n % amount !== 0 : n !== amount)));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
       };
       if (!currency) {

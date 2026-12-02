@@ -114,7 +114,9 @@
       this.multiplier = el("button", "sf-button sf-tertiary", "Множитель x3 ");
       this.multiplier.id = "easterMultiplier";
       this.multiplier.append(image("egg-leaf", "easter-exchange-egg-icon"));
-      this.multiplier.onclick = () => this.act("multiplier");
+      this.multiplier.onclick = () => {
+        if (!window.KillexDonationUI.offerIfShort(this.owner.getProfile()?.wallet, "bucks", 250)) this.act("multiplier");
+      };
       this.multiplierInfo = el("span", "easter-multiplier-info");
       multiplierPanel.append(this.multiplier, this.multiplierInfo);
       this.exchangePanel.append(multiplierPanel);
@@ -263,9 +265,8 @@
         this.multiplier,
         this.busy ||
           !active ||
-          multiplierActive ||
-          (this.owner.getProfile()?.wallet?.bucks || 0) < 250,
-        !active || multiplierActive || (this.owner.getProfile()?.wallet?.bucks || 0) < 250,
+          multiplierActive,
+        !active || multiplierActive,
       );
       this.multiplier.setAttribute(
         "aria-label",

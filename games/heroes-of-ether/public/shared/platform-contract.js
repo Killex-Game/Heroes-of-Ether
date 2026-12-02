@@ -11,6 +11,13 @@
     game: "Герои Эфира",
     sessionCookie: legacy + "_session",
     ownerCookie: legacy + "_owner",
+    launchNetwork(search = globalThis.location?.search || "") {
+      const verified = globalThis.KillexPlatformSession?.network?.();
+      if (verified === "ok" || verified === "vk") return verified;
+      const params = new URLSearchParams(search);
+      if (params.get("vk_client") === "ok") return "ok";
+      return params.has("vk_app_id") ? "vk" : null;
+    },
     storageKey: (suffix) => legacy + suffix,
     stateProtocol: (version) => legacy + "-state-v" + version,
   });

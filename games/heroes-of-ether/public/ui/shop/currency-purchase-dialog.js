@@ -11,6 +11,12 @@
     return node;
   };
   class DonationUI {
+    static offerIfShort(wallet, currency, price) {
+      if (!Object.hasOwn(catalogs, currency) || !Number.isFinite(wallet?.[currency]) ||
+          !Number.isFinite(price) || wallet[currency] >= price) return false;
+      document.dispatchEvent(new CustomEvent("killex:top-up", {detail: currency}));
+      return true;
+    }
     constructor(owner) {
       this.owner = owner;
       this.bonusRequests = new Map();
@@ -74,11 +80,19 @@
       this.dialog.append(this.bonusStatus);
       this.render("bucks");
       document.body.append(this.dialog);
-      document.addEventListener("killex:profile", () => this.refreshBonuses());
+      document.addEventListener("killex:top-up", event => {
+        if (!this.owner.purchasesBlocked()) this.open(null, event.detail);
+      });
+      document.addEventListener("killex:profile", () => {
+        if (this.dialog.open && this.tariffKey !== this.currentTariffKey()) this.render(this.currency);
+        else this.refreshBonuses();
+      });
       // Кошелёк может обновиться, пока окно открыто: возвращаем фокус на новую кнопку.
       this.dialog.addEventListener("close", () => {
         this.bonusTimer?.();
-        if (!this.owner.game.isArena())
+        if (!this.owner.game.isArena() && this.returnButton?.isConnected)
+          this.returnButton.focus({preventScroll: true});
+        else if (!this.owner.game.isArena())
           this.returnWallet
             ?.querySelector(`.currency-add[data-currency="${this.returnCurrency}"]`)
             ?.focus({ preventScroll: true });
@@ -88,11 +102,17 @@
       const s = this.owner.profile?.blackFriday;
       return !!(s?.active && s.endsAt > (window.KillexAppearance?.now?.() ?? Date.now()));
     }
+    currentTariffKey() {
+      const catalog = this.owner.profile?.paymentCatalog;
+      if (!catalog?.enabled || catalog.provider !== "ok") return null;
+      return JSON.stringify(catalogs[this.currency].packages.map(item => catalog.prices?.[this.currency + ":" + item.id]));
+    }
     render(currency) {
       const catalog = catalogs[currency];
       this.promo = this.promotion();
       this.dialog.dataset.blackFriday = String(this.promo);
       this.currency = currency;
+      this.tariffKey = this.currentTariffKey();
       this.dialog.dataset.currency = currency;
       this.grid.dataset.collectionKey = currency;
       this.title.textContent = `Покупка ${catalog.label}`;
@@ -135,10 +155,9 @@
         const amount = el("p", "donation-amount");
         amount.append(el("strong", "", number(total)), el("span", "", catalog.label));
         const prices = el("p", "donation-prices");
-        prices.append(
-          el("strong", "", window.KillexVirtualProducts.votesLabel(item.votes)),
-          el("span", "", `${number(item.rubles)} ₽`),
-        );
+        const quote = window.KillexVirtualProducts.priceQuote({id: currency + ":" + item.id, votes: item.votes}, this.owner.profile);
+        prices.append(el("strong", "", quote.label));
+        if (quote.currency === "votes") prices.append(el("span", "", `${number(item.rubles)} ₽`));
         const action = el("button", "sf-button donation-action", "Купить");
         action.type = "button";
         action.setAttribute("aria-label", `Купить: ${item.name}`);
@@ -295,6 +314,7 @@
       if (!Object.hasOwn(catalogs, currency) || this.owner.game.isArena() || this.dialog.open)
         return;
       this.returnWallet = wallet;
+      this.returnButton = wallet ? null : document.activeElement;
       this.returnCurrency = currency;
       this.render(currency);
       this.bonusStatus.textContent = "";

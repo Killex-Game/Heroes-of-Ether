@@ -112,7 +112,7 @@
       this.tabs.hidden = offers.length < 2;
       const offer = offers.find(p => p.id === this.selected) || offers[0];
       this.selected = offer?.id;
-      const renderKey = JSON.stringify([offers, this.selected, profile?.promotionEndsAt, this.preview, offers.map(p => profile?.promotions?.includes(p.id) && profile?.promotionEndsAt?.[p.id] > Date.now() + this.clockOffset)]);
+      const renderKey = JSON.stringify([offers, this.selected, offer && window.KillexVirtualProducts.priceQuote(offer, profile), profile?.promotionEndsAt, this.preview, offers.map(p => profile?.promotions?.includes(p.id) && profile?.promotionEndsAt?.[p.id] > Date.now() + this.clockOffset)]);
       if (renderKey === this.renderKey) { this.updateCountdown(); return; }
       this.renderKey = renderKey;
       this.tabs.replaceChildren();
@@ -159,9 +159,10 @@
       const deadline = el("small", "promotion-deadline");
       if (eligible) deadline.dataset.endsAt = String(profile.promotionEndsAt[offer.id]);
       else deadline.textContent = "Предпросмотр, покупка недоступна";
-      const buy = el("button", "sf-button promotion-buy", "Купить за "+window.KillexVirtualProducts.votesLabel(offer.votes));
+      const quote = window.KillexVirtualProducts.priceQuote(offer, profile);
+      const buy = el("button", "sf-button promotion-buy", "Купить за "+quote.label);
       buy.type = "button";
-      buy.setAttribute("aria-label", "Купить: "+offer.name+" за "+window.KillexVirtualProducts.votesLabel(offer.votes));
+      buy.setAttribute("aria-label", "Купить: "+offer.name+" за "+quote.label);
       window.KillexControls.state(buy, !eligible);
       buy.onclick = () => window.KillexMockPayments.open(offer.id, {
         getProfile:()=>this.owner.getProfile(),
@@ -171,7 +172,7 @@
       const footer = el("div", "promotion-footer");
       const purchase = el("div", "promotion-purchase");
       purchase.append(buy);
-      if (offer.originalVotes) purchase.append(el("del", "promotion-old-price", window.KillexVirtualProducts.votesLabel(offer.originalVotes)));
+      if (quote.previousLabel) purchase.append(el("del", "promotion-old-price", quote.previousLabel));
       footer.append(deadline, purchase);
       card.append(list,footer);
       this.grid.append(card);

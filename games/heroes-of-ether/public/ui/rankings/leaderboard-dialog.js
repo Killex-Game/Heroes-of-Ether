@@ -105,6 +105,8 @@
     }
     confirmJoin(clan) {
       if (this.joinDialog?.open || this.owner.isBusy()) return;
+      const data = this.owner.getData();
+      if (window.KillexDonationUI.offerIfShort(data.profile.wallet, "coins", data.rules.applicationCost)) return;
       const dialog = el("dialog", "social-dialog clan-join-dialog"),
         heading = el("header", "personal-heading"),
         title = el("h2", "", clan.privacy === "open" ? "Вступление в клан" : "Заявка в клан"),
@@ -616,9 +618,7 @@
               ? "Все места заняты"
               : data.profile.level < data.rules.minLevel
                 ? "Нужен 12 уровень"
-                : data.profile.wallet.coins < data.rules.applicationCost
-                  ? "Недостаточно монет"
-                  : "";
+                : "";
           action.dataset.busy = "true";
           action.dataset.unavailable = String(!requested && !!reason);
           action.title = requested ? "При отмене плата возвращается" : reason;

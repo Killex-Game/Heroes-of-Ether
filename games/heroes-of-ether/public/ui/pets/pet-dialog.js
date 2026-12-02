@@ -332,11 +332,10 @@
         "sf-button sf-primary",
       );
       main.dataset.action = owned ? (equipped ? "unequip" : "equip") : "buy";
-      const cannotBuy = !owned && (this.profile?.wallet?.[def.currency] || 0) < this.price(def.id);
       window.KillexControls.state(
         main,
-        !state || cannotBuy || !!this.busy || !!this.pending || !!this.owner.inArena(),
-        !state || cannotBuy || !!this.owner.inArena(),
+        !state || !!this.busy || !!this.pending || !!this.owner.inArena(),
+        !state || !!this.owner.inArena(),
       );
       actions.append(main);
       const food = el("div", "pet-food");
@@ -362,11 +361,10 @@
         "sf-button sf-tertiary",
       );
       buyFood.dataset.action = "food";
-      const cannotBuyFood = (this.profile?.wallet?.crystals || 0) < 100;
       window.KillexControls.state(
         buyFood,
-        !state || cannotBuyFood || !!this.busy || !!this.pending || !!this.owner.inArena(),
-        !state || cannotBuyFood || !!this.owner.inArena(),
+        !state || !!this.busy || !!this.pending || !!this.owner.inArena(),
+        !state || !!this.owner.inArena(),
       );
       const summary = el("div", "pet-care-summary");
       summary.append(food, this.refill);
@@ -545,12 +543,14 @@
       }
     }
     askPurchase(action, petId) {
-      if (this.pending || this.busy) return;
+      if (this.pending || this.busy || this.owner.inArena()) return;
       const def = R.get(petId),
         cost =
           action === "food"
             ? "100 кристаллов"
             : `${number(this.price(petId))} ${currency[def.currency]}`;
+      if (window.KillexDonationUI.offerIfShort(this.profile.wallet, action === "food" ? "crystals" : def.currency,
+          action === "food" ? 100 : this.price(petId))) return;
       this.confirm.replaceChildren();
       const title = el(
         "h2",

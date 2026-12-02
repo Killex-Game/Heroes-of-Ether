@@ -66,13 +66,13 @@
     const at = now(), offers = window.KillexVirtualProducts.eventBannerProducts(profile, at);
     const promos = (profile?.promotions || []).filter(id => profile.promotionEndsAt?.[id] > at)
       .map(id => window.KillexVirtualProducts.get(id, profile)).filter(p => p?.type === "promotion");
-    const newKey = JSON.stringify([offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,p.votes,p.icon,p.rewards])]);
+    const newKey = JSON.stringify([offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,window.KillexVirtualProducts.priceQuote(p,profile).label,p.icon,p.rewards])]);
     const newDeadline = Math.min(...offers.map(offer => offer.endsAt), ...promos.map(p => profile.promotionEndsAt[p.id]));
     const changed = key !== newKey;
     if (changed) {
       key = newKey; started = at;
       period = offers.length || promos.length ? 12000 : 120000;
-      entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.votesLabel(p.votes),
+      entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.priceQuote(p,profile).label,
         image:"assets/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
       product.replaceChildren(...entries.map(makeSlide));
       current = null;

@@ -388,23 +388,23 @@
           this.owner.inArena() ||
           !Number.isSafeInteger(count) ||
           count < 1 ||
-          count > max ||
-          count * control.price > (this.profile?.wallet[currency] || 0),
+          count > max,
         !lite?.active ||
           this.owner.inArena() ||
           !Number.isSafeInteger(count) ||
           count < 1 ||
-          count > max ||
-          count * control.price > (this.profile?.wallet[currency] || 0),
+          count > max,
       );
       window.KillexControls.state(control.amount, !!this.busy || max === 0, max === 0);
     }
     async buyTickets(currency) {
       if (this.busy || !this.owner.isLobby() || this.owner.inArena()) return;
+      const control = this.ticketControls.get(currency);
+      const count = Number(control.amount.value);
+      if (control.buy.disabled || window.KillexDonationUI.offerIfShort(this.profile?.wallet, currency, count * control.price)) return;
       this.busy = true;
       this.update();
       try {
-        const count = Number(this.ticketControls.get(currency).amount.value);
         const data = await this.request("tickets", null, {
           currency,
           quantity: count,

@@ -83,6 +83,9 @@
       this.toast.setAttribute("popover", "manual");
       this.toast.setAttribute("role", "status");
       document.body.append(this.toast);
+      document.addEventListener("killex:profile", ({detail}) => {
+        if (detail?.wallet && this.data?.profile?.id === detail.id) this.data.profile.wallet = detail.wallet;
+      });
       this.tops = new window.KillexTopsUI({
         game,
         getData: () => this.data,
@@ -658,13 +661,14 @@
         img.alt = "кристаллов";
         return img;
       };
+      let editCost = 0;
       const updateCost = () => {
         const renamed =
           !!clan &&
           ["name", "prefix"].some(
             (key) => fields[key].value.normalize("NFKC").trim() !== clan[key],
           );
-        const editCost = clan
+        editCost = clan
           ? (!kit.equal(builder.value, clan.crest) ? kit.EDIT_COST : 0) +
             (renamed ? this.data.rules.renameCost : 0)
           : 0;
@@ -683,9 +687,7 @@
         if (!clan)
           price.textContent = "Герб включён в создание клана. Вместимость - 15 участников.";
         submit.dataset.unavailable = String(
-          lowFunds ||
-            this.data.profile.wallet.coins < cost ||
-            (!clan && this.data.profile.level < this.data.rules.minLevel),
+          !clan && this.data.profile.level < this.data.rules.minLevel,
         );
         validation.textContent = lowFunds
           ? "Для сохранения изменений не хватает кристаллов."
@@ -729,6 +731,7 @@
           return;
         }
         validation.textContent = "";
+        if (window.KillexDonationUI.offerIfShort(this.data.profile.wallet, clan ? "crystals" : "coins", clan ? editCost : cost)) return;
         this.action(clan ? "edit" : "create", {
           clanId: clan?.id,
           name: fields.name.value,

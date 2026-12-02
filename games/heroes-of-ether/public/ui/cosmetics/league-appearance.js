@@ -573,8 +573,7 @@
             selected = active(slot) === id,
             until = appearance?.availableUntil?.[id],
             pack = catalog.interfaceTheme(id),
-            purchasing = !!pack?.price && !allowed && ["theme", "set"].includes(slot),
-            affordable = !purchasing || (profile?.wallet?.[pack.currency] || 0) >= pack.price;
+            purchasing = !!pack?.price && !allowed && ["theme", "set"].includes(slot);
           const testAccess =
             appearance?.testAll === true ||
             (!catalog.accountFrame(id) && !catalog.rankFrame(id) && !!testing(slot));
@@ -594,12 +593,10 @@
             !!this.pending ||
               !profile ||
               (!allowed && !purchasing) ||
-              !affordable ||
               selected ||
               this.owner.isProfileOnArena(),
             !profile ||
               (!allowed && !purchasing) ||
-              !affordable ||
               selected ||
               this.owner.isProfileOnArena(),
           );
@@ -615,8 +612,6 @@
                   ? "Применить набор"
                   : "Выбрать";
           action.setAttribute("aria-pressed", String(selected));
-          action.title =
-            purchasing && !affordable ? "Недостаточно " + currencyNames[pack.currency] : "";
           action.setAttribute(
             "aria-label",
             purchasing
@@ -748,6 +743,8 @@
     }
     async save(slot, themeId, action) {
       if (this.pending || !this.owner.isLobby() || this.owner.isProfileOnArena()) return;
+      const pack = action === "buy" && catalog.interfaceTheme(themeId);
+      if (pack && window.KillexDonationUI.offerIfShort(this.profile?.wallet, pack.currency, pack.price)) return;
       if (["avatarFrame", "arenaFrame", "frames", "set"].includes(slot))
         this.galleries.get(slot).root.append(this.status);
       const controller = new AbortController(),

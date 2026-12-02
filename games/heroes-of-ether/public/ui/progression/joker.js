@@ -156,8 +156,11 @@
     if(!battle)music("lobby");
   }
   $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
-  $("boost").onclick=()=>message("Покупка множителя","Купить тройной множитель драгоценных камней на "+boostTerm()+" за 250 эфира?",
-    [["Нет",null],["Да",()=>command("boost")]]);
+  $("boost").onclick=()=>{
+    if (parent.JokerTransition?.offerEtherTopUp(window, state?.ether, 250)) return;
+    message("Покупка множителя","Купить тройной множитель драгоценных камней на "+boostTerm()+" за 250 эфира?",
+      [["Нет",null],["Да",()=>command("boost")]]);
+  };
   const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
     {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/event-specials/magician_card.webp":"assets/boosters/png/"+id+".png"}});
   let promptedPurchase=null;

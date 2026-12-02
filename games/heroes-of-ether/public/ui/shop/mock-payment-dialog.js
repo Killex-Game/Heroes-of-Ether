@@ -115,7 +115,7 @@
           ? ". До " + new Date(profile.roulette.lite.endsAt).toLocaleString("ru-RU")
           : ". Срок действия: бессрочно";
       this.recipient.textContent = profile.name;
-      this.price.textContent = window.KillexVirtualProducts.votesLabel(product.votes);
+      this.price.textContent = window.KillexVirtualProducts.priceQuote(product, profile).label;
       this.status.textContent = this.requestId
         ? "Предыдущая операция не получила ответа. Проверь её результат - повторного начисления не будет."
         : "Товар будет начислен только после подтверждения.";
