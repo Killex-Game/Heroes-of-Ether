@@ -38,6 +38,33 @@ function comparable(data) {
   return copy;
 }
 
+test("full clan settlement reuses only a previously checked immutable profile", t=>{
+  const competition=require("../../src/server/clans/clan-competition-service");
+  const chests=require("../../src/server/clans/clan-chest-rewards");
+  const store=new ProfileStore({now:()=>AT});
+  store.open();store.open();
+  const recalculate=(world,profiles,validatedPrevious)=>competition.capture(
+    {...world,competition:structuredClone(world.competition),profiles},
+    world,AT,{incremental:true,validatedPrevious});
+  const initial=recalculate(store.data,store.data.profiles,false);
+  const inspect=t.mock.method(chests,"validate");
+  const verify=(profiles,trusted)=>recalculate(initial,profiles,trusted);
+  const keys=Object.keys(initial.profiles);
+  verify(initial.profiles,true);
+  assert.equal(inspect.mock.callCount(),0);
+  const changed={...initial.profiles,[keys[0]]:structuredClone(initial.profiles[keys[0]])};
+  verify(changed,true);
+  assert.equal(inspect.mock.callCount(),1);
+  inspect.mock.resetCalls();verify(initial.profiles,false);
+  assert.equal(inspect.mock.callCount(),keys.length);
+  const corrupt=structuredClone(initial.profiles[keys[0]]);
+  corrupt.activity.chatAccepted=-1;
+  assert.throws(()=>verify({...initial.profiles,[keys[0]]:corrupt},true),/чата/);
+  delete corrupt.activity.chatAccepted;
+  corrupt.clanChests={items:[{id:"duplicate"},{id:"duplicate"}],notices:[]};
+  assert.throws(()=>verify({...initial.profiles,[keys[0]]:corrupt},true),/сундуки/);
+});
+
 test("daily projections do not schedule a second personal capture for unchanged Easter inputs", () => {
   let at = AT;
   const full = new ProfileStore({now: () => at});

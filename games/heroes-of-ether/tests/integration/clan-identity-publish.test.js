@@ -16,15 +16,28 @@ test("clan writes immediately refresh affected arena members, not unrelated play
     Cookie:`sferorumiya_session=${auth.token}`,"Content-Type":"application/json"},body:JSON.stringify(body)});
     const value=await response.json();assert.equal(response.status,200,JSON.stringify(value));return value;};
   const clan=(auth,body)=>api(auth,"/api/clans/action",{requestId:randomUUID(),...body});
-  const head=player(),a=player(),b=player(),unrelated=player();
+  const head=player(),a=player(),b=player(),unrelated=player(),founder=player();
   await clan(head,{action:"create",name:"Нагрузочный клан",prefix:"LOAD",emblem:"astral",privacy:"open"});
   const id=profiles.find(head.token).clanId;
   for(const auth of [a,b])await clan(auth,{action:"apply",clanId:id});
+  profiles.transact(b.token,randomUUID(),"test-social-notice",p=>{
+    p.social={marriage:null,gifts:[],inviteReadyAt:0,invitations:[
+      {id:randomUUID(),fromId:founder.profile.id,at,until:at+3600000}]};
+  });
   const connect=async auth=>{const reservation=await api(auth,"/api/arena-reservations",{requestId:randomUUID()});
     const ws=new WebSocket(base.replace("http:","ws:")+reservation.wsPath,[`ticket.${reservation.ticket}`],{headers:{Cookie:`sferorumiya_session=${auth.token}`}});
     sockets.push(ws);const messages=[];ws.on("message",raw=>messages.push(JSON.parse(raw)));await once(ws,"open");
     const drain=async()=>{const done=once(ws,"pong");ws.ping();await done;};await drain();messages.length=0;return {ws,messages,drain};};
   const connected=await Promise.all([a,b,unrelated].map(connect));
+  const create={action:"create",requestId:randomUUID(),name:"Второй клан",prefix:"NEXT",emblem:"astral",privacy:"open"};
+  await clan(founder,create);
+  await Promise.all(connected.map(c=>c.drain()));
+  const messages=connected.map(c=>c.messages.filter(m=>m.type==="profile"));
+  assert.deepEqual(messages.map(rows=>rows.length),[0,1,0]);
+  assert.equal(messages[1][0].profile.social.invitations[0].from.clanPrefix,"NEXT");
+  const repeated=await clan(founder,create);assert.equal(repeated.replay,true);
+  await Promise.all(connected.map(c=>c.drain()));
+  assert.deepEqual(connected.map(c=>c.messages.filter(m=>m.type==="profile").length),[0,1,0]);
   const operation=async(body,expected)=>{
     for(const c of connected)c.messages.length=0;
     const result=await clan(head,{clanId:id,...body});await Promise.all(connected.map(c=>c.drain()));

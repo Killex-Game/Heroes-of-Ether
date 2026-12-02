@@ -480,6 +480,8 @@ function writableProfiles(data) {
   };
 }
 const capturedStates = new WeakSet();
+// Proof applies only to this exact immutable profile, after both checks completed.
+const checkedCompetitionProfiles = new WeakSet();
 function unchangedClanParticipation(next, previous) {
   if (next === previous) return true;
   const ids = Object.keys(next);
@@ -671,9 +673,11 @@ function capture(next, previous, at, { incremental = false, validatedPrevious = 
     activity.leagueEvent(byId.get(p.id), "kills", gain, at);
     addScores(state, c, p.id, gain);
   }
-  for (const p of Object.values(data.profiles)) {
+  for (const [key, p] of Object.entries(data.profiles)) {
+    if (incremental && validatedPrevious && p === previous.profiles[key] && checkedCompetitionProfiles.has(p)) continue;
     chests.validate(p);
     if (p.activity) activity.validateActivity(p);
+    if (incremental) checkedCompetitionProfiles.add(p);
   }
   validate(data);
   capturedStates.add(data.competition);

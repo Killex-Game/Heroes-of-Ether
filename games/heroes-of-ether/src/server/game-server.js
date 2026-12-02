@@ -3,6 +3,7 @@
 const http = require("node:http");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
+const { isDeepStrictEqual } = require("node:util");
 const { randomUUID } = require("node:crypto");
 const WebSocket = require("ws");
 const { Arena, RULES, massLimitForLevel, cleanName } = require("./arena/arena-simulation");
@@ -434,7 +435,13 @@ function createGameServer({
       ws.close(4003, "Account blocked");
     }
   }
-  function syncIdentities(previousWorld = null) {
+  function syncIdentities(previousWorld = null, clanCreated = false) {
+    // Creating a clan can copy every clan while preparing competition rewards.
+    // Compare each copied clan once. Keep broad refreshes across calendar changes.
+    const sameClans = clanCreated && previousWorld &&
+      isDeepStrictEqual(previousWorld.competition, profiles.data.competition) &&
+      isDeepStrictEqual(previousWorld.clanQuests?.calendarSchedule, profiles.data.clanQuests?.calendarSchedule)
+      ? new Map() : null;
     let changed = false;
     for (const [id, ws] of profileConnections) {
       const profile = profiles.byId(id),
@@ -445,8 +452,16 @@ function createGameServer({
         // Global competition refreshes still use the unconditional path.
         if (previousWorld) {
           const previous = profiles.byId(id, previousWorld);
-          if (previous === profile && previousWorld.clans[previous?.clanId] ===
-              profiles.data.clans[profile.clanId]) continue;
+          if (previous === profile) {
+            const clanId = profile.clanId;
+            const before = previousWorld.clans[clanId], current = profiles.data.clans[clanId];
+            if (before === current) continue;
+            // Social notices and partners can contain the identities of other players.
+            if (sameClans && !profile.social) {
+              if (!sameClans.has(clanId)) sameClans.set(clanId, isDeepStrictEqual(before, current));
+              if (sameClans.get(clanId)) continue;
+            }
+          }
         }
         Object.assign(player, profiles.identity(profile));
         safeSend(ws, JSON.stringify({ type: "profile", profile: profiles.view(profile) }));
@@ -1225,7 +1240,7 @@ function createGameServer({
                                       ? profiles.openChest(token, body.chestId, body.requestId)
                                       : clans.mutate(token, body);
           observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
-          if (req.url === "/api/clans/action") syncIdentities(clanWorldBefore);
+          if (req.url === "/api/clans/action") syncIdentities(clanWorldBefore, body.action === "create");
           return reply(200, result);
         }
         if (req.url === "/api/shop/buy" && req.method === "POST") {
