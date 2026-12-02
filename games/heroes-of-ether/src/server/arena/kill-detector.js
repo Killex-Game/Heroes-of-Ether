@@ -84,11 +84,12 @@ class KillDetector {
       const world=batch?.next||this.profiles.data,index=profileKeys(world.profiles),key=index.get(id),p=world.profiles[key];
       if(!p||p.testBot||p.kill?.status==='new'||(p.kill&&this.now()-p.kill.createdAt<RETRY))return {finish:()=>false};
       const at=this.now(),record={id:randomUUID(),version:1,status:'new',createdAt:at,...evidence};
+      validate(record);
       const draft={...p,revision:p.revision+1,kill:record};
       const changed=batch&&replaceBatchProfile(batch,world,key,draft);
       const table=changed?.profiles||Object.assign(copyRecord(world.profiles),{[key]:draft});
       if(!changed)deltas.remember(table,world.profiles,[key],true);remember(table,index);
-      const next={...(changed||world),profiles:table};validate(record);
+      const next={...(changed||world),profiles:table};
       if(batch)batch.next=next;else this.profiles.save(next,at);
       return {finish:()=>true};
     };

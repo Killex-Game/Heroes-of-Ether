@@ -33,12 +33,15 @@ function cadence(s,key,at,wallAt) {
   if(at-c.start<WINDOW)return null;
   const m=median(c.intervals),tolerance=Math.max(8,m*.015);
   const regular=c.intervals.filter(n=>Math.abs(n-m)<=tolerance).length/c.intervals.length;
-  const sample={start:wallAt-(at-c.start),end:wallAt,count:c.count,medianIntervalMs:m,
+  const sample={start:c.start,end:at,count:c.count,medianIntervalMs:m,
     toleranceMs:round(tolerance),regularFraction:round(regular),eventsSha256:digest(c.intervals)};
   if(c.count>=13&&m>=100&&m<=5000&&regular>=.95)c.samples.push(sample);else c.samples=[];
   c.start=at;c.count=1;c.intervals=[];
   if(c.samples.length<3)return null;
-  const samples=c.samples.splice(0);
+  // Project all boundaries onto the same clock reading. Adjacent samples
+  // share a boundary even if the system clock was adjusted between them.
+  const offset=wallAt-at;
+  const samples=c.samples.splice(0).map(w=>({...w,start:w.start+offset,end:w.end+offset}));
   return envelope({kind:'manual-cadence',command:key,samples});
 }
 function route(s,message,at,wallAt,width,height) {

@@ -58,6 +58,32 @@ test('fast sustained manual cadence retains the full evidence window',()=>{
  const r=runner();for(let at=0;at<200000;at+=200)r.send(at,{type:'split'});
  assert.equal(r.cases.length,1);assert.equal(r.cases[0].patternEvidence.samples[0].count,301);
 });
+test('wall time drift preserves the continuity of monotonic evidence windows', () => {
+ const r = runner();
+ for (let at=0; at<240000; at+=1000) {
+   r.send(at,{type:'split'},{wallAt:epoch+at-(at>=90000 ? 1 : 0)});
+ }
+ assert.equal(r.cases.length,1);
+ const samples=r.cases[0].patternEvidence.samples;
+ assert.equal(samples[1].start,samples[0].end);
+ assert.equal(samples[2].start,samples[1].end);
+ assert.equal(samples[2].end,epoch+182000-1);
+});
+test('invalid review evidence cannot mutate an earlier action in the same pending write', async () => {
+ const {createProfileBatch,replaceBatchProfile,sealProfileBatch}=require('../../src/server/profiles/profile-batch');
+ const player={id:randomUUID(),revision:1,coins:10};
+ const world={profiles:{player}};
+ const batch=createProfileBatch(world);
+ const credited={...player,revision:2,coins:11};
+ batch.next=replaceBatchProfile(batch,world,'player',credited);
+ const actionQueue={use(action){try{action.prepare(batch).finish();}catch(error){action.fail(error);}}};
+ const detector=new KillDetector({profiles:{data:world,journal:true},actionQueue,now:()=>epoch});
+ await assert.rejects(detector.report(player.id,{reason:'arena-repeated-patterns'}),/Kill/);
+ assert.strictEqual(batch.next.profiles.player,credited);
+ assert.equal(batch.next.profiles.player.coins,11);
+ assert.equal(world.profiles.player.coins,10);
+ sealProfileBatch(batch);
+});
 test('burst review does not join past lives or count stale commands or server stalls',()=>{
  const detector=new KillDetector({profiles:{data:{}},now:()=>epoch}), s=detector.session();
  const cmd=spawnSerial=>({type:'useBooster',boosterId:'rocket',spawnSerial,requestId:randomUUID()});
