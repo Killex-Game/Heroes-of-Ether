@@ -53,6 +53,50 @@ test("Instant secret chest gives the actual prize once with seven occupied slots
   assert.throws(()=>f.run({...request,destination:"store"}),/уже использован/);
 });
 
+test("Lite grants one separate ticket on opening, including VIP and replay after the offer ends",t=>{
+  const f=setup(), secret=require("../../src/server/shop/secret-chest");
+  const lite=require("../../src/server/accounts/lite-account");
+  const slots=[{coins:50},{crystals:15},{coins:1},{crystals:1},{greatness:1},{vipHours:1}];
+  t.mock.method(secret,"draw",()=>({slots}));
+  const endsAt=monday+60000, config={events:[{id:"lite-test",startsAt:monday,endsAt}],testEnabled:false};
+  f.store.rouletteConfig=config;
+  lite.activate(f.p(),config,monday,"lite-test");
+  const start=f.p().roulette.tickets;
+  const order=destination=>({...f.input("secret",[{id:"hook",count:1000}]),destination});
+  f.p().inventory.hook=3000;
+  f.run(order("store"));
+  const chestId=f.p().clanChests.items.at(-1).id;
+  const action=type=>({action:type,chestId,requestId:randomUUID()});
+  f.store.clanChestAction(f.token,action("prepare"));
+  const preview=require("../../src/server/clans/clan-chest-rewards").view(f.p(),monday,config).items.find(c=>c.id===chestId).reward;
+  assert.equal(preview.tickets,1); assert.equal(preview.slots.length,6); assert.equal(f.p().roulette.tickets,start);
+  const open=action("open");
+  f.store.clanChestAction(f.token,open); f.store.clanChestAction(f.token,open);
+  assert.equal(f.p().roulette.tickets,start+1);
+  const instant=order("open"), result=f.run(instant);
+  assert.equal(result.chestReward.tickets,1); assert.equal(result.chestReward.slots.length,6);
+  assert.equal(f.p().roulette.tickets,start+2);
+  f.setTime(endsAt);
+  assert.deepEqual(f.run(instant).chestReward,result.chestReward);
+  assert.equal(f.run(order("open")).chestReward.tickets,undefined);
+  assert.equal(f.p().roulette.tickets,start+2);
+});
+
+test("VIP and Premium separately or together do not multiply secret chest tickets",()=>{
+  const lite=require("../../src/server/accounts/lite-account");
+  for (const vip of [false,true]) for(const premium of [false,true]) for(const withLite of [false,true]) {
+    const f=setup();
+    f.store.rouletteConfig={events:[{id:"fixed",startsAt:monday,endsAt:monday+60000}]};
+    f.p().account={...require("../../src/server/accounts/account-benefits").fresh(),
+      vipUntil:vip?monday+60000:0,premiumUntil:premium?monday+60000:0};
+    if(withLite) lite.activate(f.p(),f.store.rouletteConfig,monday,"fixed");
+    const before=f.p().roulette.tickets;
+    const result=f.run({...f.input("secret",[{id:"hook",count:800},{id:"freeze",count:200}]),destination:"open"});
+    assert.equal(result.chestReward.tickets||0,Number(withLite));
+    assert.equal(f.p().roulette.tickets-before,Number(withLite));
+  }
+});
+
 function setup(){
   let now = monday;
   const store = new ProfileStore({now:()=>now}), u = store.open(), p = () => store.find(u.token);

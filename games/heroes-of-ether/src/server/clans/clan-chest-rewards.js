@@ -214,12 +214,12 @@ function view(p, at, config, manager) {
         ...(treasury.battleClaim(x) && {battleClaim:true}),
         ...chestTypes[x.tier],
         chestName: chestTypes[x.tier].name,
-        ...(x.secretPrize && { reward: secretChest.preview(x.id, x.secretPrize) }),
+        ...(x.secretPrize && { reward: secretChest.preview(x.id, x.secretPrize, bonuses.ticketBonus(p,config,at)) }),
         ...(x.reward ? { reward: bonuses.preview(currentReward(x), p, config, at, manager, "clan") } : {}),
       })),
   };
 }
-function act(p, action, id, at) {
+function act(p, action, id, at, config) {
   treasury.fill(p, at);
   const c = inventory(p);
   if (action === "dismiss") {
@@ -238,6 +238,8 @@ function act(p, action, id, at) {
     if (action === "prepare") { item.secretPrize ||= secretChest.draw(); return; }
     if (action !== "open" || !item.secretPrize) throw new BoosterError("Сначала открой секретный сундук.", 409);
     const reward = secretChest.preview(id, item.secretPrize);
+    const tickets = bonuses.ticketBonus(p,config,at);
+    if (tickets) require("../accounts/lite-account").grantTickets(p,tickets);
     for (const key of ["coins", "crystals"]) p.wallet[key] = add(p.wallet[key], reward[key]);
     p.greatness = add(p.greatness, reward.greatness);
     for (const [key, count] of Object.entries(reward.items)) p.inventory[key] = add(p.inventory[key] || 0, count);

@@ -47,6 +47,7 @@
   const journalPanels = new window.KillexJournalPanels({api});
   const events = new window.KillexEventManager({ api });
   const clanSeasons = new window.KillexClanSeasons({api});
+  const avatarPacks = new window.KillexAvatarPacks({api});
   const weekendPromotions = new window.KillexWeekendPromotions({api});
   const content = new window.KillexContentManager({ api });
   const maintenancePanel = new window.KillexMaintenancePanel({ api });
@@ -74,6 +75,7 @@
       if (id === "trash") trash.load();
       if (id === "maintenance") maintenancePanel.load();
       if (id === "events") {events.load().catch(fail);clanSeasons.load();}
+      if (id === "avatarPacks") avatarPacks.load();
       if (id === "friday") weekendPromotions.load();
       if (id === "moderators") securityUI.load().catch(fail);
       if (id === "feedback") feedbackPanel.load();
@@ -105,6 +107,7 @@
     journalPanels.lock();
     events.lock();
     clanSeasons.lock();
+    avatarPacks.lock();
     weekendPromotions.lock();
     content.lock();
     maintenancePanel.lock();

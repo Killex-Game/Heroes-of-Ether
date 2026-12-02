@@ -17,7 +17,7 @@
       disc = el("span", "avatar-disc"),
       img = el("img");
     const identity = window.KillexIdentity;
-    const skin = identity.allSkins.find((item) => item.id === p.skinId) || identity.skins[0];
+    const skin = identity.lookupSkin(p.skinId) || identity.skins[0];
     if (skin.variants)
       // A portrait enlarged by its caller needs a matching source, including
       // the 2x variant selected by setSkinImage on high-density screens.

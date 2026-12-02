@@ -632,6 +632,17 @@ function createGameServer({
             if (req.method === 'POST') { const body = await jsonBody(req); requireRunning(); actorProfile(); return reply(200, await security.manage(body, req)); }
             return reply(405, { error: 'Метод недоступен.' });
           }
+          if (adminUrl.pathname === "/api/admin/avatar-packs") {
+            const packs = require("./shop/event-avatar-packs");
+            if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Доступно владельцу.",403);
+            if (req.method === "GET") return reply(200,packs.adminView(profiles.data));
+            if (req.method === "POST") {
+              const body = await adminBody(req,16000);
+              if (!commitProgress()) throw new BoosterError("Прогресс ещё сохраняется.",503);
+              return reply(200,await packs.apply(profiles,ownerAccess,actorProfile(),body,newsMedia));
+            }
+            return reply(405,{error:"Метод недоступен."});
+          }
           if(adminUrl.pathname==='/api/admin/weekend-promotions'){
             const service=require('./shop/weekend-editor');
             if(req.method==='GET')return reply(200,service.view(profiles));
@@ -978,6 +989,9 @@ function createGameServer({
           });
         }
         const apiUrl = new URL(req.url, "http://localhost");
+        if (apiUrl.pathname === "/api/avatar-packs" && req.method === "GET") {
+          return reply(200,require("./shop/event-avatar-packs").storefront(profiles.data));
+        }
         if (apiUrl.pathname === "/api/hall-of-fame" && req.method === "GET") {
           requireLobby(sessionToken(req));
           return reply(

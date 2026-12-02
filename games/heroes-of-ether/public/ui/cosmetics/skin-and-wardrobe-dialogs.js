@@ -182,7 +182,7 @@
       this.emptySets = el(
         "p",
         "cosmetics-muted",
-        "Наборы открываются после покупки в магазине, с VIP или Premium. В каждом наборе 5 аватарок.",
+        "Наборы открываются после покупки в магазине, с VIP или Premium. Состав набора можно посмотреть в магазине.",
       );
       this.sets.append(el("h3", "", "Мои наборы"), this.emptySets);
       this.accountSets = el("div", "account-skin-sets");
@@ -225,7 +225,7 @@
       }
     }
     renderSelection() {
-      const skin = window.KillexIdentity.allSkins.find((s) => s.id === this.owner.getSkin());
+      const skin = window.KillexIdentity.lookupSkin(this.owner.getSkin(), this.profile?.avatarPackPurchases?.flatMap(p=>p.members).find(m=>m.id===this.owner.getSkin())?.name);
       if (!skin) return;
       this.selectedName.textContent = skin.name;
       if (this.wardrobeImage) setSkinImage(this.wardrobeImage, skin, 512);
@@ -367,6 +367,9 @@
             skins: identity.collectionSkins.filter((s) => s.collection === c.id),
           })),
       );
+      for (const pack of this.profile?.avatarPackPurchases || []) {
+        sets.push({id:pack.id, name:pack.name, skins:pack.members.map(m => identity.lookupSkin(m.id,m.name))});
+      }
       const inSets = new Set(sets.flatMap(set => set.skins.map(s => s.id)));
       const granted = identity.allSkins.filter(s => this.profile?.grantedSkins?.includes(s.id) && !inSets.has(s.id));
       if (granted.length) sets.push({ id: "gifts", name: "Подарочные аватары", skins: granted });
@@ -517,16 +520,16 @@
       copy.append(
         el("span", "cosmetics-eyebrow", "Коллекции обликов"),
         el("h3", "", "Наборы скинов"),
-        el("p", "cosmetics-muted", "В каждом наборе пять персонажей. Коллекция остаётся у тебя навсегда."),
+        el("p", "cosmetics-muted", "Купленная коллекция остаётся у тебя навсегда."),
       );
       header.append(copy, button("sf-button", "В гардероб", onCollection));
       root.append(header);
       const controls = [];
-      for (const collection of window.KillexSkinCollections.collections) {
+      const makeCard = collection => {
         const card = el("article", "skin-set-preview skin-collection-preview");
         card.dataset.collectionId = collection.id;
         const heading = el("div", "skin-collection-heading");
-        heading.append(el("h3", "", collection.name), el("span", "skin-pack-count", "5 скинов"));
+        heading.append(el("h3", "", collection.name), el("span", "skin-pack-count", "Аватарок - " + collection.members.length));
         const stage = el("div", "skin-collection-portraits");
         for (const member of collection.members) {
           const portrait = el("figure", "skin-collection-portrait"),
@@ -556,7 +559,7 @@
         controls.push((profile, pending, blocked, at) => {
           const discount = window.KillexClanRules.currentDiscount(profile?.seasonBenefits, at);
           const price = window.KillexClanRules.discountedPrice(collection.price, discount);
-          owned = !!profile?.purchasedSkinCollections?.includes(collection.id);
+          owned = !!(profile?.purchasedSkinCollections?.includes(collection.id) || profile?.avatarPackPurchases?.some(p => p.id === collection.id));
           text.textContent = owned
             ? "В гардероб"
             : "Купить " + price.toLocaleString("ru-RU");
@@ -570,7 +573,17 @@
         });
         card.append(heading, stage, footer);
         root.append(card);
-      }
+      };
+      let renderedRevision = -1;
+      root.setCatalog = ({revision, hidden, packs}) => {
+        if (renderedRevision === revision) return;
+        renderedRevision = revision;
+        root.replaceChildren(header);
+        controls.length = 0;
+        window.KillexSkinCollections.collections.filter(c => !hidden.includes(c.id)).forEach(makeCard);
+        packs.forEach(makeCard);
+      };
+      root.setCatalog({revision:0,hidden:[],packs:[]});
       root.update = (profile, pending, blocked, at = Date.now()) =>
         controls.forEach((update) => update(profile, pending, blocked, at));
       return root;

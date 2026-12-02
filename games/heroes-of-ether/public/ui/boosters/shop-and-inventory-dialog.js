@@ -591,6 +591,7 @@
       if (mode === "shop" && this.game.isArena()) return;
       this.chestCategory = "treasury";
       this.mode = mode;
+      if (mode === "shop" && this.shopCategory === "skins") this.refreshAvatarPacks();
       this.title.textContent =
         mode === "shop"
           ? "Магазин"
@@ -881,10 +882,21 @@
       }
       this.accessoryShop.replaceChildren(fragment);
     }
+    async refreshAvatarPacks() {
+      const turn = this.avatarCatalogTurn = (this.avatarCatalogTurn || 0) + 1;
+      try {
+        const catalog = await fetchJson("/api/avatar-packs",{cache:"no-store"});
+        if (this.avatarCatalogTurn !== turn) return;
+        this.skinShop.setCatalog(catalog);
+        this.render();
+      } catch (error) {
+        if (this.avatarCatalogTurn === turn && this.shopCategory === "skins") this.status(error.message,true);
+      }
+    }
     async buySkinCollection(item) {
       if (this.skinCollectionPurchase || this.purchasesBlocked()) return;
       if (this.offerCosmeticTopUp(item)) return;
-      const operation = { collectionId: item.id, requestId: requestId() };
+      const operation = { collectionId: item.id, ...(item.version && {packVersion:item.version}), requestId: requestId() };
       this.skinCollectionPurchase = operation;
       this.render();
       this.status("");
@@ -906,6 +918,7 @@
       } catch (error) {
         if (error.code === "ARENA_ACTIVE") this.serverInArena = true;
         if (!this.openTopUpForDeclinedPurchase(error, item.currency)) this.status(error.message, true);
+        await this.refreshAvatarPacks();
         if (!error.serverResponse) await this.load(true).catch(() => {});
       } finally {
         this.skinCollectionPurchase = null;

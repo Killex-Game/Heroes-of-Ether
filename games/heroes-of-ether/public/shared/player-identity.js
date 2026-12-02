@@ -663,9 +663,18 @@
     return Object.freeze({ id, name, ownerGift: true, variants, arena: variants[1024] });
   }));
   const allSkins = Object.freeze([...skins, ...accountSkins, ...themeSkins, ...collectionSkins, ...ownerGiftSkins]);
+  const baseById = new Map(allSkins.map(s => [s.id,s]));
+  const uploadedSkin = id => typeof id === "string" && /^portrait-[a-f0-9]{64}$/.test(id);
+  function lookupSkin(id, name = "Портрет") {
+    const base = baseById.get(currentSkinId(id));
+    if (base) return base;
+    if (!uploadedSkin(id)) return null;
+    const url = "/news-media/" + id.slice(9) + ".png";
+    return {id,name,ownerGift:true,variants:{512:url},arena:url};
+  }
   // Один каталог путей для миниатюр, профиля, гардероба и большого портрета.
   const resolveSkin = (skin) =>
-    (typeof skin === "string" ? allSkins.find((item) => item.id === currentSkinId(skin)) : skin) || skins[0];
+    (typeof skin === "string" ? lookupSkin(skin) : skin) || skins[0];
   const skinSource = (skin, size = 256) => {
     skin = resolveSkin(skin);
     if (!skin.variants) skin = skins[0];
@@ -773,7 +782,7 @@
     currentSkinId,
     retiredSkinReplacements,
     themeSkins,
-    allSkins,
+    allSkins, lookupSkin, uploadedSkin,
     collectionSkins,
     ownerGiftSkins,
     skinSource,
@@ -784,9 +793,9 @@
     formatDuration,
     medalText,
     createMedal,
-    validSkin: (id) => allSkins.some((s) => s.id === id),
+    validSkin: (id) => baseById.has(id) || uploadedSkin(id),
     skinAllowed: (id, account, unlockedThemes = [], purchasedCollections = [], grantedSkins = []) => {
-      const skin = allSkins.find((s) => s.id === id);
+      const skin = lookupSkin(id);
       return (
         !!skin &&
         (grantedSkins.includes(id) || (!skin.ownerGift && (!skin.tier || !!account?.[skin.tier]) &&

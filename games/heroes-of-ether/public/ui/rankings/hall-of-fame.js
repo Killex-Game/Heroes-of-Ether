@@ -233,7 +233,7 @@
       const disc = el("span", "hall-avatar " + cls);
       const img = el("img");
       const identity = window.KillexIdentity;
-      const skin = identity.allSkins.find((s) => s.id === hero.skinId) || identity.skins[0];
+      const skin = identity.lookupSkin(hero.skinId) || identity.skins[0];
       if (skin.variants) identity.setSkinImage(img, skin, 512);
       else img.src = skin.arena;
       img.alt = "";

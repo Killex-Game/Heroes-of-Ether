@@ -540,3 +540,13 @@ dialog::backdrop {
 .owner-player-editor .section-title { gap: 12px; flex-wrap: wrap; }
 .owner-player-editor form { display: grid; gap: 14px; }
 .owner-player-editor p { overflow-wrap: anywhere; }
+.avatar-pack-row, .avatar-pack-picker { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 10px 0; }
+.avatar-pack-row { align-items: center; border-bottom: 1px solid #645b7355; }
+.avatar-pack-row strong { flex: 1 1 16rem; }
+.avatar-pack-form { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(14rem,100%),1fr)); gap: 12px; }
+.avatar-pack-form label { display: grid; gap: 5px; min-width: 0; }
+.avatar-pack-form input, .avatar-pack-form select { max-width: 100%; }
+.avatar-pack-picker, .avatar-pack-members, .avatar-pack-form [role=status] { grid-column: 1 / -1; }
+.avatar-pack-members { display: flex; gap: 12px; flex-wrap: wrap; }
+.avatar-pack-members > div { display: grid; justify-items: center; align-content: start; gap: 6px; max-width: 10rem; overflow-wrap: anywhere; }
+.avatar-pack-members img, .avatar-pack-picker img { object-fit: contain; border-radius: 50%; }

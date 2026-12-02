@@ -10,7 +10,9 @@
       this.skins=new Map(identity.allSkins.map(s=>[s.id,s]));this.entries=new Map();
     }
     get(id,diameter) {
-      const skin=this.skins.get(id);if(!skin)return null;
+      let skin=this.skins.get(id);
+      if (!skin && this.identity.uploadedSkin?.(id)) { skin=this.identity.lookupSkin(id); this.skins.set(id,skin); }
+      if(!skin)return null;
       const required=Number.isFinite(diameter)?Math.max(0,diameter)*1.2:256;
       const size=required<=256?256:required<=512?512:1024;
       let entry=this.entries.get(id);

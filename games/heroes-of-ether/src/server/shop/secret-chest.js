@@ -85,8 +85,8 @@ function totals(prize) {
 function describePrize(prize) {
   return (prize.slots || legacySlots(prize)).map(describe).join(" - ");
 }
-function preview(id, prize) {
+function preview(id, prize, tickets = 0) {
   const {coins = 0, crystals = 0, greatness = 0, vipHours = 0, ...items} = totals(prize);
-  return {id,coins,crystals,greatness,vipMs:vipHours * 3600000,items,...(prize.slots && {slots:prize.slots})};
+  return {id,coins,crystals,greatness,...(tickets && {tickets}),vipMs:vipHours * 3600000,items,...(prize.slots && {slots:prize.slots})};
 }
 module.exports = {draw,valid,totals,preview,describePrize};

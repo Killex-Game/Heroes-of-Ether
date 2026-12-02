@@ -63,7 +63,7 @@
           ? Math.max(0, Math.min(100, Math.round(value))) : saved[key] === false ? 0 : 100;
         preferences[key] = preferences[key + "Volume"] > 0;
       }
-      if (SKINS.some((s) => s.id === saved.previewSkin))
+      if (window.KillexIdentity.validSkin(saved.previewSkin))
         preferences.previewSkin = saved.previewSkin;
     }
   } catch (_) {
@@ -1983,7 +1983,7 @@
     ui.previewName.textContent = event.detail.name;
   });
   function showSkin(id, save = true) {
-    const selected = SKINS.find((s) => s.id === id) || SKINS[0];
+    const selected = window.KillexIdentity.lookupSkin(id) || SKINS[0];
     preferences.previewSkin = selected.id;
     for (const target of [$("lobbySkin"), $("profileSkin")]) {
       if (!target.getAttribute("src")) target.hidden = true;
@@ -1995,7 +1995,8 @@
     document.dispatchEvent(new CustomEvent("killex:skin-selected", { detail: selected.id }));
   }
   function cycleSkin(delta) {
-    const available = SKINS.filter((s) =>
+    const uploads = (boosterUI?.profile?.grantedSkins || []).filter(window.KillexIdentity.uploadedSkin).map(id => window.KillexIdentity.lookupSkin(id));
+    const available = [...SKINS,...uploads].filter((s) =>
       window.KillexIdentity.skinAllowed(
         s.id,
         boosterUI?.profile?.account,
