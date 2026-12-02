@@ -96,6 +96,21 @@
     for (let i=2;i<tuple.length;i++) if (tuple[i]!==old[i]) return tuple;
     return tuple[0]===old[0] && tuple[1]===old[1] ? 0 : [tuple[0],tuple[1]];
   }
+  function changedFood(current, previous) {
+    const length = current.length;
+    // A different length must be sent, even an empty array after truncation.
+    let changes = length === previous.length ? undefined : new Array(length);
+    for (let i=0; i<length; i++) {
+      const change = changedTuple(current[i], previous[i]);
+      if (!changes) {
+        if (change === 0) continue;
+        changes = new Array(length);
+        changes.fill(0, 0, i);
+      }
+      changes[i] = change;
+    }
+    return changes;
+  }
   function motionUpdate(update, base) {
     const players=update.players.map(([x,y,parts,...status],i)=>{
       const old=base.parts[i];
@@ -106,13 +121,7 @@
     // Number is a previous ordinal. A new numeric ID is escaped explicitly.
     const shots=update.shots.map(([id,...shot])=>[
       base.shotOrdinals.get(id) ?? (typeof id==="number"?[id]:id), ...shot]);
-    let sameFood=update.food.length===base.food.length;
-    const food=update.food.map((entry,i)=>{
-      const result=changedTuple(entry,base.food[i]);
-      if(result!==0)sameFood=false;
-      return result;
-    });
-    return {...update,players,shots,food:sameFood?undefined:food,motion:1};
+    return {...update,players,shots,food:changedFood(update.food,base.food),motion:1};
   }
   function restoreTuple(tuple,old) {
     if(tuple===0)return old;
