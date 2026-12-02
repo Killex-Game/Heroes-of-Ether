@@ -9,6 +9,26 @@ function seeded(seed) {
   return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
+test("food cell reuse discards old ordinals and recovers after an imported outlier", () => {
+  const food = require("../../src/server/arena/food-pickup-index");
+  const arena = { world: { width: 1024, height: 1024 }, ether: [] };
+  const orb = (x, radius = 5) => ({ x, y: 250, radius });
+  const query = [{ x: 250, y: 250, radius: 4 }];
+  arena.ether = [orb(270, 20), orb(900), orb(240)];
+  const first = food.forRoom(arena, 256);
+  assert.deepEqual(first.queryOrdinals(query, []), [0, 2]);
+  arena.ether = [orb(-100), orb(900)];
+  assert.ok(food.forRoom(arena, 256) instanceof CircleIndex);
+  arena.ether = Array.from({ length: 700 }, (_, index) => orb(index === 633 ? 260 : 900));
+  const next = food.forRoom(arena, 256);
+  assert.equal(next, first);
+  assert.deepEqual(next.queryOrdinals(query, []), [633]);
+  next.serial = 0xfffffffe;
+  assert.deepEqual(next.queryOrdinals(query, []), [633]);
+  arena.ether = [orb(900), orb(250)];
+  assert.deepEqual(food.forRoom(arena, 256).queryOrdinals(query, []), [1]);
+});
+
 test("ordinal queries reuse only an explicitly supplied buffer and preserve candidate order", () => {
   const bodies = Array.from({ length: 130 }, (_, id) => ({ id, x: id * 10, y: 0, radius: 20 }));
   const index = new CircleIndex(bodies, 64), buffer = [999];

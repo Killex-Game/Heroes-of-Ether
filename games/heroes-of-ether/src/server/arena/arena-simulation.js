@@ -24,6 +24,7 @@ const absorptionOrders = new WeakMap();
 // Scratch space is private to a live player and never enters progress or snapshots.
 const separationScratch = new WeakMap();
 const foodPickupScratch = new WeakMap();
+const foodPickupIndex = require("./food-pickup-index");
 
 // Общие правила арены и стартовый баланс еды.
 const RULES = Object.freeze({
@@ -1083,7 +1084,7 @@ class Arena {
     let removedCount = 0;
     const foodIndex =
       this.spatialIndex && food.length >= 128
-        ? new CircleIndex(food, RULES.SPATIAL_CELL_SIZE, false, 5.5)
+        ? foodPickupIndex.forRoom(this, RULES.SPATIAL_CELL_SIZE)
         : null;
     const candidateBuffer = [];
     for (const p of ordered) {
