@@ -211,9 +211,11 @@ function validateWorld(data, { allowRetiredSkins = false } = {}) {
   for (const p of profiles.values())
     if (p.clanId !== null && !data.clans[p.clanId]?.members.includes(p.id)) broken();
 }
+const { PlayerRankingIndex, rank: playerRank } = require("../rankings/player-ranking-index");
 class ClanService {
   constructor(profiles) {
     this.profiles = profiles;
+    this.playerRanks = new PlayerRankingIndex();
   }
   publicClan(clan) {
     if (!clan) return null;
@@ -438,20 +440,14 @@ class ClanService {
     const clanSort = ["greatness", "level", "treasury"].includes(clanOrder)
       ? clanOrder
       : "greatness";
-    const clanScore = (c) =>
-      clanSort === "level"
-        ? c.progress.totalXp
-        : clanSort === "treasury"
-          ? c.treasury
-          : c.greatness;
+    const clanScore = c => clanSort === "level" ? clanProgress(c.xp).totalXp
+      : clanSort === "treasury" ? c.treasury || 0
+      : c.members.reduce((sum,id) => sum + this.profiles.byId(id).greatness, 0);
     const clans = Object.values(this.profiles.data.clans)
-      .map((c) => ({ ...this.publicClan(c), treasury: c.treasury || 0, createdAt: c.createdAt }))
-      .sort(
-        (a, b) =>
-          clanScore(b) - clanScore(a) || a.createdAt - b.createdAt || a.id.localeCompare(b.id),
-      )
-      .map((c, i) => ({ ...c, rank: i + 1 }))
-      .filter((c) => (c.name + " " + c.prefix).toLocaleLowerCase("ru").includes(query));
+      .map(clan => ({clan,score:clanScore(clan)}))
+      .sort((a,b) => b.score-a.score || a.clan.createdAt-b.clan.createdAt || a.clan.id.localeCompare(b.clan.id))
+      .map(({clan},i) => ({clan,rank:i+1}))
+      .filter(({clan}) => !query || (clan.name+" "+clan.prefix).toLocaleLowerCase("ru").includes(query));
     const pages = Math.max(1, Math.ceil(clans.length / 10)),
       currentPage = Math.max(1, Math.min(pages, Number.isInteger(Number(page)) ? Number(page) : 1));
     const daily = require("../rankings/daily-leaderboards"),
@@ -461,27 +457,19 @@ class ClanService {
       ? playerOrder : "greatness";
     const metric = daily.METRICS[order];
     const today = daily.dayAt(at);
-    const players = Object.values(this.profiles.data.profiles);
-    const eligible = [];
-    const scores = new Map();
-    for (const p of players) {
+    const table=this.profiles.data.profiles;
+    const project=(p,key)=>{
       const score = record ? (order === "giftsSent" ? p.activity?.values.generous : p.progress[order]) || 0 :
         metric ? (p.daily?.day === today ? p.daily[metric] || 0 : 0) : order === "level" ? p.level : p.greatness;
-      if (record && (p.testBot || score === 0)) continue;
-      eligible.push(p);
-      scores.set(p.id, score);
-    }
-    eligible.sort(
-      (a, b) =>
-        scores.get(b.id) - scores.get(a.id) ||
-        (!metric && !record && b.progress.xp - a.progress.xp) ||
-        a.id.localeCompare(b.id),
-    );
+      if(record && (p.testBot || score===0))return null;
+      return {key,id:p.id,score,secondary:metric || record ? 0 : p.progress.xp};
+    };
+    const eligible=this.playerRanks.read(metric ? order+":"+today : order,table,project,!!this.profiles.journal);
     const playerQuery = String(playerSearch).trim().slice(0, 64);
     const needle = playerQuery.normalize("NFC").toLocaleLowerCase("ru");
     const matchingRanks = [];
     if (needle) eligible.forEach((p, i) => {
-      if (p.name.normalize("NFC").toLocaleLowerCase("ru").includes(needle)) matchingRanks.push(i);
+      if (table[p.key].name.normalize("NFC").toLocaleLowerCase("ru").includes(needle)) matchingRanks.push(i);
     });
     const playerMatches = needle ? matchingRanks.length : eligible.length;
     const playerPages = Math.max(1, Math.ceil(playerMatches / 10));
@@ -501,7 +489,9 @@ class ClanService {
             applications: this.applications(profile),
           }
         : this.clanData(profile, selected)),
-      clans: clans.slice((currentPage - 1) * 10, currentPage * 10),
+      clans: clans.slice((currentPage - 1) * 10, currentPage * 10).map(({clan,rank}) => ({
+        ...this.publicClan(clan), treasury:clan.treasury || 0, createdAt:clan.createdAt, rank,
+      })),
       clanOrder: clanSort,
       page: currentPage,
       pages,
@@ -519,14 +509,14 @@ class ClanService {
       ),
       dailyResetAt: daily.nextReset(at),
       dailyPrizeTickets: daily.eventDay(this.profiles.events, daily.dayAt(at)),
-      myRank: eligible.findIndex((p) => p.id === profile.id) + 1,
+      myRank: playerRank(eligible,project(profile)),
       playerLeaders: (needle ? matchingRanks.slice((currentPlayerPage - 1) * 10, currentPlayerPage * 10)
         : Array.from({ length: Math.min(10, Math.max(0, eligible.length - (currentPlayerPage - 1) * 10)) },
           (_, i) => (currentPlayerPage - 1) * 10 + i))
         .map((rank) => ({
-          ...this.player(eligible[rank]),
-          dailyScore: metric ? scores.get(eligible[rank].id) : undefined,
-          recordScore: record ? scores.get(eligible[rank].id) : undefined,
+          ...this.player(table[eligible[rank].key]),
+          dailyScore: metric ? eligible[rank].score : undefined,
+          recordScore: record ? eligible[rank].score : undefined,
           rank: rank + 1,
         })),
     };

@@ -56,6 +56,10 @@ const socialCalendar = require("../progression/social-calendar");
 const moderation = require("../admin/moderation");
 const playerIdentity = require("../../../public/shared/player-identity");
 const eventRankings = require("../rankings/event-leaderboards");
+const { PlayerRankingIndex, rank: playerRank } = require("../rankings/player-ranking-index");
+function publicRankRow(profile, key) {
+  return { key, id: profile.id, score: profile.greatness, secondary: 0 };
+}
 const pets = require("../pets/pet-service");
 const accounts = require("../accounts/account-benefits");
 const appearance = require("./league-appearance");
@@ -1121,19 +1125,15 @@ class ProfileStore {
     const p = this.byId(id);
     if (!p) throw new BoosterError("Игрок не найден.", 404);
     const ban = require("../admin/moderation").activeBan(p, this.now());
-    let rank = 1;
-    for (const key in this.data.profiles) {
-      const other = this.data.profiles[key];
-      if (other.greatness > p.greatness ||
-          (other.greatness === p.greatness && other.id.localeCompare(p.id) < 0)) rank++;
-    }
+    this.publicRanks ||= new PlayerRankingIndex(1);
+    const leaders = this.publicRanks.read("greatness", this.data.profiles, publicRankRow, !!this.journal);
     return {
       id: p.id,
       ...this.identity(p),
       ban: ban ? { until: ban.until } : null,
       greatness: p.greatness,
       titleMedals: publicTitleMedals(p),
-      rank,
+      rank: playerRank(leaders, publicRankRow(p)),
       maxMass: p.progress.maxMass,
       bestAbsorptions: p.progress.bestAbsorptions || 0,
       absorptionsTracked: p.progress.bestAbsorptions !== undefined,

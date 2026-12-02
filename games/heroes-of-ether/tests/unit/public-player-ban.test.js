@@ -3,6 +3,19 @@ const test = require("node:test"),
   assert = require("node:assert/strict");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 
+test("public card breaks greatness ties by ID even with different XP and updates after a score change", () => {
+  const store = new ProfileStore();
+  const [first, second] = [store.open(), store.open()]
+    .map(user => store.find(user.token)).sort((a, b) => a.id.localeCompare(b.id));
+  first.greatness = second.greatness = 10;
+  second.progress.xp = first.progress.xp + 100;
+  assert.equal(store.publicPlayer(first.id).rank, 1);
+  assert.equal(store.publicPlayer(second.id).rank, 2);
+  second.greatness++;
+  assert.equal(store.publicPlayer(second.id).rank, 1);
+  assert.equal(store.publicPlayer(first.id).rank, 2);
+});
+
 test("public mini-profile exposes only an active ban deadline", () => {
   let now = Date.UTC(2026, 10, 26, 10);
   const store = new ProfileStore({ now: () => now }),

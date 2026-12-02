@@ -74,4 +74,4 @@ function calculateChangedKeys(previous, next) {
   }
   return null;
 }
-module.exports={remember,changedKeys,keysForCopy};
+module.exports={remember,changedKeys,keysForCopy,isTracked:table=>parents.has(table)};
