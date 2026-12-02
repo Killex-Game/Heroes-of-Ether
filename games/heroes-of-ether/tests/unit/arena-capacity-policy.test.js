@@ -21,3 +21,26 @@ test('30-seat rooms preserve the 400-player admission limit and 30 lobby seats',
   assert(directory.reserve('lobby-0').ok);
   assert.equal(directory.occupancy(),400);
 });
+
+test('reservations and lobby presence expire exactly on the next deadline, including a clock rollback',()=>{
+  let now=5000;
+  const directory=new ArenaDirectory({now:()=>now,policy:{workerHeartbeatTtlMs:600000,lobbyPresenceTtlMs:100,reservationTtlMs:20}});
+  for(const room of directory.rooms.values())directory.markReady(room.id);
+  directory.enterLobby('reserved');
+  const r=directory.reserve('reserved');
+  assert(r.ok);
+  directory.enterLobby('renewed');
+  now=5019;directory.sweep();
+  assert.equal(directory.players.get('reserved').state,'reserved');
+  now=5020;directory.sweep();
+  assert.equal(directory.players.get('reserved').state,'lobby');
+  now=5099;directory.enterLobby('renewed');
+  now=5119;directory.sweep();
+  assert(directory.players.has('reserved'));
+  now=5120;directory.sweep();
+  assert(!directory.players.has('reserved'));
+  assert(directory.players.has('renewed'));
+  now=4900;directory.enterLobby('renewed');
+  now=5000;directory.sweep();
+  assert(!directory.players.has('renewed'));
+});

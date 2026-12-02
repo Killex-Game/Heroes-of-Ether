@@ -43,6 +43,7 @@ class ArenaDirectory {
     this.now = now;
     this.rooms = new Map();
     this.players = new Map();
+    this.nextPlayerExpiry = Infinity;
     this.remnants = new Map(); // ID оставшейся модели -> комната, отдельно от профиля.
     this.expand();
   }
@@ -154,6 +155,7 @@ class ArenaDirectory {
       expiresAt: null,
       seenAt: this.now(),
     });
+    this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.seenAt + this.policy.lobbyPresenceTtlMs);
   }
 
   sweep() {
@@ -162,10 +164,18 @@ class ArenaDirectory {
       if (room.status === "ready" && now - room.heartbeatAt >= this.policy.workerHeartbeatTtlMs)
         this.markOffline(room.id, room.workerLease);
     }
+    // Lobby heartbeats and reservations share this lower bound. Cancellations
+    // can make it early, but no player can expire before it.
+    if (now < this.nextPlayerExpiry) return;
+    this.nextPlayerExpiry = Infinity;
     for (const [id, player] of this.players) {
       if (player.state === "reserved" && now >= player.expiresAt) this.toLobby(player);
-      if (player.state === "lobby" && now - player.seenAt >= this.policy.lobbyPresenceTtlMs)
-        this.players.delete(id);
+      if (player.state === "reserved") this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.expiresAt);
+      if (player.state === "lobby") {
+        const expiresAt = player.seenAt + this.policy.lobbyPresenceTtlMs;
+        if (now >= expiresAt) this.players.delete(id);
+        else this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, expiresAt);
+      }
     }
   }
 
@@ -176,6 +186,8 @@ class ArenaDirectory {
     const existing = this.players.get(playerId);
     if (existing) {
       existing.seenAt = this.now();
+      if (existing.state === "lobby")
+        this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, existing.seenAt + this.policy.lobbyPresenceTtlMs);
       return { ok: true, state: existing.state };
     }
     // 400 мест для игры + 30 гарантированных мест для лобби.
@@ -194,6 +206,7 @@ class ArenaDirectory {
     if (!player) return { ok: false, code: "SESSION_REQUIRED" };
     player.seenAt = this.now();
     if (player.state !== "lobby") return { ok: false, code: "ALREADY_JOINING_OR_PLAYING" };
+    this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.seenAt + this.policy.lobbyPresenceTtlMs);
     if (this.levelGroups && (!groups.some(g => g.id === group) ||
         (preferredArenaId && this.rooms.get(preferredArenaId)?.group !== group)))
       return { ok: false, code: "ARENA_LEVEL", message: "Выбери комнату своего уровня." };
@@ -221,6 +234,7 @@ class ArenaDirectory {
       expiresAt: this.now() + this.policy.reservationTtlMs,
     });
     // Учитываем и короткие брони: одновременные входы не переполняют комнату.
+    this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, player.expiresAt);
     this.expand();
     return {
       ok: true,
