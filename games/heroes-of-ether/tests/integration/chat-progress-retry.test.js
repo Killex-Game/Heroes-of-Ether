@@ -103,3 +103,37 @@ test('live chat achievement uses async profile queue, survives failed stage and 
  const saved=Object.values(recover(filePath).data.profiles).find(p=>p.id===id);
  assert.equal(saved.activity.chatAccepted,1);assert.equal(saved.activity.values.sociable,1);
 });
+
+test('chat credits under writer pressure coalesce and drain across consecutive batches at shutdown', async t => {
+  const dir=temporary(t,'chat-pressure'), filePath=path.join(dir,'profiles.json');
+  const profiles=new ProfileStore({filePath,journal:true,incrementalSettlement:true});
+  const ids=Array.from({length:3},()=>profiles.open().profile.id);
+  const {ArenaBoosterQueue}=require('../../src/server/profiles/arena-booster-queue');
+  const queue=new ArenaBoosterQueue(profiles,{maxPending:1});
+  const chat=new ChatService({filePath:path.join(dir,'chat.json'),journal:true});
+  const app=require('../../src/server/game-server').createGameServer({profiles,chat,externalBoosterQueue:queue,autoTick:false});
+  t.after(()=>app.close());
+  let release,entered;
+  const blocked=new Promise(resolve=>{release=resolve;});
+  const started=new Promise(resolve=>{entered=resolve;});
+  queue.waitForProgress=async()=>{entered();await blocked;};
+  queue.use({owner:'busy',prepare(){return {finish(){}};},fail(error){throw error;}});
+  await started;
+  const first={requestId:randomUUID(),text:'Первое сообщение'};
+  await chat.send(profiles.byId(ids[0]),null,null,first);
+  for(const id of ids) await chat.send(profiles.byId(id),null,null,{requestId:randomUUID(),text:'Новая реплика'});
+  assert.equal(chat.pendingCredits.size,3);
+  assert.equal(chat.creditJobs.size,0);
+  assert.equal(queue.overloadRejections,0);
+  assert.equal(profiles.byId(ids[0]).activity.chatAccepted||0,0);
+  release();
+  await queue.running;
+  await app.close();
+  assert.equal(chat.pendingCredits.size,0);
+  const restored=Object.values(recover(filePath).data.profiles);
+  for(const [i,id] of ids.entries()){
+    const activity=restored.find(p=>p.id===id).activity;
+    assert.equal(activity.chatAccepted,i===0?2:1);
+    assert.equal(activity.values.sociable,i===0?2:1);
+  }
+});

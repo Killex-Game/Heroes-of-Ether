@@ -2,6 +2,7 @@
 const { BoosterError } = require("../boosters/booster-catalog");
 const { loginRewardDay } = require("../accounts/account-benefits");
 const { createProfileBatch, sealProfileBatch } = require("./profile-batch");
+const MAX_PENDING_PER_OWNER = 8;
 
 // Only independent casts may share a commit. A second cast by (or aimed at)
 // the same player must see the first one's effect, cooldown and remaining stock.
@@ -27,6 +28,9 @@ class ArenaBoosterQueue {
     this.counts = new Map();
     this.restages = { profile: 0, date: 0, validity: 0, journal: 0 };
   }
+  hasCapacity(owner) {
+    return this.pending < this.maxPending && (this.counts.get(owner) || 0) < MAX_PENDING_PER_OWNER;
+  }
   use(command) {
     if (!this.profiles.journal) {
       try {
@@ -45,7 +49,7 @@ class ArenaBoosterQueue {
       command.fail(new BoosterError("Сервер занят. Попробуй действие чуть позже.", 429));
       return;
     }
-    if (count >= 8) {
+    if (count >= MAX_PENDING_PER_OWNER) {
       command.fail(new BoosterError("Предыдущие бустеры ещё применяются.", 429));
       return;
     }

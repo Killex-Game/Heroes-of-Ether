@@ -152,6 +152,7 @@ function createGameServer({
     !clanQuestBoundary.pending(profiles, rooms, lastArenaProgressAt, at);
   chat.profileFor = (id) => profiles.byId(id);
   chat.clanFor = (profile) => profiles.data.clans[profile.clanId] || null;
+  chat.canCredit = id => !profiles.journal || boosterQueue.hasCapacity(id);
   chat.onAccepted = (id, count) => {
     const profile = profiles.byId(id);
     if (!profile || count <= (profile.activity.chatAccepted || 0)) return;

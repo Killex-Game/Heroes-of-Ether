@@ -25,6 +25,7 @@ class ChatService {
     this.achievementCounts = {};
     this.messageReceipts = {};
     this.onAccepted = () => {};
+    this.canCredit = () => true;
     this.limits = new RequestLimits({ now, limits: { chat: { capacity: 3, perSecond: 0.5 } } });
     const restored = filePath ? require('../profiles/profile-journal').recover(filePath) : null;
     if (restored && (fs.existsSync(filePath) || restored.revision)) {
@@ -140,7 +141,9 @@ class ChatService {
     }
   }
   applyCredit(id) {
-    if (this.creditJobs.has(id)) return;
+    // The absolute count is already durable. Leave the author pending while
+    // the shared writer is full and coalesce new messages into the next turn.
+    if (this.creditJobs.has(id) || !this.canCredit(id)) return;
     const count = this.achievementCounts[id] || 0;
     const result = this.onAccepted(id, count);
     if (!result || typeof result.then !== 'function') { this.pendingCredits.delete(id); return; }
@@ -349,8 +352,13 @@ class ChatService {
     this.nextExpiryAt=nextExpiry;
   }
   async close(){
-    await this.writer?.close();this.syncProgress();
-    while(this.creditJobs.size)await Promise.all([...this.creditJobs.values()]);
+    await this.writer?.close();
+    let remaining;
+    do {
+      remaining = this.pendingCredits.size;
+      this.syncProgress();
+      while (this.creditJobs.size) await Promise.all([...this.creditJobs.values()]);
+    } while (this.pendingCredits.size && this.pendingCredits.size < remaining);
   }
 }
 module.exports = { ChatService };
