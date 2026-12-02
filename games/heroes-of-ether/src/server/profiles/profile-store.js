@@ -1420,13 +1420,14 @@ class ProfileStore {
     return this.transactProfile(
       token,
       input.requestId,
-      JSON.stringify(custom ? ["buy-skin-collection",id,input.packVersion] : ["buy-skin-collection",id]),
+      JSON.stringify(custom || input.packVersion !== undefined ? ["buy-skin-collection",id,input.packVersion] : ["buy-skin-collection",id]),
       (p) => {
         if (p.purchasedSkinCollections?.includes(id) || p.avatarPackPurchases?.some(pack => pack.id === id)) return;
         const state = packs.read(batch?.next || this.data);
-        const item = predefined || state.packs.find(pack => pack.id === id && pack.listed);
-        if (!item || state.hidden.includes(id)) throw new BoosterError("Набор снят с витрины.",409);
-        if (custom && item.version !== input.packVersion) throw new BoosterError("Набор изменился. Проверь состав и цену.",409);
+        const edited = state.packs.find(pack => pack.id === id);
+        const item = edited || predefined;
+        if (!item || (edited ? !edited.listed : state.hidden.includes(id))) throw new BoosterError("Набор снят с витрины.",409);
+        if (item.version !== input.packVersion) throw new BoosterError("Набор изменился. Проверь состав и цену.",409);
         const at = this.now(), amount = discountedPrice(item.price, trophyBenefits((batch?.next || this.data).clans[p.clanId], at).discount);
         if (p.wallet[item.currency] < amount)
           throw new BoosterError(
@@ -1439,7 +1440,7 @@ class ProfileStore {
           );
         p.wallet[item.currency] -= amount;
         activity.spend(p, item.currency, amount, at);
-        if (custom) {
+        if (edited) {
           p.avatarPackPurchases = [...(p.avatarPackPurchases || []), {id, name:item.name, members:item.members}];
           p.grantedSkins = [...new Set([...(p.grantedSkins || []),...item.members.map(m => m.id)])];
         } else p.purchasedSkinCollections = [...(p.purchasedSkinCollections || []),id];

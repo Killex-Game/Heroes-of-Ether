@@ -57,20 +57,20 @@
     list() {
       this.editing=null;
       this.root.replaceChildren(node("h2","Наборы аватарок"),button("Создать набор",()=>this.edit(null)));
-      const group=(title,items,builtin) => {
+      const group=(title,items) => {
         if (!items.length) return;
         this.root.append(node("h3",title));
         for (const item of items) {
           const row=node("div"); row.className="avatar-pack-row";
-          const listed=builtin ? !this.state.hidden.includes(item.id) : item.listed;
+          const listed=item.listed;
           row.append(node("strong",item.name),node("span",listed ? "В магазине" : "Скрыт"));
-          if (!builtin) row.append(button("Изменить",()=>this.edit(item)));
+          row.append(button("Изменить",()=>this.edit(item)));
           row.append(button(listed?"Снять с витрины":"В магазин",()=>this.save({action:"visibility",id:item.id,listed:!listed})));
           this.root.append(row);
         }
       };
-      group("Наборы события",this.state.packs,false);
-      group("Постоянные наборы",this.state.builtins,true);
+      group("Наборы события",this.state.packs);
+      group("Постоянные наборы",this.state.builtins);
       this.notice=node("p"); this.notice.setAttribute("role","status"); this.root.append(this.notice);
     }
     async save(change) {
@@ -89,6 +89,8 @@
       } finally { this.busy=false; this.root.inert=false; }
     }
     edit(pack) {
+      // A list refresh that was already in flight must not close this editor.
+      this.turn++;
       const draft={id:pack?.id || "pack-"+crypto.randomUUID(),members:[...(pack?.members || [])]};
       this.editing=draft;
       const form=node("form"); form.className="avatar-pack-form";

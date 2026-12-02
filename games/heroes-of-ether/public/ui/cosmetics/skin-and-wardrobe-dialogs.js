@@ -529,7 +529,7 @@
         const card = el("article", "skin-set-preview skin-collection-preview");
         card.dataset.collectionId = collection.id;
         const heading = el("div", "skin-collection-heading");
-        heading.append(el("h3", "", collection.name), el("span", "skin-pack-count", "Аватарок - " + collection.members.length));
+        heading.append(el("h3", "", collection.name));
         const stage = el("div", "skin-collection-portraits");
         for (const member of collection.members) {
           const portrait = el("figure", "skin-collection-portrait"),
@@ -580,8 +580,8 @@
         renderedRevision = revision;
         root.replaceChildren(header);
         controls.length = 0;
-        window.KillexSkinCollections.collections.filter(c => !hidden.includes(c.id)).forEach(makeCard);
-        packs.forEach(makeCard);
+        const available = window.KillexSkinCollections.collections.filter(c => !hidden.includes(c.id));
+        available.concat(packs).sort(window.KillexSkinCollections.comparePrice).forEach(makeCard);
       };
       root.setCatalog({revision:0,hidden:[],packs:[]});
       root.update = (profile, pending, blocked, at = Date.now()) =>

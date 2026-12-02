@@ -29,7 +29,10 @@ function normalize(input) {
 }
 function storefront(world) {
   const {packs, hidden, revision} = read(world);
-  return {revision, packs:packs.filter(p => p.listed), hidden};
+  // Older storefronts merge these two lists too. Suppress the original card
+  // whenever an edited version replaces it, including while it is on sale.
+  const replaced = packs.filter(p => catalog.get(p.id)).map(p => p.id);
+  return {revision, packs:packs.filter(p => p.listed), hidden:[...new Set([...hidden,...replaced])]};
 }
 function adminView(world) {
   const state = read(world);
@@ -37,13 +40,15 @@ function adminView(world) {
   for (const pack of state.packs) for (const m of pack.members) {
     if (!portraits.has(m.id)) portraits.set(m.id,{...m,image:identity.skinSource(m.id,128)});
   }
-  return {...state, portraits:[...portraits.values()], builtins:catalog.collections.map(({id,name})=>({id,name}))};
+  const edits = new Map(state.packs.map(pack => [pack.id,pack]));
+  return {...state, packs:state.packs.filter(pack => customId(pack.id)), portraits:[...portraits.values()],
+    builtins:catalog.collections.map(pack => edits.get(pack.id) || {...pack,listed:!state.hidden.includes(pack.id)})};
 }
 async function apply(store, access, actor, input, media) {
   if (!access.isOwner(actor)) reject("Изменять наборы может только владелец.",403);
   if (!input || !customId(input.id) && !catalog.get(input.id)) reject("Неизвестный набор.");
   let definition;
-  if (input.action === "save" && customId(input.id)) {
+  if (input.action === "save") {
     definition = normalize(input);
     for (const member of definition.members) {
       if (identity.uploadedSkin(member.id) && !await media.exists(identity.skinSource(member.id))) reject("Сначала загрузи портрет.");
@@ -54,10 +59,12 @@ async function apply(store, access, actor, input, media) {
   if (state.revision !== input.revision) reject("Каталог изменился. Обнови список наборов.",409);
   let {packs,hidden} = state;
   if (definition) {
-    const pack = {...definition,id:input.id,listed:prior?.listed || false,version:(prior?.version || 0)+1};
+    const listed = prior?.listed ?? (Boolean(catalog.get(input.id)) && !hidden.includes(input.id));
+    const pack = {...definition,id:input.id,listed,version:(prior?.version || 0)+1};
     packs = prior ? packs.map(p => p === prior ? pack : p) : [...packs,pack];
   } else if (prior) {
     packs = packs.map(p => p === prior ? {...p,listed:input.listed,version:p.version+1} : p);
+    if (catalog.get(input.id)) hidden = hidden.filter(id => id !== input.id);
   } else if (catalog.get(input.id)) {
     hidden = hidden.filter(id => id !== input.id);
     if (!input.listed) hidden.push(input.id);
