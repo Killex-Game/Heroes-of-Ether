@@ -166,7 +166,7 @@
         } catch (_) {}
         const response = await fetch("/api/mock-payments/confirm", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: window.KillexDonationUI.purchaseHeaders(),
           body: JSON.stringify({
             productId: this.product.id,
             requestId: this.requestId,

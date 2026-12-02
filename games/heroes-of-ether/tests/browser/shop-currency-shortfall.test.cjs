@@ -28,6 +28,8 @@ const accounts = require("../../src/server/accounts/account-benefits");
         page.setDefaultTimeout(10000);
         const achievement = page.locator("#achievementNotice[open]");
         await page.addLocatorHandler(achievement, () => achievement.getByRole("button",{name:"Отлично"}).click(), {noWaitAfter:true});
+        const news = page.locator("#releaseNotesDialog[open]");
+        await page.addLocatorHandler(news, () => news.getByRole("button",{name:"Закрыть новости"}).click());
         page.on("pageerror", e => errors.push(e.message));
         page.on("request", r => {
           if(r.method()==="POST" && /\/api\/(?:profile\/accessory|mock-payments\/confirm)$/.test(new URL(r.url()).pathname)) purchases.push(new URL(r.url()).pathname);
@@ -98,11 +100,11 @@ const accounts = require("../../src/server/accounts/account-benefits");
           await event.locator("#boost").click();
           await topup.locator('#donationTab-bucks[aria-selected="true"]').waitFor();
           await topup.locator('[data-package-id="change"] .donation-action').click();
-          await page.locator("#mockPaymentDialog[open]").waitFor();
-          await page.keyboard.press("Escape");
+          await page.locator("#mockPaymentDialog[open]").getByRole("button",{name:"Подтвердить",exact:true}).click();
+          await page.locator("#chestRewardDialog[open]").getByRole("button",{name:"Отлично",exact:true}).click();
           await topup.locator(".booster-close").click();
           assert.equal(await event.locator("#boost").isVisible(),true);
-          assert.equal(app.profiles.find(session.token).wallet.bucks,0);
+          assert.equal(app.profiles.find(session.token).wallet.bucks,20);
         }
         assert.deepEqual(errors,[]);
         console.log(JSON.stringify({width,crystals,remaining:balance-500,orders:purchases,platformQuotes:true}));

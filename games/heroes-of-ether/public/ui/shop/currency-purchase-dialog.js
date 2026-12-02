@@ -11,6 +11,10 @@
     return node;
   };
   class DonationUI {
+    static purchaseHeaders() {
+      const view = window.JokerTransition?.currencyShopView?.();
+      return view ? {"Content-Type":"application/json", "X-Killex-Event-View":view} : {"Content-Type":"application/json"};
+    }
     static offerIfShort(wallet, currency, price) {
       if (!Object.hasOwn(catalogs, currency) || !Number.isFinite(wallet?.[currency]) ||
           !Number.isFinite(price) || wallet[currency] >= price) return false;
@@ -285,7 +289,7 @@
         } catch (_) {}
         const response = await fetch("/api/profile/account-bonus", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: DonationUI.purchaseHeaders(),
           body: JSON.stringify({ kind, currency, requestId }),
           signal: controller.signal,
         });

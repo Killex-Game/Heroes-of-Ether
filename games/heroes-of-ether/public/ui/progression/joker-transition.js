@@ -144,6 +144,7 @@
       !!document.getElementById("donationDialog")?.open;
   }
   window.JokerTransition = {enter,show,close,failed,leave,block,checkBusy,offerEtherTopUp,allowsPurchaseDialog,
+    currencyShopView:()=>layer?.open && document.getElementById("donationDialog")?.open ? view : null,
     get active(){return active();}, get view(){return host ? host.view : view;},
     ownsFrame:win=>!!frame && frame.contentWindow===win};
   if (child) {
