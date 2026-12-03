@@ -35,3 +35,52 @@ test('hiding aborts pending choices; showing restarts once and ignores the old r
   f.reply(1);await new Promise(r=>setImmediate(r));assert.equal(f.timers.size,1);
   f.picker.dialog.open=false;f.picker.stop();assert.equal(f.timers.size,0);
 });
+
+function reservationFixture() {
+  const f = fixture();
+  let nextId = 0;
+  f.context.window.KillexRequestIds = { create: () => 'join-' + ++nextId };
+  f.picker.preferred = () => null;
+  f.refuse = (index, status) => f.requests[index].resolve({
+    ok: false, status, json: async () => ({ error: 'Отказ' }),
+  });
+  return f;
+}
+
+test('a first admission rate limit leaves no seat to cancel', async () => {
+  const f = reservationFixture();
+  const entered = f.picker.reserve();
+  f.refuse(0, 429);
+  await assert.rejects(entered, { message: 'Отказ', status: 429, serverResponse: true });
+  assert.equal(f.picker.pending, null);
+  assert.equal(f.requests.length, 1);
+  assert.equal(f.timers.size, 0);
+});
+
+test('a rate limit after a lost reply still cancels the original request ID', async () => {
+  const f = reservationFixture();
+  const entered = f.picker.reserve();
+  f.requests[0].reject(Error('Disconnected'));
+  await new Promise(resolve => setImmediate(resolve));
+  f.refuse(1, 429);
+  await assert.rejects(entered, { status: 429 });
+  assert.deepEqual(f.requests.map(r => JSON.parse(r.options.body).requestId), ['join-1', 'join-1', 'join-1']);
+  assert.equal(f.requests[2].url, '/api/arena-reservations/cancel');
+  f.reply(2);
+});
+
+test('a cancelled attempt receiving its refusal cannot clear or cancel the next attempt', async () => {
+  const f = reservationFixture();
+  const first = f.picker.reserve();
+  f.picker.cancelPending();
+  const second = f.picker.reserve();
+  f.refuse(0, 429);
+  await assert.rejects(first, { status: 429 });
+  assert.equal(f.picker.pending.requestId, 'join-2');
+  assert.equal(f.requests.length, 3);
+  f.reply(1);
+  f.reply(2);
+  await second;
+  f.picker.joined();
+  assert.equal(f.picker.pending, null);
+});

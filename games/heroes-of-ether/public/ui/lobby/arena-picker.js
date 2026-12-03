@@ -228,6 +228,7 @@
         if (!response.ok)
           throw Object.assign(Error(data.error || "Не удалось выбрать арену."), {
             serverResponse: true,
+            status: response.status,
             code: data.code,
           });
         return data;
@@ -249,7 +250,13 @@
           break;
         } catch (error) {
           if (error.serverResponse || attempt || pending.cancelled) {
-            this.cancelPending();
+            // A first-attempt 429 is returned before a seat can be reserved.
+            // After a lost response the earlier request may still own a seat.
+            if (attempt === 0 && error.status === 429) {
+              if (this.pending === pending) this.pending = null;
+            } else if (!pending.cancelled) {
+              this.cancelPending(pending);
+            }
             throw error;
           }
         }
@@ -277,11 +284,10 @@
       }
       this.notice = "";
     }
-    cancelPending() {
-      const pending = this.pending;
+    cancelPending(pending = this.pending) {
       if (!pending) return;
       pending.cancelled = true;
-      this.pending = null;
+      if (this.pending === pending) this.pending = null;
       this.post("/api/arena-reservations/cancel", { requestId: pending.requestId }).catch(() => {});
     }
   }
