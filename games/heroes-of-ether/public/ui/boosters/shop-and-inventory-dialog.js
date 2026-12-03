@@ -53,6 +53,7 @@
       this.serverInArena = false;
       this.profile = null;
       this.catalog = null;
+      this.catalogVersion = null;
       this.pendingCatalogUpdates = [];
       this.mode = "shop";
       this.shopCategory = "boosters";
@@ -313,23 +314,28 @@
       }
       this.loading = true;
       try {
-        const data = await fetchJson("/api/profile", { cache: "no-store",
-          ...(this.loadedProfileId ? { headers: { "X-Killex-Profile": this.loadedProfileId } } : {}) });
+        const headers = {};
+        if (this.loadedProfileId) headers["X-Killex-Profile"] = this.loadedProfileId;
+        if (this.catalog && this.catalogVersion) headers["X-Killex-Catalog"] = this.catalogVersion;
+        const data = await fetchJson("/api/profile", { cache: "no-store", headers });
         // An automatic retry must not create another guest if the browser
         // rejected the session cookie. This ID is not an authentication token.
         this.loadedProfileId = data.profile.id;
         document.dispatchEvent(new CustomEvent("killex:server-time", { detail: data.serverNow }));
         // A rules change can arrive after this HTTP request started but before its response.
-        for (const update of this.pendingCatalogUpdates) this.applyCatalogUpdate(data.catalog, update);
+        const catalog = data.catalog ?? this.catalog;
+        for (const update of this.pendingCatalogUpdates) this.applyCatalogUpdate(catalog, update);
         this.pendingCatalogUpdates.length = 0;
-        const catalogChanged = this.catalog?.studioRevision !== data.catalog?.studioRevision ||
-          this.catalog?.mechanicsRevision !== data.catalog?.mechanicsRevision;
-        this.catalog = data.catalog;
+        const catalogChanged = this.catalogVersion !== data.catalogVersion ||
+          this.catalog?.studioRevision !== catalog?.studioRevision ||
+          this.catalog?.mechanicsRevision !== catalog?.mechanicsRevision;
+        this.catalog = catalog;
+        this.catalogVersion = data.catalogVersion;
         document.dispatchEvent(
           new CustomEvent("killex:catalog", {
             detail: {
               profileId: data.profile.id,
-              catalog: data.catalog,
+              catalog,
             },
           }),
         );
