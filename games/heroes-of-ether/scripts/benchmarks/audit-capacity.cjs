@@ -5,7 +5,7 @@ const {createHash} = require("node:crypto");
 const { recover } = require("../../src/server/profiles/profile-journal");
 const receipts = require("../../src/server/profiles/operation-receipts");
 const history = require("../../src/server/profiles/transaction-history");
-function audit(directory, { unconfirmed } = {}) {
+function audit(directory, { unconfirmed, bossSettlements } = {}) {
   const output = path.resolve(directory);
   const runs = fs.readdirSync(output).filter(n => /^(local|database)-\d+-\d+$/.test(n));
   let summary, resident;
@@ -36,6 +36,7 @@ function audit(directory, { unconfirmed } = {}) {
   const profiles = Object.values(world.profiles);
   assert(profiles.length > 0 && profiles.every(p => p.testFixture === "database-capacity-20261110"), "Synthetic world marker missing");
   const byId = new Map(profiles.map(p => [p.id, p]));
+  bossSettlements ??= summary.rows?.at(-1)?.jokerDrain?.settlements;
   const seen = new Set(), types = {}, giftCounts = new Map();
   let acknowledged = 0, gifts = 0, notices = 0, deposits=0, created=0;
   const treasury=new Map();
@@ -106,6 +107,7 @@ function audit(directory, { unconfirmed } = {}) {
   }
   const report = { acknowledged, recovered: acknowledged, duplicates: 0, profiles: profiles.length,
     types, gifts, notices, deposits, created, ...(resident ? { appliedEffects: applied } : {}), validInventoriesAndTransactions: true };
+  if (bossSettlements) report.bossSettlements = auditBossResults(bossSettlements, byId);
   if (unconfirmed.length) {
     const counts = { confirmedDuringClose: 0, committedWithoutReply: 0, noReceipt: 0 };
     const pendingIds = new Set();
@@ -138,4 +140,39 @@ if (require.main === module) {
   if (!process.argv[2]) throw Error("Usage: node scripts/benchmarks/audit-capacity.cjs OUTPUT_DIRECTORY");
   console.log(JSON.stringify(audit(process.argv[2])));
 }
-module.exports = { audit };
+function auditBossResults(proofs, byId) {
+  const rooms = new Map(), participants = new Set();
+  let awards = 0, gems = 0;
+  for (const proof of proofs) {
+    assert(!participants.has(proof.profileId), "Repeated boss participant");
+    participants.add(proof.profileId);
+    const player = byId.get(proof.profileId), run = player?.joker?.runs?.[proof.runId];
+    assert(player, "Missing boss participant");
+    assert.equal(run?.earned || 0, proof.earned);
+    assert.equal(run?.wins || 0, proof.wins);
+    assert.equal(player.joker?.packs || 0, proof.packs);
+    const last = proof.results.at(-1);
+    if (last) {
+      assert.equal(player.joker.lastResult.id, last.room);
+      assert.equal(player.joker.lastResult.gems, last.gems);
+      assert.equal(player.joker.lastResult.rank, last.rank);
+    }
+    const visited = new Set();
+    for (const result of proof.results) {
+      assert(!visited.has(result.room), "Duplicate boss reward for the same room");
+      visited.add(result.room);
+      if (!rooms.has(result.room)) rooms.set(result.room, new Set());
+      const ranks = rooms.get(result.room);
+      assert(!ranks.has(result.rank), "Duplicate rank in one boss match");
+      ranks.add(result.rank);
+      if (result.rank === 1) assert.notEqual(receipts.read(player, "joker-win-" + result.room), receipts.MISSING);
+      awards++;
+      gems += result.gems;
+    }
+  }
+  for (const ranks of rooms.values()) {
+    for (let rank = 1; rank <= ranks.size; rank++) assert(ranks.has(rank), "Missing rank in completed boss match");
+  }
+  return {players:participants.size, rooms:rooms.size, awards, gems};
+}
+module.exports = { audit, auditBossResults };
