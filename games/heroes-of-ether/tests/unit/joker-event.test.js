@@ -256,7 +256,7 @@ test("compact snapshots initialize new peers and replace the roster on splits",(
     assert(Math.abs(cell.x-restored.players[i].parts[j].x)<=.051);
 });
 
-for(const motionVersion of [1,2,3])
+for(const motionVersion of [1,2,3,4])
 test("boss frame updates match complete snapshots after skips, splits and reconnects, motion " + motionVersion,()=>{
   const wire=require("../../public/shared/joker-wire");
   const room=make(2),[a,b]=room.players;
@@ -282,7 +282,8 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   const first=client(),second=client(),peers=new Map([[a.id,first],[b.id,second]]);
   second.motionJoker=true;second.editsRoster=true;
   second.compactStepsJoker=motionVersion>=2;
-  second.relativeBodyJoker=motionVersion===3;
+  second.relativeBodyJoker=motionVersion>=3;
+  second.foodStepsJoker=motionVersion===4;
   function send(at){
     JokerEvent.prototype.send.call({peers},room,{now:at},true);
     const expected=wire.pack(room.view(at));

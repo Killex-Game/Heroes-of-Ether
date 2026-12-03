@@ -374,7 +374,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       const readUpdate = JokerWire.readUpdate;
       JokerWire.readUpdate = (update, previous) => {
         const result = readUpdate(update, previous);
-        if (result && update.motion === 3 && result.frame.players.some(p => p.parts.length > 1))
+        if (result && update.motion === 4 && result.frame.players.some(p => p.parts.length > 1))
           window.decodedWinterRelativeSplit = true;
         return result;
       };

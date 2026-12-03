@@ -140,7 +140,8 @@ class BossEvent {
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
-      ws.relativeBodyJoker=protocols.includes(wire.relativeBodyProtocol);
+      ws.foodStepsJoker=protocols.includes(wire.foodStepProtocol);
+      ws.relativeBodyJoker=ws.foodStepsJoker || protocols.includes(wire.relativeBodyProtocol);
       ws.compactStepsJoker=ws.relativeBodyJoker || protocols.includes("joker-frame-v5");
       ws.motionJoker=ws.compactStepsJoker || protocols.includes("joker-frame-v4");
       ws.editsRoster = ws.motionJoker && protocols.includes(wire.rosterEditProtocol);
@@ -365,7 +366,7 @@ class BossEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,stepPacket,relativePacket;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,stepPacket,relativePacket,foodStepPacket;
     let rosterUpdate, rosterWithState, rosterReset;
 
     for(const id of room.tokens.keys()){
@@ -407,7 +408,10 @@ class BossEvent {
                 sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
                 if(ws.motionJoker&&previous.motion){
                   // All peers on this baseline receive the same UTF-8 text frame.
-                  if(ws.relativeBodyJoker){
+                  if(ws.foodStepsJoker){
+                    foodStepPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.relativeBodyUpdate(sparse,previous.motion,true),now:payload.now}));
+                    ws.send(foodStepPacket, {binary:false});
+                  }else if(ws.relativeBodyJoker){
                     relativePacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.relativeBodyUpdate(sparse,previous.motion),now:payload.now}));
                     ws.send(relativePacket, {binary:false});
                   }else if(ws.compactStepsJoker){

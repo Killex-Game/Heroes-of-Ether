@@ -48,7 +48,23 @@ test("generated Joker food deltas match wire bytes and decode to the complete ne
       const next = wire.updates(nextFrame,oldWire.keys);
       const result = wire.motionUpdate(wire.sparseUpdate(next.delta,oldWire.keys),baseline);
       assert.equal(JSON.stringify(result.food),JSON.stringify(reference(food,previous)),label);
+      const compact = wire.relativeBodyUpdate(wire.sparseUpdate(next.delta,oldWire.keys),baseline,true);
+      assert.deepEqual(wire.readUpdate(copyPacket(compact),stateBefore).frame,copyPacket(nextFrame),label);
       assert.deepEqual(wire.readUpdate(copyPacket(result),stateBefore).frame,copyPacket(nextFrame),label);
     }
   }
+});
+
+test("boss food offsets stay opt-in and preserve long jumps, boundary steps and replacement pellets", () => {
+  const pellet = (x,y,color="gold") => [x,y,4,color,1,null,1];
+  const before = frame(Array.from({length:6},() => pellet(100,100)));
+  const after = frame([pellet(74.4,125.5),pellet(74.3,100),pellet(100,125.6),pellet(100.05,100),pellet(101,102,"blue"),pellet(100,100)]);
+  const previous = wire.updates(before), next = wire.updates(after,previous.keys);
+  const sparse = wire.sparseUpdate(next.delta,previous.keys), base = wire.motionBase(before);
+  const compact = wire.relativeBodyUpdate(sparse,base,true), legacy = wire.relativeBodyUpdate(sparse,base);
+  assert.equal(typeof compact.food[0],"number");
+  assert.deepEqual(legacy.food[0],[74.4,125.5]);
+  assert.deepEqual(compact.food.slice(1),[[74.3,100],[100,125.6],[100.05,100],after.food[4],0]);
+  assert.deepEqual(wire.readUpdate(copyPacket(compact),wire.readUpdate(copyPacket(previous.full))).frame,copyPacket(after));
+  assert.equal(wire.readUpdate(compact,null),null);
 });

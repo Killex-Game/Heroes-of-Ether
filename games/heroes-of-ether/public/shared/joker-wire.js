@@ -140,12 +140,12 @@
     }
     return [tuple[0],tuple[1]];
   }
-  function changedFood(current, previous) {
+  function changedFood(current, previous, compactSteps) {
     const length = current.length;
     // A different length must be sent, even an empty array after truncation.
     let changes = length === previous.length ? undefined : new Array(length);
     for (let i=0; i<length; i++) {
-      const change = changedTuple(current[i], previous[i]);
+      const change = changedTuple(current[i], previous[i], compactSteps);
       if (!changes) {
         if (change === 0) continue;
         changes = new Array(length);
@@ -155,7 +155,7 @@
     }
     return changes;
   }
-  function motionUpdate(update, base, compactSteps = false) {
+  function motionUpdate(update, base, compactSteps = false, compactFood = false) {
     const players=update.players.map((row,i)=>{
       const [x,y,parts]=row, old=base.parts[i];
       const cells=new Array(parts.length);
@@ -171,7 +171,7 @@
       result[0]=ref ?? (typeof id==="number" ? [id] : id);
       return result;
     });
-    return {...update,players,shots,food:changedFood(update.food,base.food),motion:compactSteps?2:1};
+    return {...update,players,shots,food:changedFood(update.food,base.food,compactFood),motion:compactSteps?2:1};
   }
   function restoreTuple(tuple,old,compactSteps = false) {
     if(tuple===0)return old;
@@ -188,9 +188,9 @@
   // preceding part in this row only, so a full frame always resets the stream.
   const zigzag = n => n < 0 ? -2*n-1 : 2*n;
   const unzigzag = n => (n >>> 1) ^ -(n & 1);
-  function relativeBodyUpdate(update, base) {
-    const frame = motionUpdate(update, base, true);
-    frame.motion = 3;
+  function relativeBodyUpdate(update, base, compactFood = false) {
+    const frame = motionUpdate(update, base, true, compactFood);
+    frame.motion = compactFood ? 4 : 3;
     for (const row of frame.players) {
       const cells = row[Array.isArray(row[0]) ? 0 : 2];
       let lastX = 0, lastY = 0;
@@ -238,7 +238,7 @@
     const players=[];
     for(const [i,row] of update.players.entries()){
       const centered=Array.isArray(row[0]), at=centered?0:2, old=previous.players[i]?.parts;
-      const parts=update.motion===3 ? restoreRelativeParts(row[at],old) :
+      const parts=update.motion>=3 ? restoreRelativeParts(row[at],old) :
         row[at].map((cell,j)=>restoreTuple(cell,old?.[j],update.motion===2));
       if(!parts || parts.some(cell=>!cell)||(centered&&parts.length!==1))return null;
       players.push([centered?parts[0][0]:row[0],centered?parts[0][1]:row[1],parts,...row.slice(at+1)]);
@@ -249,13 +249,13 @@
       if(id==null)return null;
       shots.push([id,...shot]);
     }
-    const food=update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
+    const food=update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i],update.motion===4));
     if(food.some(item=>!item))return null;
     const {motion,...fields}=update;
     return {...fields,players,shots,food};
   }
   function readUpdate(update, previous) {
-    if(update.motion===1 || update.motion===2 || update.motion===3){
+    if(update.motion===1 || update.motion===2 || update.motion===3 || update.motion===4){
       update=restoreMotion(update,previous?.frame);
       if(!update)return null;
     }
@@ -274,6 +274,6 @@
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
   return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,relativeBodyUpdate,readUpdate,
-    bodyStepProtocol:"joker-frame-v5",relativeBodyProtocol:"joker-frame-v6",
+    bodyStepProtocol:"joker-frame-v5",relativeBodyProtocol:"joker-frame-v6",foodStepProtocol:"joker-frame-v7",
     rosterEditProtocol,rosterEdit,applyRosterEdit,etherMapProtocol,unpackEtherMap};
 });

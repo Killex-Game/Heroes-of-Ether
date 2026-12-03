@@ -324,6 +324,7 @@
     if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
     if(JokerWire.bodyStepProtocol)protocols.push(JokerWire.bodyStepProtocol);
     if(JokerWire.relativeBodyProtocol)protocols.push(JokerWire.relativeBodyProtocol);
+    if(JokerWire.foodStepProtocol)protocols.push(JokerWire.foodStepProtocol);
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
