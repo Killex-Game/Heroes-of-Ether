@@ -59,9 +59,10 @@ test("web blocks a newly launched harpoon, including its miss; stone does not", 
   for (const root of ["web", "stone"]) {
     const { arena, a, b } = scene(); hit(arena, a, b, root);
     launch(arena, b, "harpoon", 5100);
-    const before = b.x;
+    const before = positions(arena, b);
     for (let now = 5150; now <= 8500; now += 50) arena.step(now);
-    assert.equal(b.x === before, root === "web");
+    if (root === "web") assert.deepEqual(positions(arena, b), before);
+    else assert.notDeepEqual(positions(arena, b), before);
   }
 });
 test("vortex cannot move webbed parts and resumes after the effect expires", () => {
