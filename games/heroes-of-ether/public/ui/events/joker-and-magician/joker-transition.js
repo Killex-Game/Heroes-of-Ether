@@ -15,9 +15,9 @@
         document.head.append(n);
       });
     };
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261203-winter"),
-      load("script","ui/events/winter-bustle/decor.js?v=20261203-winter")];
-    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261203-winter"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261203-rims"),
+      load("script","ui/events/winter-bustle/decor.js?v=20261203-rims")];
+    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261203-rims"),
       load("script","ui/events/winter-bustle/workshop.js?v=20261203-winter"));
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;

@@ -160,7 +160,8 @@
           this.images.set(url, tile);
           this.badges.clear();
         };
-        image.src = url;
+        image.src = url.split("?")[0].endsWith("/winter-bustle/snowball.webp") && globalThis.KillexArtRevision
+          ? globalThis.KillexArtRevision.url(url) : url;
     }
     badge(id, size, color, density) {
       const pixels = Math.ceil((size + 2) * density),

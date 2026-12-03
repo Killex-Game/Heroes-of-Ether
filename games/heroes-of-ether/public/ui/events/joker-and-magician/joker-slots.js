@@ -2,6 +2,7 @@
 window.JokerSlots = function (save, activate) {
   const el = id => document.getElementById(id);
   const bag = el("bag");
+  const iconUrl = item => item.id === "snowball" ? KillexArtRevision.url(item.icon) : item.icon;
   let edited = null, loadout, locked, lastLobby = "", lastRows, lastBlocked;
   function span(name, text) {
     const s = document.createElement("span"); s.className = name; s.textContent = text; return s;
@@ -16,7 +17,7 @@ window.JokerSlots = function (save, activate) {
     b.setAttribute("aria-label", [slot.key, slot.name || "Пустой слот",slot.count != null ? slot.count : "",
       slot.unlocked === false ? "Доступен с " + lockLabel : ""].join(" ").trim());
     if (slot.icon) {
-      const im = new Image(); im.src = slot.icon; im.alt = ""; b.append(im);
+      const im = new Image(); im.src = iconUrl(slot); im.alt = ""; b.append(im);
       if(slot.unlocked!==false)b.append(span("booster-slot-count",slot.count));
     } else b.append(span("loadout-placeholder",slot.unlocked === false ? "" : combat ? "" : "+"));
     b.append(span("booster-slot-key",slot.key));
@@ -40,7 +41,7 @@ window.JokerSlots = function (save, activate) {
     el("bagTitle").textContent="Бустер в слот "+slot.key;
     const list=el("bagItems");list.replaceChildren();
     for(const item of loadout.items.filter(v=>v.count>0)){
-      const b=document.createElement("button"),img=new Image();img.src=item.icon;img.alt="";
+      const b=document.createElement("button"),img=new Image();img.src=iconUrl(item);img.alt="";
       b.disabled=!item.allowed;b.dataset.item=item.id;
       const where=loadout.slots.find(s=>s.id===item.id)?.key;
       b.append(img,span("item-name",item.name),span("item-stock","×"+item.count+(item.allowed?(where?", слот "+where:""):", с "+item.level+" ур.")));

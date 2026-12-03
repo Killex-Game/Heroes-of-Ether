@@ -914,7 +914,7 @@
       for (const chest of winterChests.filter(item => item.stored)) {
         const card = el("article", "clan-owned-chest");
         card.dataset.chestId = chest.id;
-        card.append(art("assets/events/winter-bustle/winter-chest.webp", "clan-prize-art"),
+        card.append(art("assets/events/winter-bustle/winter-chest.webp?art=20261203-rims", "clan-prize-art"),
           el("strong", "", "Зимний сундук"), el("small", "", "Запечатан"));
         grid.append(card);
       }
@@ -1043,7 +1043,7 @@
         );
         const rows = [
           ...winterChests.filter(item => !item.stored).map(item => ({
-            id: item.id, kind: "winter", name: "Зимний сундук", art: "assets/events/winter-bustle/winter-chest.webp",
+            id: item.id, kind: "winter", name: "Зимний сундук", art: "assets/events/winter-bustle/winter-chest.webp?art=20261203-rims",
           })),
           ...jokerChests.filter(item => !item.stored).map(item => ({
             id: item.id, kind: "joker", name: "Сундук беглецов", art: "assets/events/joker/chest.webp", until: item.expiresAt,

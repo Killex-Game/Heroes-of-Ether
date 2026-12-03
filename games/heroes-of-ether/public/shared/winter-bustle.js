@@ -4,7 +4,8 @@
   else root.KillexWinterBustle = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
-  const asset = name => "assets/events/winter-bustle/" + name + ".webp";
+  const asset = name => "assets/events/winter-bustle/" + name + ".webp" +
+    (["snow-token","mitten","winter-chest","snowball"].includes(name) ? "?art=20261203-rims" : "");
   const recipes = [
     ["ball", "Ёлочный шар", "natural", 100],
     ["snowman", "Снеговик", "boosters", 100],

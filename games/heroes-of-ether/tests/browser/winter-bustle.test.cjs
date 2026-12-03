@@ -35,6 +35,8 @@ async function visit(app, browser, url, run, width, height) {
     hero.wallet.bucks = 400;
     require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(hero, 100);
     hero.inventory.hook = 100;
+    hero.inventory.snowball = 10;
+    hero.quickSlots = ["snowball"];
     Object.assign(workshop.enter(hero, run).toys, { ball: 10, snowman: 10, gift: 10 });
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
     // A sparse checkout can read pre-existing art from the developer's full checkout.
@@ -84,11 +86,55 @@ async function visit(app, browser, url, run, width, height) {
     await titles.waitFor();
     assert.equal(await titles.locator(".title-road-step").count(), 10);
     await titles.getByRole("button", { name: "Закрыть титулы" }).click();
+    await page.waitForFunction(() => document.querySelectorAll(".winter-edges").length > 0);
+    // Wait for the decorated profile and XP rims before sampling the visible labels.
+    await page.evaluate(() => Promise.all(["gift-medium", "cane-medium", "berries-short"].map(async sprig => {
+      const image = new Image();
+      image.src = "assets/events/winter-bustle/sprig-" + sprig + ".webp?v=20261203-rims";
+      await image.decode();
+    })));
+    await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const obscured = await page.evaluate(() => {
+      const result = [];
+      for (const selector of ["#previewName", "#progressLevel", "#progressXp", "#boosterExchangeButton"]) {
+        const node = document.querySelector(selector);
+        const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+        const range = document.createRange();
+        while (walker.nextNode()) {
+          if (!walker.currentNode.textContent.trim()) continue;
+          range.selectNodeContents(walker.currentNode);
+          const text = range.getBoundingClientRect();
+          for (const canvas of document.querySelectorAll(".winter-edges")) {
+            const box = canvas.getBoundingClientRect();
+            const left = Math.max(box.left, text.left), right = Math.min(box.right, text.right);
+            const top = Math.max(box.top, text.top), bottom = Math.min(box.bottom, text.bottom);
+            if (right <= left || bottom <= top) continue;
+            const xScale = canvas.width / box.width, yScale = canvas.height / box.height;
+            const x = Math.floor((left - box.left) * xScale), y = Math.floor((top - box.top) * yScale);
+            const width = Math.max(1, Math.floor((right - left) * xScale));
+            const height = Math.max(1, Math.floor((bottom - top) * yScale));
+            const pixels = canvas.getContext("2d").getImageData(x, y, width, height).data;
+            for (let i = 0; i < pixels.length; i += 4) {
+              if (pixels[i + 3] > 160 && pixels[i + 1] > pixels[i] * 1.15 && pixels[i + 1] > pixels[i + 2] * 1.6) {
+                result.push(selector);
+                break;
+              }
+            }
+          }
+        }
+      }
+      return result;
+    });
+    assert.deepEqual(obscured, [], "Spruce artwork must leave lobby text readable");
     await page.locator("#winterShortcut").click();
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
     await frame.locator("#winterFir").evaluate((image) => image.decode());
+    const headings = await frame.locator("#lobby h1, #lobby h2, .winter-portal strong").evaluateAll(nodes =>
+      nodes.filter(node => node.getClientRects().length).map(node => getComputedStyle(node).fontFamily));
+    assert(headings.length > 0 && headings.every(font => !/Georgia|(?:^|,\s*)serif(?:$|,)/i.test(font)));
     await frame.locator("#winterStages").click();
     assert.equal(await frame.locator("#winterStagesDialog figure").count(), 5);
     await frame.locator("#winterStagesDialog .winter-close").click();
@@ -143,6 +189,30 @@ async function visit(app, browser, url, run, width, height) {
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
     assert(sockets.includes("/ws/winter-bustle"));
+    const slotArt = frame.locator('#arena img[src*="snowball.webp"]').first();
+    await slotArt.waitFor();
+    await slotArt.evaluate(img => img.decode());
+    const snowball = await slotArt.evaluate(async img => {
+      const renderer = new KillexProjectiles.Renderer();
+      const url = "assets/events/winter-bustle/snowball.webp";
+      renderer.setCatalog([{ id:"snowball", icon:url, target:"direction" }]);
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 80;
+      const ctx = canvas.getContext("2d");
+      const scene = { now:0, scale:1, top:0, left:0, right:80, bottom:80,
+        shots:[{boosterId:"snowball", x:40, y:40, heading:0}] };
+      renderer.draw(ctx, scene);
+      const pending = renderer.images.get(url);
+      if (pending instanceof Image) await pending.decode();
+      await new Promise(done => requestAnimationFrame(done));
+      ctx.clearRect(0,0,80,80);
+      renderer.draw(ctx,scene);
+      const alpha = (x,y) => ctx.getImageData(x,y,1,1).data[3];
+      return {slot:img.currentSrc, rendered:renderer.images.get(url) instanceof HTMLCanvasElement,
+        center:alpha(40,40), corners:[[23,23],[57,23],[23,57],[57,57]].map(([x,y])=>alpha(x,y))};
+    });
+    assert(snowball.slot.includes("20261203-rims") && snowball.rendered && snowball.center > 200);
+    assert.deepEqual(snowball.corners, [0,0,0,0]);
     await frame.getByRole("button", { name: "← В лобби" }).click();
     await frame.locator("#actions").getByRole("button", { name: "Выйти" }).click();
     await frame.locator("#lobby:not([hidden])").waitFor();

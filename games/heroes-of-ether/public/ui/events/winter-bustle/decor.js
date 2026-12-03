@@ -6,12 +6,12 @@
   // Each entry follows one edge of the approved frame. Different edges keep the longer sprigs apart.
   const frames = [
     ['body[data-winter="true"] #lobby:not([hidden])', ["top", "baubles", "long", 0.73]],
-    [".profile-card", ["top", "bottom", "short", 0.29], ["bottom", "gift", "medium", 0.53]],
+    [".profile-card", ["bottom", "gift", "medium", 0.53]],
     [".promo-products", ["left", "left", "short", 0.5]],
     [".promo-events", ["bottom", "baubles", "long", 0.5]],
     [".promo-offers"],
-    [".player-progress", ["top", "top", "medium", 0.31], ["bottom", "cane", "medium", 0.71]],
-    ["#boosterExchangeButton", ["bottom", "berries", "medium", 0.5]],
+    [".player-progress", ["top", "cane", "medium", 0.72]],
+    ["#boosterExchangeButton", ["top", "berries", "short", 0.58]],
     ["#clanDialog[open]", ["top", "gift", "medium", 0.7], ["left", "left", "medium", 0.34]],
     [
       "#etherGeneratorDialog[open]",
@@ -63,7 +63,7 @@
         artRevision++;
         schedule();
       };
-      im.src = directory + name + ".webp";
+      im.src = directory + name + ".webp?v=20261203-rims";
       images.set(name, im);
     }
     const im = images.get(name);
@@ -92,14 +92,12 @@
       cy = corner === 0 || corner === 3 ? r : h - r;
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, angle + Math.PI / 2];
   }
-  function draw(host, canvas, sprigs) {
-    const w = host.clientWidth,
-      h = host.clientHeight;
+  function draw(host, canvas, sprigs, w, h, gutter, rightGutter) {
     if (!w || !h) return;
     const density = Math.min(2, devicePixelRatio || 1),
       scale = Math.min(1, Math.max(0.46, innerWidth / 1680));
-    canvas.width = Math.round(w * density);
-    canvas.height = Math.round(h * density);
+    canvas.width = Math.round((w + gutter + rightGutter) * density);
+    canvas.height = Math.round((h + 2 * gutter) * density);
     const ctx = canvas.getContext("2d");
     ctx.scale(density, density);
     const inset = host.id === "lobby" ? 8 : 2,
@@ -108,7 +106,7 @@
         w / 3,
         h / 3,
       );
-    ctx.translate(inset, inset);
+    ctx.translate(inset + gutter, inset + gutter);
     const width = w - 2 * inset,
       height = h - 2 * inset;
     ctx.beginPath();
@@ -144,23 +142,25 @@
       const vertical = edge === "left" || edge === "right",
         side = vertical ? height : width;
       const length = Math.max(0, Math.min(side - 18 * scale, sizes[size] * scale));
-      if (!length) continue;
+      if (length < Math.min(120, sizes.short * scale * 0.85)) continue;
       const center = Math.min(
         side - length / 2 - 7 * scale,
         Math.max(length / 2 + 7 * scale, side * fraction),
       );
-      const decorated = ["baubles", "gift", "berries", "cane"].includes(kind);
-      const thick = (decorated ? 50 : 28) * scale;
+      const thick = length * (vertical ? im.width / im.height : im.height / im.width);
+      // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
+      const intrusion = gutter ? Math.min(4 * scale, thick * 0.22) :
+        host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
       const x = vertical
         ? edge === "right"
-          ? width - 16 * scale
-          : -12 * scale
+          ? width - intrusion
+          : intrusion - thick
         : center - length / 2;
       const y = vertical
         ? center - length / 2
         : edge === "bottom"
-          ? height - thick + 6 * scale
-          : -7 * scale;
+          ? height - intrusion
+          : intrusion - thick;
       ctx.drawImage(im, x, y, vertical ? thick : length, vertical ? length : thick);
       if (edge === "top") occupied.push([x, x + length]);
     }
@@ -171,7 +171,7 @@
         x = width * fraction - size / 2;
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
       const thick = Math.min(16 * scale, (size * im.height) / im.width);
-      ctx.drawImage(im, x, -thick * 0.35, size, thick);
+      ctx.drawImage(im, x, -thick * 0.45, size, thick);
     }
   }
   const resize = new ResizeObserver(schedule);
@@ -197,32 +197,55 @@
       if (document.body.dataset.screen === "arena" && !host.closest("dialog[open]")) continue;
       visible.add(host);
       let current = canvases.get(host);
+      const outside = host.id !== "lobby" && !host.closest("dialog") && host.offsetParent;
+      const parent = outside || host;
+      const gutter = outside ? Math.ceil(38 * Math.min(1, Math.max(0.46, innerWidth / 1680))) : 0;
       if (!current) {
         const canvas = document.createElement("canvas");
         canvas.className = "winter-edges";
         canvas.setAttribute("aria-hidden", "true");
-        current = { canvas, position: host.style.position, key: "" };
+        current = { canvas, adjustedPosition: false, position: "", key: "" };
         canvases.set(host, current);
-        if (getComputedStyle(host).position === "static") host.style.position = "relative";
         resize.observe(host);
       }
-      if (!current.canvas.isConnected) host.append(current.canvas);
+      if (current.canvas.parentElement !== parent) {
+        if (!outside && getComputedStyle(host).position === "static") {
+          current.position = host.style.position;
+          current.adjustedPosition = true;
+          host.style.position = "relative";
+        }
+        current.canvas.removeAttribute("style");
+        parent.append(current.canvas);
+        current.key = "";
+      }
+      let w = host.clientWidth, h = host.clientHeight, rightGutter = gutter;
+      if (outside) {
+        const target = host.getBoundingClientRect(), container = parent.getBoundingClientRect();
+        const scaleX = container.width / parent.offsetWidth || 1, scaleY = container.height / parent.offsetHeight || 1;
+        const left = (target.left - container.left) / scaleX - parent.clientLeft + parent.scrollLeft;
+        const top = (target.top - container.top) / scaleY - parent.clientTop + parent.scrollTop;
+        w = Math.round(target.width / scaleX);
+        h = Math.round(target.height / scaleY);
+        rightGutter = Math.max(0, Math.min(gutter,
+          Math.floor((document.documentElement.clientWidth - target.right) / scaleX)));
+        Object.assign(current.canvas.style, { left: left - gutter + "px", top: top - gutter + "px",
+          width: w + gutter + rightGutter + "px", height: h + 2 * gutter + "px" });
+      }
       const key = [
-        host.clientWidth,
-        host.clientHeight,
+        w, h, gutter, rightGutter,
         innerWidth,
         devicePixelRatio,
         artRevision,
       ].join("/");
       if (key === current.key) continue;
       current.key = key;
-      draw(host, current.canvas, sprigs);
+      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter);
     }
     for (const [host, state] of canvases) if (!visible.has(host)) remove(host, state);
   }
   function remove(host, state) {
     state.canvas.remove();
-    host.style.position = state.position;
+    if (state.adjustedPosition && host.style.position === "relative") host.style.position = state.position;
     resize.unobserve(host);
     canvases.delete(host);
   }

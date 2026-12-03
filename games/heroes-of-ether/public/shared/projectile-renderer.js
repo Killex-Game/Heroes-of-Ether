@@ -150,7 +150,7 @@
         context.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
         this.images.set(url, tile);
       };
-      img.src = (["fire","pet_fire","rocket","warheads"].includes(id)) && globalThis.KillexArtRevision
+      img.src = (["fire","pet_fire","rocket","warheads","snowball"].includes(id)) && globalThis.KillexArtRevision
         ? globalThis.KillexArtRevision.url(url) : url;
     }
     sync(shots, now) {

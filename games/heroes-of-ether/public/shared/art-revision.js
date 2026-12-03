@@ -7,6 +7,8 @@ window.KillexArtRevision = Object.freeze({
     const parts = value.split("#"), base = parts[0]
       .replace(/([?&])art=[^&]*(&?)/g, (_, a, b) => b ? a : "").replace(/[?&]$/, "");
     const prepared = preparedInterfaceAssets.has(base.split("?")[0].replace(/^\//,""));
+    if (/^\/?assets\/events\/winter-bustle\/(snowball|snow-token|winter-chest|mitten)\.webp$/.test(base.split("?")[0]))
+      return base + (base.includes("?") ? "&" : "?") + "art=20261203-rims" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     if (/^\/?assets\/boosters\/(?:rocket\/icon\.png|warheads\/icons\/(?:64|128|256|512)\.webp)$/.test(base.split("?")[0]))
       return base + (base.includes("?") ? "&" : "?") + "art=20261203-rockets" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     if (/^\/?assets\/boosters\/clan-v2\/(64|128|256|512)\/(fire|clan_shield)\.webp$/.test(base.split("?")[0]))
