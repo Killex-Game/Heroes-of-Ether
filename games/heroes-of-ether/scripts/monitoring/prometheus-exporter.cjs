@@ -7,7 +7,12 @@ const { performance } = require("node:perf_hooks");
 const fields = [
   ["updates", "game_updates_hertz"],
   ["resident", "game_resident_bytes"],
+  // RSS covers all threads. The V8 fields describe the main isolate, and
+  // arrayBuffers is already included in external.
   ["heap", "game_heap_bytes"],
+  ["heapTotal", "game_heap_total_bytes"],
+  ["external", "game_external_bytes"],
+  ["arrayBuffers", "game_array_buffers_bytes"],
   ["boosterQueue", "booster_queue_actions"],
   ["arenaBatches", "save_queue_batches"],
   ["pendingBytes", "save_pending_bytes"],
@@ -59,6 +64,9 @@ function render(sample, now = Date.now()) {
     emit("game_cpu_seconds_total", host.cpu, "counter");
     emit("game_cpu_throttled_seconds_total", host.throttled, "counter");
     emit("game_cgroup_memory_bytes", host.memory);
+    emit("game_cgroup_anon_bytes", host.anon);
+    emit("game_cgroup_file_bytes", host.file);
+    emit("game_cgroup_kernel_bytes", host.kernel);
     emit("game_oom_kills_total", host.oom, "counter");
     emit("network_transmit_bytes_total", host.transmit, "counter");
     emit("network_receive_bytes_total", host.receive, "counter");
@@ -209,22 +217,27 @@ async function collect({
   interfaces = "/sys/class/net",
 }) {
   const start = performance.now();
-  const [raw, route, cpu, memory, events] = await Promise.all([
+  const [raw, route, cpu, memory, events, memoryStat] = await Promise.all([
     optional(file, 65536),
     optional(routes, 65536),
     optional(path.join(cgroup, "cpu.stat")),
     optional(path.join(cgroup, "memory.current")),
     optional(path.join(cgroup, "memory.events")),
+    optional(path.join(cgroup, "memory.stat"), 16384),
   ]);
   let game = null;
   try {
     if (raw) game = JSON.parse(raw);
   } catch {}
   const cpuStat = counters(cpu);
+  const serviceMemory = counters(memoryStat);
   const host = {
     cpu: number(cpuStat.usage_usec) / 1e6,
     throttled: number(cpuStat.throttled_usec) / 1e6,
     memory: number(memory),
+    anon: number(serviceMemory.anon),
+    file: number(serviceMemory.file),
+    kernel: number(serviceMemory.kernel),
     oom: number(counters(events).oom_kill),
   };
   const dev = routeDevice(route);

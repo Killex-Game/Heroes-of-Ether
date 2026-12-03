@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const os = require("node:os");
-const { render, routeDevice, start } = require("../../scripts/monitoring/prometheus-exporter.cjs");
+const { collect, render, routeDevice, start } = require("../../scripts/monitoring/prometheus-exporter.cjs");
 const { MonitoringExport, projection } = require("../../src/server/admin/monitoring-export");
 
 test("exports fresh finite aggregates and omits stale game series while host sampling continues", () => {
@@ -12,7 +12,7 @@ test("exports fresh finite aggregates and omits stale game series while host sam
   const game = projection(
     {
       capturedAt: now,
-      memoryMiB: { resident: 2 },
+      memoryMiB: { resident: 12, heapTotal: 4, external: 2, arrayBuffers: 1 },
       tickWorkMs: { count: 2, p95: 5, p99: 8 },
       persistence: { queuedActions: 0, walRevision: 10 },
       online: { total: 0 },
@@ -23,6 +23,9 @@ test("exports fresh finite aggregates and omits stale game series while host sam
   );
   const sample = { game, host: { transmit: 24000, cpu: 8.5 }, at: now };
   const live = render(sample, now);
+  assert.match(live, /killex_game_heap_total_bytes 4194304\n/);
+  assert.match(live, /killex_game_external_bytes 2097152\n/);
+  assert.match(live, /killex_game_array_buffers_bytes 1048576\n/);
   assert.match(live, /killex_tick_work_seconds\{quantile="0.95"\} 0.005\n/);
   assert.match(live, /killex_booster_queue_actions 0\n/);
   assert.match(live, /killex_database_pending_revisions 2\n/);
@@ -51,6 +54,22 @@ test("uses exactly the active external default route with smallest metric", () =
   ].join("\n");
   assert.equal(routeDevice(routes), "enp3s0");
   assert.equal(routeDevice(""), undefined);
+});
+test("exports only available cgroup memory components even without a game snapshot", async t => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), "killex-memory-"));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const options = { cgroup: dir, routes: path.join(dir, "no-route"), file: path.join(dir, "no-snapshot") };
+  const stat = path.join(dir, "memory.stat");
+  await fs.writeFile(stat, "anon 8192\nfile 0\nkernel 1024\nfile_mapped 4096\n");
+  const data = render(await collect(options));
+  assert.match(data, /killex_game_cgroup_anon_bytes 8192\n/);
+  assert.match(data, /killex_game_cgroup_file_bytes 0\n/);
+  assert.match(data, /killex_game_cgroup_kernel_bytes 1024\n/);
+  assert.doesNotMatch(data, /killex_game_heap_total_bytes/);
+  await fs.writeFile(stat, "anon invalid\nfile 128\n");
+  const partial = render(await collect(options));
+  assert.match(partial, /killex_game_cgroup_file_bytes 128\n/);
+  assert.doesNotMatch(partial, /killex_game_cgroup_(anon|kernel)_bytes/);
 });
 test("collector coalesces reads, publishes atomically and remains operational through a failed source", async (t) => {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), "killex-metrics-test-"));
