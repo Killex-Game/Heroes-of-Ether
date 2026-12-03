@@ -17,7 +17,7 @@ test("a profile-only reward validates its recipients and rejects changed clan me
   const participants = () => ({
     profileIds: [user.profile.id, partner.profile.id],
     profileDraft: "owned",
-    stableClanMembership: true,
+    preservesClanMembership: true,
   });
   const previous = store.data;
   for (const edit of [p => { p.skinId = "missing-skin"; }, p => { p.clanId = randomUUID(); }]) {

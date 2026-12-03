@@ -410,7 +410,7 @@ class BossEvent {
       const byId=new Map(participants.map(p=>[p.id,p]));
       const activeRunId=this.run()?.id || null;
       ranked.forEach((p,i)=>this.rules.payout(byId.get(p.id),room.runId,i+1,room,p.damage,p.fieldGems,activeRunId));
-    },()=>({profileIds:ids,profileDraft:"owned",stableClanMembership:true}),undefined,{includeProfile:false});
+    },()=>({profileIds:ids,profileDraft:"owned",preservesClanMembership:true}),undefined,{returnProfile:false});
     if (!result?.replay) { this.metrics?.action(this.rules.key,"reward",ids.length); this.metrics?.elapsed(this.rules.key,"reward",performance.now()-started); }
   }
   close(){for(const ws of this.ws.clients)ws.terminate();this.ws.close();}

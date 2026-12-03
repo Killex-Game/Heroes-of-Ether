@@ -136,7 +136,7 @@ function mutationParticipants(sender, world, input, at) {
       }
     }
   }
-  return { profileIds: [...ids], profileDraft: "owned", stableClanMembership: input.action === "gift" };
+  return { profileIds: [...ids], profileDraft: "owned", preservesClanMembership: input.action === "gift" };
 }
 function mutate(store, token, input, batch) {
   // A separate operation fails closed on older servers that do not understand
