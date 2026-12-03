@@ -637,10 +637,14 @@ if (process.env.LOAD_CLIENT === "1") {
       if (lobbyDriver) await ask({type:"phase",name},lobbyDriver);
       const stopCpuProfile=await require('./phase-cpu-profile.cjs').start(name,dir);
       const resourceBefore=resources.sample();
+      // The game keeps bytes from closed sockets when players move to their next fight.
+      const socketBytes = () => {
+        const { ordinary, joker, winter } = app.performanceStatus(true).scenarios;
+        return { ordinary: ordinary.socketBytes, joker: joker.socketBytes, winter: winter.socketBytes };
+      };
+      const socketBytesBefore = socketBytes();
       const cpu = process.cpuUsage(),
         start = performance.now();
-      const socketBytes = () => [...app.wss.clients].reduce((sum, ws) => sum + (ws._socket?.bytesWritten || 0), 0);
-      const socketBytesBefore = socketBytes();
       await sleep(duration);
       // Timers may wake slightly before their fractional deadline. Keep the
       // promised full measurement window instead of weakening its assessment.
@@ -648,6 +652,14 @@ if (process.env.LOAD_CLIENT === "1") {
         await sleep(Math.ceil(duration - (performance.now() - start)));
       const elapsed = performance.now() - start,
         usage = process.cpuUsage(cpu);
+      const socketMbpsByMode = {};
+      for (const [mode, bytes] of Object.entries(socketBytes())) {
+        socketMbpsByMode[mode] = (bytes - socketBytesBefore[mode]) * 8 / elapsed / 1000;
+      }
+      let compressedOrdinaryConnections = 0;
+      for (const ws of app.wss.clients) {
+        if (ws.extensions.split(",").includes("permessage-deflate")) compressedOrdinaryConnections++;
+      }
       const resourceUsage=resources.delta(resourceBefore);
       const cpuProfile=stopCpuProfile ? await stopCpuProfile() : null;
       const [samples, lobby] = await Promise.all([
@@ -732,7 +744,9 @@ if (process.env.LOAD_CLIENT === "1") {
         resourceUsage,
         ...(cpuProfile?{cpuProfile}:{}),
         ...(gcObserver?{mainThreadGc:{...q(gcSamples),totalMs:gcSamples.reduce((a,b)=>a+b,0)}}:{}),
-        socketMbps: Math.max(0, socketBytes() - socketBytesBefore) * 8 / elapsed / 1000,
+        socketMbps: socketMbpsByMode.ordinary,
+        socketMbpsByMode,
+        compressedOrdinaryConnections,
         rssMB: process.memoryUsage().rss / 1048576,
         heapUsedMB: process.memoryUsage().heapUsed / 1048576,
         tickGaps: q(tickGaps),
