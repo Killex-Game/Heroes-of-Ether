@@ -5,7 +5,7 @@
   const sizes = { short: 276, medium: 396, long: 516 };
   // Each entry follows one edge of the approved frame. Different edges keep the longer sprigs apart.
   const frames = [
-    ['body[data-winter="true"] #lobby:not([hidden])', ["top", "baubles", "long", 0.73]],
+    ['body[data-winter="true"] #lobby:not([hidden])'],
     [".profile-card", ["bottom", "gift", "medium", 0.53]],
     [".promo-products", ["left", "left", "short", 0.5]],
     [".promo-events", ["bottom", "baubles", "long", 0.5]],
@@ -76,12 +76,17 @@
   const windowSelector = 'dialog[open]:not(.joker-event-layer), [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
   const defaultSprigs = [["top", "baubles", "medium", 0.36], ["bottom", "bottom", "short", 0.78]];
   const windowFrame = { sprigs: defaultSprigs, assets: snow.concat(["sprig-baubles-medium", "sprig-bottom-short"]) };
+  const lightsOnly = { sprigs: [], assets: [], withSnow: false };
+  const lightsOnlyWindows = "#eventsDialog, #petsDialog, .pet-confirm, #hallOfFameDialog, .hall-detail-dialog";
   function* frameHosts() {
+    const treeLobby = document.body.dataset.winter === "true" && !document.getElementById("lobby")?.hidden;
     for (const frame of decorations) {
       const host = document.querySelector(frame.selector);
-      if (host) yield [host, frame];
+      if (host) yield [host, treeLobby ? lightsOnly : frame];
     }
-    for (const host of document.querySelectorAll(windowSelector)) yield [host, windowFrame];
+    for (const host of document.querySelectorAll(windowSelector)) {
+      yield [host, treeLobby || host.matches(lightsOnlyWindows) ? lightsOnly : windowFrame];
+    }
   }
   function requestArt(assets) {
     let ready = 0;
@@ -92,8 +97,8 @@
   }
   // The profile has enabled winter. Start visible rim images while its CSS is still loading.
   if (document.getElementById("winterShortcut")?.hidden === false) {
-    for (const { selector, assets } of decorations) {
-      if (document.querySelector(selector)?.getClientRects().length) requestArt(assets);
+    for (const [host, {assets}] of frameHosts()) {
+      if (host.getClientRects().length) requestArt(assets);
     }
   }
   function edgePoint(distance, w, h, r) {
@@ -119,7 +124,7 @@
       cy = corner === 0 || corner === 3 ? r : h - r;
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, angle + Math.PI / 2];
   }
-  function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace) {
+  function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow) {
     if (w <= 4 || h <= 4) return;
     // Bound the backing store of large top-layer windows on high-density screens.
     const area = (w + gutter + rightGutter) * (h + 2 * gutter);
@@ -200,6 +205,7 @@
       ctx.drawImage(im, x, y, vertical ? thick : length, vertical ? length : thick);
       if (edge === "top") occupied.push([x, x + length]);
     }
+    if (!withSnow) return;
     for (const [i, fraction] of [0.12, 0.47, 0.82].entries()) {
       const im = art("drift" + i);
       if (!im) continue;
@@ -236,7 +242,7 @@
     scheduled = 0;
     if (!active) return;
     const visible = new Set();
-    for (const [host, {sprigs, assets}] of frameHosts()) {
+    for (const [host, {sprigs, assets, withSnow = true}] of frameHosts()) {
       if (visible.has(host) || !host.isConnected || !host.getClientRects().length || host.closest("[hidden]")) continue;
       if (document.body.dataset.screen === "arena" && !host.closest(windowSelector)) continue;
       visible.add(host);
@@ -296,11 +302,11 @@
         ...(modalSpace ? Object.values(modalSpace).map(Math.floor) : []),
         innerWidth,
         devicePixelRatio,
-        requestArt(assets),
+        withSnow, requestArt(assets),
       ].join("/");
       if (key === current.key) continue;
       current.key = key;
-      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter, modalSpace);
+      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow);
     }
     for (const [host, state] of canvases) if (!visible.has(host)) remove(host, state);
   }

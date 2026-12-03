@@ -106,7 +106,6 @@ body[data-winter="true"]:not([data-screen="arena"]) {
   color: #29483c;
   background:
     radial-gradient(ellipse at 50% 44%, #fff6e7 5%, #f9ead9ed 55%, #e9c9b56b),
-    url("../../../assets/events/winter-bustle/tile.webp") center/240px,
     #f8eee0;
 }
 body[data-winter="true"] #lobby:not([hidden]) {
@@ -683,12 +682,9 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   }
 }
 
-/* The pet collection, care and status panels share one four-sided string of lights.
-   The separate snow and sprig layers follow the panel edges as the layout changes. */
+/* A single light border is shared by pet, status and workshop panels. */
 .winter-trim-active {
   --winter-panel-wire: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2289%22%20height%3D%2289%22%20rx%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23496443%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2225.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2263.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%224%22%20fill%3D%22%23ffeba1%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%222.4%22%20fill%3D%22%23ffeba1%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2225.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2263.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%2269.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2231.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2269.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2231.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3C%2Fsvg%3E");
-  --winter-panel-snow: url("../../../assets/events/winter-bustle/drift1.webp?v=20261203-rims");
-  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-berries-short.webp?v=20261203-rims");
 }
 .winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card) {
   position: relative;
@@ -701,28 +697,28 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   z-index: 2;
   border-radius: inherit;
   border-image: var(--winter-panel-wire) 13 / 9px round;
-  background:
-    var(--winter-panel-sprig) var(--winter-sprig-x, 88%) var(--winter-sprig-y, top) / auto var(--winter-sprig-height, 15px) no-repeat,
-    var(--winter-panel-snow) var(--winter-snow-x, 18%) top / min(27%, 110px) auto no-repeat;
 }
-.winter-trim-active .pets-heading {
-  --winter-sprig-x: 39%;
-  --winter-sprig-y: bottom;
-  --winter-sprig-height: 20px;
-  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-baubles-medium.webp?v=20261203-ornaments");
+/* The calendar ornaments belong to their cards so they follow paging and resizing. */
+.winter-trim-active #eventsDialog .event-card:is([data-event-index="2"], [data-event-index="3"], [data-event-index="4"]) {
+  overflow: visible;
 }
-.winter-trim-active .pet-choice:nth-child(even), .winter-trim-active .account-plan.premium {
-  --winter-sprig-y: bottom;
-  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-gift-medium.webp?v=20261203-ornaments");
+.winter-trim-active #eventsDialog .event-card::before {
+  border-radius: inherit;
 }
-.winter-trim-active :is(.pet-care, .pet-details) {
-  --winter-sprig-y: bottom;
-  --winter-sprig-x: 76%;
-  --winter-snow-x: 56%;
-  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-bottom-short.webp?v=20261203-rims");
+.winter-trim-active #eventsDialog .event-card:is([data-event-index="2"], [data-event-index="3"], [data-event-index="4"])::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  top: -2px;
+  transform: translateY(-55%);
+  left: 19%;
+  right: 6%;
+  height: clamp(8px, 1.15vw, 16px);
+  background: url("../../../assets/events/winter-bustle/drift2.webp?v=20261203-rims") center top / contain no-repeat;
 }
-@media (max-width: 700px), (max-height: 520px) {
-  .winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card) {
-    --winter-sprig-height: 8px;
-  }
+.winter-trim-active #eventsDialog .event-card[data-event-index="3"]::after {
+  background-image: url("../../../assets/events/winter-bustle/drift0.webp?v=20261203-rims");
+}
+.winter-trim-active #eventsDialog .event-card[data-event-index="4"]::after {
+  background-image: url("../../../assets/events/winter-bustle/sprig-baubles-medium.webp?v=20261203-ornaments");
 }
