@@ -19785,6 +19785,16 @@
    "sharedTarget": true
   },
   {
+   "from": "games/heroes-of-ether/public/favicon.ico",
+   "to": "games/heroes-of-ether/public/assets/currencies/ether/favicon-32.png",
+   "beforeSha256": "a9b49a7c4c407d7cc9a9fb81c2c7309adfbc8df9953c6902d2faa477a91f9031",
+   "afterSha256": "7f776ccf66a277ecf47be04a5ff2e52b13e724e9fd2e0be9125b46068a64b5c3",
+   "disposition": "canonical-favicon",
+   "owner": "currencies",
+   "reason": "Serve the natural ether favicon from its single PNG source and retain the former ICO URL as an HTTP 307 redirect",
+   "publicCompatibility": "redirect"
+  },
+  {
    "from": "games/heroes-of-ether/public/styles/components/black-friday.css",
    "to": "games/heroes-of-ether/public/ui/events/black-friday/black-friday.css",
    "beforeSha256": "eba6fe4f29953b3b5288be3a2e0cdc5d34d6b8e490a4c4bfd9f11edbbebfafd0",

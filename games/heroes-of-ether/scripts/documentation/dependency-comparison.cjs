@@ -84,6 +84,10 @@ function removal(item) {
   const from=normalize(item.from),to=normalize(item.to),oldTarget=item.to;
   if(!files.has(from)||!files.has(to))return {reason:"unexplained"};
   const text=source(from),beforeUrl=publicAlias(oldTarget);
+  const generated=developmentMaterials.find(row=>row.preview&&game+row.preview===from&&game+row.formerPath===oldTarget);
+  if(generated&&game+generated.rebuild===to&&text.includes('href="'+path.posix.basename(oldTarget)+'"')&&
+    source(to).includes("default=root/'"+path.posix.basename(oldTarget)+"'"))
+    return {reason:"generated-preview-download",proof:generated.rebuild};
   if(beforeUrl && pub+beforeUrl.slice(1)===to && hasLiteral(text,oldTarget))
     return {reason:"archived-public-spelling",proof:beforeUrl};
   const intermediate=retired.get(oldTarget);
