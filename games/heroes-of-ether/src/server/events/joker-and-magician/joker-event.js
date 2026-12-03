@@ -140,6 +140,7 @@ class BossEvent {
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
       ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.packedEtherMap = protocols.includes(wire.etherMapProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
       ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
@@ -340,7 +341,11 @@ class BossEvent {
       if(ws?.readyState!==WebSocket.OPEN || ws.bufferedAmount>=65536)continue;
       if(snapshot){
         view ||= room.view(payload.now);
-        if(ws.etherRoom!==room.id){ws.send(room.etherMap);ws.etherRoom=room.id;ws.roster=null;}
+        if (ws.etherRoom !== room.id) {
+          ws.send((ws.packedEtherMap && room.packedEtherMap) || room.etherMap);
+          ws.etherRoom = room.id;
+          ws.roster = null;
+        }
         if(ws.compactJoker){
           packed ||= wire.pack(view);
           const continuous = previous && ws.lastWireToken === previous.token && ws.roster === previous.roster;

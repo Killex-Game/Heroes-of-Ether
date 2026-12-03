@@ -363,9 +363,22 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#actions").getByText("Купить").click();
     await frame.locator("#winterMitten:disabled").waitFor();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
+    await frame.locator("#play").evaluate(() => {
+      const unpack = JokerWire.unpackEtherMap;
+      JokerWire.unpackEtherMap = layout => {
+        const points = unpack(layout);
+        window.decodedWinterEtherMap = points;
+        return points;
+      };
+    });
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
     assert(sockets.includes("/ws/winter-bustle"));
+    const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
+    const map = await (await arenaFrame.waitForFunction(() => window.decodedWinterEtherMap)).jsonValue();
+    assert.equal(map.length, 400);
+    assert(map.every(orb => Number.isInteger(orb.x) && Number.isInteger(orb.y) &&
+      orb.radius > 0 && orb.value > 0 && /^#[0-9a-f]{6}$/i.test(orb.color)));
     advanceClock(60000);
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
     const contrast = await frame.locator(".arena-head .health").evaluate(panel => {
