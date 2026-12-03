@@ -10,8 +10,8 @@
   "assets": [
     {
       "id": "lucky_attempt",
-      "subject": "a small elegant colorful carnival roulette wheel with richly enamelled jewel-tone wedges, a polished gold central star and a tiny ivory pointer, playful ribbons of light",
-      "file": "public/assets/achievements/illustrated-v2/lucky_attempt.webp"
+      "subject": "Shared roulette menu wheel",
+      "file": "public/assets/menu-icons/avatar-style-v1/256/roulette.webp"
     },
     {
       "id": "lucky_gold_mine",
@@ -20,8 +20,8 @@
     },
     {
       "id": "lucky_lite",
-      "subject": "an elegant dark midnight-blue and gold event pass emblem with a bright gold five-point star and two small admission tickets, navy enamel and restrained icy blue sparkle",
-      "file": "public/assets/achievements/illustrated-v2/lucky_lite.webp"
+      "subject": "Shared Lite ticket emblem",
+      "file": "public/assets/accounts/lite.svg"
     },
     {
       "id": "lucky_arsenal",

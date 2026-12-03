@@ -88,7 +88,7 @@
     achievement: (id, size = 128) =>
       id === "lucky_attempt" ? "assets/menu-icons/avatar-style-v1/256/roulette.webp" :
       id === "lucky_lite" ? "assets/accounts/lite.svg" :
-      id === "friday_status" ? "assets/achievements/illustrated-v2/friday_status.webp?v=20261203-vip" :
+      id === "friday_status" ? "assets/accounts/vip.png" :
       id.startsWith("joker_") ? `assets/achievements/illustrated-v2/${id}.webp` :
       id.startsWith("alchemy_potion_") ? `assets/events/ether-alchemy/v1/potion-${id.slice(15)}.webp?art=20261123-interface-art` :
       id === "alchemy_brews" ? "assets/events/ether-alchemy/v1/cauldron-v1.webp?art=20261123-interface-art" :
