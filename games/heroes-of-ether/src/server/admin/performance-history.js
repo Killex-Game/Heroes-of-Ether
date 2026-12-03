@@ -24,8 +24,8 @@ const views = new Set(["server","ordinary","joker","lobby"]);
 function metricsFor(view) {
   if (view === "server") return serverMetrics;
   const arena = `arena="${view}"`;
-  const actions = view === "lobby" ? ["gift","treasury"] : ["split","feed","booster","chat","join"];
-  const timeKinds = view === "lobby" ? ["gift","treasury"] : ["state","raf","first","reconnect","chat"];
+  const actions = view === "lobby" ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
+  const timeKinds = view === "lobby" ? ["chat","gift","treasury"] : ["state","raf","first","reconnect","chat"];
   if (view === "joker") { actions.push("reward"); timeKinds.push("reward"); }
   return [
     ...(view === "lobby" ? [] : [
@@ -33,6 +33,7 @@ function metricsFor(view) {
       ["parts","killex_room_parts",1,arena], ["projectiles","killex_room_projectiles",1,arena],
       ["written","killex_room_socket_written_bytes_total",8e-6,arena,true],
       ["buffered","killex_room_socket_buffered_bytes",1/1024,arena],
+      ["deliveries","killex_chat_deliveries_total",60,arena,true],
     ]),
     ...actions.map(key=>[key,"killex_actions_total",60,`${arena},action="${key}"`,true]),
     ...timeKinds.map(key=>[key+"Ms","killex_scenario_duration_seconds_bucket",1000,`${arena},kind="${key}"`,"histogram"]),

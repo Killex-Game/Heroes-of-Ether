@@ -18,6 +18,7 @@
     ["parts","Части игроков","частей","Пиковое число частей"], ["projectiles","Снаряды","снарядов","Одновременно на поле"],
     ["written","Исходящий поток комнаты","Мбит/с","Байты, записанные в соединения этого вида арен"],
     ["buffered","Буфер отправки","КиБ","Байты, ожидающие отправки из соединений"],
+    ["deliveries","Рассылка чата","отправок/мин","Сколько сообщений сервер отправил по соединениям получателей"],
   ];
   const actionNames = {split:"Деления",feed:"Выбросы массы",booster:"Применения бустеров",chat:"Сообщения чата",
     join:"Входы в бой",gift:"Подарки",treasury:"Взносы в казну",reward:"Выдачи боевых наград"};
@@ -26,8 +27,8 @@
   function chartsFor(view) {
     if (view === "server") return serverCharts;
     const lobby = view === "lobby";
-    const actions = lobby ? ["gift","treasury"] : ["split","feed","booster","chat","join"];
-    const durations = lobby ? ["gift","treasury"] : ["state","raf","first","reconnect","chat"];
+    const actions = lobby ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
+    const durations = lobby ? ["chat","gift","treasury"] : ["state","raf","first","reconnect","chat"];
     if (view === "joker") { actions.push("reward"); durations.push("reward"); }
     return [
       ...(lobby ? [] : roomCharts),

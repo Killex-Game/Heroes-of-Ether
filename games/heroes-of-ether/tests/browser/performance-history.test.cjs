@@ -5,13 +5,13 @@ const path = require("node:path");
 const os = require("node:os");
 const { randomBytes } = require("node:crypto");
 const { once } = require("node:events");
-const { chromium } = require("playwright");
+const { chromium, firefox, webkit } = require("playwright");
 const { OwnerAccess } = require("../../src/server/admin/owner-access");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { createGameServer } = require("../../src/server/game-server");
 const { createControlServer } = require("../../src/server/admin/control-server");
 
-async function run() {
+async function run(engine = chromium) {
   const profiles = new ProfileStore(), owner = profiles.open();
   const access = new OwnerAccess({ownerId:owner.profile.id});
   const directory = await fs.mkdtemp(path.join(os.tmpdir(),"killex-metrics-ui-"));
@@ -46,7 +46,7 @@ async function run() {
     const req = {method:"POST",socket:{remoteAddress:"127.0.0.1"},headers:{host:new URL(base).host,origin:base,"content-type":"application/json"}};
     await access.login({password,setupCode:access.bootstrapCode},req,{setHeader(){}},{id:owner.profile.id},true);
     access.session = null;
-    browser = await chromium.launch({channel:"chrome",headless:true});
+    browser = await engine.launch({...(engine===chromium?{channel:"chrome"}:{}),headless:true});
     const context = await browser.newContext({viewport:{width:1366,height:820}});
     const page = await context.newPage();
     const errors = [];
@@ -89,7 +89,7 @@ async function run() {
     } finally { resume(); }
     assert.equal((await read).status(),401,"logout while waiting withholds the owner result");
     assert.deepEqual(errors,[]);
-    console.log("Owner overview, periods, alarms, history gaps, phone width and collector outage passed.");
+    console.log(engine.name()+": owner overview, periods, alarms, history gaps, phone width and collector outage passed.");
   } finally {
     await browser?.close();
     await control.close();
@@ -97,4 +97,4 @@ async function run() {
     await fs.rm(directory,{recursive:true,force:true});
   }
 }
-run().catch(error=>{console.error(error);process.exitCode=1;});
+run({chromium,firefox,webkit}[process.argv[2]]).catch(error=>{console.error(error);process.exitCode=1;});

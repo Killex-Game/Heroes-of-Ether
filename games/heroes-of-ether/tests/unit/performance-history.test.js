@@ -33,6 +33,8 @@ test("overview accepts known periods and restricts the size and contents of the 
     await history.get(params("view=" + view));
     assert.ok(requests[index][1].query.includes('arena="' + view + '"'));
     assert.match(requests[index][1].query,/histogram_quantile\(0\.95/);
+    assert.ok(requests[index][1].query.includes('action="chat"'));
+    assert.equal(requests[index][1].query.includes("killex_chat_deliveries_total"), view !== "lobby");
   }
 });
 
