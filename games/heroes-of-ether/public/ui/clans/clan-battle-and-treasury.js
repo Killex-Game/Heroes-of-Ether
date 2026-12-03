@@ -874,7 +874,7 @@
       const c = this.owner.profile?.clanChests;
       if (!c) return;
       const profile = this.owner.profile;
-      const key = JSON.stringify([c, profile.honors, profile.quests?.pending, profile.easter?.chests, profile.fridayChests,profile.jokerChests,
+      const key = JSON.stringify([c, profile.honors, profile.quests?.pending, profile.easter?.chests, profile.fridayChests,profile.jokerChests,profile.winterBustle?.chests,
         (profile.account?.vipUntil || 0) > Date.now(), (profile.account?.premiumUntil || 0) > Date.now(),
         this.busy, this.owner.purchasesBlocked()]);
       if (key === this.renderKey) return;
@@ -891,6 +891,7 @@
       const queuedClans = c.items.filter((item) => !item.stored);
       const pendingBattles = queuedClans.filter(item => item.battleClaim).length;
       const jokerChests = profile.jokerChests || [];
+      const winterChests = profile.winterBustle?.chests || [];
       const waiting =
         pending.length -
         questChests.length +
@@ -898,7 +899,7 @@
         easterChests.length +
         queuedClans.length +
         friday.length -
-        fridayChests.length + queuedTitles.length + jokerChests.filter(item => !item.stored).length;
+        fridayChests.length + queuedTitles.length + winterChests.filter(item => !item.stored).length + jokerChests.filter(item => !item.stored).length;
       const storedChests = c.items.filter((item) => item.stored);
       const head = el("div", "clan-chest-inventory-heading");
       head.append(
@@ -910,6 +911,13 @@
         ),
       );
       const grid = el("div", "clan-owned-chests");
+      for (const chest of winterChests.filter(item => item.stored)) {
+        const card = el("article", "clan-owned-chest");
+        card.dataset.chestId = chest.id;
+        card.append(art("assets/events/winter-bustle/winter-chest.webp", "clan-prize-art"),
+          el("strong", "", "Зимний сундук"), el("small", "", "Запечатан"));
+        grid.append(card);
+      }
       for(const item of jokerChests.filter(chest => chest.stored)){
         const card=el("article","clan-owned-chest");card.dataset.chestId=item.id;
         card.append(art("assets/events/joker/chest.webp","clan-prize-art"),el("strong","","Сундук беглецов"),
@@ -1007,6 +1015,7 @@
       }
       if (
         !storedChests.length &&
+        !winterChests.some(item => item.stored) &&
         !jokerChests.some(item => item.stored) &&
         !questChests.length &&
         !easterChests.length &&
@@ -1033,6 +1042,9 @@
           ),
         );
         const rows = [
+          ...winterChests.filter(item => !item.stored).map(item => ({
+            id: item.id, kind: "winter", name: "Зимний сундук", art: "assets/events/winter-bustle/winter-chest.webp",
+          })),
           ...jokerChests.filter(item => !item.stored).map(item => ({
             id: item.id, kind: "joker", name: "Сундук беглецов", art: "assets/events/joker/chest.webp", until: item.expiresAt,
           })),
@@ -1080,7 +1092,8 @@
             el("strong", "", item.name),
             el("span", "", item.until ? "Сгорит " + date(item.until) : item.battleClaim ? "До следующего боевого сундука" : "Без срока ожидания"),
           );
-          {
+          if (item.kind === "winter") row.append(el("span", "", "Запечатан"));
+          else {
             const receive = item.kind === "joker"
               ? button("Открыть", () => this.owner.chests.openFugitive(item.id))
               : button("Получить", () => this.owner.chests.receive(item.id));

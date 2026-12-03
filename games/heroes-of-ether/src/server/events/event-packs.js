@@ -3,6 +3,11 @@
 // Future event achievements, cosmetics and reward rules belong to versioned packs.
 // Uploading JSON never loads JavaScript or changes reward catalogs.
 const packs = Object.freeze({
+  "winter-bustle-v1": Object.freeze({
+    id: "winter-bustle-v1", title: "Зимняя суета",
+    achievements: require("./winter-bustle/achievements").definitions,
+    hats: [], bows: [], rewards: ["snowball", "nut"],
+  }),
   "joker-v1": Object.freeze({id:"joker-v1",title:"Джокер и Фокусник",achievements:require("./joker-and-magician/joker-achievements").definitions,hats:[],bows:[],rewards:["magician_card"]}),
   "ether-alchemy-v1": Object.freeze({
     id: "ether-alchemy-v1", title: "Эфирная алхимия", achievements: require("./ether-alchemy/alchemy-achievements").definitions,

@@ -5,6 +5,7 @@ const lucky = require("../events/lucky-week/lucky-week");
 const easter = require("../events/easter-hunt/easter-hunt");
 const friday = require("../events/black-friday/black-friday");
 const eggs = require("../../../public/shared/easter-rules").eggs;
+const winter = require("../events/winter-bustle/workshop");
 
 function jokerState(p) { return p.joker ||= { runs: {}, chests: [], packs: 0 }; }
 function fields(p, store, at, add) {
@@ -45,7 +46,8 @@ function fields(p, store, at, add) {
 }
 function achievements(p, manager, at) {
   return [...lucky.view(p, manager, at), ...easter.achievementView(p, manager, at),
-    ...friday.achievementView(p, manager, at), ...joker.view(p, manager, at), ...alchemy.view(p, manager, at)];
+    ...friday.achievementView(p, manager, at), ...joker.view(p, manager, at), ...alchemy.view(p, manager, at),
+    ...require("../events/winter-bustle/achievements").view(p,winter.runAt(manager,at))];
 }
 function history(p, manager) {
   const runs = new Map((manager?.data?.runs || []).map(r => [r.id, r]));
@@ -58,6 +60,7 @@ function history(p, manager) {
     }
   }
   facts("Джокер и Фокусник", p.joker?.runs, s => "Победы - " + s.wins + ", добыто камней - " + s.earned + ", остаток - " + s.gems);
+  facts("Зимняя суета", p.winterBustle?.runs, s => "Стадия ёлки - "+s.stage+", снежные жетоны - "+s.snowTokens+", победы - "+(s.stats.wins || 0));
   facts("Чёрная пятница", p.blackFriday?.runs, s => "Жетоны - " + s.tokens + ", заказы - " + s.completedOrders + ", сундуки - " + (s.openedChests || 0));
   facts("Пасхальная охота", p.easter?.runs, s => "Найдено яиц - " + s.found.reduce((a,b) => a+b,0) + ", фрагменты - " + s.fragments + ", игры - " + s.games);
   facts("Удачная неделя", p.eventAchievements, s => "Получено степеней - " + Object.values(s.claimed).reduce((a,b) => a+b,0));

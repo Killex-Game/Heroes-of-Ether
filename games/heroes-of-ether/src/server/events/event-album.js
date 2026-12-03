@@ -14,6 +14,8 @@ const events = [
     banner: "assets/events/black-friday/banner.webp", pictures: blackFriday.albumPictures },
   { id: "joker-and-magician", title: "Джокер и Фокусник", banner: "assets/events/joker/map-banner.webp",
     pictures: p => require("./joker-and-magician/joker-rewards").albumPictures(p) },
+  { id:"winter-bustle", title:"Зимняя суета", banner:"assets/events/winter-bustle/album-5.webp",
+    pictures:p=>require("./winter-bustle/workshop").albumPictures(p) },
 ];
 const rewardPerPicture = 50;
 
@@ -42,8 +44,8 @@ function shelf(profile, event, pictures = event.pictures(profile)) {
     })(),
   };
 }
-function view(profile, easterPictures) {
-  return events.map((event) =>
+function view(profile, easterPictures, winterRun) {
+  return events.filter(event => event.id !== "winter-bustle" || winterRun || profile.winterBustle).map((event) =>
     shelf(profile, event, event.id === easter.manifest.id ? easterPictures : undefined),
   );
 }

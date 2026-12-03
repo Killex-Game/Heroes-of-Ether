@@ -34,6 +34,7 @@
   ]);
   const DEFAULT_ID = THEMES[0].id;
   const EVENT_THEMES = Object.freeze([
+    Object.freeze({id:"winter-snow",source:"assets/events/winter-bustle/snow-field.webp",tileSize:720,fill:"#c5dbdf",outside:"#73939d",border:"#eff7fb",lazy:true}),
     Object.freeze({id:"joker-wheat",source:"assets/events/joker/wheat.webp",tileSize:720,fill:"#a47c43",outside:"#443428",border:"#bb9462",lazy:true}),
     Object.freeze({
       id: "easter-meadow",

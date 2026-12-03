@@ -3,6 +3,7 @@
 // Boss HP per hit, per rocket, or per tick as indicated. Movement and support retain their own effects.
 const weapons = Object.freeze({
   rocket: { damage: 500 },
+  snowball: { damage: 500 },
   axe: { damage: 2000 },
   fire: { damage: 4500 },
   warheads: { damage: 500 },

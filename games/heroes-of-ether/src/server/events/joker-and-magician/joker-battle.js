@@ -373,6 +373,10 @@ class JokerBattle {
   gainMass(p,amount,cell){return parts.gain(p,amount,MASS_CAP,cell);}
   impact(shot,b,now,p){
     const rule=this.weapons[shot.boosterId];
+    if (shot.boosterId==="snowball") {
+      const combat=this.physics.combat;
+      combat.applyFreeze(combat.bossTarget,shot.effectBooster || this.physics.boosters.get("snowball"),now);
+    }
     if (shot.boosterId==="stone" || shot.boosterId==="web") {
       const combat=this.physics.combat, effects=combat.bossTarget.effects, id=shot.boosterId;
       effects[id]=Math.max(effects[id] || 0,now+rule.durationMs);

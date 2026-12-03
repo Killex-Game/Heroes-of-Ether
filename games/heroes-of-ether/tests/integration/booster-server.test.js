@@ -233,7 +233,7 @@ for (const source of ["обычный", "питомца"])
 test("Загрузка профиля и покупка в лобби не создают игрока", async (t) => {
   const { app, session, buy, url } = await setup(t),
     a = await session();
-  assert.equal(a.catalog.items.filter(b => b.tier !== "potion").length, 30);
+  assert.equal(a.catalog.items.filter(b => b.tier !== "potion").length, 36);
   assert.equal(a.catalog.items.filter(b => b.tier === "potion" && !b.purchasable).length, 16);
   assert.equal(app.arena.players.size, 0);
   const response = await buy(a.cookie, "candy", randomUUID(), {

@@ -370,6 +370,14 @@ class Combat {
     }
     accessoryPassives.shieldBroken(target, now, ownerId);
   }
+  applyFreeze(target,booster,now){
+    if(this.arena.hasEffect(target,"slow",now))return false;
+    const duration=Math.floor(booster.durationMs*(1-accessories.bonus(target.outfit,"freezeReduction")/100));
+    if(duration<=0)return false;
+    target.effects.freeze=now+duration;
+    (target.effectStrengths ||= {}).freeze=booster.multiplier;
+    return true;
+  }
   impact(shot, target, now, part = this.arena.mainBody(target), contacts, shieldAt = now) {
     // A hit can split, grow, burn or move bodies before the next projectile.
     // Never reuse their old broad-phase bounds, including any additional contacts.
@@ -518,6 +526,7 @@ class Combat {
       return;
     }
     if (booster.kind === "rocket" || booster.kind === "divide") {
+      if (booster.id === "snowball") this.applyFreeze(target,booster,now);
       if (booster.id === "rocket" && target.id !== shot.ownerId)
         require("./quest-actions").record(arena, this.alive(shot.ownerId, shot.ownerLife), "rocketHits", target);
       // Presentation only: shield reflection/protection above never triggers an explosion.
@@ -604,20 +613,14 @@ class Combat {
         startedAt: now,
         applied: 0,
       });
+    } else if (booster.id==="freeze") {
+      if (this.applyFreeze(target,booster,now) && target.id!==shot.ownerId)
+        require("./quest-actions").record(arena,this.alive(shot.ownerId,shot.ownerLife),"freezeHits",target);
     } else {
       if (!["root", "dizzy"].includes(booster.kind) && arena.hasEffect(target, booster.kind, now)) return;
-      const until =
-        now +
-        Math.floor(
-          booster.durationMs *
-            (booster.id === "freeze"
-              ? 1 - accessories.bonus(target.outfit, "freezeReduction") / 100
-              : 1),
-        );
+      const until = now + Math.floor(booster.durationMs);
       if (until <= now) return;
       target.effects[booster.id] = Math.max(target.effects[booster.id] || 0, until);
-      if (booster.id === "freeze" && target.id !== shot.ownerId)
-        require("./quest-actions").record(arena, this.alive(shot.ownerId, shot.ownerLife), "freezeHits", target);
       (target.effectStrengths ||= {})[booster.id] = booster.multiplier;
       if (booster.kind === "root") {
         if (booster.id === "web") {

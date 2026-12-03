@@ -241,7 +241,7 @@
         boosterId: "rocket",
         name: "Ракета",
         count: chargesPerLife,
-        icon: "assets/boosters/rocket/icon.png?art=20261123-interface-art",
+        icon: "assets/boosters/rocket/icon.png?art=20261203-rockets",
       },
       description: "Использует обычную Ракету, а не веер Боеголовок.",
     }),

@@ -20,13 +20,13 @@ const serverMetrics = [
   ["saving", "killex_save_pending_bytes", 1 / 1048576],
   ["database", "killex_database_check_age_seconds", 1],
 ];
-const views = new Set(["server","ordinary","joker","lobby"]);
+const views = new Set(["server","ordinary","joker","winter","lobby"]);
 function metricsFor(view) {
   if (view === "server") return serverMetrics;
   const arena = `arena="${view}"`;
   const actions = view === "lobby" ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
   const timeKinds = view === "lobby" ? ["chat","gift","treasury"] : ["state","raf","first","reconnect","chat"];
-  if (view === "joker") { actions.push("reward"); timeKinds.push("reward"); }
+  if (view === "joker" || view === "winter") { actions.push("reward"); timeKinds.push("reward"); }
   return [
     ...(view === "lobby" ? [] : [
       ["rooms","killex_room_count",1,arena], ["players","killex_room_players",1,arena],

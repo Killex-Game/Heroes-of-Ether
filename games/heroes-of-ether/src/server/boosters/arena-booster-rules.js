@@ -36,6 +36,7 @@ const parameters = {
 const descriptions = {
   laser:"Луч следует за прицелом и переносит массу с каждой задетой части. У каждой части остаётся минимум 2 единицы. На время контакта луч замедляет обоих игроков. Ледяной щит защищает от луча.",
   nut:"При взрыве рассыпает природный эфир.",
+  snowball:"Делит задетый шар как Ракета и накладывает Заморозку.",
   ice_shield:"Защищает от вражеских эффектов и накладывает Заморозку на приблизившихся соперников.",
   rose:"Превращает игрока в белого голубя, снимает эффекты Торта и Пасхального яйца, даёт +5% к опыту арены и положительным бустерам.",
   magician_card:"При попадании накладывает три разных случайных эффекта. Клановый щит отражает карту.",
@@ -77,7 +78,7 @@ for (const item of BOOSTERS.values()) {
     if (key === "flightSpeed" && item.kind !== "laser" && item.flightMs) value ??= BOOSTER_RULES.FLIGHT_SPEED;
     if (value === undefined) continue;
     const min = key === "multiplier" && item.kind === "speed" ? 100 : lower;
-    const max = key === "multiplier" && item.kind === "slow" ? 100 : upper;
+    const max = key === "multiplier" && (item.kind === "slow" || item.id === "snowball") ? 100 : upper;
     const field = Object.freeze({id:"booster_" + item.id + "_" + key, label, unit, min, max,
       initial:Math.round(value * scale), group:"boosters", section:item.name});
     fields.push(field);

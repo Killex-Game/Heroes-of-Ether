@@ -14,6 +14,7 @@ function waitingHours(p, at) {
 }
 function entries(p) {
   return [
+    ...(p.winterBustle?.chests || []).map(chest => ({chest,kind:"winter"})),
     ...(p.joker?.chests || []).map(chest=>({chest,kind:"joker"})),
     ...(p.clanChests?.items || []).map((chest) => ({ chest, kind: "clan" })),
     ...(p.quests?.pending || []).map((chest) => ({ chest, kind: "quest" })),
@@ -57,7 +58,7 @@ function queue(p, chest, at) {
   chest.stored = false;
   if (battleClaim(chest)) { chest.expiresAt = null; return; }
   chest.waitingSince = at;
-  if (chest.titleId) {
+  if (chest.titleId || chest.id.startsWith("winter-")) {
     chest.expiresAt = null;
     delete chest.waitingHours;
     return;
@@ -117,6 +118,8 @@ function fill(p, at) {
   // allocating/sorting migration and queue lists; deadlines are still checked
   // on every call, including account expiry and newly completed quests.
   if (!needsFill(p, at)) return false;
+  // Arena samples share the event archive. Only placement mutations need private chest rows.
+  if (p.winterBustle?.chests.length) p.winterBustle = {...p.winterBustle,chests:p.winterBustle.chests.map(c=>({...c}))};
   let changed = titleStorageDue(p);
   syncTitles(p, at);
   let all = entries(p);
@@ -144,7 +147,7 @@ function fill(p, at) {
         delete c.waitingHours;
         continue;
       }
-      if (entry.kind === "title") {
+      if (entry.kind === "title" || entry.kind === "winter") {
         if (c.waitingSince === undefined) c.waitingSince = at;
         if (c.expiresAt !== null || c.waitingHours !== undefined) changed = true;
         c.expiresAt = null;
@@ -217,7 +220,7 @@ function fill(p, at) {
     .filter(
       (entry) => !isStored(entry) && !entry.chest.awaitingClaim && entry.chest.receivedAt !== null &&
         (entry.kind !== "clan" || !pendingBattleClan(p, entry.chest)) &&
-        (entry.kind === "title" || entry.chest.expiresAt > at),
+        (entry.kind === "title" || entry.kind === "winter" || entry.chest.expiresAt > at),
     )
     .sort(
       (a, b) =>
@@ -249,7 +252,7 @@ function fill(p, at) {
 function needsFill(p, at) {
   if (titleStorageDue(p)) return true;
   const sources = [p.clanChests?.items, p.quests?.pending, p.easter?.chests, p.blackFriday?.chests,
-    Object.values(p.honors?.storage || {}),p.joker?.chests];
+    Object.values(p.honors?.storage || {}),p.joker?.chests,p.winterBustle?.chests];
   if (!sources.some(rows => rows?.length)) return false;
   const a = accounts.benefits(p, at),
     limit = a.premium ? 12 : a.vip ? 10 : 7,
@@ -265,7 +268,7 @@ function needsFill(p, at) {
           if (c.expiresAt !== null || c.waitingSince !== undefined || c.waitingHours !== undefined) return true;
           continue;
         }
-        if (source === 4) {
+        if (source === 4 || source === 6) {
           if (c.waitingSince === undefined || c.expiresAt !== null || c.waitingHours !== undefined) return true;
           if (!c.awaitingClaim) receivedWaiting = true;
           continue;

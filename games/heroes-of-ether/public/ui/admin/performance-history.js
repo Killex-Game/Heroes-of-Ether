@@ -29,7 +29,7 @@
     const lobby = view === "lobby";
     const actions = lobby ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
     const durations = lobby ? ["chat","gift","treasury"] : ["state","raf","first","reconnect","chat"];
-    if (view === "joker") { actions.push("reward"); durations.push("reward"); }
+    if (view === "joker" || view === "winter") { actions.push("reward"); durations.push("reward"); }
     return [
       ...(lobby ? [] : roomCharts),
       ...actions.map(key => [key,actionNames[key],"/мин","Среднее число действий в минуту"]),

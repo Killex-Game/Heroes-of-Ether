@@ -34,8 +34,6 @@ async function write(source, relative, size, format = "webp") {
         "assets/banners/" + job.id.replace("banner-", "").replace("-v2", "") + ".webp",
         1024,
       );
-    else if (job.id === "warheads-v2")
-      await write(source, "assets/boosters/warheads/icon.png", 512, "png");
     else if (job.id.startsWith("gender-"))
       await write(source, "assets/identity/" + job.id + ".webp", 256);
     else if (job.id.startsWith("food-"))
@@ -45,7 +43,6 @@ async function write(source, relative, size, format = "webp") {
     const source = path.join(original, job.id + "-provided.png");
     fs.copyFileSync(job.source, source);
     if (job.id === "premium") await write(source, "assets/accounts/premium.png", 256, "png");
-    if (job.id === "rocket") await write(source, "assets/boosters/rocket/icon.png", 256, "png");
   }
   console.log("Artwork installed with originals and replaced-asset backups.");
 })().catch((error) => {

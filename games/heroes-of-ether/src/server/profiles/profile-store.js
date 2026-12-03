@@ -50,6 +50,7 @@ const clanQuests = require("../clans/daily-quests/service");
 const clanSettlement = require("../clans/arena-settlement");
 const easter = require("../events/easter-hunt/easter-hunt");
 const eventAlbum = require("../events/event-album");
+const winterWorkshop = require("../events/winter-bustle/workshop");
 const blackFriday = require("../events/black-friday/black-friday");
 const alchemy = require("../events/ether-alchemy/ether-alchemy");
 const luckyWeek = require("../events/lucky-week/lucky-week");
@@ -127,6 +128,7 @@ const arenaSharedFields = new Set([
   "personal",
   "honors",
   "blackFriday",
+  "winterBustle",
   "alchemy",
 ]);
 const arenaSharedActivityFields = new Set(["claimed", "stageSpent", "clanLives", "leagueVisits"]);
@@ -505,6 +507,7 @@ class ProfileStore {
         if (quests.migrationDue(p)) this.questRulesMigrationPending = true;
         easter.validate(p);
         eventAlbum.validate(p);
+        winterWorkshop.validate(p);
         blackFriday.validate(p);
         alchemy.validate(p);
         roulette.validate(p);
@@ -950,6 +953,7 @@ class ProfileStore {
     const wardrobe = this.accessoryCatalog(), wornAbility = accessoryAccess.ability(profile,wardrobe);
     const progress = publicProgress(profile);
     const easterPictures = easter.albumPictures(profile);
+    const winterRun = winterWorkshop.runAt(this.events,this.now());
     return {
       id: profile.id,
       dailyLoginAvailable: dailyLogin.due(profile, this.now()),
@@ -984,7 +988,8 @@ class ProfileStore {
       clanCalendar: [0,1].reduce((list) => { list.push(require('../../../public/shared/clan-season-calendar').season(list.length ? list[0].end : this.now(), this.data.clanQuests?.calendarSchedule)); return list; }, []),
       newsRevision: this.data.gameNews?.revision || 0,
       easter: easter.view(profile, this.events, this.now(), this.rouletteConfig, easterPictures),
-      eventAlbum: eventAlbum.view(profile, easterPictures),
+      eventAlbum: eventAlbum.view(profile, easterPictures, winterRun),
+      winterBustle: winterWorkshop.view(profile,winterRun),
       blackFriday: blackFriday.view(profile, this.events, this.now()),
       alchemy: alchemy.view(profile, this.events, this.now(), this.data),
       fridayChests: require("../events/black-friday/black-friday-chests").view(
@@ -1035,11 +1040,12 @@ class ProfileStore {
           ...easter.achievementView(profile, this.events, this.now()),
           ...blackFriday.achievementView(profile, this.events, this.now()),
           ...require("../events/joker-and-magician/joker-achievements").view(profile, this.events, this.now()),
+          ...require("../events/winter-bustle/achievements").view(profile,winterRun),
           ...require("../events/ether-alchemy/alchemy-achievements").view(profile, this.events, this.now()),
           ...progress.achievements,
         ],
       },
-      honors: publicHonors(profile, this.now(), this.rouletteConfig),
+      honors: publicHonors(profile, !!winterRun),
       titleMedals: publicTitleMedals(profile),
       clanChests: clanChests.view(profile, this.now(), this.rouletteConfig, this.events),
       wardrobe: {
@@ -1857,6 +1863,7 @@ class ProfileStore {
       transactions.capture(p, at, transactions.operation(signature, requestId, current.id));
       const balance = transactions.snapshot(p);
       if (p.clanId !== world.profiles[key].clanId) activity.changeClan(p, p.clanId, at);
+      if (p.winterBustle !== world.profiles[key].winterBustle) winterWorkshop.validate(p);
       activity.awardExtra(p, at);
       awardTitles(p, at);
       transactions.record(p, balance, at, { kind: "reward", label: "Награда за достижения" });
@@ -1942,6 +1949,7 @@ class ProfileStore {
     });
     quests.validate(draft, current.quests?.session?.seen, current.quests?.session?.seenBuckets);
     easter.validate(draft);
+    if (draft.winterBustle !== current.winterBustle) winterWorkshop.validate(draft);
     blackFriday.validate(draft);
     alchemy.validate(draft);
     pets.validate(draft);
@@ -2104,6 +2112,7 @@ class ProfileStore {
       (p, at) => {
         const secret = p.clanChests?.items.some(item => item.id === input.chestId && item.tier === "secret");
         clanChests.act(p, input.action, input.chestId, at, this.rouletteConfig);
+        if (secret && input.action === "open") winterWorkshop.gift(p,this.events,at);
         return !secret;
       },
       input.action === "open",
@@ -2111,9 +2120,11 @@ class ProfileStore {
     );
   }
   openChest(token, id, requestId) {
-    return this.transactProfile(token, requestId, JSON.stringify(["chest", id]), (p) =>
-      openChest(p, id, this.now()),
-    );
+    return this.transactProfile(token, requestId, JSON.stringify(["chest", id]), p => {
+      const at = this.now();
+      openChest(p,id,at);
+      winterWorkshop.gift(p,this.events,at);
+    });
   }
   acknowledgeTitle(token, { degree, requestId }) {
     if (!Number.isInteger(degree) || degree < 1 || degree > 10)

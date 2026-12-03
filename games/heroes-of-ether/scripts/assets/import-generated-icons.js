@@ -11,10 +11,12 @@ async function main() {
   const sources = path.join(root, "design/generated-icons-20261019");
   fs.mkdirSync(sources, { recursive: true });
   fs.copyFileSync(warheads, path.join(sources, "warheads.png"));
-  await sharp(warheads)
-    .resize(256, 256, { fit: "contain", background: "#00000000" })
-    .png()
-    .toFile(path.join(root, "public/assets/boosters/warheads/icon.png"));
+  for (const size of [64, 128, 256, 512]) {
+    await sharp(warheads)
+      .resize(size, size, { fit: "contain", background: "#00000000" })
+      .webp({ lossless: true })
+      .toFile(path.join(root, "public/assets/boosters/warheads/icons", size + ".webp"));
+  }
   console.log("Боеголовки экспортированы.");
 }
 main().catch((e) => {

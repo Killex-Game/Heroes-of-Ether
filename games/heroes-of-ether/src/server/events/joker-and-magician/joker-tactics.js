@@ -144,7 +144,8 @@ class JokerTactics {
       if (rooted || pulled) continue;
       const stoneFactor=effects.stone>now?require("./joker-weapons").stone.speedFactor:1;
       const shieldFactor=effects.golden_shield>now?1+this.game.physics.boosters.get("golden_shield").speedBonus:1;
-      const moveTime=dt*stoneFactor*shieldFactor*(combat.laserSlowed.has(combat.bossTarget)?(combat.bossTarget.laserSpeedMultiplier ?? this.game.physics.boosters.get("laser").speedMultiplier):1);
+      const freezeFactor=effects.freeze>now?combat.bossTarget.effectStrengths.freeze:1;
+      const moveTime=dt*stoneFactor*shieldFactor*freezeFactor*(combat.laserSlowed.has(combat.bossTarget)?(combat.bossTarget.laserSpeedMultiplier ?? this.game.physics.boosters.get("laser").speedMultiplier):1);
       if(this.escapeGoal&&now<this.escapeUntil){this.move(p,this.escapeGoal.x+(p.id%2)*70,this.escapeGoal.y+(p.id%3)*50,610,moveTime);}
       else if(now<p.launchUntil){this.move(p,p.x+Math.cos(p.launch)*120,p.y+Math.sin(p.launch)*120,380,moveTime);}
       else if(this.target&&eligible(this.target,now)&&this.chaseUntil>now){
@@ -163,7 +164,7 @@ class JokerTactics {
   }
   view(now){
     const l=this.lasers;
-    return {bossShield:this.shield(now)||null,bossControls:["web","stone"].filter(id=>this.game.physics.combat.bossTarget.effects[id]>now),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
+    return {bossShield:this.shield(now)||null,bossControls:["web","stone","freeze"].filter(id=>this.game.physics.combat.bossTarget.effects[id]>now),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
       rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,armed:now>=l.fire,reach:this.game.physics.boosters.get("laser").reach}:null,ropes:this.ropes,
       splits:this.splitCount,escapes:this.escapes};
   }

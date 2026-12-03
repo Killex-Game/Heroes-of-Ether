@@ -9,15 +9,18 @@ const studio = require("./studio-items");
 const secretChest = require("./secret-chest");
 const fail = (message, status = 400) => { throw new BoosterError(message, status); };
 const stepFor = item => item.tier === "potion" ? 1 : 10;
-function view(player, at, world) {
-  const settings = require("../runtime/game-mechanics").values(world);
-  const catalog = require("../boosters/arena-booster-rules").catalogFor(settings);
+function ingredients(player, boosts = BOOSTERS) {
   const items = [];
   for (const [id, count] of Object.entries(player.inventory)) {
-    const item = catalog.get(id);
+    const item = boosts.get(id);
     if (item?.ready && count >= stepFor(item)) items.push({id, name:item.name, usage:item.usage, icon:item.icon, count, step:stepFor(item), potion:item.tier === "potion"});
   }
-  return {...studio.rotation(at, world), serverTime:at, playerId:player.id, inventory:items, wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
+  return items;
+}
+function view(player, at, world) {
+  const settings = require("../runtime/game-mechanics").values(world);
+  const boosts = require("../boosters/arena-booster-rules").catalogFor(settings);
+  return {...studio.rotation(at, world), serverTime:at, playerId:player.id, inventory:ingredients(player,boosts), wallet:player.wallet, full:require("../progression/treasury-capacity").stored(player) >= chests.capacity(player,at), chestDay:player.exchangeChestDay || null};
 }
 function selection(input) {
   if (!Array.isArray(input) || input.length > 100) fail("Выбери не более 100 видов бустеров.");
@@ -36,6 +39,19 @@ function credit(object, key, amount) {
   if (!Number.isSafeInteger(value)) fail("Баланс переполнен.",409);
   object[key] = value;
 }
+function spendSelection(p,rows) {
+  if (rows.some(([id,n])=>(p.inventory[id] || 0)<n)) fail("Запас бустеров изменился.",409);
+  for (const [id,n] of rows) p.inventory[id] -= n;
+}
+function clearExhausted(p,rows) {
+  const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
+  if (p.alchemy && rows.some(([id]) => exhausted.has(id) && BOOSTERS.get(id).tier === "potion")) {
+    const rules = require("../../../public/shared/alchemy-rules");
+    const queue = rules.availableQueue(p);
+    p.alchemy = {...p.alchemy, queue, equipped:queue[0] || null};
+  }
+  if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
+}
 function exchange(store, token, input, batch) {
   const now = store.now(), player = store.find(token, batch?.next);
   if (!player) fail("Сначала войди в игру.",401);
@@ -44,8 +60,9 @@ function exchange(store, token, input, batch) {
   const rows = selection(input.items);
   if (input.destination !== undefined && !["store","open"].includes(input.destination)) fail("Неверный способ получения.");
   const instantSecret = input.offerId === "secret" && input.destination === "open";
-  const resultFor = (prize,tickets = 0) => instantSecret
-    ? {reward:secretChest.totals(prize), rewardText:secretChest.describePrize(prize) + (tickets ? " - 1 билет рулетки" : ""), chestReward:secretChest.preview(input.requestId,prize,tickets)}
+  const resultFor = (prize,tickets = 0,gifts = 0) => instantSecret
+    ? {reward:secretChest.totals(prize), rewardText:secretChest.describePrize(prize) + (tickets ? " - 1 билет рулетки" : ""),
+      chestReward:{...secretChest.preview(input.requestId,prize,tickets),...(gifts && {winterGifts:gifts})}}
     : {reward:prize, rewardText:catalog.describe(prize)};
   studio.checkRevision(input.offerRevision);
   const fingerprint = createHash("sha256").update(JSON.stringify([input.day,input.offerId,rows,...(input.destination ? [input.destination] : []),
@@ -55,7 +72,7 @@ function exchange(store, token, input, batch) {
     let old;
     try { old = JSON.parse(receipt); } catch {}
     if (old?.[0] !== "booster-exchange" || old[1] !== fingerprint) fail("Этот номер уже использован.",409);
-    return {replay:true, ...resultFor(old[2],old[3]), ...(batch ? {} : {profile:store.view(player)})};
+    return {replay:true, ...resultFor(old[2],old[3],old[4]), ...(batch ? {} : {profile:store.view(player)})};
   }
   const world = batch?.next || store.data;
   const rotation = studio.rotation(now, world);
@@ -79,7 +96,8 @@ function exchange(store, token, input, batch) {
   const instantPrize = instantSecret ? secretChest.draw() : null;
   const reward = instantPrize || offered;
   const tickets = instantSecret ? require("../progression/chest-bonuses").ticketBonus(player,store.rouletteConfig,now) : 0;
-  const signature = JSON.stringify(["booster-exchange", fingerprint, reward,...(tickets ? [tickets] : [])]);
+  const gifts = instantSecret && require("../events/winter-bustle/workshop").runAt(store.events,now) ? 1 : 0;
+  const signature = JSON.stringify(["booster-exchange", fingerprint, reward,...(gifts ? [tickets,gifts] : tickets ? [tickets] : [])]);
   const result = store.transactProfile(token,input.requestId,signature,p => {
     if (offered.chest && p.exchangeChestDay === rotation.day) fail("Сегодня этот сундук уже получен.",409);
     if (cost.currency) {
@@ -87,10 +105,7 @@ function exchange(store, token, input, batch) {
       p.wallet[cost.currency] -= cost.amount;
       activity.spend(p,cost.currency,cost.amount,now);
     }
-    for (const [id,n] of rows) {
-      if ((p.inventory[id] || 0) < n) fail("Запас бустеров изменился.",409);
-      p.inventory[id] -= n;
-    }
+    spendSelection(p,rows);
     require("../progression/exchange-achievements").record(p, false);
     for (const [id,amount] of Object.entries(offered)) {
       if (id === "chest" || id === "secretChest") {
@@ -100,6 +115,7 @@ function exchange(store, token, input, batch) {
           else chests.act(p, "prepare", chest.id, now);
           chests.act(p, "open", chest.id, now, store.rouletteConfig);
           if (!instantPrize) require("../progression/chest-bonuses").opened(p, store.rouletteConfig, now, store.events, "clan");
+          else require("../events/winter-bustle/workshop").gift(p,store.events,now);
         } else require("../progression/treasury-capacity").receive(p, chest.id, now);
         if (id === "chest") p.exchangeChestDay = rotation.day;
       }
@@ -111,14 +127,8 @@ function exchange(store, token, input, batch) {
         credit(p.account,"vipUntil",amount * 3600000);
       } else credit(p.inventory,id,amount);
     }
-    const exhausted = new Set(rows.filter(([id]) => !p.inventory[id]).map(([id]) => id));
-    if (p.alchemy && rows.some(([id]) => exhausted.has(id) && BOOSTERS.get(id).tier === "potion")) {
-      const rules = require("../../../public/shared/alchemy-rules");
-      const queue = rules.availableQueue(p);
-      p.alchemy = {...p.alchemy, queue, equipped:queue[0] || null};
-    }
-    if (exhausted.size && p.quickSlots) p.quickSlots = p.quickSlots.map(id => exhausted.has(id) ? null : id);
+    clearExhausted(p,rows);
   },undefined,undefined,batch);
-  return {...result,...resultFor(reward,tickets)};
+  return {...result,...resultFor(reward,tickets,gifts)};
 }
-module.exports = {view,exchange};
+module.exports = {view,exchange,ingredients,selection,spendSelection,clearExhausted};

@@ -1,0 +1,617 @@
+#winterShortcut {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+#winterShortcut img {
+  width: 1.5em;
+  height: 1.5em;
+  object-fit: contain;
+}
+#winterShortcut[hidden] {
+  display: none;
+}
+#winterEventButton img.winter-banner {
+  object-fit: contain;
+  background: radial-gradient(ellipse, #f8e7c9, #bcd0bc);
+}
+.winter-edges {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none !important;
+  z-index: 3;
+  display: block;
+  max-width: none !important;
+  max-height: none !important;
+}
+dialog.joker-transition.winter-entry[open],
+body[data-winter="true"]:not([data-screen="arena"]) {
+  color-scheme: light;
+  color: #29483c;
+  background:
+    radial-gradient(ellipse at 50% 44%, #fff6e7 5%, #f9ead9ed 55%, #e9c9b56b),
+    url("../../../assets/events/winter-bustle/tile.webp") center/240px,
+    #f8eee0;
+}
+dialog.winter-entry .joker-loading-center p {
+  color: #675742;
+}
+dialog.winter-entry .joker-loading-cards {
+  width: min(36vw, 180px);
+  height: auto;
+  aspect-ratio: 2/3;
+  background: url("../../../assets/events/winter-bustle/fir-5.webp") center/contain no-repeat;
+  animation: winter-rise 1.8s ease-out both;
+}
+dialog.winter-entry .joker-loading-cards i {
+  display: none;
+}
+@keyframes winter-rise {
+  from {
+    clip-path: inset(100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+body[data-winter="true"] #lobby:not([hidden]) {
+  --winter-ink: #29483c;
+  --winter-border: #b99a62;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  height: auto;
+  max-width: none;
+  gap: clamp(12px, 3vh, 34px);
+  padding: clamp(15px, 3vh, 32px) clamp(16px, 4vw, 80px);
+  color: var(--winter-ink);
+  position: relative;
+  isolation: isolate;
+}
+body[data-winter="true"] #lobby:not([hidden])::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  z-index: -1;
+  border: 2px solid #42614e;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1px #b8a97b,
+    inset 0 0 0 1px #b8a97b;
+  pointer-events: none;
+}
+body[data-winter="true"] #lobby > header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  min-width: 0;
+  gap: 10px;
+  width: 100%;
+}
+body[data-winter="true"] #lobby > header a {
+  justify-self: start;
+  color: #365546;
+  font-size: clamp(13px, 1.3vw, 17px);
+}
+body[data-winter="true"] #lobby > header div {
+  justify-self: end;
+  color: #385545;
+  font-weight: 700;
+}
+body[data-winter="true"] #lobby h1 {
+  font:
+    600 clamp(28px, 4.2vw, 62px)/1.08 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  text-align: center;
+  margin: 0;
+  color: #2b493c;
+}
+.winter-room {
+  flex: 1;
+  width: min(100%, 1510px);
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(250px, 1.08fr) minmax(190px, 1fr) minmax(220px, 0.88fr);
+  gap: clamp(12px, 2.5vw, 48px);
+  align-items: center;
+  justify-content: center;
+}
+.winter-card,
+.winter-sheet {
+  border: 2px solid #b89a66;
+  border-radius: 19px;
+  background: linear-gradient(140deg, #fff8eb, #f5e5cf);
+  color: #2f473b;
+  box-shadow: 0 5px 18px #644b3224;
+  overflow: hidden;
+}
+.winter-card h2,
+.winter-sheet > header {
+  margin: 0;
+  padding: clamp(13px, 1.4vw, 22px);
+  background: linear-gradient(110deg, #315444, #254638);
+  color: #fff1d2;
+  border-bottom: 2px solid #c1a06a;
+}
+.winter-card h2,
+.winter-tree h2,
+.winter-sheet h2 {
+  font:
+    600 clamp(23px, 2.2vw, 38px)/1.05 Georgia,
+    serif;
+  letter-spacing: -0.025em;
+}
+.winter-card-body,
+.winter-sheet-body {
+  padding: clamp(12px, 1.5vw, 24px);
+}
+.winter-card-body h3 {
+  font: 650 clamp(13px, 1.2vw, 17px)/1.3 system-ui;
+  margin: 13px 0 8px;
+}
+.winter-balance {
+  margin: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #d5c0a0;
+  font-size: clamp(13px, 1.2vw, 17px);
+}
+.winter-recipes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+}
+.winter-room button,
+.winter-sheet button {
+  color: #344c3f;
+  border: 1px solid #cbb18b;
+  background: #fff8e9;
+  border-radius: 9px;
+  font: 600 14px/1.2 system-ui;
+  min-width: 0;
+}
+.winter-room button:disabled,
+.winter-sheet button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.winter-room button:focus-visible,
+.winter-sheet button:focus-visible {
+  outline: 3px solid #a77425;
+  outline-offset: 2px;
+}
+.winter-recipes button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 78px;
+  padding: 4px 1px;
+  font-size: clamp(10px, 0.9vw, 13px);
+}
+.winter-recipes button[aria-pressed="true"] {
+  background: #e8efdd;
+  border-color: #537458;
+  box-shadow: inset 0 0 0 1px #537458;
+}
+.winter-recipes img {
+  width: 42px;
+  max-width: 100%;
+  height: 38px;
+  object-fit: contain;
+}
+.winter-recipes small {
+  font-size: 10px;
+  color: #65573e;
+}
+#winterCost {
+  margin: 13px 0 3px;
+  font-weight: 700;
+}
+#winterHint {
+  margin: 0 0 12px;
+  color: #645744;
+  font-size: 13px;
+  min-height: 2.35em;
+}
+#winterStatus {
+  display: block;
+  min-height: 1.25em;
+  margin: 5px 0 0;
+  font-size: 12px;
+}
+.winter-room button.winter-primary,
+.winter-sheet button.winter-primary,
+body[data-winter="true"] #play {
+  color: #fff2d4;
+  background: linear-gradient(#355b49, #284b3b);
+  border: 1px solid #aa915a;
+  box-shadow: 0 2px 0 #254437;
+  padding: 0.66em 1.1em;
+}
+#winterCraft {
+  width: 100%;
+}
+.winter-tree {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.winter-tree-picture {
+  position: relative;
+  width: min(100%, calc(55dvh * 2 / 3));
+  aspect-ratio: 2/3;
+}
+#winterFir {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.winter-tree h2 {
+  margin: 0;
+}
+#winterPhase {
+  font-size: 13px;
+}
+.winter-room .winter-link {
+  padding: 4px;
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 13px;
+}
+.winter-lights {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.winter-lights i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 8.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff8c9 0, #ffeea3aa 9%, #ffcf6455 22%, transparent 65%);
+  animation: winter-light 3.65s linear infinite;
+}
+.winter-lights i.star {
+  width: 39%;
+  background: radial-gradient(circle, #fffceab3 0, #ffe1806b 10%, #e8b35224 30%, transparent 65%);
+  animation-duration: 4.8s;
+}
+@keyframes winter-light {
+  0%,
+  100% {
+    opacity: 0.12;
+  }
+  50% {
+    opacity: 0.94;
+  }
+}
+.winter-boss {
+  text-align: center;
+}
+#winterBossArt {
+  display: block;
+  width: 80%;
+  height: clamp(100px, 18vh, 210px);
+  object-fit: contain;
+  margin: auto;
+}
+.winter-kit .event-loadout {
+  width: 100%;
+  margin: 7px 0 12px;
+}
+.winter-kit .event-loadout h2 {
+  background: none;
+  border: 0;
+  padding: 0;
+  margin: 4px;
+  font: 650 14px/1.2 system-ui;
+  color: #355040;
+}
+.winter-kit #equipment {
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.winter-kit #equipment .booster-slot {
+  width: clamp(25px, 2.25vw, 42px);
+}
+.winter-kit #play {
+  margin-top: 10px;
+  min-width: min(140px, 100%);
+  font-size: 16px;
+}
+.winter-kit #queue {
+  color: #6e5c40;
+  font-size: 12px;
+}
+#winterMitten {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+#winterMitten img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+}
+dialog.winter-sheet[open] {
+  padding: 0;
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff5e4;
+  color: #304839;
+  border-radius: 16px;
+  border: 2px solid #b99b67;
+}
+dialog.winter-sheet::backdrop {
+  background: #122a2790;
+}
+.winter-sheet header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.winter-sheet h2 {
+  margin: 0;
+  font-size: clamp(21px, 2.2vw, 31px);
+}
+.winter-sheet header .winter-close {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  line-height: 1;
+  border-radius: 50%;
+  font-size: 21px;
+  flex: none;
+}
+.winter-sheet-body {
+  overflow: auto;
+  min-height: 0;
+}
+.winter-sheet-body p {
+  margin: 0 0 0.8em;
+}
+.winter-stage-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+.winter-stage-grid figure,
+.winter-prizes figure {
+  margin: 0;
+  text-align: center;
+  min-width: 0;
+}
+.winter-stage-grid img {
+  width: 100%;
+  aspect-ratio: 2/3;
+  object-fit: contain;
+}
+.winter-stage-grid figcaption {
+  font-size: 13px;
+}
+.winter-required {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.winter-required li,
+.winter-material {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.winter-required li strong {
+  margin-left: auto;
+}
+.winter-required [data-enough="false"] strong {
+  color: #803a30;
+}
+.winter-required img,
+.winter-material img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+}
+.winter-materials {
+  display: grid;
+  gap: 5px;
+}
+.winter-material span {
+  flex: 1;
+}
+.winter-material output {
+  min-width: 1.7em;
+  text-align: center;
+}
+.winter-sheet-body > output {
+  margin: 10px;
+  display: inline-block;
+}
+.winter-prizes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 10px 0 18px;
+}
+.winter-prizes img {
+  width: 100%;
+  height: 125px;
+  object-fit: contain;
+}
+@media (max-width: 800px) {
+  .winter-room {
+    grid-template-columns: minmax(168px, 1fr) minmax(128px, 0.8fr) minmax(140px, 0.86fr);
+    gap: 9px;
+  }
+  .winter-recipes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .winter-card-body {
+    padding: 9px;
+  }
+}
+@media (max-width: 575px) {
+  .winter-balance {
+    font-size: 11px;
+    flex-wrap: wrap;
+  }
+  #winterCost,
+  #winterHint,
+  #winterCraft,
+  #winterUpgrade {
+    font-size: 12px;
+  }
+  .winter-tree #winterPhase {
+    font-size: 11px;
+  }
+  body[data-winter="true"] #lobby > header {
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+  }
+  body[data-winter="true"] #lobby > header h1 {
+    grid-column: 1/-1;
+    grid-row: 2;
+    font-size: 28px;
+  }
+  body[data-winter="true"] #lobby > header div {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .winter-stage-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .winter-sheet header .winter-close {
+    width: 30px;
+    height: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.winter-entry .joker-loading-cards,
+  .winter-lights i {
+    animation: none;
+  }
+  .winter-lights i {
+    opacity: 0.5;
+  }
+}
+
+@media (max-width: 575px) {
+  body[data-winter="true"] #lobby:not([hidden]) {
+    min-height: 100svh;
+    padding: 22px 14px;
+  }
+  .winter-room {
+    grid-template-columns: minmax(56px, 0.75fr) minmax(125px, 1.48fr) minmax(56px, 0.75fr);
+    align-content: center;
+    align-items: center;
+    gap: 3px;
+  }
+  .winter-craft,
+  .winter-boss {
+    grid-row: 1;
+    justify-self: stretch;
+    overflow: visible;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .winter-craft {
+    grid-column: 1;
+  }
+  .winter-tree {
+    grid-column: 2;
+  }
+  .winter-boss {
+    grid-column: 3;
+  }
+  .winter-craft > h2,
+  .winter-boss > h2 {
+    display: none;
+  }
+  .winter-room button.winter-portal {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 7px 2px 8px;
+    background: #fff4dfc9;
+    border-color: #cab18e;
+  }
+  .winter-portal img {
+    max-width: 100%;
+    width: 68px;
+    height: 70px;
+    object-fit: contain;
+  }
+  .winter-portal strong {
+    font:
+      600 clamp(12px, 3.6vw, 16px)/1.05 Georgia,
+      serif;
+    color: #2e4c3c;
+  }
+  .winter-portal span {
+    font: 500 10px/1.15 system-ui;
+    color: #62513b;
+  }
+  .winter-tree-picture {
+    width: min(100%, 30vh);
+  }
+  .winter-tree h2 {
+    font-size: clamp(16px, 4.5vw, 22px);
+  }
+  .winter-sheet .winter-card-body {
+    padding: 0;
+  }
+  .winter-sheet .winter-recipes {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .winter-sheet .winter-recipes button {
+    font-size: 12px;
+    min-height: 70px;
+  }
+  .winter-sheet .winter-recipes img {
+    height: 34px;
+  }
+  #winterBossSheet .winter-card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  #winterBossSheet #winterBossArt {
+    height: 108px;
+  }
+  #winterBossSheet .winter-kit {
+    width: 100%;
+    text-align: center;
+  }
+  #winterBossSheet .winter-kit #equipment .booster-slot {
+    width: 36px;
+  }
+}

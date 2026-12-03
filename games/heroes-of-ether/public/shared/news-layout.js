@@ -5,6 +5,7 @@
   const banners=Object.freeze({news:'assets/news/v1/news.webp?art=20261123-interface-art',event:'assets/news/v1/event.webp?art=20261123-interface-art',release:'assets/news/v1/release.webp?art=20261123-interface-art'});
   const eventArt = Object.freeze({
     'joker-v1': 'assets/events/joker/lobby-banner.webp',
+    'winter-bustle-v1': 'assets/events/winter-bustle/album-5.webp',
     'ether-alchemy-v1': 'assets/events/ether-alchemy/v1/opening.webp',
     'lucky-week-v1': 'assets/events/lucky-week/banner-v3.webp?art=20261123-interface-art',
     'easter-hunt-v1': 'assets/events/easter-hunt/banner.png?art=20261124-lobby-pets',

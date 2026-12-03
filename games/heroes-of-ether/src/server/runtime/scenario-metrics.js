@@ -1,6 +1,6 @@
 "use strict";
 const { bounds, histogram, add } = require("../../../public/shared/arena-sample");
-const modes = ["ordinary", "joker", "lobby"];
+const modes = ["ordinary", "joker", "winter", "lobby"];
 const actions = {
   ordinary: ["join", "split", "feed", "booster", "chat", "gift"],
   joker: ["join", "split", "feed", "booster", "chat", "gift", "reward"],
@@ -11,6 +11,8 @@ const measures = {
   joker: ["raf", "state", "first", "reconnect", "chat", "gift", "reward"],
   lobby: ["gift", "treasury", "chat"],
 };
+actions.winter=actions.joker;
+measures.winter=measures.joker;
 function entry(mode) {
   return {
     actions: Object.fromEntries(actions[mode].map((k) => [k, 0])),
@@ -70,8 +72,8 @@ function project(raw) {
 class ScenarioMetrics {
   constructor() {
     this.data = Object.fromEntries(modes.map((m) => [m, entry(m)]));
-    this.active = { ordinary: new Map(), joker: new Map() };
-    this.retired = { ordinary: 0, joker: 0 };
+    this.active = { ordinary: new Map(), joker: new Map(), winter: new Map() };
+    this.retired = { ordinary: 0, joker: 0, winter: 0 };
     this.clients = new WeakMap();
   }
   action(mode, key, count = 1) {
@@ -122,10 +124,11 @@ class ScenarioMetrics {
     }
     this.clients.set(ws, previous);
   }
-  snapshot(rooms, joker) {
+  snapshot(rooms, joker, winter=[]) {
     for (const [mode, list] of [
       ["ordinary", rooms],
       ["joker", joker],
+      ["winter", winter],
     ]) {
       const row = this.data[mode];
       row.rooms = row.players = row.parts = row.projectiles = row.bufferedBytes = 0;

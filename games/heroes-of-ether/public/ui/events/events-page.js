@@ -24,6 +24,8 @@
       this.trigger = document.getElementById("eventsSection");
       this.jokerShortcut=document.getElementById("jokerShortcut");
       this.jokerShortcut.onclick=()=>window.JokerTransition.enter();
+      this.winterShortcut=document.getElementById("winterShortcut");
+      this.winterShortcut.onclick=()=>window.JokerTransition.enterWinter();
       this.updateShortcut();
       this.dialog = el("dialog", "events-page");
       this.dialog.id = "eventsDialog";
@@ -93,7 +95,7 @@
       document.addEventListener("killex:open-featured-event", () => {
         this.update();
         const index = { "core-v1": 0, "lucky-week-v1": 0, "black-friday-v1": 1,
-          "easter-hunt-v1": 2, "ether-alchemy-v1": 3, "joker-v1": 5 }[this.profile?.event?.contentPack];
+          "easter-hunt-v1": 2, "ether-alchemy-v1": 3, "joker-v1": 5, "winter-bustle-v1": 6 }[this.profile?.event?.contentPack];
         const card = this.cards[index];
         if (card && !card.disabled) card.click();
         else this.open();
@@ -182,6 +184,14 @@
         title.textContent="Джокер и Фокусник"; this.jokerStatus=status;
         card.append(el("span","event-card-action","Войти в лобби"));
         card.onclick=()=>{if(!card.disabled)window.JokerTransition.enter()};
+      } else if (index === 6) {
+        card.id = "winterEventButton";
+        image.className = "event-card-banner winter-banner";
+        this.winterImage=image;
+        title.textContent = "Зимняя суета";
+        this.winterStatus = status;
+        card.append(el("span", "event-card-action", "Войти в зимнее лобби"));
+        card.onclick = () => { if (!card.disabled) window.JokerTransition.enterWinter(); };
       } else if (index) {
         window.KillexControls.state(card, true);
         card.setAttribute("aria-label", "Событие " + (index < 4 ? index + 1 : index) + ": недоступно");
@@ -202,6 +212,18 @@
     }
     updateShortcut(){
       const event=this.profile?.event, now=window.KillexAppearance?.now?.()??Date.now();
+      const winter = event?.contentPack==="winter-bustle-v1" && event.startsAt<=now && now<event.endsAt;
+      this.winterShortcut.hidden=!winter;
+      this.winterActive=winter;
+      if (winter) {
+        this.winterShortcut.firstElementChild.src="assets/events/winter-bustle/toy-1.webp";
+        window.JokerTransition.prepareWinter().then(()=>window.KillexWinterDecor?.setActive(this.winterActive)).catch(()=>{});
+      } else window.KillexWinterDecor?.setActive(false);
+      clearTimeout(this.winterBoundary);
+      if (event?.contentPack==="winter-bustle-v1") {
+        const next=event.startsAt>now?event.startsAt:event.endsAt;
+        if(next>now)this.winterBoundary=setTimeout(()=>this.updateShortcut(),Math.min(2147483647,next-now+30));
+      }
       this.jokerShortcut.hidden=!(event?.contentPack==="joker-v1"&&event.startsAt<=now&&now<event.endsAt);
     }
     open() {
@@ -240,6 +262,12 @@
       this.cards[4].dataset.available='true';window.KillexControls.state(this.cards[4],false);
       const card = this.cards[0];
       const jokerOpen=event?.contentPack==="joker-v1" && event.startsAt<=now && now<event.endsAt;
+      const winterOpen=event?.contentPack==="winter-bustle-v1" && event.startsAt<=now && now<event.endsAt;
+      window.KillexControls.state(this.cards[6], !winterOpen);
+      this.cards[6].dataset.available=String(winterOpen);
+      const winterBanner=winterOpen?"assets/events/winter-bustle/fir-5.webp":"assets/ui/svg/identity/access-lock.svg?art=20261123-interface-art";
+      if(this.winterImage.getAttribute("src")!==winterBanner)this.winterImage.src=winterBanner;
+      this.winterStatus.textContent=winterOpen ? "До конца: "+calendar.countdown(event.endsAt,now) : "Ожидает начала";
       const remainingPacks=!!(this.profile?.jokerPacks || this.profile?.jokerPendingChest);
       window.KillexControls.state(this.cards[5],!jokerOpen&&!remainingPacks);
       this.cards[5].dataset.available=String(jokerOpen||remainingPacks);

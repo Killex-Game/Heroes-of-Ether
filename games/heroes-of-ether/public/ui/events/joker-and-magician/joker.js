@@ -1,10 +1,17 @@
 "use strict";
-(() => {
+(async () => {
   if (!window.JokerTransition) return;
   const $=id=>document.getElementById(id),numbers=new Intl.NumberFormat("ru-RU"),num=n=>numbers.format(Math.round(n||0));
   const motionPreference=window.KillexMotionPreference || matchMedia("(prefers-reduced-motion: reduce)");
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
+  const winter=new URLSearchParams(location.search).get("event")==="winter";
+  if(winter)try { await JokerTransition.prepareWinter(); }catch(e){JokerTransition.failed(()=>location.reload(),e.message);return;}
+  const eventKey=winter?"winter-bustle":"joker", bossName=winter?"Злая белка":"Джокер";
+  const eventTitle=winter?"Зимняя суета":"Джокер и Фокусник";
   const asset="assets/events/joker/", status=$("queue");
+  const tokenArt=winter?KillexWinterBustle.asset("snow-token"):asset+"ruby.webp";
+  const workshop=winter?window.KillexWinterWorkshop(command,message):null;
+  const entryAt=performance.now();
   document.addEventListener("dragstart",event=>{
     if(event.target.closest?.("#lobby,#bag,#notice,#scratchLayer"))event.preventDefault();
   });
@@ -85,18 +92,27 @@
     if(!dlg.open)dlg.showModal();
   }
   async function api(body){
-    const res=await fetch("/api/joker",{cache:"no-store",headers:{"X-Killex-Event-View":JokerTransition.view,...(body?{"Content-Type":"application/json"}:{})},...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",body:JSON.stringify(body)}:{})});
+    const res=await fetch("/api/"+eventKey,{cache:"no-store",headers:{"X-Killex-Event-View":JokerTransition.view,...(body?{"Content-Type":"application/json"}:{})},...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",body:JSON.stringify(body)}:{})});
     const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
     if(data.accessoryCatalogRevision)await window.KillexAccessories?.refresh(data.accessoryCatalogRevision);
     return data;
   }
+  const pendingWinterCommands=new Map();
   async function command(action,args={}){
     if(sending)return null;sending=true;++rev;
-    const payload={action,runId:state?.runId,requestId:crypto.randomUUID(),...args};
+    const keep= winter && ["craft","upgrade","mitten"].includes(action);
+    const identity=JSON.stringify([state?.runId,action,args]);
+    const requestId=keep && pendingWinterCommands.get(identity) || crypto.randomUUID();
+    if(keep)pendingWinterCommands.set(identity,requestId);
+    const payload={action,runId:state?.runId,requestId,...args};
     try{
       let result;try{result=await api(payload);}catch(e){if(!(e instanceof TypeError))throw e;result=await api(payload);}
+      if(keep)pendingWinterCommands.delete(identity);
       state=result;render();return result;
-    }catch(e){message("Джокер и Фокусник",e.message);return null;}finally{sending=false;++rev;}
+    }catch(e){
+      if(keep && !(e instanceof TypeError))pendingWinterCommands.delete(identity);
+      message(eventTitle,e.message);return null;
+    }finally{sending=false;++rev;}
   }
   async function refresh(){
     if(loading||sending)return;loading=true;const before=rev;
@@ -143,27 +159,38 @@
   function render(){
     const s=state,ms=Math.max(0,s.boostUntil-s.now);
     slots.lobby(s);
+    $("play").disabled=!s.active&&!s.room;$("play").textContent=s.queued?"Отменить поиск":s.room?"Вернуться в бой":winter?"В бой":"Играть";
+    status.textContent=!s.active?"Событие завершено":s.joiningFight?"В бою "+s.count+" / 15":
+      "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до "+clock(s.waitSeconds ?? 60));
+    if(s.room||s.queued)connect();
+    if(!s.room && battle)exitArena();
+    if(winter){
+      workshop.render(s);
+      const w=s.lastResult;
+      if(w && !s.room && sessionStorage.getItem("winter-result")!==w.id){
+        sessionStorage.setItem("winter-result",w.id);
+        const prizes="Снежные жетоны: "+num(w.tokens)+(w.nuts?". Орехи: "+num(w.nuts)+". Снежки: "+num(w.snowballs):"")+".";
+        message(w.timedOut?"Время боя вышло":"Злая белка побеждена!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prizes);
+      }
+      if(!battle)music("lobby");
+      return;
+    }
     if (Number.isFinite(s.rankingEndsAt)) $("rankingPeriod").textContent="Камни за день. Итоги "+rankingTime.format(s.rankingEndsAt)+".";
     $("wallet").textContent=num(s.gems);$("wins").textContent=num(s.wins)+" / 100";$("bar").value=s.wins;
     $("boost").disabled=!s.active||ms>0;
     $("boostCaption").textContent=ms?"Ещё "+Math.ceil(ms/60000)+" мин":"На "+boostTerm();
     $("boostPrice").hidden=ms>0;
-    $("play").disabled=!s.active&&!s.room;$("play").textContent=s.queued?"Отменить поиск":s.room?"Вернуться в бой":"Играть";
     $("chest").disabled=!(s.active||s.pendingChest);
     $("chestCaption").textContent=s.pendingChest?"Забрать":"Сундук";
     $("chestPrice").textContent=s.pendingChest?"Куплен":"50";
     $("chestPriceGem").hidden=!!s.pendingChest;
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratchCaption").textContent=s.deck?"Продолжить":s.lastPrize&&!s.lastPrize.seen?"Результат":"В запасе "+num(s.packs);
-    status.textContent=!s.active?"Событие завершено":s.joiningFight?"В бою "+s.count+" / 15":
-      "Ждут начала "+s.count+" / 15"+(s.deadline?", до сбора "+clock(Math.max(0,Math.ceil((s.deadline-s.now)/1000))):", сбор до "+clock(s.waitSeconds ?? 60));
     if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
       const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
       $("dailyPrizes").append(line);
     }
     ranking("leaders",s.top);
-    if(s.room||s.queued)connect();
-    if(!s.room && battle)exitArena();
     if(s.deck && deckId!==s.deck)showDeck(s.deck);
     else if(s.lastPrize&&!s.lastPrize.seen && !deckId && !s.deck)reopenResult(s.lastPrize);
     const result=s.lastResult || s.lastWin;
@@ -286,7 +313,7 @@
     if(typeof JokerWire.readUpdate==="function")protocols.push("joker-frame-v2");
     if(typeof JokerWire.sparseUpdate==="function")protocols.push("joker-frame-v3");
     if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
-    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/joker",protocols);ws=socket;
+    const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
@@ -309,7 +336,7 @@
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
       if(m.error){warnInArena(m.error);return;}
-      if(m.battle){if(!battle){seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+      if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){
           if(prior.life!==mine.life)effectsAudio.play("defeat");
@@ -351,8 +378,9 @@
   $("leave").onclick=()=>message("Покинуть бой?","Если выйти до конца боя, ты потеряешь награду за бой.",
     [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
-  const ground=new KillexArenaBackgrounds.Renderer(["joker-wheat"]);ground.select("joker-wheat");
-  for(const [k,path] of Object.entries({joker:"assets/characters/joker/arena.webp",wounded:"assets/characters/joker/arena-wounded.webp",ruby:asset+"ruby.webp",elixir:"assets/boosters/alchemy_strength/icon.webp",
+  const terrain=winter?"winter-snow":"joker-wheat";
+  const ground=new KillexArenaBackgrounds.Renderer([terrain]);ground.select(terrain);
+  for(const [k,path] of Object.entries({joker:winter?KillexWinterBustle.asset("boss-ready"):"assets/characters/joker/arena.webp",wounded:winter?KillexWinterBustle.asset("boss-weakened"):"assets/characters/joker/arena-wounded.webp",ruby:tokenArt,elixir:"assets/boosters/alchemy_strength/icon.webp",
     shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/hook/icon.png",rocket:"assets/boosters/rocket/icon.png",axe:"assets/boosters/axe/icon.png",fire:"assets/boosters/fire/icons/64.webp"})){
     const img=new Image();img.src=path;art[k]=img;
   }
@@ -420,7 +448,7 @@
     const sector=(Math.round(point.angle/(Math.PI/4))+8)%8;
     if(directionMarker.dataset.sector!==String(sector)) {
       directionMarker.dataset.sector=String(sector);
-      directionMarker.setAttribute("aria-label","Джокер "+["справа","справа внизу","внизу","слева внизу","слева","слева вверху","вверху","справа вверху"][sector]);
+      directionMarker.setAttribute("aria-label",bossName+" "+["справа","справа внизу","внизу","слева внизу","слева","слева вверху","вверху","справа вверху"][sector]);
     }
   }
   const shields=new KillexShields.Renderer();
@@ -524,7 +552,7 @@
     if(!me)return;
     const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=(b.minSplitMass??4)) || me.effects.includes("web");
     if(split.disabled!==disabled)split.disabled=disabled;
-    hudText("healthLabel",b.forming?"До начала боя":"Джокер");
+    hudText("healthLabel",b.forming?"До начала боя":bossName);
     const maxHp=b.maxHp ?? 384000;
     hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / "+num(maxHp));
     const countdownHidden=!!b.forming || !b.fightEndsAt;
@@ -541,7 +569,7 @@
     }).filter(Boolean).join(", "));
     const gems=$("fieldGems"), count=String(me.fieldGems||0);
     if(gems.dataset.count!==count){
-      const icon=new Image();icon.src=asset+"ruby.webp";icon.alt="Камни";
+      const icon=new Image();icon.src=tokenArt;icon.alt=winter?"Снежные жетоны":"Камни";
       gems.replaceChildren(icon," "+count+"/3");gems.dataset.count=count;
     }
     hudHidden("omen",!(b.castNumber>0 && now<b.castAt-30000+3300));
@@ -621,12 +649,13 @@
     try{
       state=await api();
       render();
-      const duo=document.querySelector(".portraits .duo");
+      const duo=winter?$("winterFir"):document.querySelector(".portraits .duo");
       if(duo)await Promise.race([duo.decode().catch(()=>{}),sleep(1800)]);
-    }catch(e){JokerTransition.failed(start);return;}
+      if(winter && !reduced())await sleep(Math.max(0,1850-(performance.now()-entryAt)));
+    }catch(e){JokerTransition.failed(start,e.message);return;}
     JokerTransition.close();
     const chestId=new URLSearchParams(location.search).get("chest");
-    if(chestId)openChest("openChest",{chestId});
+    if(!winter && chestId)openChest("openChest",{chestId});
     setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);
   }
   start();

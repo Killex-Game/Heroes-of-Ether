@@ -1,12 +1,33 @@
 "use strict";
 (() => {
   const child = document.body.hasAttribute("data-joker-entry");
+  let winter = new URLSearchParams(location.search).get("event")==="winter";
+  const title = () => winter ? "Зимняя суета" : "Джокер и Фокусник";
+  const lobbyEndpoint = () => winter ? "/api/winter-bustle/lobby" : "/api/joker/lobby";
+  let preparation;
+  function prepareWinter() {
+    if(preparation)return preparation;
+    const load=(tag,url)=>{
+      const n=document.createElement(tag);
+      if(tag==="link"){n.rel="stylesheet";n.href=url;}else{n.async=false;n.src=url;}
+      return new Promise((resolve,reject)=>{
+        n.onload=resolve;n.onerror=()=>{n.remove();reject(Error("Не удалось загрузить новогоднее лобби."));};
+        document.head.append(n);
+      });
+    };
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261203-winter"),
+      load("script","ui/events/winter-bustle/decor.js?v=20261203-winter")];
+    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261203-winter"),
+      load("script","ui/events/winter-bustle/workshop.js?v=20261203-winter"));
+    preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
+    return preparation;
+  }
   let host;
   if (child) {
     try { if (parent !== window && parent.JokerTransition?.ownsFrame(window)) host = parent.JokerTransition; } catch {}
     if (!host) {
       const target = new URL("./", location.href);
-      target.searchParams.set("event","joker");
+      target.searchParams.set("event",winter ? "winter" : "joker");
       const chest = new URLSearchParams(location.search).get("chest");
       if (chest) target.searchParams.set("chest",chest);
       location.replace(target);
@@ -26,7 +47,7 @@
     try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch {}
   }
   async function lease(action, keepalive = false) {
-    const res = await fetch("/api/joker/lobby", {method:"POST", headers:{"Content-Type":"application/json"},
+    const res = await fetch(lobbyEndpoint(), {method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action,view}), keepalive, signal:AbortSignal.timeout(8000)});
     const data = await res.json();
     if (!res.ok) throw Object.assign(new Error(data.error || "Не удалось открыть событие."), {code:data.code});
@@ -42,6 +63,8 @@
       document.body.append(loading);
       loading.querySelector("a").onclick = e => { e.preventDefault(); host ? host.leave() : leave(); };
     }
+    loading.classList.toggle("winter-entry",winter);
+    loading.querySelector("h2").textContent = title();
     loading.querySelector("p").textContent = "Открываем лобби события…";
     loading.querySelector(".joker-loading-actions").hidden = true;
     if (!loading.open) loading.showModal();
@@ -106,23 +129,25 @@
       if (e.code === "EVENT_LOBBY_BUSY") { await leave(); block(true); }
     } finally { renewing = false; }
   }
-  async function enter(chest) {
+  async function enter(chest, winterEntry = false) {
     if (child || active() || leaving || document.body.dataset.screen === "arena") return;
-    entering = true; opener = document.activeElement; changed(); show();
-    try { await lease("enter"); }
+    winter = winterEntry;
+    entering = true; opener = document.activeElement; changed();
+    try { if(winter)await prepareWinter();show();await lease("enter"); }
     catch (e) {
       entering = false; close(); changed();
-      if (e.code === "EVENT_LOBBY_BUSY") block(true); else failed(()=>enter(chest),e.message);
+      if (e.code === "EVENT_LOBBY_BUSY") block(true); else failed(()=>enter(chest,winterEntry),e.message);
       return;
     }
     layer = document.createElement("dialog");
     layer.className = "joker-event-layer";
     layer.dataset.layout = "fullscreen";
-    layer.setAttribute("aria-label","Джокер и Фокусник");
+    layer.setAttribute("aria-label",title());
     layer.oncancel = e => e.preventDefault();
     frame = document.createElement("iframe");
-    frame.setAttribute("aria-label","Джокер и Фокусник"); frame.allow = "autoplay; fullscreen";
+    frame.setAttribute("aria-label",title()); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
+    if (winter) target.searchParams.set("event","winter");
     if (chest) target.searchParams.set("chest",chest);
     frame.src = target.href;
     layer.append(frame); document.body.append(layer);
@@ -134,7 +159,7 @@
   function offerEtherTopUp(source, balance, price) {
     if (!layer?.open || frame?.contentWindow !== source) return false;
     openingCurrencyShop = true;
-    try { return window.KillexDonationUI.offerIfShort({bucks:balance}, "bucks", price); }
+    try { return window.KillexDonationUI?.offerIfShort({bucks:balance}, "bucks", price) || false; }
     finally { openingCurrencyShop = false; }
   }
   function allowsPurchaseDialog(dialog) {
@@ -143,7 +168,7 @@
     return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
       !!document.getElementById("donationDialog")?.open;
   }
-  window.JokerTransition = {enter,show,close,failed,leave,block,checkBusy,offerEtherTopUp,allowsPurchaseDialog,
+  window.JokerTransition = {enter,prepareWinter,enterWinter:()=>enter(null,true),show,close,failed,leave,block,checkBusy,offerEtherTopUp,allowsPurchaseDialog,
     currencyShopView:()=>layer?.open && document.getElementById("donationDialog")?.open ? view : null,
     get active(){return active();}, get view(){return host ? host.view : view;},
     ownsFrame:win=>!!frame && frame.contentWindow===win};
@@ -151,7 +176,7 @@
     document.addEventListener("click",e=>{
       if (e.target.closest('a[href="./"]')) { e.preventDefault(); host.leave(); }
     });
-    show(); return;
+    if(winter)prepareWinter().then(show).catch(()=>failed(()=>location.reload()));else show(); return;
   }
   addEventListener("storage",e=>{if(e.key===signalKey)checkBusy();});
   addEventListener("pagehide",()=>{ if (frame) { clearInterval(leaseTimer); lease("leave",true).catch(()=>{}); } });
@@ -159,9 +184,10 @@
   document.addEventListener("visibilitychange",()=>{if (!document.hidden) frame ? renew() : checkBusy();});
   document.addEventListener("killex:boot-ready",()=>{
     const url=new URL(location.href);
-    if (url.searchParams.get("event")!=="joker") { checkBusy(); return; }
+    const winterEntry=url.searchParams.get("event")==="winter";
+    if (!winterEntry && url.searchParams.get("event")!=="joker") { checkBusy(); return; }
     const chest=url.searchParams.get("chest");
     url.searchParams.delete("event"); url.searchParams.delete("chest"); history.replaceState(history.state,"",url);
-    setTimeout(()=>{ if (document.querySelector('dialog[data-required="true"][open],dialog[data-cosmos="true"][open]') || window.KillexLobbyGuide?.holding) return; enter(chest); },0);
+    setTimeout(()=>{ if (document.querySelector('dialog[data-required="true"][open],dialog[data-cosmos="true"][open]') || window.KillexLobbyGuide?.holding) return; enter(chest,winterEntry); },0);
   });
 })();

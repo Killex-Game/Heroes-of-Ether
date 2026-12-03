@@ -110,13 +110,14 @@ test("new Joker rooms bind mechanics at creation for queue, late arrivals, damag
   next.step(next.fightEndsAt); assert.equal(next.timedOut,true);
 });
 
-test("all fifteen damaging Joker casts use their edited per-hit or per-tick values and leave existing rooms intact", () => {
+test("all damaging boss casts, including snowball, use their edited per-hit or per-tick values and leave existing rooms intact", () => {
   const {JokerBattle,SHOTS} = require("../../src/server/events/joker-and-magician/joker-battle");
   const f = fixture(), before = new JokerBattle([],1000);
   const weapons = Object.entries(SHOTS).filter(([,rule]) => rule.damage > 0);
   const changes = Object.fromEntries(weapons.map(([id],index) => ["damage_" + id, 70 + index]));
   f.save(f.update(changes));
-  assert.equal(weapons.length,15);
+  assert.equal(weapons.length,16);
+  assert.ok(weapons.some(([id]) => id === "snowball"));
   for (const [id,rule] of weapons) {
     const room = new JokerBattle([{id:"player",name:"Герой"}],1000,() => 0.4,studio.view(f.store).values);
     const [player] = room.players, part = room.tactics.parts[0], combat = room.physics.combat;

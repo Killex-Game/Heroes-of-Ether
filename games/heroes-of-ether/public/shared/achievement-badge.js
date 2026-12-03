@@ -70,7 +70,7 @@
     }
     return layers.get(src);
   }
-  function paint(badge, id) {
+  function paint(badge, id, illustration) {
     badge.dataset.badge = id;
     // Easter art is already approved; every other illustration uses the same
     // overlay frame and a small, stable category palette beneath the artwork.
@@ -82,9 +82,9 @@
       : ["#b48bea", "#7041af", "#3b2866"];
     if (colors) badge.style.setProperty("--achievement-background", `radial-gradient(ellipse at 32% 25%, ${colors[0]}, ${colors[1]} 50%, ${colors[2]} 100%)`);
     else badge.style.removeProperty("--achievement-background");
-    const src = id === "joker_multiplier" ? "assets/events/joker/ruby.webp" : illustrated.has(id) || id.startsWith("joker_")
+    const src = illustration || (id === "joker_multiplier" ? "assets/events/joker/ruby.webp" : illustrated.has(id) || id.startsWith("joker_")
       ? `assets/achievements/icons/${id}.webp${id.startsWith("friday_") ? "?v=20261109-complete" : ""}`
-      : window.KillexProgressionArt.achievement(id);
+      : window.KillexProgressionArt.achievement(id));
     const image = badge.querySelector("img"), url = window.KillexArtRevision.url(src);
     if (badge.dataset.source === url && badge.dataset.ready === "true") return;
     badge.dataset.source = url;
@@ -98,7 +98,7 @@
       if (badge._paintGeneration === generation) badge.dataset.ready = "error";
     });
   }
-  function create(id, cls = "achievement-emblem", size = 80) {
+  function create(id, cls = "achievement-emblem", size = 80, illustration) {
     const badge = document.createElement("span"),
       image = document.createElement("img");
     badge.className = "achievement-badge " + cls;
@@ -107,7 +107,7 @@
     image.alt = "";
     image.width = image.height = size;
     badge.append(image);
-    if (id) paint(badge, id);
+    if (id) paint(badge, id, illustration);
     return badge;
   }
   window.KillexAchievementBadge = { create, paint };

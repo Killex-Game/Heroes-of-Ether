@@ -25,8 +25,8 @@
     n.height = size;
     return n;
   };
-  function art(id, cls = "achievement-emblem") {
-    return window.KillexAchievementBadge.create(id, cls, 80);
+  function art(achievement, cls = "achievement-emblem") {
+    return window.KillexAchievementBadge.create(achievement.id, cls, 80, achievement.image);
   }
   function meter(value, max, label) {
     const track = el("div", "honor-track");
@@ -233,7 +233,7 @@
         stars.setAttribute("aria-hidden", "true");
         for (let i = 0; i < a.thresholds.length; i++)
           stars.append(el("span", i < a.claimed ? "achievement-earned" : "", "★"));
-        card.append(art(a.id), el("strong", "achievement-name", a.name), stars);
+        card.append(art(a), el("strong", "achievement-name", a.name), stars);
         card.addEventListener("pointerenter", (event) => {
           if (event.pointerType === "mouse") this.select(a.id);
         });

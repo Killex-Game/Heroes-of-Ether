@@ -28,3 +28,6 @@ img[data-skin-fit="portrait"] {
   #lobby #profileMedal { width: 44px; height: 44px; flex-basis: 44px; }
   #lobby #profileMedal .title-medal { width: calc(44px * var(--lobby-medal-scale, 1)); height: calc(44px * var(--lobby-medal-scale, 1)); }
 }
+
+#lobby button#profileMedal {padding:0;border:0;background:none;box-shadow:none;cursor:pointer;overflow:visible;}
+#lobby button#profileMedal:focus-visible {outline:2px solid #bd923f;outline-offset:2px;border-radius:9px;}

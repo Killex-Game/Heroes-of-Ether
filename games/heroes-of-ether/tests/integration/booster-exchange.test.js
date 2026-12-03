@@ -281,7 +281,8 @@ test("Secret chest bounds, distinct bonus categories, independent VIP and sealed
     assert.equal(new Set(bonuses).size,3);
   }
   assert.equal(kinds.size,5);
-  assert.equal(items.size,[...BOOSTERS.values()].filter(i=>i.ready && ["rare","event"].includes(i.tier)).length);
+  const expected=[...BOOSTERS.values()].filter(i=>i.ready && i.id!=="snowball" && ["rare","event"].includes(i.tier));
+  assert.deepEqual(items,new Set(expected.map(i=>i.id)));
   for(let roll=0;roll<100;roll++){
     const {slots}=secret.draw(max=>max===100?roll:0);
     assert.equal(slots.length,roll===0?6:5);

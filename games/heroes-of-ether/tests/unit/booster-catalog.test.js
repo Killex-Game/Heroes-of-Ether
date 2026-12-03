@@ -84,8 +84,9 @@ test("Карточки сохраняют правила каталога; де�
       "При попадании мгновенно делит соперника до максимума частей и исчезает. Отскакивает от любого щита. После первого отражения живёт до 15 секунд.",
   };
   const data = publicCatalog();
-  assert.equal(data.items.filter(item => item.tier !== "potion").length, 35);
-  assert.equal(data.items.filter((item) => item.ready && item.tier !== "potion").length, 35);
+  assert.equal(data.items.filter(item => item.tier !== "potion").length, 36);
+  assert.equal(data.items.filter((item) => item.ready && item.tier !== "potion").length, 36);
+  assert.equal(data.items.find(item => item.id === "snowball").purchasable, false);
   assert.equal(data.items.find((item) => item.id === "easter_egg").purchasable, false);
   for (const item of source.items) {
     const actual = data.items.find((s) => s.id === item.id);

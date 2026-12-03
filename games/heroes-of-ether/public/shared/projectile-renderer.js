@@ -130,25 +130,28 @@
           // Один бустер выпускает семь отдельных ракет; в полёте не рисуем целый залп на каждой.
           const url = item.id === "warheads" && rocket ? rocket.icon : item.icon;
           this.icons.set(item.id, url);
-          if (this.images.has(url)) continue;
-          const img = new Image();
-          this.images.set(url, img);
-          img.onload = () => {
-            // Один раз уменьшаем исходную картинку для частой отрисовки на Canvas.
-            const tile = document.createElement("canvas");
-            tile.width = tile.height = 128;
-            const context = tile.getContext("2d", { willReadFrequently: true });
-            if (!context) return;
-            context.imageSmoothingQuality = "high";
-            const ratio = Math.min(128 / img.naturalWidth, 128 / img.naturalHeight);
-            const w = img.naturalWidth * ratio,
-              h = img.naturalHeight * ratio;
-            context.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
-            this.images.set(url, tile);
-          };
-          img.src = (item.id === "fire" || item.id === "pet_fire") && globalThis.KillexArtRevision
-            ? globalThis.KillexArtRevision.url(url) : url;
+          if (item.id !== "snowball") this.loadIcon(item.id, url);
         }
+    }
+    loadIcon(id, url) {
+      if (this.images.has(url)) return;
+      const img = new Image();
+      this.images.set(url, img);
+      img.onload = () => {
+        // Один раз уменьшаем исходную картинку для частой отрисовки на Canvas.
+        const tile = document.createElement("canvas");
+        tile.width = tile.height = 128;
+        const context = tile.getContext("2d", { willReadFrequently: true });
+        if (!context) return;
+        context.imageSmoothingQuality = "high";
+        const ratio = Math.min(128 / img.naturalWidth, 128 / img.naturalHeight);
+        const w = img.naturalWidth * ratio,
+          h = img.naturalHeight * ratio;
+        context.drawImage(img, (128 - w) / 2, (128 - h) / 2, w, h);
+        this.images.set(url, tile);
+      };
+      img.src = (["fire","pet_fire","rocket","warheads"].includes(id)) && globalThis.KillexArtRevision
+        ? globalThis.KillexArtRevision.url(url) : url;
     }
     sync(shots, now) {
       this.motion.sync(shots, now);
@@ -246,7 +249,9 @@
           continue;
         }
         ctx.rotate(rotation);
-        const img = this.images.get(this.icons.get(shot.boosterId));
+        const url = this.icons.get(shot.boosterId);
+        if (url && !this.images.has(url)) this.loadIcon(shot.boosterId,url);
+        const img = this.images.get(url);
         if (img && (img.complete === undefined || (img.complete && img.naturalWidth)))
           ctx.drawImage(img, -size / 2, -size / 2, size, size);
         else {

@@ -526,8 +526,7 @@ function receivePurchase(p, run, store, input, at, random) {
   }
   chests.act(p, {id:chest.id, runId:run.id, action:"prepare"}, at, random);
   chests.act(p, {id:chest.id, runId:run.id, action:"open"}, at, random);
-  require("../../accounts/lite-account").chestOpened(p, store.rouletteConfig, at);
-  rewardChest(p, store.events, at, "friday");
+  require("../../progression/chest-bonuses").opened(p,store.rouletteConfig,at,store.events,"friday");
   const s = state(p, run);
   s.openedChests = add(s.openedChests || 0, 1);
 }
@@ -551,8 +550,7 @@ function mutate(store, token, input, random = randomInt) {
       if (["prepare", "open"].includes(input.action)) {
         chests.act(p, input, at, random);
         if (input.action === "open") {
-          require("../../accounts/lite-account").chestOpened(p, store.rouletteConfig, at);
-          rewardChest(p, store.events, at, "friday");
+          require("../../progression/chest-bonuses").opened(p,store.rouletteConfig,at,store.events,"friday");
           if (run?.id === input.runId) {
             const s = state(p, run);
             s.openedChests = add(s.openedChests || 0, 1);

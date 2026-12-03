@@ -39,12 +39,14 @@ function preview(reward, p, config, at, manager, source) {
   if (extra) result.tickets = (result.tickets || 0) + extra;
   const tokens = require("../events/black-friday/black-friday").chestTokenBonus(p, manager, at, source);
   if (tokens) result.fridayTokens = tokens;
+  if (require("../events/winter-bustle/workshop").runAt(manager,at)) result.winterGifts = 1;
   return result;
 }
 // Вызывать внутри ProfileStore.transact: билет и содержимое фиксируются одной записью.
 function opened(p, config, at, manager, source) {
   lite.grantTickets(p, ticketBonus(p, config, at));
   require("../events/black-friday/black-friday").rewardChest(p, manager, at, source);
+  require("../events/winter-bustle/workshop").gift(p, manager, at);
 }
 const greatnessMultiplier = (p, at) => accounts.benefits(p, at).greatnessMultiplier;
 module.exports = { multiplier, greatnessMultiplier, scale, ticketBonus, preview, opened };

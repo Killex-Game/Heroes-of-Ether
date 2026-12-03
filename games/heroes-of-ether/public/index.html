@@ -2,7 +2,7 @@
 <html lang="ru" class="game-booting">
   <head>
     <script src="shared/browser-abort-compat.js?v=20261123-interface-art"></script>
-    <script src="shared/art-revision.js?v=20261201-fire"></script>
+    <script src="shared/art-revision.js?v=20261203-winter"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#101321" />
@@ -141,7 +141,7 @@
     </dialog>
     <script src="/shared/platform-contract.js?v=20261202-shop-shortfall"></script>
     <script src="/shared/activity-scheduler.js?v=20261201-event-view"></script>
-    <script src="/shared/news-layout.js?v=20261201-event-view"></script>
+    <script src="/shared/news-layout.js?v=20261203-winter"></script>
     <script src="/shared/control-state.js?v=20261123-interface-art"></script>
     <script src="ui/layout/game-loading.js?v=20261128-effi-entry"></script>
     <main id="lobby" class="lobby" aria-label="Герои Эфира - лобби">
@@ -183,7 +183,7 @@
               ><small id="profileTitle">Без титула</small>
             </div>
             <div class="profile-insignia">
-              <span id="profileMedal" aria-label="Медаль титула"></span>
+              <button id="profileMedal" type="button" aria-label="Все титулы" title="Все титулы" aria-haspopup="dialog"></button>
               <div id="accountMarks" aria-label="Статусы VIP и Premium"></div>
             </div>
           </div>
@@ -214,6 +214,7 @@
                 <button id="blackFridayButton" class="sf-button" type="button" aria-haspopup="dialog" aria-controls="blackFridayDialog" hidden>
                   <img src="assets/events/black-friday/shop.webp?art=20261123-interface-art" alt="" /><span>Лавка Мани</span>
                 </button>
+                <button id="winterShortcut" class="sf-button" type="button" aria-haspopup="dialog" hidden><img alt=""><span>Зимняя суета</span></button>
                 <button id="jokerShortcut" class="sf-button" type="button" hidden><img src="assets/events/joker/ruby.webp" alt=""><span>Джокер и Фокусник</span></button>
                 <button id="alchemyButton" class="sf-button" type="button" aria-haspopup="dialog" aria-controls="alchemyDialog" hidden>
                   <img src="assets/events/ether-alchemy/v1/book-flat.webp" alt="" /><span>Эфирная алхимия</span>
@@ -599,7 +600,7 @@
     <script src="ui/shop/mock-payment-dialog.js?v=20261202-shop-shortfall-r2"></script>
     <script src="ui/shop/promotion-dialog.js?v=20261202-shop-shortfall"></script>
     <script src="shared/progression-asset-paths.js?v=20261203-achievement-symbols"></script>
-    <script src="shared/achievement-badge.js?v=20261203-achievement-symbols"></script>
+    <script src="shared/achievement-badge.js?v=20261203-winter"></script>
     <script src="ui/progression/greatness-label.js?v=20261123-interface-art"></script>
     <script src="shared/skin-collection-preview.js?v=20261123-interface-art"></script>
     <link rel="stylesheet" href="styles/components/gift-appearance.css?v=20261128-lobby-effects" />
@@ -612,8 +613,8 @@
     <script src="arena/accessory-renderer.js?v=20261201-title-crowns"></script>
     <script src="arena/shield-renderer.js?v=20261128-arena-specials"></script>
     <script src="ui/progression/titles-catalog.js?v=20261125-stone-swirl"></script>
-    <script src="ui/progression/achievement-dialog.js?v=20261123-interface-art"></script>
-    <script src="shared/achievement-notifications.js?v=20261123-interface-art"></script>
+    <script src="ui/progression/achievement-dialog.js?v=20261203-winter"></script>
+    <script src="shared/achievement-notifications.js?v=20261203-winter"></script>
     <script src="ui/events/event-announcement.js?v=20261128-alchemy-start"></script>
     <script src="ui/events/event-album.js?v=20261123-interface-art"></script>
     <script src="ui/events/black-friday/black-friday.js?v=20261202-shop-shortfall"></script>
@@ -622,12 +623,12 @@
     <script src="arena/alchemy-art.js?v=20261202-arena-paint"></script>
     <script src="ui/progression/ether-generator.js?v=20261203-studio-mechanics"></script>
     <script src="ui/events/ether-alchemy/ether-alchemy.js?v=20261203-studio-recipes"></script>
-    <script src="ui/events/joker-and-magician/joker-transition.js?v=20261202-shop-shortfall-r2"></script>
-    <script src="ui/events/events-page.js?v=20261130-joker-parity"></script>
+    <script src="ui/events/joker-and-magician/joker-transition.js?v=20261203-winter"></script>
+    <script src="ui/events/events-page.js?v=20261203-winter"></script>
     <script src="shared/easter-rules.js?v=20261123-interface-art"></script>
     <script src="ui/events/easter-hunt/easter-hunt-page.js?v=20261202-shop-shortfall"></script>
     <script src="arena/easter-renderer.js?v=20261123-interface-art"></script>
-    <script src="ui/progression/experience-progress.js?v=20261128-treasury-gifts"></script>
+    <script src="ui/progression/experience-progress.js?v=20261203-winter"></script>
     <script src="shared/clan-season-calendar.js?v=20261202-event-economy"></script>
     <script src="shared/clan-competition-rules.js?v=20261130-league-priority"></script>
     <script src="shared/clan-quest-descriptions.js?v=20261123-interface-art"></script>
@@ -636,8 +637,8 @@
     <script src="shared/clan-crest-rules.js?v=20261123-interface-art"></script>
     <script src="ui/clans/clan-crest-renderer.js?v=20261123-interface-art"></script>
     <script src="ui/clans/clan-crest-editor.js?v=20261125-friday-shields"></script>
-    <script src="ui/clans/clan-battle-and-treasury.js?v=20261130-joker-chests"></script>
-    <script src="ui/progression/chest-opening-dialog.js?v=20261202-secret-slots"></script>
+    <script src="ui/clans/clan-battle-and-treasury.js?v=20261203-winter"></script>
+    <script src="ui/progression/chest-opening-dialog.js?v=20261203-winter"></script>
     <script src="ui/shop/currency-purchase-dialog.js?v=20261202-shop-shortfall-r2"></script>
     <script src="shared/booster-cooldowns.js?v=20261123-interface-art"></script>
     <script src="ui/cosmetics/skin-and-wardrobe-dialogs.js?v=20261202-pack-editor"></script>
@@ -678,8 +679,8 @@
     <script src="shared/arena-motion.js?v=20261123-interface-art"></script>
     <script src="shared/arena-wire.js?v=20261124-wire-schema"></script>
     <script src="shared/arena-backgrounds.js?v=20261128-alchemy-welcome"></script>
-    <script src="shared/projectile-renderer.js?v=20261201-fire"></script>
-    <script src="shared/booster-effect-renderer.js?v=20261123-interface-art"></script>
+    <script src="shared/projectile-renderer.js?v=20261203-winter"></script>
+    <script src="shared/booster-effect-renderer.js?v=20261203-winter"></script>
     <script src="arena/food-and-frame-renderer.js?v=20261202-arena-paint"></script>
     <script src="arena/body-renderer.js?v=20261130-shared-names"></script>
     <script src="arena/portrait-loader.js?v=20261202-avatar-packs"></script>
@@ -700,7 +701,7 @@
     <script src="shared/arena-emotes.js?v=20261124-lobby-pets"></script>
     <script src="arena/emote-hotkeys.js?v=20261203-multitouch"></script>
     <script src="arena/emote-renderer.js?v=20261202-arena-paint"></script>
-    <link rel="stylesheet" href="styles/components/booster-exchange.css?v=20261203-studio-catalog" />
+    <link rel="stylesheet" href="styles/components/booster-exchange.css?v=20261203-winter" />
     <script src="ui/arena/landscape-entry.js?v=20261203-mobile-launch"></script>
     <script src="ui/progression/chest-destination.js?v=20261201-direct-chest"></script>
     <script src="ui/boosters/booster-exchange.js?v=20261203-studio-catalog"></script>
@@ -711,7 +712,7 @@
     <script src="ui/layout/system-notifications.js?v=20261123-interface-art"></script>
     <link rel="stylesheet" href="styles/components/effi-helper.css?v=20261123-interface-art" />
     <script src="ui/lobby/effi-helper.js?v=20261123-interface-art"></script>
-    <link rel="stylesheet" href="styles/layout/mobile-game-layout.css?v=20261203-mobile-rankings" />
+    <link rel="stylesheet" href="styles/layout/mobile-game-layout.css?v=20261203-winter" />
     <link rel="stylesheet" href="styles/components/ranking-layout.css?v=20261203-mobile-rankings" />
   </body>
 </html>

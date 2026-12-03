@@ -26,11 +26,12 @@ const BOOSTER_RULES = Object.freeze({
 const eventSpecials = [
   ["laser", "Лазер", "Луч выходит из одного шара и следует за прицелом до 12 секунд. Каждые 0,1 сек. луч переносит тебе до 10 единиц массы с небольшой части противника, с крупной - до 30. У каждой части остаётся минимум 2 единицы. Пока луч действует, ты движешься на 40% медленнее. Соперники замедляются на 40%, пока луч их касается. Когда луч гаснет, замедление снимается. Ледяной щит защищает от луча."],
   ["nut", "Орехи", "Бросает один орех. При взрыве он рассыпает природный эфир общей массой 250."],
+  ["snowball", "Снежок", "При попадании делит задетый шар как Ракета и накладывает Заморозку. Замедляет соперника на 30% на 10 секунд."],
   ["ice_shield", "Ледяной щит", "Защищает на 20 секунд и замораживает приблизившихся соперников, замедляя их на 30%."],
   ["rose", "Роза", "Снимает эффекты Торта и Пасхального яйца. На 40 секунд превращает получателя в белого голубя и даёт +5% к опыту арены и положительным бустерам."],
   ["magician_card", "Карта фокусника", "При попадании накладывает три разных случайных эффекта. Клановый щит отражает карту."],
 ].map(([id, name, effect]) => ({ id, name, effect, tier: "event",
-  icon: "assets/boosters/" + id + "/icon.webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
+  icon: id==="snowball"?"assets/events/winter-bustle/snowball.webp":"assets/boosters/" + id + "/icon.webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
   laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 100, minDrain: 10, maxDrain: 30, speedMultiplier: 0.6 },
   nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160, scatterMass: 250 },
@@ -189,6 +190,8 @@ for (const id of [
     ...implementations[id],
   };
 }
+implementations.snowball = {...implementations.rocket,
+  durationMs:implementations.freeze.durationMs, multiplier:implementations.freeze.multiplier};
 // Каждый предмет перезаряжается независимо от остальных и срока его эффекта.
 for (const [id, item] of Object.entries(implementations)) {
   item.sharedCooldownMs = 0;

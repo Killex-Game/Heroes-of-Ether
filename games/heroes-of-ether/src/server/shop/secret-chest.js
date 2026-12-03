@@ -11,7 +11,7 @@ const bonusPool = [
   {kind:"event", weight:16, limit:30},
 ];
 const boosterIds = new Map(["rare","event"].map(tier => [tier,
-  [...BOOSTERS.values()].filter(item => item.ready && item.tier === tier).map(item => item.id)]));
+  [...BOOSTERS.values()].filter(item => item.ready && item.tier === tier && item.id !== "snowball").map(item => item.id)]));
 
 function rollBonus({kind,limit}, random) {
   let remaining = 1 + random(limit);

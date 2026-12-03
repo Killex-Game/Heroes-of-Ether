@@ -86,9 +86,12 @@ function creditGems(p,runId,amount,at,runStart) {
   run.gems+=amount;
   run.earned+=amount;
 }
+function rankedBase(damage,rank){
+  return damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
+}
 function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId){
   const s=enter(p,runId);
-  const base=damage>0 ? 5+([3,2,1][rank-1]||0) : 0;
+  const base=rankedBase(damage,rank);
   const factor=s.boostUntil>battle.end?3:1;
   const fieldGems=damage>0 ? collected : 0;
   const gems=base*factor+fieldGems;
@@ -230,4 +233,4 @@ function mutate(store,token,input,runId,at,batch){
   },undefined,undefined,batch);
   return opening?{...result,lastChest:reward}:result;
 }
-module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,creditGems,payout,regalia,albumPictures,privateView,mutate,art};
+module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,creditGems,rankedBase,payout,regalia,albumPictures,privateView,mutate,art};

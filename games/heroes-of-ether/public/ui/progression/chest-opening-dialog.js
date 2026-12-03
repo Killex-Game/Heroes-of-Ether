@@ -398,6 +398,7 @@
         cell.firstElementChild.alt = "";
       }
       if (!r.slots && r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
+      if (r.winterGifts) add("Ёлочная игрушка «Подарок»", "assets/events/winter-bustle/toy-3.webp", r.winterGifts);
       if (r.scratchPacks) add("Скретч-набор", "assets/boosters/magician_card/icon.webp", r.scratchPacks);
       if (!r.slots && r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
       if (r.tickets) add("Билеты рулетки", "assets/roulette/ticket-v2.webp?art=20261123-interface-art", r.tickets);

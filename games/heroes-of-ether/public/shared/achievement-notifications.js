@@ -52,7 +52,7 @@
       shown = next;
       if (key === renderedKey && card.open) return;
       card.dataset.achievementNotice = next.id;
-      root.KillexAchievementBadge.paint(icon, next.id);
+      root.KillexAchievementBadge.paint(icon, next.id, entry.image);
       name.textContent = next.name;
       const total = Math.max(next.degree, entry.thresholds?.length || next.degree);
       stars.replaceChildren(...Array.from({length:total}, (_,i) => el("span", i < next.degree ? "earned" : "", "★")));

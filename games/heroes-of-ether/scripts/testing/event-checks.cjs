@@ -15,6 +15,7 @@ const common = [
 // Prefixes include newly added tests automatically, but a new pack cannot pass
 // the release check by silently running only the generic lifecycle tests.
 const packs = {
+  "winter-bustle-v1": { prefixes: ["winter-"], browser: ["winter-bustle.test.cjs"] },
   "core-v1": { prefixes: ["lite-", "roulette."], browser: ["event-manager.test.js", "lite-event-cycle.test.js"] },
   "lucky-week-v1": { prefixes: ["lucky-"], browser: ["lucky-week.test.js", "lite-event-cycle.test.js"] },
   "easter-hunt-v1": { prefixes: ["easter-"], browser: ["easter-hunt.test.js", "easter-collections-layout.test.js"] },

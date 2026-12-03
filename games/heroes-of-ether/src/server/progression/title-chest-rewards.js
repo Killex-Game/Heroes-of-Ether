@@ -386,8 +386,9 @@ function unmultipliedReward(reward) {
   result.multiplier = 1;
   return result;
 }
-function publicHonors(p) {
+function publicHonors(p, winter = false) {
   const pending = unmultipliedReward(p.honors.pending);
+  if (pending && winter === true) pending.winterGifts = 1;
   return {
     claimed: p.honors.claimed,
     notified: p.honors.notified ?? p.honors.claimed,

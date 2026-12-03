@@ -214,7 +214,7 @@ function view(p, at, config, manager) {
         ...(treasury.battleClaim(x) && {battleClaim:true}),
         ...chestTypes[x.tier],
         chestName: chestTypes[x.tier].name,
-        ...(x.secretPrize && { reward: secretChest.preview(x.id, x.secretPrize, bonuses.ticketBonus(p,config,at)) }),
+        ...(x.secretPrize && {reward:bonuses.preview(secretChest.preview(x.id,x.secretPrize),p,config,at,manager,"secret")}),
         ...(x.reward ? { reward: bonuses.preview(currentReward(x), p, config, at, manager, "clan") } : {}),
       })),
   };

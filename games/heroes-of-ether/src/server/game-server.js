@@ -128,8 +128,12 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
-  const joker = new (require("./events/joker-and-magician/joker-event").JokerEvent)(profiles, events, wallNow);
-  joker.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
+  const { BossEvent } = require("./events/joker-and-magician/joker-event");
+  const winterRules = require("./events/winter-bustle/winter-bustle");
+  const joker = new BossEvent(profiles, events, wallNow);
+  const winter = new BossEvent(profiles, events, wallNow, {...winterRules,key:"winter"});
+  const bossEvents = [joker,winter];
+  const occupiedBoss = id => joker.occupied(id) ? joker : winter.occupied(id) ? winter : null;
   const stateWorkers = new ArenaStateWorkers({
     maxWorkers: stateWorkerCount,
     maxRooms: stateWorkerRoomLimit,
@@ -140,22 +144,26 @@ function createGameServer({
   if (externalBoosterQueue && externalBoosterQueue.profiles !== profiles)
     throw new Error("External action queue belongs to another profile store");
   const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize });
-  joker.actions = boosterQueue;
-  joker.chatHistory = sendChatHistory;
-  joker.sendChat = sendArenaChat;
-  joker.disabled = () => closing || maintenance.active || arenaTesting.active;
+  for (const event of bossEvents) {
+    event.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
+    event.actions = boosterQueue;
+    event.chatHistory = sendChatHistory;
+    event.sendChat = sendArenaChat;
+    event.disabled = () => closing || maintenance.active || arenaTesting.active;
+  }
   const eventViews = new (require("./runtime/event-lobby-views").EventLobbyViews)(wallNow);
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
     now: wallNow,
   });
-  const inPlayerArena = id => profileConnections.has(id) || joker.occupied(id);
+  const inPlayerArena = id => profileConnections.has(id) || !!occupiedBoss(id);
   const onlineCounts = () => presence.counts(
     profileConnections,
     id => { const player = profiles.byId(id); return !!player && !player.testBot; },
-    joker.positions,
+    joker.positions,winter.positions,
   );
-  profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" :
-    profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" : null;
+  profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" : winter.positions.has(id) ? "Арена Злой белки" :
+    profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" :
+      presence.location(id)==="winter-lobby" ? "Зимняя суета" : null;
   profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
   profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
   // Reads and unrelated lobby changes must not settle the day ahead of queued
@@ -264,25 +272,26 @@ function createGameServer({
   const rooms = arenaRooms.rooms;
   let tickSequence = 0;
   const scenarios = new (require("./runtime/scenario-metrics").ScenarioMetrics)();
-  joker.metrics = scenarios;
+  for (const event of bossEvents) event.metrics = scenarios;
   const performanceMonitor = new (require("./runtime/performance-monitor").PerformanceMonitor)({ observeLoop: autoTick });
   function performanceStatus(collector = false) {
     let activePlayers = 0, parts = 0;
-    const scenarioSnapshot = collector ? scenarios.snapshot(rooms.values(), joker.rooms) : null;
+    const scenarioSnapshot = collector ? scenarios.snapshot(rooms.values(), joker.rooms, winter.rooms) : null;
     if (scenarioSnapshot) {
-      activePlayers = scenarioSnapshot.ordinary.players + scenarioSnapshot.joker.players;
-      parts = scenarioSnapshot.ordinary.parts + scenarioSnapshot.joker.parts;
+      activePlayers = scenarioSnapshot.ordinary.players + scenarioSnapshot.joker.players + scenarioSnapshot.winter.players;
+      parts = scenarioSnapshot.ordinary.parts + scenarioSnapshot.joker.parts + scenarioSnapshot.winter.parts;
     }
     else for (const room of rooms.values()) for (const p of room.arena.players.values())
       if (!p.dead && !p.isRemnant) { activePlayers++; parts += p.parts?.length || 1; }
-    if (!scenarioSnapshot) for (const room of joker.rooms) for (const player of room.physics.players.values()) {
+    if (!scenarioSnapshot) for (const event of bossEvents) for (const room of event.rooms) for (const player of room.physics.players.values()) {
       if (!player.dead && !player.abandoned) { activePlayers++; parts += player.parts?.length || 1; }
     }
     const memory = process.memoryUsage();
     const constrained = process.constrainedMemory?.() || 0;
     const memoryLimit = constrained > 0 ? Math.min(constrained, require("node:os").totalmem()) : null;
     return { ...performanceMonitor.snapshot(), capturedAt: wallNow(), uptimeSeconds: Math.floor(process.uptime()), targetTickMs: RULES.TICK_MS,
-      arena: { rooms: rooms.size + joker.rooms.size, activePlayers, parts, connections: wss.clients.size + joker.peers.size },
+      arena: { rooms: rooms.size + joker.rooms.size + winter.rooms.size, activePlayers, parts,
+        connections: wss.clients.size + joker.peers.size + winter.peers.size },
       online: onlineCounts(),
       memoryMiB: { resident: Math.round(memory.rss / 1048576), heapUsed: Math.round(memory.heapUsed / 1048576), limit: memoryLimit ? Math.floor(memoryLimit / 1048576) : null },
       persistence: { arenaBatches: arenaBatches.length, queuedActions: boosterQueue.waiting.length,
@@ -310,7 +319,7 @@ function createGameServer({
     budget.refresh(receivedAt, stalledAt, stalledControls);
     return receivedAt;
   }
-  joker.refreshInputBudget = refreshInputBudget;
+  for (const event of bossEvents) event.refreshInputBudget = refreshInputBudget;
   const owner = new OwnerService({
     profiles,
     access: ownerAccess,
@@ -386,7 +395,7 @@ function createGameServer({
         retryAfter: result.retryAfter,
       });
   }
-  function requireLobby(token, { allowEndedRead = false, allowArena = false, allowJoker = false } = {}) {
+  function requireLobby(token, { allowEndedRead = false, allowArena = false, allowBoss = null } = {}) {
     requireRunning();
     const profile = profiles.find(token);
     if (!profile) throw new BoosterError("Сначала открой лобби.", 401);
@@ -394,7 +403,8 @@ function createGameServer({
     const connection = profileConnections.get(profile.id), player = connection?.arena.players.get(connection.playerId);
     const endedRead = allowEndedRead && connection?.lastLifeResult &&
       (!player || ((player.dead || player.isRemnant) && connection.lastLifeResult.id === player.lifeId));
-    if (!allowArena && ((connection && !endedRead) || (!allowJoker && joker.occupied(profile.id))))
+    const boss=occupiedBoss(profile.id);
+    if (!allowArena && ((connection && !endedRead) || (boss && boss!==allowBoss)))
       throw Object.assign(
         new BoosterError("Это действие доступно только в лобби. Профиль уже на арене.", 409),
         { code: "ARENA_ACTIVE" },
@@ -919,8 +929,9 @@ function createGameServer({
         }
         requirePlayable(visitor, wallNow());
         const eventView = req.headers["x-killex-event-view"];
-        if (pathname === "/api/joker/lobby") {
-          const profile = requireLobby(sessionToken(req), { allowJoker:true, allowArena:true });
+        if (pathname === "/api/joker/lobby" || pathname === "/api/winter-bustle/lobby") {
+          const event=pathname==="/api/joker/lobby"?joker:winter;
+          const profile = requireLobby(sessionToken(req), { allowArena:true });
           if (req.method === "GET") return reply(200,{busy:!!eventViews.current(profile.id)});
           if (req.method !== "POST") return reply(405,{error:"Нужен POST-запрос."});
           const input = await playableBody(req);
@@ -929,14 +940,17 @@ function createGameServer({
             if (!eventViews.current(profile.id) && !inPlayerArena(profile.id)) presence.touch(profile.id);
           } else if (input.action === "enter") {
             if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
+            const current=occupiedBoss(profile.id);
+            if (current && current!==event) throw new BoosterError("Сначала выйди из другой арены.",409);
             eventViews.enter(profile.id,input.view);
-            presence.touch(profile.id,"joker-lobby");
+            presence.touch(profile.id,event.rules.key+"-lobby");
           } else throw new BoosterError("Неизвестное действие.",400);
           return reply(200,{ok:true});
         }
         if (visitor && req.method === "POST") eventViews.check(visitor.id,eventView);
-        if (pathname === "/api/joker" && (req.method === "GET" || req.method === "POST")) {
-          const token = sessionToken(req), profile = requireLobby(token, { allowJoker: true });
+        if ((pathname === "/api/joker" || pathname === "/api/winter-bustle") && (req.method === "GET" || req.method === "POST")) {
+          const event=pathname==="/api/joker"?joker:winter;
+          const token = sessionToken(req), profile = requireLobby(token, { allowBoss:event });
           eventViews.check(profile.id,eventView);
           if (eventView && !eventViews.current(profile.id)) throw Object.assign(new BoosterError("Открой событие снова.",409),{code:"EVENT_VIEW_EXPIRED"});
           let chestReceipt;
@@ -944,12 +958,19 @@ function createGameServer({
             const input = await playableBody(req);
             eventViews.check(profile.id,eventView);
             if (input.action === "join") {
-              if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
-              joker.join(profile,token);
+              if (arenaTesting.active) throw arenaClosedError();
+              const current=requireLobby(token,{allowBoss:event});
+              if (input.runId && input.runId!==event.run()?.id) throw new BoosterError("Обнови окно события.",409);
+              event.join(current,token);
             }
-            else if (input.action === "leave") joker.leave(profile.id);
+            else if (input.action === "leave") event.leave(profile.id);
             else if (input.action === "equip") {
-              await durableLobbyAction(token, batch => joker.equip(token, input, batch), { check: () => joker.canEquip(profile.id) });
+              await durableLobbyAction(token, batch => event.equip(token, input, batch), { check: () => event.canEquip(profile.id) });
+            }
+            else if (event===winter) {
+              const command={...input,runId:input.runId ?? event.run()?.id};
+              await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,command,event.run(),wallNow(),batch),
+                {check:()=>eventViews.check(profile.id,eventView)});
             }
             else {
               if (joker.positions.has(profile.id)) throw new BoosterError("Действие доступно после боя.",409);
@@ -962,11 +983,11 @@ function createGameServer({
             }
           }
           const current=profiles.find(token);
-          if (!joker.occupied(current.id)) {
-            presence.touch(current.id,"joker-lobby");
+          if (!event.occupied(current.id)) {
+            presence.touch(current.id,event.rules.key+"-lobby");
             registrationCleanup.touch(current.id);
           }
-          return reply(200,{...joker.state(current),lastChest:chestReceipt||current.joker?.lastChest||null});
+          return reply(200,event===winter?event.state(current):{...event.state(current),lastChest:chestReceipt||current.joker?.lastChest||null});
         }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля
         // и повторной обработки ожидающего сохранения по запросу клиента.
@@ -1010,6 +1031,7 @@ function createGameServer({
           if (!profile) throw new BoosterError("Сначала открой лобби.", 401);
           if (req.url.endsWith("/cancel"))
             return reply(200, arenaRooms.cancel(profile.id, body.requestId));
+          if (occupiedBoss(profile.id)) throw new BoosterError("Сначала выйди из событийной арены.",409);
           if (arenaTesting.active) throw arenaClosedError();
           if (!commitProgress())
             throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
@@ -1291,7 +1313,7 @@ function createGameServer({
             catch (error) { console.error('Не удалось обработать сигнал покупок Kill:', error.message); }
           }
           if (arenaGift) {
-            const source = joker.occupied(actor.id) ? "joker" : profileConnections.has(actor.id) ? "ordinary" : "lobby";
+            const source = occupiedBoss(actor.id)?.rules.key || (profileConnections.has(actor.id) ? "ordinary" : "lobby");
             const started = performance.now();
             const result = await durableLobbyAction(token, batch => profiles.socialAction(token, body, batch),
               { allowArena: true, target: body.targetId, gift: true });
@@ -1424,13 +1446,13 @@ function createGameServer({
       return;
     }
     if (socket.destroyed) return;
-    if (req.url === "/ws/joker") {
+    if (req.url === "/ws/joker" || req.url === "/ws/winter-bustle") {
       const profile=profiles.find(sessionToken(req));
       const view=(req.headers["sec-websocket-protocol"] || "").split(",").map(s=>s.trim()).find(s=>s.startsWith("view."))?.slice(5);
       if (profile && (eventViews.current(profile.id) || view) && eventViews.current(profile.id)!==view) {
         socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
       }
-      joker.attach(req,socket,head,profile);return;
+      (req.url==="/ws/joker"?joker:winter).attach(req,socket,head,profile);return;
     }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
@@ -1447,7 +1469,7 @@ function createGameServer({
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
       return;
     }
-    if (profile && (joker.occupied(profile.id) || eventViews.current(profile.id))) {
+    if (profile && (occupiedBoss(profile.id) || eventViews.current(profile.id))) {
       socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
     }
     if (match) {
@@ -1489,7 +1511,7 @@ function createGameServer({
         return { profile: current, clan: profiles.data.clans[current.clanId] || null };
       });
       if (!result.duplicate) {
-        const mode = ws.arena ? "ordinary" : "joker";
+        const mode = ws.bossMode || "ordinary";
         const packet = JSON.stringify({
           type: "chatMessage",
           message: result.message,
@@ -2388,7 +2410,7 @@ function createGameServer({
       return [];
     }
     observeArenaTurn(rateNow());
-    joker.tick();
+    for (const event of bossEvents) if (event.rooms.size) event.tick();
     stateWorkers.drainMixed();
     // Единая очередь сохранения: отказ записи останавливает шаги всех комнат,
     // следующий тик повторяет тот же пакет без повторной выдачи наград.
@@ -2473,7 +2495,7 @@ function createGameServer({
     const occupiedChatRooms = new Set();
     for (const ws of wss.clients)
       if (ws.readyState === WebSocket.OPEN && ws.arenaId) occupiedChatRooms.add(ws.arenaId);
-    for (const room of joker.rooms) if (room.tokens.size) occupiedChatRooms.add(room.id);
+    for (const event of bossEvents) for (const room of event.rooms) if (room.tokens.size) occupiedChatRooms.add(room.id);
     chat.pruneEmptyArenas(occupiedChatRooms, wallNow());
     try {
       chat.syncProgress();
@@ -2596,7 +2618,7 @@ function createGameServer({
     clearTimeout(arenaTestingRetry);
     clearTimeout(maintenanceRetry);
     stopTicks?.();
-    joker.close();
+    for (const event of bossEvents) event.close();
     performanceMonitor.close();
     clearInterval(heartbeat);
     clearInterval(competitionTimer);

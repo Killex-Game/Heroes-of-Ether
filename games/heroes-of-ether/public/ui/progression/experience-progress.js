@@ -81,6 +81,11 @@
   const status = el("p", "clan-status");
   status.setAttribute("role", "status");
   const achievements = new window.KillexAchievementUI();
+  $("profileMedal").addEventListener("click", () => {
+    if (!current || document.body.dataset.screen !== "lobby") return;
+    achievements.profile = current;
+    achievements.openTitles();
+  });
   dialog.append(header, achievements.root, status);
   document.body.append(dialog);
   function render(profile) {
