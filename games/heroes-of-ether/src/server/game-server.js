@@ -4,7 +4,7 @@ const http = require("node:http");
 const path = require("node:path");
 const { performance } = require("node:perf_hooks");
 const { isDeepStrictEqual } = require("node:util");
-const { randomUUID } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const WebSocket = require("ws");
 const { Arena, RULES, cleanName } = require("./arena/arena-simulation");
 const mechanicsRules = require("./runtime/game-mechanics");
@@ -987,7 +987,16 @@ function createGameServer({
             presence.touch(current.id,event.rules.key+"-lobby");
             registrationCleanup.touch(current.id);
           }
-          return reply(200,event===winter?event.state(current):{...event.state(current),lastChest:chestReceipt||current.joker?.lastChest||null});
+          const view = event.state(current);
+          if (event === joker) view.lastChest = chestReceipt || current.joker?.lastChest || null;
+          const knownState = req.headers["x-killex-event-state"];
+          if (req.method === "GET" && knownState) {
+            const { now, ...snapshot } = view;
+            const tag = "v1-" + createHash("sha256").update(JSON.stringify(snapshot)).digest("base64url");
+            res.setHeader("X-Killex-Event-State", tag);
+            if (knownState === tag) return reply(200, { unchanged: true, now });
+          }
+          return reply(200, view);
         }
         // Лёгкая проверка восстановления: без создания жизни, записи профиля
         // и повторной обработки ожидающего сохранения по запросу клиента.
