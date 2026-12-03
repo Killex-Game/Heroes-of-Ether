@@ -2,6 +2,7 @@
 const { ArenaDirectory } = require("./arena-directory");
 const { arenaName, groupForLevel } = require("./arena-names");
 const { BoosterError } = require("../boosters/booster-catalog");
+const REQUEST_HISTORY_MS = 90000;
 const fail = (message, code, status = 409) =>
   Object.assign(new BoosterError(message, status), { code });
 
@@ -16,6 +17,8 @@ class ArenaRooms {
     this.directory = new ArenaDirectory({ policy, now, levelGroups });
     this.rooms = new Map();
     this.requests = new Map();
+    this.lastRequestAt = -Infinity;
+    this.unorderedThrough = -Infinity;
     this.ensureRooms();
   }
   ensureRooms() {
@@ -44,8 +47,13 @@ class ArenaRooms {
     this.directory.sweep();
     this.directory.expand();
     this.ensureRooms();
-    for (const [key, record] of this.requests)
-      if (at - record.createdAt > 90000) this.requests.delete(key);
+    const cutoff = at - REQUEST_HISTORY_MS;
+    for (const [key, record] of this.requests) {
+      if (record.createdAt < cutoff) this.requests.delete(key);
+      // Requests are appended in time order except when the wall clock goes
+      // back. Once that entire period expires, the remaining prefix is ordered.
+      else if (cutoff > this.unorderedThrough) break;
+    }
   }
   hasLobbySpace(id) {
     this.refresh();
@@ -126,10 +134,14 @@ class ArenaRooms {
       wsPath: `/ws/${reservation.arenaId}`,
       redirected: reservation.redirected,
     };
+    const createdAt = this.now();
+    if (createdAt < this.lastRequestAt)
+      this.unorderedThrough = Math.max(this.unorderedThrough, this.lastRequestAt);
+    this.lastRequestAt = createdAt;
     this.requests.set(key, {
       preferredArenaId: input.preferredArenaId || null,
       clanMemberId: input.clanMemberId || null,
-      createdAt: this.now(),
+      createdAt,
       result,
     });
     return result;
