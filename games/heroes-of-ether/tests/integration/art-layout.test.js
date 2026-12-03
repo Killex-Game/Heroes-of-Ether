@@ -35,7 +35,7 @@ test("cached clients and stored reward artwork receive the canonical bytes and c
   await once(server,"listening");
   t.after(() => new Promise(resolve => server.close(resolve)));
   const base = "http://127.0.0.1:" + server.address().port;
-  const types = {".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".mp3":"audio/mpeg",".jpg":"image/jpeg"};
+  const types = {".webp":"image/webp",".svg":"image/svg+xml",".png":"image/png",".mp3":"audio/mpeg",".wav":"audio/wav",".jpg":"image/jpeg"};
   for (const [from,to] of Object.entries(aliases)) {
     const response = await fetch(base + from + "?art=old");
     assert.equal(response.status,200,from);
