@@ -12,9 +12,9 @@ test("exports fresh finite aggregates and omits stale game series while host sam
   const game = projection(
     {
       capturedAt: now,
-      memoryMiB: { resident: 2 },
+      memoryMiB: { resident: 2, heapTotal: 2, external: 0.5, arrayBuffers: 0.25 },
       tickWorkMs: { count: 2, p95: 5, p99: 8 },
-      persistence: { queuedActions: 0, walRevision: 10 },
+      persistence: { queuedActions: 0, walRevision: 10, checkpointActive: false },
       online: { total: 0 },
       privateSecret: "player",
     },
@@ -25,6 +25,10 @@ test("exports fresh finite aggregates and omits stale game series while host sam
   const live = render(sample, now);
   assert.match(live, /killex_tick_work_seconds\{quantile="0.95"\} 0.005\n/);
   assert.match(live, /killex_booster_queue_actions 0\n/);
+  assert.match(live, /killex_game_main_heap_total_bytes 2097152\n/);
+  assert.match(live, /killex_game_main_external_bytes 524288\n/);
+  assert.match(live, /killex_game_main_array_buffer_bytes 262144\n/);
+  assert.match(live, /killex_save_checkpoint_active 0\n/);
   assert.match(live, /killex_database_pending_revisions 2\n/);
   assert.match(live, /killex_database_check_age_seconds 1\n/);
   assert.doesNotMatch(live, /player\n|NaN|undefined|Infinity/);

@@ -26,6 +26,11 @@ function projection(perf, database, now, dbIntervalMs) {
   set("updates", perf.updatesHz);
   set("resident", perf.memoryMiB?.resident, 1048576);
   set("heap", perf.memoryMiB?.heapUsed, 1048576);
+  set("heapTotal", perf.memoryMiB?.heapTotal, 1048576);
+  set("external", perf.memoryMiB?.external, 1048576);
+  set("arrayBuffers", perf.memoryMiB?.arrayBuffers, 1048576);
+  if (typeof perf.persistence?.checkpointActive === "boolean")
+    set("checkpointActive", Number(perf.persistence.checkpointActive));
   set("boosterQueue", perf.persistence?.queuedActions);
   set("arenaBatches", perf.persistence?.arenaBatches);
   set("pendingBytes", perf.persistence?.pendingWalBytes);

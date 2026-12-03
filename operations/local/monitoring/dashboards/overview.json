@@ -240,6 +240,7 @@
     {
       "id": 6,
       "title": "Память игры",
+      "description": "RSS охватывает весь игровой процесс. Остальные линии относятся к основному потоку Node.js. ArrayBuffer входит во внешнюю память.",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -270,6 +271,26 @@
           "expr": "killex_game_resident_bytes{job=\"killex\"}",
           "legendFormat": "Резидентная память",
           "refId": "A"
+        },
+        {
+          "expr": "killex_game_heap_bytes{job=\"killex\"}",
+          "legendFormat": "Куча V8 (занято)",
+          "refId": "B"
+        },
+        {
+          "expr": "killex_game_main_heap_total_bytes{job=\"killex\"}",
+          "legendFormat": "Куча V8 (выделено)",
+          "refId": "C"
+        },
+        {
+          "expr": "killex_game_main_external_bytes{job=\"killex\"}",
+          "legendFormat": "Внешняя память V8",
+          "refId": "D"
+        },
+        {
+          "expr": "killex_game_main_array_buffer_bytes{job=\"killex\"}",
+          "legendFormat": "В том числе ArrayBuffer",
+          "refId": "E"
         }
       ]
     },

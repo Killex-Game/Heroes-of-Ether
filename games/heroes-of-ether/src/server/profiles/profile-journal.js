@@ -4,6 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 const { Worker } = require("node:worker_threads");
+const { readJournalLines } = require("./journal-line-reader");
 const receiptDeltas = require("./immutable-receipt-delta");
 const tableDeltas = require("./immutable-table-delta");
 const REVISION = "_journalRevision";
@@ -184,24 +185,19 @@ function replay(data, file, includeActive, sealedFiles) {
     active = walPath(file);
   if (includeActive && fs.existsSync(active)) files.push(active);
   for (const source of files) {
-    const buffer = fs.readFileSync(source);
-    // Only a torn final append may be discarded. A corrupt complete commit is fatal.
-    const end = buffer.lastIndexOf(10) + 1;
-    if (source !== active && end !== buffer.length) throw Error("Truncated sealed profile journal");
-    if (source === active) activeBytes = end;
-    for (const line of buffer.subarray(0, end).toString("utf8").split("\n")) {
-      if (!line) continue;
+    const end = readJournalLines(source, line => {
       const body = line.slice(65);
       if (line[64] !== " " || digest(body) !== line.slice(0, 64))
         throw Error("Profile journal checksum mismatch");
       const entry = JSON.parse(body);
       if (!Number.isSafeInteger(entry.revision) || entry.revision < 1)
         throw Error("Invalid journal sequence");
-      if (entry.revision <= revision) continue; // checkpoint committed before journal cleanup
+      if (entry.revision <= revision) return; // checkpoint committed before journal cleanup
       if (entry.revision !== revision + 1) throw Error("Missing profile journal commit");
       apply(data, entry.change);
       revision = entry.revision;
-    }
+    }, source === active ? null : () => { throw Error("Truncated sealed profile journal"); });
+    if (source === active) activeBytes = end;
   }
   if (revision) data[REVISION] = revision;
   return { data, revision, activeBytes };

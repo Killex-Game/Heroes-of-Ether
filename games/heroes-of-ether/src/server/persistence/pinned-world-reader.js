@@ -1,6 +1,7 @@
 "use strict";
 const fs = require("node:fs"), { createHash } = require("node:crypto");
 const { recover, REVISION } = require("../profiles/profile-journal");
+const { readJournalLines } = require("../profiles/journal-line-reader");
 const { copyRecord } = require("../profiles/copy-record");
 const fail = code => { throw Object.assign(Error(code), { code }); };
 // A pin contains hard links to a closed checkpoint and sealed journals. Their
@@ -17,18 +18,20 @@ function sources(pin) {
   }) };
 }
 function equal(a, b) { return a.length === b.length && a.every((x, i) => x === b[i]); }
-function* entries(file) {
-  const bytes = fs.readFileSync(file);
-  if (bytes.length && bytes.at(-1) !== 10) fail("DATABASE_PIN_TRUNCATED");
-  for (const line of bytes.toString("utf8").split("\n")) {
-    if (!line) continue;
+function replayPinned(base, revision, files) {
+  const writer = draftWriter(base);
+  for (const file of files) readJournalLines(file, line => {
     const body = line.slice(65);
     if (line[64] !== " " || createHash("sha256").update(body).digest("hex") !== line.slice(0, 64))
       fail("DATABASE_PIN_CHECKSUM");
     const entry = JSON.parse(body);
     if (!Number.isSafeInteger(entry.revision) || entry.revision < 1) fail("DATABASE_INVALID_REVISION");
-    yield entry;
-  }
+    if (entry.revision <= revision) return;
+    if (entry.revision !== revision + 1) fail("DATABASE_PIN_SEQUENCE");
+    writer.apply(entry.change);
+    revision = entry.revision;
+  }, () => fail("DATABASE_PIN_TRUNCATED"));
+  return { data: writer.finish(revision), revision, activeBytes: 0 };
 }
 // Private copy-on-write replay. The last verified world remains intact on any
 // parse, checksum, sequence or packing error. Only edited ancestor records are
@@ -91,26 +94,16 @@ class PinnedWorldReader {
       previous.identities.every((value, i) => value === before.identities[i]);
     let saved, replayed = 0;
     if (reusable) {
-      const writer = draftWriter(previous.data); let revision = previous.revision;
-      for (const file of before.files.slice(previous.identities.length)) for (const entry of entries(file)) {
-        if (entry.revision <= revision) continue;
-        if (entry.revision !== revision + 1) fail("DATABASE_PIN_SEQUENCE");
-        writer.apply(entry.change); revision = entry.revision; replayed++;
-      }
-      saved = { data: writer.finish(revision), revision, activeBytes: 0 };
+      saved = replayPinned(previous.data, previous.revision, before.files.slice(previous.identities.length));
+      replayed = saved.revision - previous.revision;
     } else if (previous && before.identities[0] !== "missing") {
       const base = require("../profiles/checkpoint-json").readCheckpoint(pin.file, { reuseRecords: previous.data });
-      let revision = base[REVISION] || 0;
+      const revision = base[REVISION] || 0;
       if (!Number.isSafeInteger(revision) || revision < 0) fail("DATABASE_INVALID_REVISION");
       // Reused records belong to earlier snapshots. The ordinary recovery
       // mutates its fresh parse; this path must detach every edited ancestor.
-      const writer = draftWriter(base);
-      for (const file of before.files.slice(1)) for (const entry of entries(file)) {
-        if (entry.revision <= revision) continue;
-        if (entry.revision !== revision + 1) fail("DATABASE_PIN_SEQUENCE");
-        writer.apply(entry.change); revision = entry.revision; replayed++;
-      }
-      saved = { data: writer.finish(revision), revision, activeBytes: 0 };
+      saved = replayPinned(base, revision, before.files.slice(1));
+      replayed = saved.revision - revision;
     } else saved = recover(pin.file, false, before.files.slice(1));
     if (saved.revision !== pin.revision) fail("DATABASE_INVALID_REVISION");
     if (!equal(before.identities, sources(pin).identities)) fail("DATABASE_PIN_CHANGED");
