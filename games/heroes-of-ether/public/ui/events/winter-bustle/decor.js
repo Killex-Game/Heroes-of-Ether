@@ -10,7 +10,7 @@
     [".promo-products", ["left", "left", "short", 0.5]],
     [".promo-events", ["bottom", "baubles", "long", 0.5]],
     [".promo-offers"],
-    [".player-progress", ["top", "cane", "medium", 0.72]],
+    [".player-progress", ["top", "cane", "medium", 0.79]],
     ["#boosterExchangeButton", ["top", "berries", "short", 0.58]],
     ["#clanDialog[open]", ["top", "gift", "medium", 0.7], ["left", "left", "medium", 0.34]],
     [
@@ -119,12 +119,13 @@
     ctx.stroke();
     const perimeter = 2 * (width + height) - 8 * r + 2 * Math.PI * r,
       count = Math.max(4, Math.round(perimeter / (65 * scale)));
+    const lampScale = h <= 52 ? scale * 0.72 : scale;
     for (let i = 0; i < count; i++) {
       const [x, y, a] = edgePoint((perimeter * (i + 0.4)) / count, width, height, r);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(a + (i % 2 ? 0.17 : -0.2));
-      ctx.scale(scale, scale);
+      ctx.scale(lampScale, lampScale);
       ctx.fillStyle = "#34513c";
       ctx.fillRect(-1.5, 0, 3, 4);
       ctx.shadowColor = colors[i % 4];
@@ -149,7 +150,9 @@
       );
       const thick = length * (vertical ? im.width / im.height : im.height / im.width);
       // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
-      const intrusion = gutter ? Math.min(4 * scale, thick * 0.22) :
+      // The candy hangs below the needles. Seat the needles themselves on the XP rim.
+      const intrusion = host.classList.contains("player-progress") ? Math.min(thick * .53, 12 * scale) :
+        gutter ? Math.min(4 * scale, thick * 0.22) :
         host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
       const x = vertical
         ? edge === "right"
@@ -167,10 +170,10 @@
     for (const [i, fraction] of [0.12, 0.47, 0.82].entries()) {
       const im = art("drift" + i);
       if (!im) continue;
-      const size = Math.min(width * (i === 1 ? 0.19 : 0.13), 172 * scale),
+      const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale),
         x = width * fraction - size / 2;
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
-      const thick = Math.min(16 * scale, (size * im.height) / im.width);
+      const thick = Math.min(20 * scale, (size * im.height) / im.width);
       ctx.drawImage(im, x, -thick * 0.45, size, thick);
     }
   }
@@ -253,6 +256,7 @@
     setActive(value) {
       if (active === value) return;
       active = value;
+      document.body.classList.toggle("winter-trim-active", value);
       if (value) {
         observer.observe(document.body, {
           subtree: true,

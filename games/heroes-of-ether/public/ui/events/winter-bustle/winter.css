@@ -27,6 +27,72 @@
   max-width: none !important;
   max-height: none !important;
 }
+/* Small controls use the existing artwork at the rim, with no additional canvases. */
+.winter-trim-active[data-screen="lobby"] #lobby {
+  --winter-drift-a: url("../../../assets/events/winter-bustle/drift0.webp");
+  --winter-drift-b: url("../../../assets/events/winter-bustle/drift1.webp");
+  --winter-drift-c: url("../../../assets/events/winter-bustle/drift2.webp");
+  --winter-berries: url("../../../assets/events/winter-bustle/sprig-berries-short.webp?v=20261203-rims");
+  --winter-fir: url("../../../assets/events/winter-bustle/sprig-top-short.webp?v=20261203-rims");
+}
+.winter-trim-active[data-screen="lobby"] #accountButton {
+  position: relative;
+}
+.winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton:not(.connection-pending))::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  left: 5%;
+  right: 7%;
+  bottom: calc(100% - 6px);
+  height: 18px;
+  background-repeat: no-repeat;
+  background-position: left bottom, right bottom;
+  background-size: 48% auto, 45% auto;
+}
+.winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency::after {
+  left: 2%;
+  right: 26%;
+  bottom: calc(88% - 4px);
+  background-image: var(--winter-drift-b), var(--winter-fir);
+  background-size: 55% auto, auto 10px;
+}
+.winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-crystals::after {
+  background-image: var(--winter-drift-c), var(--winter-berries);
+  background-position: right bottom, left bottom;
+  background-size: 54% auto, auto 10px;
+}
+.winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-bucks::after {
+  background-image: var(--winter-drift-c), var(--winter-drift-a);
+  background-size: 56% auto, 37% auto;
+}
+.winter-trim-active[data-screen="lobby"] #accountButton::after {
+  background-image: var(--winter-drift-c), var(--winter-fir);
+  background-position: right bottom, left bottom;
+  background-size: 59% auto, auto 13px;
+}
+.winter-trim-active[data-screen="lobby"] #rouletteButton::after {
+  right: 24%;
+  background-image: var(--winter-drift-a), var(--winter-berries);
+  background-size: 58% auto, auto 12px;
+}
+.winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
+  background-image: var(--winter-drift-c), var(--winter-berries);
+  background-size: 43% auto, auto 18px;
+}
+@media (max-width: 900px) {
+  .winter-trim-active[data-screen="lobby"] :is(#accountButton, #rouletteButton)::after {
+    bottom: calc(100% - 6px);
+    background-size: 51% auto, auto 8px;
+  }
+  .winter-trim-active[data-screen="lobby"] #walletStatus :is(.sf-currency-coins, .sf-currency-crystals)::after {
+    background-size: 52% auto, auto 7px;
+  }
+  .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
+    background-size: 32% auto, auto 12px;
+  }
+}
 dialog.joker-transition.winter-entry[open],
 body[data-winter="true"]:not([data-screen="arena"]) {
   color-scheme: light;

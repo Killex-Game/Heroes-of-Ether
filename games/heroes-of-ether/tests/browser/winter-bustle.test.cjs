@@ -127,6 +127,21 @@ async function visit(app, browser, url, run, width, height) {
       return result;
     });
     assert.deepEqual(obscured, [], "Spruce artwork must leave lobby text readable");
+    const trimmed = await page.locator("#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton").evaluateAll(nodes =>
+      nodes.map(node => {
+        const style = getComputedStyle(node, "::after");
+        return style.backgroundImage.includes("winter-bustle/") && style.pointerEvents === "none";
+      }));
+    assert.equal(trimmed.length, 6);
+    assert(trimmed.every(Boolean), "All three balances and all three buttons have non-interactive winter trim");
+    for (const button of await page.locator("#walletStatus .currency-add, #playButton, #accountButton").all()) {
+      await button.scrollIntoViewIfNeeded();
+      assert(await button.evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+      }), "Winter trim must leave the control clickable");
+    }
+    await page.evaluate(() => scrollTo(0,0));
     await page.locator("#winterShortcut").click();
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
@@ -226,6 +241,7 @@ async function visit(app, browser, url, run, width, height) {
       });
       await page.locator("#winterShortcut").waitFor({state:"hidden"});
       assert.equal(await page.locator(".winter-edges").count(), 0);
+      assert.equal(await page.locator("body.winter-trim-active").count(), 0);
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(missing, []);
