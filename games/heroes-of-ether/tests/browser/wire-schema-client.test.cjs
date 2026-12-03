@@ -8,13 +8,13 @@ for(const engine of ["chromium","firefox","webkit"]){
  try{app.httpServer.listen(0,"127.0.0.1");await once(app.httpServer,"listening");const url="http://127.0.0.1:"+app.httpServer.address().port;
  browser=await engines[engine].launch({headless:true,...(engine==="chromium"?{channel:"chrome"}:{})});
  for(const mobile of [false,true]){
-  const auth=app.profiles.open(),p=app.profiles.find(auth.token);p.name="Проверка сети";p.personal={nameSet:true,introPending:false,gender:"male",vkUrl:""};
+  const auth=app.profiles.open(),p=app.profiles.find(auth.token);p.name="Проверка сети";p.personal={nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
   p.loginReward={date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()),day:1};
   p.account=require("../../src/server/accounts/account-benefits").fresh();p.account.vipUntil=p.account.premiumUntil=Date.now()+86400000;
-  const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1336,height:768},hasTouch:mobile,...(engine!=="firefox"?{isMobile:mobile}:{})});
+  const context=await browser.newContext({viewport:mobile?{width:844,height:390}:{width:1336,height:768},hasTouch:mobile,...(engine!=="firefox"?{isMobile:mobile}:{})});
   await context.addCookies([{name:"sferorumiya_session",value:auth.token,url}]);
   await context.addInitScript(()=>{const Native=WebSocket;window.__wire={states:0,rows:0,protocol:null,errors:[]};window.WebSocket=class extends Native{constructor(...args){super(...args);this.addEventListener("open",()=>window.__wire.protocol=this.protocol);this.addEventListener("message",event=>{try{const p=JSON.parse(event.data);if(p.type==="state"){window.__wire.states++;window.__wire.rows+=(p.playersDelta?.upsert||[]).filter(Array.isArray).length;}}catch(e){window.__wire.errors.push(e.message);}});}};});
-  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>!document.querySelector("#playButton").disabled);
+  const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>!window.KillexBoot?.active&&!document.querySelector("#playButton").disabled);
   const close=page.getByRole("button",{name:"Закрыть новости",exact:true});if(await close.isVisible())await close.click();
   await page.locator("#playButton").click();await page.waitForFunction(()=>document.body.dataset.screen==="arena"&&window.__wire.states>=30);
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);

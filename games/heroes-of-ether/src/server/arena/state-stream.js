@@ -782,9 +782,9 @@ class ArenaStateStream {
       payload = visibleEventPayload(payload, encoded.players, this.players);
     const ranks = encoded ? [rankingFor(packet.leaderboard), rankingFor(packet.clanLeaderboard)] : [];
     let cache, cacheKey;
-    if (encoded && !this.privateHud) {
-      // Players who received the same previous snapshot need the exact same
-      // delta. Encode its UTF-8 bytes once for the whole group, not 35 times.
+    if (encoded && !(this.privateHud && this.ws.playerId)) {
+      // Legacy peers and spectators can share the final packet. Personal HUDs
+      // share the world and its visible sections, but have one recipient.
       encoded.wires ??= new HistoryCache();
       cache = encoded.wires.get(this.previousEncoded);
       if (!cache) encoded.wires.set(this.previousEncoded, (cache = new Map()));
@@ -798,7 +798,7 @@ class ArenaStateStream {
         this.players = cached.players;
         this.projectiles = cached.projectiles;
         this.hazards = cached.hazards;
-        this.self = cached.self;
+        this.self = undefined;
         this.inFlight = ++this.sequence;
         this.previousEncoded = encoded;
         this.send(this.ws, cached.data);
@@ -845,7 +845,6 @@ class ArenaStateStream {
         players: this.players,
         projectiles: this.projectiles,
         hazards: this.hazards,
-        self: this.self,
       });
       this.previousEncoded = encoded;
       this.send(this.ws, data);
