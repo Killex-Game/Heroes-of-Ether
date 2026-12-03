@@ -18,18 +18,20 @@ for(const engine of ["chromium","firefox","webkit"]){
   const close=page.getByRole("button",{name:"Закрыть новости",exact:true});if(await close.isVisible())await close.click();
   await page.locator("#playButton").click();await page.waitForFunction(()=>document.body.dataset.screen==="arena"&&window.__wire.states>=30);
   await page.evaluate(() => {
-    const { Decoder, playerKeys } = window.KillexArenaWire;
-    const decode = Decoder.prototype.decode, bit = playerKeys.indexOf("effects");
+    const { Decoder, playerWireFields } = window.KillexArenaWire;
+    const decode = Decoder.prototype.decode;
     window.__wire.timerPackets = 0;
+    window.__wire.groupedPackets = 0;
     Decoder.prototype.decode = function(packet) {
+      const ids = packet.playersDelta?.refs ? [...this.players.keys()].sort() : null;
       const result = decode.call(this, packet);
       for (const row of packet.playersDelta?.upsert || []) {
-        if (!Array.isArray(row) || !(row[1] & 1 << bit)) continue;
-        const preceding = row[1] & ((1 << bit) - 1);
-        const elapsed = row[2 + preceding.toString(2).replace(/0/g, "").length];
-        if (typeof elapsed !== "number") continue;
-        const speed = result.players.some(p => p.effects?.some(e => e.id === "speed" && e.remainingMs > 0));
-        if (speed) window.__wire.timerPackets++;
+        const fields = playerWireFields(row, ids), player = this.players.get(fields.id);
+        const parts = typeof fields.parts === "string" ? fields.parts : fields.parts?.data;
+        if (parts && ["~","!"].includes(parts[0]) && player.parts.length >= 2 && player.parts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)))
+          window.__wire.groupedPackets++;
+        if (typeof fields.effects === "number" && player.effects?.some(e => e.id === "speed" && e.remainingMs > 0))
+          window.__wire.timerPackets++;
       }
       return result;
     };
@@ -37,9 +39,12 @@ for(const engine of ["chromium","firefox","webkit"]){
   const actor = [...app.rooms.values()].flatMap(room => [...room.arena.players.values()]).find(player => player.profileId === p.id);
   assert(actor, "The client joined an arena with its own profile");
   actor.effects.speed = performance.now() + 30000;
+  actor.mass = 4000;
+  actor.radius = require("../../src/server/arena/arena-simulation").radiusForMass(actor.mass);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
-  await page.waitForFunction(() => window.__wire.timerPackets >= 3);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").EFFECT_TIMER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").GROUPED_MOTION_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
  }
  }finally{await browser?.close();await app.close();}

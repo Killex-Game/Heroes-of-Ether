@@ -558,9 +558,11 @@ function encodeView(source, view, privateHud = false) {
 }
 
 const playerSchemaFields = new Set(wire.playerKeys);
+const GROUPED_FORMATION = 3;
 function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
-  const cache = effectTimers ? (player.timerDeltas ??= new HistoryCache())
+  const cache = motion === GROUPED_FORMATION ? (player.groupedDeltas ??= new HistoryCache())
+    : effectTimers ? (player.timerDeltas ??= new HistoryCache())
     : schema ? player.schemaDeltas : motion === 2 ? player.formationDeltas : motion ? player.motionDeltas : player.deltas;
   if (cache.has(history)) return cache.get(history);
   const changed = [];
@@ -574,7 +576,7 @@ function playerDelta(player, previous, motion = false, schema = false, effectTim
     if (key === "id" || previous?.fields.get(key) === value) continue;
     if (key !== "x" && key !== "y") onlyCoordinates = false;
     if (key === "parts" && Array.isArray(player.parts)) {
-      const packed = motion === 2 ? wire.formationDelta(player.parts, previous?.parts)
+      const packed = motion >= 2 ? wire.formationDelta(player.parts, previous?.parts, motion === GROUPED_FORMATION)
         : motion ? wire.motionDelta(player.parts, previous?.parts) : undefined;
       if (packed !== undefined) {
         if (packed) add("parts", typeof packed === "string" ? '"' + packed + '"' : JSON.stringify(packed));
@@ -701,7 +703,8 @@ function sectionFor(key, rows, previous, motion, schema = false, useRefs = false
     section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
     deltaSections.set(rows, section);
   }
-  const cache = effectTimers ? (section.timerDeltas ??= new HistoryCache())
+  const cache = motion === GROUPED_FORMATION ? (section.groupedDeltas ??= new HistoryCache())
+    : effectTimers ? (section.timerDeltas ??= new HistoryCache())
     : useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
   let bytes = cache.get(previous);
   if (!bytes) {
@@ -720,7 +723,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.effectTimers = ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
+    this.groupedMotion = ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
+    this.effectTimers = this.groupedMotion || ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
     this.playerRefs = this.effectTimers || ws.protocol === wire.PLAYER_REF_PROTOCOL;
     this.relativeFood = this.playerRefs || ws.protocol === wire.FOOD_MOTION_PROTOCOL;
     this.playerSchema = this.relativeFood || ws.protocol === wire.PLAYER_SCHEMA_PROTOCOL;
@@ -836,7 +840,8 @@ class ArenaStateStream {
       const format = Number(this.compact) | (Number(this.entityDeltas) << 1) |
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
-        (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10);
+        (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
+        (Number(this.groupedMotion) << 11);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -857,7 +862,8 @@ class ArenaStateStream {
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
       const pieces = [Buffer.from(common + "," + foodWire)];
       if (this.compact) {
-        const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema, this.playerRefs, this.effectTimers);
+        const motion = this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;
+        const section = sectionFor("players", encoded.players, this.players, motion, this.playerSchema, this.playerRefs, this.effectTimers);
         pieces.push(section.bytes);
         this.players = section.next;
       }

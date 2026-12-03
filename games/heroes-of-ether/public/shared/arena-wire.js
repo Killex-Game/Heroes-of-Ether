@@ -14,6 +14,7 @@
   const FOOD_MOTION_PROTOCOL = platform.stateProtocol(11);
   const PLAYER_REF_PROTOCOL = platform.stateProtocol(12);
   const EFFECT_TIMER_PROTOCOL = platform.stateProtocol(13);
+  const GROUPED_MOTION_PROTOCOL = platform.stateProtocol(14);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -247,9 +248,48 @@
       upsert.push(moved);
     }
   }
-  function motionDelta(next, previous, ignoreBirth = false) {
+  // The ordinary motion record stores one field mask and one merge countdown
+  // per part. Split formations often repeat both, even when positions differ.
+  function groupMotion(bytes, used, layout, commonMask, timerOffset, timerLength) {
+    const count = layout.length / 3;
+    let start = 0, exceptions = 0, timerCount = 0;
+    for (let i = 0; i < layout.length; i += 3) {
+      if (bytes[start] !== commonMask) exceptions++;
+      if (layout[i + 2]) timerCount++;
+      start += layout[i];
+    }
+    const bitBytes = exceptions ? Math.ceil(count / 8) : 0;
+    const shareTimer = timerCount > 1 && timerLength > 0;
+    const length = used - count + 1 + bitBytes + exceptions - (shareTimer ? (timerCount - 1) * timerLength : 0);
+    if (1 + 4 * Math.ceil(length / 3) >= 4 * Math.ceil(used / 3)) return;
+    const output = Buffer.allocUnsafe(length);
+    output[0] = commonMask | (shareTimer ? 128 : 0);
+    output.fill(0, 1, 1 + bitBytes);
+    let offset = 1 + bitBytes;
+    if (shareTimer) offset += bytes.copy(output, offset, timerOffset, timerOffset + timerLength);
+    start = 0;
+    for (let i = 0; i < count; i++) {
+      const at = i * 3, end = start + layout[at], mask = bytes[start++];
+      if (mask !== commonMask) {
+        output[1 + (i >>> 3)] |= 1 << (i & 7);
+        output[offset++] = mask;
+      }
+      if (shareTimer && layout[at + 2]) {
+        const timer = start - 1 + layout[at + 1];
+        offset += bytes.copy(output, offset, start, timer);
+        start = timer + timerLength;
+      }
+      offset += bytes.copy(output, offset, start, end);
+      start = end;
+    }
+    return (exceptions ? "!" : "~") + output.toString("base64");
+  }
+  function motionDelta(next, previous, ignoreBirth = false, group = false) {
     if (!previous || previous.length !== next.length) return;
     const bytes = Buffer.allocUnsafe(next.length * 40);
+    // Per part: record length, timer offset in record, timer length in bytes.
+    const layout = group && next.length >= 2 ? new Uint8Array(next.length * 3) : null;
+    let commonMask = 0, votes = 0, timerDelta, timerOffset, timerLength = 0;
     let offset = 0, changed = false;
     for (let i = 0; i < next.length; i++) {
       const row = next[i], old = previous[i];
@@ -269,23 +309,39 @@
         const units = fieldUnits[k], scaled = Math.round(value * units);
         const delta = scaled - Math.round(baseline * units);
         if (scaled / units !== value || Math.abs(delta) > 0x3fffffff) return;
+        const fieldStart = offset;
         let bits = delta < 0 ? -2 * delta - 1 : 2 * delta;
         while (bits >= 128) {
           bytes[offset++] = (bits & 127) | 128;
           bits >>>= 7;
         }
         bytes[offset++] = bits;
+        if (layout && k === 5) {
+          layout[i * 3 + 1] = fieldStart - maskAt;
+          layout[i * 3 + 2] = offset - fieldStart;
+          if (timerDelta === undefined) {
+            timerDelta = delta;
+            timerOffset = fieldStart;
+            timerLength = offset - fieldStart;
+          } else if (timerDelta !== delta) timerLength = 0;
+        }
       }
       bytes[maskAt] = mask;
+      if (layout) {
+        layout[i * 3] = offset - maskAt;
+        if (!votes) commonMask = mask;
+        votes += mask === commonMask ? 1 : -1;
+      }
       if (mask) changed = true;
     }
-    return changed ? bytes.toString("base64", 0, offset) : "";
+    if (!changed) return "";
+    return (layout && groupMotion(bytes, offset, layout, commonMask, timerOffset, timerLength)) || bytes.toString("base64", 0, offset);
   }
   // Splits, absorption and expiry of birth metadata must not force every
   // surviving part back to a full JSON baseline. Indices refer only to this
   // receiver's preceding formation, never to a room-global history.
-  function formationDelta(next, previous) {
-    const moving = motionDelta(next, previous);
+  function formationDelta(next, previous, group = false) {
+    const moving = motionDelta(next, previous, false, group);
     if (moving !== undefined) return moving;
     const prior = new Map((previous || []).map((row, index) => [row[0], { row, index }]));
     const order = [], aligned = [], births = [];
@@ -299,7 +355,7 @@
       const birth = row[8] ?? null, old = entry?.row[8] ?? null;
       if (birth !== old && JSON.stringify(birth) !== JSON.stringify(old)) births.push([i, birth]);
     }
-    const data = motionDelta(next, aligned, true);
+    const data = motionDelta(next, aligned, true, group);
     if (data === undefined) return;
     return { ...(reordered ? { order } : {}), data, ...(births.length ? { births } : {}) };
   }
@@ -316,11 +372,26 @@
     return parts;
   }
   function readMotion(data, previous) {
-    const bytes = base64Bytes(data);
+    const grouped = data[0] === "~" || data[0] === "!";
+    const bytes = base64Bytes(grouped ? data.slice(1) : data);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let offset = 0;
-    return previous.map((old) => {
-      const mask = bytes[offset++];
+    function signed() {
+      let bits = 0;
+      for (let shift = 0; shift <= 28 && offset < bytes.length; shift += 7) {
+        const byte = bytes[offset++];
+        bits |= (byte & 127) << shift;
+        if (byte < 128) return (bits >>> 1) ^ -(bits & 1);
+      }
+      throw Error("Invalid part movement");
+    }
+    const mixed = data[0] === "!", header = grouped ? bytes[offset++] : 0;
+    if (mixed) offset += Math.ceil(previous.length / 8);
+    const mergeDelta = header & 128 ? signed() : undefined;
+    const result = previous.map((old, i) => {
+      const explicit = !grouped || (mixed && (bytes[1 + (i >>> 3)] & (1 << (i & 7))));
+      const mask = explicit ? bytes[offset++] : header & 127;
+      if (mask === undefined || mask > 127) throw Error("Invalid part mask");
       if (!mask) return old;
       const part = { ...old };
       for (let k = 0; k < fieldUnits.length; k++) {
@@ -331,17 +402,13 @@
           offset += 8;
           continue;
         }
-        let bits = 0, shift = 0, byte;
-        do {
-          byte = bytes[offset++];
-          bits |= (byte & 127) << shift;
-          shift += 7;
-        } while (byte & 128);
-        const delta = (bits >>> 1) ^ -(bits & 1);
+        const delta = k === 5 && mergeDelta !== undefined ? mergeDelta : signed();
         part[key] = (Math.round(old[key] * fieldUnits[k]) + delta) / fieldUnits[k];
       }
       return part;
     });
+    if (offset !== bytes.length) throw Error("Invalid part movement length");
+    return result;
   }
   class Decoder {
     constructor() {
@@ -477,5 +544,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

@@ -36,7 +36,7 @@ const loadout = require("../../public/shared/quick-slot-rules"),
   accounts = require("./accounts/account-benefits");
 
 const { sessionCookie } = require("../../public/shared/platform-contract");
-const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL } = require("../../public/shared/arena-wire");
+const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL } = require("../../public/shared/arena-wire");
 function sessionToken(req) {
   return (req.headers.cookie || "")
     .split(";")
@@ -1419,6 +1419,7 @@ function createGameServer({
   const wss = new WebSocket.Server({
     noServer: true,
     handleProtocols(protocols) {
+      if (protocols.has(GROUPED_MOTION_PROTOCOL)) return GROUPED_MOTION_PROTOCOL;
       if (protocols.has(EFFECT_TIMER_PROTOCOL)) return EFFECT_TIMER_PROTOCOL;
       return protocols.has(PLAYER_REF_PROTOCOL) ? PLAYER_REF_PROTOCOL : protocols.values().next().value;
     },
