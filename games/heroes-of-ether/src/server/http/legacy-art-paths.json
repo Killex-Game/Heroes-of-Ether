@@ -1588,5 +1588,7 @@
   "/assets/title-share/v1/novice.png": "/assets/profile/titles/share/novice.png",
   "/assets/title-share/v1/prince.png": "/assets/profile/titles/share/prince.png",
   "/assets/title-share/v1/pro.png": "/assets/profile/titles/share/pro.png",
-  "/assets/title-share/v1/sage.png": "/assets/profile/titles/share/sage.png"
+  "/assets/title-share/v1/sage.png": "/assets/profile/titles/share/sage.png",
+  "/assets/ui/art/clan_astral.png": "/assets/clans/crests/default/astral.png",
+  "/assets/ui/art/clan_grove.png": "/assets/clans/crests/default/grove.png"
 }
