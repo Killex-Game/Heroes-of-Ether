@@ -61,6 +61,97 @@ test("jitter does not add sweeps, projectile steps or food motion between ordina
   for(const at of [1049,1051,1099,1103,1152,1200,1201]) room.step(at);
   assert.deepEqual(calls,[[1050,.05],[1100,.05],[1150,.05],[1200,.05]]);
 });
+test("a boss room due while ordinary rooms run publishes exactly one current physics step", t => {
+  let at = 1048;
+  const event = new JokerEvent({}, {active: () => null}, () => at);
+  t.after(() => event.close());
+  event.nextStep = 1100;
+  const room = new JokerBattle([], 1000);
+  event.rooms.add(room);
+  const frames = [], steps = [];
+  room.advance = (now, dt) => steps.push([now, dt]);
+  event.send = (_, payload) => frames.push(payload.now);
+  const early = event.tick();
+  assert.deepEqual(early, [room]);
+  event.finishDueMotion(early);
+  assert.deepEqual(frames, []);
+  at = 1054;
+  event.finishDueMotion(early);
+  event.finishDueMotion(early);
+  assert.deepEqual(steps, [[1050, 0.05]]);
+  assert.deepEqual(frames, [1050]);
+});
+test("the late motion pass leaves removed rooms, waiting, settlement, and stall recovery alone", t => {
+  let at = 1049;
+  const event = new JokerEvent({}, {active: () => null}, () => at);
+  t.after(() => event.close());
+  event.nextStep = 1100;
+  const add = () => {
+    const room = new JokerBattle([], 1000);
+    event.rooms.add(room);
+    return room;
+  };
+  const forming = add(), removed = add(), expired = add(), slow = add(), paused = add();
+  forming.forming = true;
+  forming.deadline = 1200;
+  expired.fightEndsAt = 1050;
+  const early = event.tick();
+  assert.deepEqual(early, [removed, expired, slow, paused]);
+  event.rooms.delete(removed);
+  paused.resumeAt = 1300;
+  at = 1051;
+  event.finishDueMotion([removed, expired, paused]);
+  for (const room of [removed, expired, paused]) assert.equal(room.last, 1000);
+  at = 1100;
+  event.finishDueMotion(early);
+  for (const room of [forming, removed, expired, slow, paused]) assert.equal(room.last, 1000);
+  assert.equal(expired.end, 0);
+});
+test("boss motion across alternating early turns matches the fixed-step simulation", t => {
+  let at = 1000;
+  const makeRoom = () => {
+    let seed = 281;
+    const random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+    const room = new JokerBattle([{id:"hero", name:"Hero"}], at, random);
+    room.id = "test-boss";
+    room.begin(at);
+    return room;
+  };
+  const control = makeRoom(), candidate = makeRoom();
+  const controlShots = new Map(), candidateShots = new Map();
+  function state(room, shotIds) {
+    const view = room.view(at);
+    for (const shot of view.shots) {
+      // Independently created projectiles use UUIDs. Preserve identity across snapshots.
+      if (!shotIds.has(shot.id)) shotIds.set(shot.id, shotIds.size);
+      shot.id = shotIds.get(shot.id);
+    }
+    return view;
+  }
+  const event = new JokerEvent({}, {active: () => null}, () => at);
+  t.after(() => event.close());
+  event.rooms.add(candidate);
+  event.tickRoom = (room, now) => room.step(now);
+  event.send = () => {};
+  event.nextStep = 1100;
+  for (let cycle = 0; cycle < 120; cycle++) {
+    const start = 1000 + 100 * cycle;
+    for (const room of [control, candidate]) {
+      room.aim(room.players[0], 800 + cycle * 9, 1300 - cycle);
+      if (cycle % 5 === 0) room.feed(room.players[0], start, cycle + 1);
+    }
+    at = start + 48;
+    const early = event.tick();
+    assert.deepEqual(early, [candidate]);
+    at += 5;
+    event.finishDueMotion(early);
+    at = start + 100;
+    control.step(at);
+    event.tick();
+    assert.equal(candidate.physics.tick,control.physics.tick);
+    assert.deepEqual(state(candidate, candidateShots), state(control, controlShots));
+  }
+});
 test("intermediate Joker physics publishes fresh motion once and leaves settlement to the regular turn",()=>{
   let at=1000;
   const event=new JokerEvent({}, {active:()=>null},()=>at);

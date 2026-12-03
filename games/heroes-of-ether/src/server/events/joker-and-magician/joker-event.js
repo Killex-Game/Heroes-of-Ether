@@ -2,6 +2,7 @@
 const WebSocket=require("ws");
 const {ArenaInputBudget}=require("../../arena/input-budget");
 const {JokerBattle}=require("./joker-battle");
+const { RULES } = require("../../arena/arena-simulation");
 const rewards=require("./joker-rewards");
 const {BoosterError}=require("../../boosters/booster-catalog");
 const loadout=require("./joker-loadout");
@@ -217,6 +218,7 @@ class BossEvent {
   tick(){
     if(!this.rooms.size&&!this.waiting.size)return;
     const at=this.clock();
+    let earlyRooms;
     const publish=at>=this.nextStep;
     if(publish){
       this.nextStep = at - this.nextStep >= 100 ? at + 100 : this.nextStep + 100;
@@ -230,19 +232,45 @@ class BossEvent {
       try {
         if (publish) this.tickRoom(room,at);
         else if (!room.end && !(room.retryAt>at) && !(room.forming && at>=room.deadline)) {
-          const previous = room.last;
-          room.step(at);
-          if (room.last > previous && !room.end) this.send(room,{now:room.last},true);
+          const advanced = this.advanceMotion(room, at);
+          if (!advanced && !room.forming && !room.end && at >= room.last) {
+            (earlyRooms ??= []).push(room);
+          }
         }
       }
       catch(error) {
-        // Do not replay a partially advanced step or stall neighbouring rooms.
-        room.last=at;room.resumeAt=at+1000;
-        if(!room.reportedAt || at-room.reportedAt>=30000){
-          room.reportedAt=at;
-          console.error(this.rules.key+" room tick:",room.id,error.name,error.message);
-        }
+        this.roomStepFailed(room,at,error);
       }
+    }
+    return earlyRooms;
+  }
+  advanceMotion(room, at) {
+    const previous = room.last;
+    room.step(at);
+    if (!(room.last > previous) || room.end) return false;
+    this.send(room, {now:room.last}, true);
+    return true;
+  }
+  finishDueMotion(rooms) {
+    const at = this.clock();
+    for (const room of rooms) {
+      const elapsed = at - room.last;
+      // Only a single newly due step. Leave settlement and stall recovery to the main turn.
+      if (elapsed < RULES.TICK_MS || elapsed >= 2 * RULES.TICK_MS || at >= room.fightEndsAt ||
+          !this.rooms.has(room) || room.end || room.resumeAt > at || room.retryAt > at) continue;
+      try {
+        this.advanceMotion(room, at);
+      } catch (error) {
+        this.roomStepFailed(room,at,error);
+      }
+    }
+  }
+  roomStepFailed(room,at,error) {
+    // Do not replay a partially advanced step or stall neighbouring rooms.
+    room.last=at;room.resumeAt=at+1000;
+    if(!room.reportedAt || at-room.reportedAt>=30000){
+      room.reportedAt=at;
+      console.error(this.rules.key+" room tick:",room.id,error.name,error.message);
     }
   }
   tickRoom(room,at){

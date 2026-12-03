@@ -2416,7 +2416,12 @@ function createGameServer({
       return [];
     }
     observeArenaTurn(rateNow());
-    for (const event of bossEvents) if (event.rooms.size) event.tick();
+    let earlyBossRooms;
+    for (const event of bossEvents) {
+      if (!event.rooms.size) continue;
+      const rooms = event.tick();
+      if (rooms?.length) (earlyBossRooms ??= []).push({event, rooms});
+    }
     stateWorkers.drainMixed();
     // Единая очередь сохранения: отказ записи останавливает шаги всех комнат,
     // следующий тик повторяет тот же пакет без повторной выдачи наград.
@@ -2476,6 +2481,9 @@ function createGameServer({
     } else {
       pendingProgress = batch;
       commitProgress();
+    }
+    if (earlyBossRooms) {
+      for (const {event, rooms} of earlyBossRooms) event.finishDueMotion(rooms);
     }
     return events;
   }
