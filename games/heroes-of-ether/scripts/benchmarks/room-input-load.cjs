@@ -99,6 +99,9 @@ if (process.env.LOAD_CLIENT === "1") {
     count = perRoom * roomCount,
     duration = Number(process.env.LOAD_PHASE_MS || 8000);
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
+  const linkProxy = require("./room-link-proxy.cjs");
+  const linkSettings = linkProxy.linkSettings(process.env);
+  let relay;
   const perRoomDriver = coordinated || process.env.LOAD_DRIVER_PER_ROOM === "1";
   // The stock synthetic fixture has sixteen clans and one active AI per clan.
   const withBots = process.env.LOAD_AI_MIX === "1";
@@ -470,7 +473,9 @@ if (process.env.LOAD_CLIENT === "1") {
     await profiles.arenaPreparer?.warm?.();
     app.httpServer.listen(0, "127.0.0.1");
     await once(app.httpServer, "listening");
-    const url = "ws://127.0.0.1:" + app.httpServer.address().port;
+    const serverPort = app.httpServer.address().port;
+    if (linkSettings) relay = await linkProxy.start(serverPort, linkSettings);
+    const url = "ws://127.0.0.1:" + (relay?.port ?? serverPort);
     if (lobbyDriver) {
       const tokens = [], profileIds = [];
       for (let i = 0; i < lobbyCount; i++) {
@@ -642,6 +647,7 @@ if (process.env.LOAD_CLIENT === "1") {
         const { ordinary, joker, winter } = app.performanceStatus(true).scenarios;
         return { ordinary: ordinary.socketBytes, joker: joker.socketBytes, winter: winter.socketBytes };
       };
+      const linkBefore = relay ? await relay.stats() : null;
       const socketBytesBefore = socketBytes();
       const cpu = process.cpuUsage(),
         start = performance.now();
@@ -661,6 +667,7 @@ if (process.env.LOAD_CLIENT === "1") {
         if (ws.extensions.split(",").includes("permessage-deflate")) compressedOrdinaryConnections++;
       }
       const resourceUsage=resources.delta(resourceBefore);
+      const link = relay ? linkProxy.interval(linkSettings, linkBefore, await relay.stats()) : null;
       const cpuProfile=stopCpuProfile ? await stopCpuProfile() : null;
       const [samples, lobby] = await Promise.all([
         askAll({ type: "stats" }),
@@ -746,6 +753,7 @@ if (process.env.LOAD_CLIENT === "1") {
         ...(gcObserver?{mainThreadGc:{...q(gcSamples),totalMs:gcSamples.reduce((a,b)=>a+b,0)}}:{}),
         socketMbps: socketMbpsByMode.ordinary,
         socketMbpsByMode,
+        ...(link ? { link } : {}),
         compressedOrdinaryConnections,
         rssMB: process.memoryUsage().rss / 1048576,
         heapUsedMB: process.memoryUsage().heapUsed / 1048576,
@@ -786,6 +794,7 @@ if (process.env.LOAD_CLIENT === "1") {
       for (const driver of drivers) driver.kill();
       lobbyDriver?.kill();
       database?.sync.pause();
+      if (relay) await relay.close();
       await app.close();
       await experimentalStepPool?.close();
       fs.writeFileSync(path.join(dir, "close-status.json"), JSON.stringify({
