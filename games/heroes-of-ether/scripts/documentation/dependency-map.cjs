@@ -132,5 +132,13 @@ const target=path.join(root,dest,out+".json");if(out==="before"&&fs.existsSync(t
 const graph={schema:1,direction:"A uses B",source:{head:git("rev-parse","HEAD").trim(),fileDigest:sha(fileData),trackedAndUntracked:true,
  dirty:git("status","--porcelain","-z","--untracked-files=all").split("\0").filter(Boolean).filter(p=>!p.includes(dest))},nodes,edges,uncertain:unresolved,excluded};
 fs.mkdirSync(path.dirname(target),{recursive:true});
-fs.writeFileSync(target,JSON.stringify(graph)+"\n");
+if(process.argv.includes("--check")){
+  if(out!=="current"||!fs.existsSync(target))throw Error("A checked-in current snapshot is required");
+  const stored=JSON.parse(fs.readFileSync(target,"utf8"));
+  // Committing this generated snapshot changes HEAD even when all authored bytes stay identical.
+  for(const key of ["schema","direction","nodes","edges","uncertain"]){
+    if(JSON.stringify(stored[key])!==JSON.stringify(graph[key]))throw Error("Current dependency map differs: "+key);
+  }
+  if(stored.source.fileDigest!==graph.source.fileDigest)throw Error("Current authored file digest has changed");
+}else fs.writeFileSync(target,JSON.stringify(graph)+"\n");
 console.log(JSON.stringify({snapshot:out,files:original,nodes:nodes.length,edges:edges.length,unresolved:unresolved.length,bytes:fs.statSync(target).size,excluded:excluded.length,digest:graph.source.fileDigest}));

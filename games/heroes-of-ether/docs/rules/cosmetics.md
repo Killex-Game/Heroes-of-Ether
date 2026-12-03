@@ -98,7 +98,7 @@
     "id": "viking_hat",
     "slot": "hat",
     "name": "Шлем викинга",
-    "icon": "assets/accessories/shop-v2/viking_hat.webp",
+    "icon": "assets/accessories/hats/viking_hat.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -109,7 +109,7 @@
     "id": "sombrero_hat",
     "slot": "hat",
     "name": "Солнечное сомбреро",
-    "icon": "assets/accessories/shop-v3/sombrero_hat.webp",
+    "icon": "assets/accessories/hats/sombrero_hat.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -120,7 +120,7 @@
     "id": "striped_bow",
     "slot": "bow",
     "name": "Полосатая бабочка",
-    "icon": "assets/accessories/shop-v1/striped_bow.webp",
+    "icon": "assets/accessories/bows/striped_bow.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -131,7 +131,7 @@
     "id": "black_bow",
     "slot": "bow",
     "name": "Чёрная бабочка",
-    "icon": "assets/accessories/shop-v1/black_bow.webp",
+    "icon": "assets/accessories/bows/black_bow.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -142,7 +142,7 @@
     "id": "red_bow",
     "slot": "bow",
     "name": "Алая бабочка",
-    "icon": "assets/accessories/shop-v1/red_bow.webp",
+    "icon": "assets/accessories/bows/red_bow.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -153,7 +153,7 @@
     "id": "mushroom_hat",
     "slot": "hat",
     "name": "Шляпка мухомора",
-    "icon": "assets/accessories/shop-v2/mushroom_hat.webp",
+    "icon": "assets/accessories/hats/mushroom_hat.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -164,7 +164,7 @@
     "id": "cowboy_hat",
     "slot": "hat",
     "name": "Шляпа шерифа",
-    "icon": "assets/accessories/shop-v3/cowboy_hat.webp",
+    "icon": "assets/accessories/hats/cowboy_hat.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -175,7 +175,7 @@
     "id": "gold_bow",
     "slot": "bow",
     "name": "Золотая бабочка",
-    "icon": "assets/accessories/shop-v1/gold_bow.webp",
+    "icon": "assets/accessories/bows/gold_bow.webp",
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
     "description": "Без способностей и бонусов.",
@@ -186,7 +186,7 @@
     "id": "rabbit_ears",
     "slot": "hat",
     "name": "Кроличьи ушки",
-    "icon": "assets/accessories/rewards-v4/rabbit_ears.webp",
+    "icon": "assets/accessories/hats/rabbit_ears.webp",
     "bonus": {},
     "eventReward": true,
     "description": "Постоянная награда за все четыре коллекции Пасхальной охоты."
@@ -195,7 +195,7 @@
     "id": "carrot_bow",
     "slot": "bow",
     "name": "Морковная бабочка",
-    "icon": "assets/accessories/rewards-v4/carrot_bow.webp",
+    "icon": "assets/accessories/bows/carrot_bow.webp",
     "bonus": {},
     "eventReward": true,
     "ability": {
@@ -211,7 +211,7 @@
     "titleDegree": 1,
     "slot": "bow",
     "name": "Бабочка новичка",
-    "icon": "assets/accessories/rewards-v4/novice_bow.webp",
+    "icon": "assets/accessories/bows/novice_bow.webp",
     "bonus": {
       "food": 100
     },
@@ -222,7 +222,7 @@
     "titleDegree": 1,
     "slot": "hat",
     "name": "Шапка новичка",
-    "icon": "assets/accessories/rewards-v4/novice_hat.webp",
+    "icon": "assets/accessories/hats/novice_hat.webp",
     "bonus": {
       "xp": 10
     },
@@ -232,7 +232,7 @@
     "id": "dawn_circlet",
     "slot": "hat",
     "name": "Венец рассвета",
-    "icon": "assets/accessories/fitted-v3/dawn_circlet.webp",
+    "icon": "assets/accessories/hats/dawn_circlet.webp",
     "previewOnly": true,
     "bonus": {
       "massXp": 15
@@ -244,7 +244,7 @@
     "id": "captain_tricorn",
     "slot": "hat",
     "name": "Треуголка капитана",
-    "icon": "assets/accessories/fitted-v3/captain_tricorn.webp",
+    "icon": "assets/accessories/hats/captain_tricorn.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -259,7 +259,7 @@
     "id": "star_pilot",
     "slot": "hat",
     "name": "Шлем звёздного пилота",
-    "icon": "assets/accessories/fitted-v3/star_pilot.webp",
+    "icon": "assets/accessories/hats/star_pilot.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -274,7 +274,7 @@
     "id": "forest_hood",
     "slot": "hat",
     "name": "Капюшон лесного дозора",
-    "icon": "assets/accessories/fitted-v3/forest_hood.webp",
+    "icon": "assets/accessories/hats/forest_hood.webp",
     "previewOnly": true,
     "bonus": {
       "lightSpeed": 4
@@ -286,7 +286,7 @@
     "id": "polar_hat",
     "slot": "hat",
     "name": "Шапка полярника",
-    "icon": "assets/accessories/fitted-v3/polar_hat.webp",
+    "icon": "assets/accessories/hats/polar_hat.webp",
     "previewOnly": true,
     "bonus": {
       "freezeReduction": 15
@@ -298,7 +298,7 @@
     "id": "alchemist_hat",
     "slot": "hat",
     "name": "Шляпа алхимика",
-    "icon": "assets/accessories/fitted-v3/alchemist_hat.webp",
+    "icon": "assets/accessories/hats/alchemist_hat.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -313,7 +313,7 @@
     "id": "baker_hat",
     "slot": "hat",
     "name": "Колпак пекаря",
-    "icon": "assets/accessories/fitted-v3/baker_hat.webp",
+    "icon": "assets/accessories/hats/baker_hat.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -328,7 +328,7 @@
     "id": "magician_hat",
     "slot": "hat",
     "name": "Цилиндр фокусника",
-    "icon": "assets/accessories/fitted-v3/magician_hat.webp",
+    "icon": "assets/accessories/hats/magician_hat.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -343,7 +343,7 @@
     "id": "ash_crown",
     "slot": "hat",
     "name": "Корона пепла",
-    "icon": "assets/accessories/fitted-v3/ash_crown.webp",
+    "icon": "assets/accessories/hats/ash_crown.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -358,7 +358,7 @@
     "id": "tracker_hat",
     "slot": "hat",
     "name": "Шляпа следопыта",
-    "icon": "assets/accessories/fitted-v3/tracker_hat.webp",
+    "icon": "assets/accessories/hats/tracker_hat.webp",
     "previewOnly": true,
     "bonus": {
       "foodRadius": 12
@@ -370,7 +370,7 @@
     "id": "may_wreath",
     "slot": "hat",
     "name": "Венок майского утра",
-    "icon": "assets/accessories/fitted-v3/may_wreath.webp",
+    "icon": "assets/accessories/hats/may_wreath.webp",
     "previewOnly": true,
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
@@ -380,7 +380,7 @@
     "id": "royal_page",
     "slot": "hat",
     "name": "Берет королевского пажа",
-    "icon": "assets/accessories/fitted-v3/royal_page.webp",
+    "icon": "assets/accessories/hats/royal_page.webp",
     "previewOnly": true,
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
@@ -390,7 +390,7 @@
     "id": "solar_ribbon",
     "slot": "bow",
     "name": "Солнечная лента",
-    "icon": "assets/accessories/prism-wave1/solar_ribbon.webp",
+    "icon": "assets/accessories/bows/solar_ribbon.webp",
     "previewOnly": true,
     "bonus": {
       "decayReduction": 8
@@ -402,7 +402,7 @@
     "id": "sea_bow",
     "slot": "bow",
     "name": "Узел морского ветра",
-    "icon": "assets/accessories/prism-wave1/sea_bow.webp",
+    "icon": "assets/accessories/bows/sea_bow.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -417,7 +417,7 @@
     "id": "orbital_bow",
     "slot": "bow",
     "name": "Орбитальная бабочка",
-    "icon": "assets/accessories/prism-wave1/orbital_bow.webp",
+    "icon": "assets/accessories/bows/orbital_bow.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -432,7 +432,7 @@
     "id": "forest_moth",
     "slot": "bow",
     "name": "Лесной мотылёк",
-    "icon": "assets/accessories/prism-wave1/forest_moth.webp",
+    "icon": "assets/accessories/bows/forest_moth.webp",
     "previewOnly": true,
     "bonus": {
       "feedSpeed": 5
@@ -444,7 +444,7 @@
     "id": "snow_pattern",
     "slot": "bow",
     "name": "Снежный узор",
-    "icon": "assets/accessories/prism-wave1/snow_pattern.webp",
+    "icon": "assets/accessories/bows/snow_pattern.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -459,7 +459,7 @@
     "id": "amber_drop",
     "slot": "bow",
     "name": "Янтарная капля",
-    "icon": "assets/accessories/prism-wave1/amber_drop.webp",
+    "icon": "assets/accessories/bows/amber_drop.webp",
     "previewOnly": true,
     "bonus": {
       "petTime": 10
@@ -471,7 +471,7 @@
     "id": "cherry_sweet",
     "slot": "bow",
     "name": "Вишнёвая сладость",
-    "icon": "assets/accessories/prism-wave1/cherry_sweet.webp",
+    "icon": "assets/accessories/bows/cherry_sweet.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -486,7 +486,7 @@
     "id": "velvet_trick",
     "slot": "bow",
     "name": "Бархатный фокус",
-    "icon": "assets/accessories/prism-wave1/velvet_trick.webp",
+    "icon": "assets/accessories/bows/velvet_trick.webp",
     "previewOnly": true,
     "bonus": {},
     "ability": {
@@ -501,7 +501,7 @@
     "id": "forge_spark",
     "slot": "bow",
     "name": "Искра кузни",
-    "icon": "assets/accessories/prism-wave1/forge_spark.webp",
+    "icon": "assets/accessories/bows/forge_spark.webp",
     "previewOnly": true,
     "bonus": {
       "shieldSpeed": 5
@@ -513,7 +513,7 @@
     "id": "wanderer_knot",
     "slot": "bow",
     "name": "Страннический узел",
-    "icon": "assets/accessories/prism-wave1/wanderer_knot.webp",
+    "icon": "assets/accessories/bows/wanderer_knot.webp",
     "previewOnly": true,
     "bonus": {
       "killXp": 10
@@ -525,7 +525,7 @@
     "id": "silk_peony",
     "slot": "bow",
     "name": "Шёлковый пион",
-    "icon": "assets/accessories/prism-wave1/silk_peony.webp",
+    "icon": "assets/accessories/bows/silk_peony.webp",
     "previewOnly": true,
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
@@ -535,7 +535,7 @@
     "id": "royal_swallow",
     "slot": "bow",
     "name": "Королевская ласточка",
-    "icon": "assets/accessories/prism-wave1/royal_swallow.webp",
+    "icon": "assets/accessories/bows/royal_swallow.webp",
     "previewOnly": true,
     "bonus": {},
     "bonusLabel": "Декоративный аксессуар",
@@ -546,7 +546,7 @@
     "slot": "hat",
     "name": "Кепка следопыта",
     "titleDegree": 2,
-    "icon": "assets/accessories/titles-v1/experienced-hat.webp",
+    "icon": "assets/accessories/hats/title-experienced.webp",
     "bonus": {},
     "bonusLabel": "За титул «Опытный»",
     "description": "Декоративный аксессуар"
@@ -556,7 +556,7 @@
     "slot": "bow",
     "name": "Узел следопыта",
     "titleDegree": 2,
-    "icon": "assets/accessories/titles-v1/experienced-bow.webp",
+    "icon": "assets/accessories/bows/title-experienced.webp",
     "bonus": {},
     "bonusLabel": "За титул «Опытный»",
     "description": "Декоративный аксессуар"
@@ -566,7 +566,7 @@
     "slot": "hat",
     "name": "Берет знатока",
     "titleDegree": 3,
-    "icon": "assets/accessories/titles-v2/expert-hat.webp",
+    "icon": "assets/accessories/hats/title-expert.webp",
     "bonus": {},
     "bonusLabel": "За титул «Знаток»",
     "description": "Декоративный аксессуар"
@@ -576,7 +576,7 @@
     "slot": "bow",
     "name": "Сапфировый узел",
     "titleDegree": 3,
-    "icon": "assets/accessories/titles-v1/expert-bow.webp",
+    "icon": "assets/accessories/bows/title-expert.webp",
     "bonus": {},
     "bonusLabel": "За титул «Знаток»",
     "description": "Декоративный аксессуар"
@@ -586,7 +586,7 @@
     "slot": "hat",
     "name": "Чалма мудреца",
     "titleDegree": 4,
-    "icon": "assets/accessories/titles-v3/sage-hat.webp",
+    "icon": "assets/accessories/hats/title-sage.webp",
     "bonus": {},
     "bonusLabel": "За титул «Мудрец»",
     "description": "Декоративный аксессуар"
@@ -596,7 +596,7 @@
     "slot": "bow",
     "name": "Лунный шёлк",
     "titleDegree": 4,
-    "icon": "assets/accessories/titles-v1/sage-bow.webp",
+    "icon": "assets/accessories/bows/title-sage.webp",
     "bonus": {},
     "bonusLabel": "За титул «Мудрец»",
     "description": "Декоративный аксессуар"
@@ -606,7 +606,7 @@
     "slot": "hat",
     "name": "Картуз мастера",
     "titleDegree": 5,
-    "icon": "assets/accessories/titles-v2/master-hat.webp",
+    "icon": "assets/accessories/hats/title-master.webp",
     "bonus": {},
     "bonusLabel": "За титул «Мастер»",
     "description": "Декоративный аксессуар"
@@ -616,7 +616,7 @@
     "slot": "bow",
     "name": "Искусная работа",
     "titleDegree": 5,
-    "icon": "assets/accessories/titles-v1/master-bow.webp",
+    "icon": "assets/accessories/bows/title-master.webp",
     "bonus": {},
     "bonusLabel": "За титул «Мастер»",
     "description": "Декоративный аксессуар"
@@ -626,7 +626,7 @@
     "slot": "hat",
     "name": "Треуголка профи",
     "titleDegree": 6,
-    "icon": "assets/accessories/titles-v2/pro-hat.webp",
+    "icon": "assets/accessories/hats/title-pro.webp",
     "bonus": {},
     "bonusLabel": "За титул «Профи»",
     "description": "Декоративный аксессуар"
@@ -636,7 +636,7 @@
     "slot": "bow",
     "name": "Изумрудный акцент",
     "titleDegree": 6,
-    "icon": "assets/accessories/titles-v1/pro-bow.webp",
+    "icon": "assets/accessories/bows/title-pro.webp",
     "bonus": {},
     "bonusLabel": "За титул «Профи»",
     "description": "Декоративный аксессуар"
@@ -646,7 +646,7 @@
     "slot": "hat",
     "name": "Венец принца",
     "titleDegree": 7,
-    "icon": "assets/accessories/titles-v3/prince-hat.webp",
+    "icon": "assets/accessories/hats/title-prince.webp",
     "bonus": {},
     "bonusLabel": "За титул «Принц»",
     "description": "Декоративный аксессуар"
@@ -656,7 +656,7 @@
     "slot": "bow",
     "name": "Княжеский шёлк",
     "titleDegree": 7,
-    "icon": "assets/accessories/titles-v1/prince-bow.webp",
+    "icon": "assets/accessories/bows/title-prince.webp",
     "bonus": {},
     "bonusLabel": "За титул «Принц»",
     "description": "Декоративный аксессуар"
@@ -666,7 +666,7 @@
     "slot": "hat",
     "name": "Королевский венец",
     "titleDegree": 8,
-    "icon": "assets/accessories/titles-v3/king-hat.webp",
+    "icon": "assets/accessories/hats/title-king.webp",
     "bonus": {},
     "bonusLabel": "За титул «Король»",
     "description": "Декоративный аксессуар"
@@ -676,7 +676,7 @@
     "slot": "bow",
     "name": "Королевский узел",
     "titleDegree": 8,
-    "icon": "assets/accessories/titles-v1/king-bow.webp",
+    "icon": "assets/accessories/bows/title-king.webp",
     "bonus": {},
     "bonusLabel": "За титул «Король»",
     "description": "Декоративный аксессуар"
@@ -686,7 +686,7 @@
     "slot": "hat",
     "name": "Диадема императора",
     "titleDegree": 9,
-    "icon": "assets/accessories/titles-v2/emperor-hat.webp",
+    "icon": "assets/accessories/hats/title-emperor.webp",
     "bonus": {},
     "bonusLabel": "За титул «Император»",
     "description": "Декоративный аксессуар"
@@ -696,7 +696,7 @@
     "slot": "bow",
     "name": "Имперский бархат",
     "titleDegree": 9,
-    "icon": "assets/accessories/titles-v1/emperor-bow.webp",
+    "icon": "assets/accessories/bows/title-emperor.webp",
     "bonus": {},
     "bonusLabel": "За титул «Император»",
     "description": "Декоративный аксессуар"
@@ -706,7 +706,7 @@
     "slot": "hat",
     "name": "Венец Эфира",
     "titleDegree": 10,
-    "icon": "assets/accessories/titles-v2/boss-hat.webp",
+    "icon": "assets/accessories/hats/title-boss.webp",
     "bonus": {},
     "bonusLabel": "За титул «Герой»",
     "description": "Декоративный аксессуар"
@@ -716,7 +716,7 @@
     "slot": "bow",
     "name": "Сияние Эфира",
     "titleDegree": 10,
-    "icon": "assets/accessories/titles-v1/boss-bow.webp",
+    "icon": "assets/accessories/bows/title-boss.webp",
     "bonus": {},
     "bonusLabel": "За титул «Герой»",
     "description": "Декоративный аксессуар"
