@@ -12,7 +12,7 @@ async function exportSnapshot(state,destination){
  const index=await state.transaction(async c=>{
   const manifest=await state.manifest(c);if(!manifest||manifest.version!==1||manifest.sourceId!==state.config.sourceId)fail();
   const rows=[];let after='';
-  for(;;){const page=(await c.query(`SELECT id,value,hash,chunked FROM ${state.table}.state WHERE id>$1 ORDER BY id LIMIT 32`,[after])).rows;if(!page.length)break;
+  for(;;){const page=await state.readPage(c,after,32);if(!page.length)break;
    for(const row of page){decode(row);const file=sha(row.id)+'.gz';durable(path.join(destination,file),row.value);rows.push({id:row.id,hash:row.hash,chunked:row.chunked,file,sha256:sha(row.value)});}after=page.at(-1).id;
   }
   if(digest(rows)!==manifest.digest)fail();return {format:'postgresql-documents-v1',manifest,rows};

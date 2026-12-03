@@ -45,13 +45,15 @@ test('PostgreSQL persistence against an isolated real database schema',{skip:!pr
   });
   await t.test('repeatable read never mixes two generations during a concurrent save',async()=>{
    const changed=structuredClone(world);changed._journalRevision++;changed.profiles.p79.wallet.coins+=7;
-   const next=builder.pack(changed,aux),transaction=state.transaction;let triggered=false;
-   state.transaction=function(fn,options){return transaction.call(this,async c=>fn({query:async(...args)=>{
-    const result=await c.query(...args);
-    if(options?.readOnly&&!triggered&&String(args[0]).includes('ORDER BY id LIMIT 64')){triggered=true;await state.sync(next);}
-    return result;
-   }}),options);};
-   const before=await state.read();state.transaction=transaction;assert(triggered);assert.deepEqual(before.world,world);
+   const next=builder.pack(changed,aux),readPage=state.readPage;let triggered=false;
+   state.readPage=async function(...args){
+    const rows=await readPage.apply(this,args);
+    if(!triggered){triggered=true;await state.sync(next);}
+    return rows;
+   };
+   let before;
+   try { before=await state.read(); } finally { state.readPage=readPage; }
+   assert(triggered);assert.deepEqual(before.world,world);
    assert.deepEqual((await state.read()).world,changed);world=changed;snapshot=next;
   });
   await t.test('checksum corruption is rejected before returning a world',async()=>{

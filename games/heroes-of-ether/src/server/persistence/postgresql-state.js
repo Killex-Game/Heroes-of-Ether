@@ -53,12 +53,25 @@ class PostgreSQLState{
  async manifest(c,lock=false){
   return (await c.query(`SELECT document FROM ${this.table}.metadata WHERE id='state'${lock?' FOR UPDATE':''}`)).rows[0]?.document;
  }
+ async readPage(client, after, limit) {
+  // The driver's text protocol otherwise sends every compressed byte as two hex digits.
+  const {rows} = await client.query(
+   `SELECT id, encode(value, 'base64') AS value, hash, chunked
+    FROM ${this.table}.state WHERE id > $1 ORDER BY id LIMIT $2`,
+   [after, limit]
+  );
+  for (const row of rows) {
+   if (typeof row.value !== 'string') fail('PG_CORRUPT_DOCUMENT');
+   row.value = Buffer.from(row.value, 'base64');
+  }
+  return rows;
+ }
  async read(){
   return this.metrics.run('read',async()=>{
    const {manifest,documents}=await this.transaction(async c=>{
     const manifest=await this.manifest(c);if(!manifest)fail('PG_NOT_INITIALIZED');
     const documents=[];let after='';
-    for(;;){const rows=(await c.query(`SELECT id,value,hash,chunked FROM ${this.table}.state WHERE id>$1 ORDER BY id LIMIT 64`,[after])).rows;if(!rows.length)break;
+    for(;;){const rows=await this.readPage(c,after,64);if(!rows.length)break;
      documents.push(...rows);after=rows.at(-1).id;}
     return {manifest,documents};
    },{readOnly:true});
