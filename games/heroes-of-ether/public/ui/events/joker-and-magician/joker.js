@@ -290,8 +290,9 @@
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
-    let roster=null, wireState=null, etherMap=[], previousMask=null;
-    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){exitArena();refresh();return;}
+    const connectedRoom=state.room;
+    let roster=null, wireState=null, etherMap=[], previousMask=null, finished=false;
+    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){finished=true;exitArena();refresh();return;}
       if(m.roster){roster=m.roster;if(!m.keepWireState)wireState=null;return;}
       if(m.battleUpdate){
         wireState=JokerWire.readUpdate(m.battleUpdate,wireState);
@@ -325,7 +326,18 @@
           foodRenderer.sync(etherMap.filter((_,i)=>(mask.charCodeAt(i>>3)&(1<<(i%8)))!==0));
         }
         updateHud(battle,mine,m.now);browserSample?.state();if(!animation)animation=requestAnimationFrame(frame);}};
-    socket.onclose=()=>{if(ws===socket){ws=null;chat.disconnect();retryAt=Date.now()+500;refresh();}};
+    socket.onclose=()=>{
+      if(ws!==socket)return;
+      ws=null;chat.disconnect();
+      if(finished){
+        retryAt=0;
+        if(state?.room && state.room!==connectedRoom)connect();
+        else if(state?.room===connectedRoom)refresh();
+        return;
+      }
+      retryAt=Date.now()+500;
+      refresh();
+    };
   }
   let warningTimer;
   function warnInArena(text) {
