@@ -155,18 +155,20 @@ test("Кастет сразу делит до лимита, повтор не н
   assert.equal(b.mass, 640);
 });
 
-test("Яды: сроки 15/10 с, обновление текущей базой, замена сильного слабым", () => {
+test("Обычный Яд заменяет Мега яд и рассчитывает урон от массы при попадании", () => {
   const { arena, a, b } = scene(1000);
   hit(arena, a, b, "mega_poison", 5000);
   arena.boosterEffects.tick(b, 15000);
-  assert.equal(b.mass, 700);
+  // Six completed ticks out of ten have removed 150 of the 250 damage.
+  assert.equal(b.mass, 850);
   hit(arena, a, b, "poison", 15000);
   assert.equal(b.effects.mega_poison, undefined);
   arena.gainMass(b, 100);
   arena.boosterEffects.tick(b, 35000);
-  assert.equal(b.mass, 555);
+  // The second hit locks in floor(850 * 15%) before the player gains 100 mass.
+  assert.equal(b.mass, 823);
   arena.boosterEffects.tick(b, 60000);
-  assert.equal(b.mass, 555);
+  assert.equal(b.mass, 823);
 });
 test("Меч сохраняет массу, наложенный ранее Яд продолжает действовать", () => {
   const { arena, a, b } = scene(1000);
@@ -175,7 +177,7 @@ test("Меч сохраняет массу, наложенный ранее Яд
   assert.equal(b.mass, 1000);
   assert.deepEqual(b.parts.map(part => part.mass), [300, 700]);
   arena.boosterEffects.tick(b, 25000);
-  assert.equal(b.mass, 650);
+  assert.equal(b.mass, 850);
   assert.equal(b.dead, false);
 });
 test("Замок продлевается, блокирует еду и поглощение, разрешает собственную массу", () => {
