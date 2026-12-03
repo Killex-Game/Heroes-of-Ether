@@ -1030,11 +1030,12 @@
         );
       } catch (_) {}
     }
-    async saveLoadout(slots = this.slots) {
+    async saveLoadout(slots = this.slots, arenaEntry = false) {
       const operation = {
         ...this.game.getAppearance(),
         quickSlots: [...slots],
         requestId: requestId(),
+        ...(arenaEntry && {response: "arena-entry"}),
       };
       let result;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -1049,13 +1050,21 @@
           if (attempt || error.serverResponse) throw error;
         }
       }
+      if (arenaEntry && result.savedLoadout) {
+        if (result.savedLoadout.profileId !== this.profile?.id) {
+          await this.load(true);
+          throw Object.assign(Error("Профиль изменился. Войди на арену ещё раз."), {serverResponse: true});
+        }
+        // The initial arena profile contains the complete, committed state.
+        return null;
+      }
       this.updateProfile(result.profile);
       return result.profile;
     }
-    async prepareArena() {
+    async prepareArena(arenaEntry = false) {
       await this.game.waitForCosmetics?.();
       if (this.slotSaving) await this.slotSaving;
-      return this.saveLoadout();
+      return this.saveLoadout(this.slots, arenaEntry);
     }
     async toggleSlot(id) {
       if (this.purchasesBlocked() || this.slotSaving) return;

@@ -411,7 +411,7 @@ function createGameServer({
       );
     return profile;
   }
-  function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck } = {}) {
+  function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck, loadoutReceipt = false } = {}) {
     const profile = requireLobby(token, { allowArena });
     const check = () => {
       if (maintenance.active)
@@ -442,7 +442,12 @@ function createGameServer({
               }
             },
             finish() {
-              resolve({ ...result, profile: profiles.view(profiles.find(token)) });
+              const saved = profiles.find(token);
+              if (loadoutReceipt) {
+                resolve({ replay: result.replay, savedLoadout: { profileId: saved.id, revision: saved.revision } });
+              } else {
+                resolve({ ...result, profile: profiles.view(saved) });
+              }
             },
           };
         },
@@ -1354,9 +1359,9 @@ function createGameServer({
                         : req.url === "/api/clan-chests/action"
                           ? profiles.clanChestAction(token, body)
                           : req.url === "/api/profile/loadout"
-                            ? await durableLobbyAction(token, (batch) =>
-                                profiles.setLoadout(token, body, batch),
-                              )
+                            ? await durableLobbyAction(token, (batch) => profiles.setLoadout(token, body, batch), {
+                                loadoutReceipt: body.response === "arena-entry",
+                              })
                             : req.url === "/api/profile/personal"
                               ? profiles.setPersonal(token, body)
                               : req.url === "/api/profile/account"
