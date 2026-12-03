@@ -47,12 +47,15 @@ function lobbySession(client, setup, onFrame, onReturn) {
     metrics.profileReads++;
     metrics.profileBytes += Buffer.byteLength(text);
     const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
-    let socket;
+    let socket, cancelOnError = true, lostResponse = false;
     try {
       const body = { requestId, preferredArenaId: setup.roomId };
       const path = "/api/arena-reservations";
       // Lost HTTP responses use the same request id as the browser retry.
-      let response = await post(path, body).catch(() => post(path, body));
+      let response = await post(path, body).catch(() => {
+        lostResponse = true;
+        return post(path, body);
+      });
       // A single loopback source can fill the admission budget while setting
       // up a large fixture. Record it; in-play re-entry keeps browser behavior.
       for (let retry = 0; response.status === 429 && !metrics.welcomes && retry < 3; retry++) {
@@ -63,6 +66,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
         await delay(seconds * 1000);
         response = await post(path, body);
       }
+      if (response.status === 429 && !lostResponse) cancelOnError = false;
       const seat = await response.json();
       if (!response.ok) throw Error("Reservation HTTP " + response.status + ": " + (seat.code || seat.error || "unknown"));
       if (!/^arena-[1-9]\d*$/.test(seat.arenaId) || seat.wsPath !== "/ws/" + seat.arenaId || !seat.ticket)
@@ -115,7 +119,8 @@ function lobbySession(client, setup, onFrame, onReturn) {
       });
     } catch (error) {
       socket?.terminate();
-      await post("/api/arena-reservations/cancel", { requestId }).then(r => r.arrayBuffer()).catch(() => {});
+      if (cancelOnError)
+        await post("/api/arena-reservations/cancel", { requestId }).then(r => r.arrayBuffer()).catch(() => {});
       throw error;
     }
   }
