@@ -162,6 +162,14 @@ function resolvedWorkerEntries() {
     const line=source(from).split(/\r?\n/)[row.line-1];
     if(!/new\s+Worker\s*\(/.test(line))return;
     const to=path.posix.join(path.posix.dirname(from),match[1]);
+    // Archived benchmark code is copied over the arena workers for a private replay.
+    const archivedDir=game+"scripts/benchmarks/experimental-packed-parts/";
+    if(from===archivedDir+"state-workers.experimental.js"&&match[1]==="state-worker.js"){
+      const stagedSource=archivedDir+"state-worker.experimental.js", activeEntry=game+"src/server/arena/"+match[1];
+      if(!files.has(stagedSource)||!files.has(activeEntry)||!files.has(archivedDir+"README.md"))throw Error("Missing benchmark staging inputs");
+      result.push({index,from,to:stagedSource,line:row.line,stagedAs:activeEntry,instructions:archivedDir+"README.md"});
+      return;
+    }
     if(!files.has(to))throw Error("Missing worker entry "+from+":"+row.line+" -> "+to);
     result.push({index,from,to,line:row.line});
   });
