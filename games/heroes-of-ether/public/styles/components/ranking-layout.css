@@ -224,12 +224,15 @@ body #clanDialog .clan-daily-rank[data-tier] > strong {
   #topsDialog .tops-nav .tops-sort {margin:0 0 3px 7px;padding-left:4px}
   #topsDialog .tops-nav .tops-sort > button {min-height:31px;font-size:12px}
   #topsDialog .ranking-board-bar h3 {font-size:16px}
-  #topsDialog .ranking-results {--rank-cols:24px 28px minmax(0,1fr) minmax(44px,auto)}
-  #topsDialog .ranking-results.with-actions {--rank-cols:24px 28px minmax(0,1fr) minmax(54px,auto) 90px}
+  #topsDialog .ranking-results {--rank-cols:5.5ch 28px minmax(0,1fr) minmax(44px,auto)}
+  #topsDialog .ranking-results.with-actions {--rank-cols:5.5ch 28px minmax(0,1fr) minmax(54px,auto) 90px}
+  #topsDialog .ranking-columns {column-gap:4px; padding-inline:5px}
   #topsDialog .ranking-results .ranking-table {grid-template-rows:none;grid-auto-rows:minmax(44px,max-content)}
   #topsDialog .ranking-results .ranking-table > :is(.clan-ranking-row,.clan-ranking-player) {font-size:12px;padding:3px 5px;gap:4px}
   #topsDialog .ranking-results :is(.clan-crest,.player-avatar) {width:26px;height:26px}
   #topsDialog .ranking-results .clan-join {min-height:36px}
+  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) {align-self:stretch}
+  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) > .event-ranking-prize {flex:none}
 }
 @media (max-width:760px) {
   #topsDialog .ranking-results .ranking-clans-table .clan-ranking-row:has(.clan-join) {
@@ -239,17 +242,40 @@ body #clanDialog .clan-daily-rank[data-tier] > strong {
   #topsDialog .ranking-results {grid-template-rows:minmax(0,1fr)}
 }
 @media (max-width:550px) {
-  body #topsDialog.interface-window[open] {--rail-width:clamp(76px,22vw,103px)}
+  body #topsDialog.interface-window[open] {--rail-width:clamp(106px,27vw,120px)}
+  #topsDialog .tops-nav > button {overflow-wrap:anywhere}
+  #topsDialog .ranking-results:not(.with-actions) {--rank-cols:24px 25px minmax(0,1fr) max-content}
+  #topsDialog .ranking-results .clan-ranking-player .clan-rank-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #topsDialog .tops-nav > button img {display:none}
   #topsDialog .ranking-board-bar {align-content:start}
   #topsDialog .ranking-board-bar .clan-search input {width:0;min-width:70px;flex:1}
   #topsDialog .ranking-board-bar .clan-search {width:100%}
   #topsDialog .ranking-results .ranking-clans-table .clan-ranking-row:has(.clan-join) {
-    grid-template:"rank crest name name" auto "score score score action" auto / 19px 24px minmax(0,1fr) 78px;padding:4px}
+    grid-template:"rank crest name name" auto "score score score action" auto / 22px 24px minmax(0,1fr) 83px;
+    gap:3px 4px; padding:5px; min-height:max-content}
+  #topsDialog .ranking-results .ranking-clans-table {grid-auto-rows:max-content}
+  #topsDialog .ranking-results .ranking-clans-table .clan-join {align-self:center;min-height:36px;margin:0}
   #topsDialog .ranking-board:is(.daily-ranking-board,.event-ranking-board) {
-    grid-template:"bar" auto "meta" auto "results" minmax(160px,1fr) "prizes" auto "footer" auto / minmax(0,1fr);
-    overflow:auto}
-  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) {max-height:110px}
+    grid-template:"bar" auto "meta" auto "results" minmax(0,1fr) "prizes" auto "footer" auto / minmax(0,1fr)}
+  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) {
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:3px;align-self:stretch;overflow:auto;max-height:36dvh}
+  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) > .event-ranking-prize {
+    width:100%;max-width:none;display:flex;flex-flow:row wrap;justify-content:space-between;align-items:center;gap:2px 6px;padding:3px 5px;font-size:10px;line-height:1.2}
+  #topsDialog .ranking-board :is(.daily-ranking-prizes,.event-ranking-prizes) .event-ranking-reward {
+    display:flex;flex-flow:row wrap;align-items:center;gap:2px 6px}
+  #topsDialog .daily-prize-heading {flex-direction:row}
+  #topsDialog .daily-prize-heading img {width:20px;height:20px}
+  #topsDialog .ranking-board .ranking-footer {display:flex;flex-direction:column;align-items:center;gap:3px;min-height:0}
+  #topsDialog .ranking-footer .clan-my-rank {position:static;max-width:100%;transform:none;margin:0;text-align:center}
+}
+
+@media (max-width: 360px) {
+  #topsDialog .ranking-results .ranking-table > .clan-ranking-player {
+    grid-template:"rank avatar name" auto "rank avatar score" auto / 22px 24px minmax(0,1fr);row-gap:0}
+  #topsDialog .clan-ranking-player .clan-rank {grid-area:rank}
+  #topsDialog .clan-ranking-player .player-avatar {grid-area:avatar}
+  #topsDialog .clan-ranking-player .clan-rank-name {grid-area:name;align-self:end}
+  #topsDialog .ranking-results .clan-ranking-player .ranking-score {grid-area:score;align-self:start;justify-self:start}
 }
 
 .ranking-table > .clan-muted { margin:0; padding:14px 18px; }
