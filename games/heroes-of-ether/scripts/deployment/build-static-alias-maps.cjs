@@ -17,6 +17,7 @@ function renderMap(name, fallback, entries) {
   return lines.join("\n");
 }
 const config = [
+  "map_hash_max_size 8192;",
   "map_hash_bucket_size 256;",
   renderMap("killex_art_path", "$uri", art),
   renderMap("killex_ui_redirect", '""', redirects),

@@ -57,13 +57,6 @@
     emperor: "emperor",
     boss: "boss_of_bosses",
   });
-  // «Торт Боеголовки» исключён по указанию владельца: ошибочная иллюстрация.
-  const boosters = Object.freeze({
-    fire: "fire",
-    vortex: "whirlwind",
-    awl: "awl",
-    clan_shield: "clan_shield",
-  });
   const leagues = Object.freeze({
     bronze: "bronze",
     silver: "silver",
@@ -73,10 +66,11 @@
     champions: "champions",
   });
   const groupDirectories = { achievements: "achievements/legacy", leagues: "clans/leagues/badges", league_medals: "clans/leagues/medals", rank_trophies: "profile/titles/trophies" };
-  const url = (group, key, size) =>
-    typeof key === "string"
-      ? `assets/${groupDirectories[group]}/${[64, 128, 256].includes(size) ? size : 128}/${key}.webp?art=20261123-interface-art`
-      : null;
+  const url = (group, key, size) => {
+    if (typeof key !== "string") return null;
+    if (group === "achievements" && size === 256) return `assets/achievements/icons/${key}.webp?art=20261123-interface-art`;
+    return `assets/${groupDirectories[group]}/${[64, 128, 256].includes(size) ? size : 128}/${key}.webp?art=20261123-interface-art`;
+  };
   // Opaque bounds of the current 256px rank artwork, shared by lobby and shelf.
   const rankBounds = Object.freeze(Object.fromEntries(Object.entries({
     novice: [116, 140], experienced: [180, 110], expert: [176, 125],
@@ -165,7 +159,7 @@
         ? `assets/boosters/${id}/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261124-clan-art`
         : ["rocket"].includes(id)
         ? `assets/boosters/${id}/icon.png?art=20261123-interface-art`
-        : boosters[id] ? `assets/boosters/${id}/variants/progression/${[64,128,256].includes(size)?size:128}.webp?art=20261123-interface-art` : null,
+        : null,
     league: (id, size = 128) => url("leagues", leagues[id], size),
     leagueMedal: (id, size = 128) => url("league_medals", leagues[id], size),
   });

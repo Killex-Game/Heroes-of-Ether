@@ -10,19 +10,13 @@ try {
     $relative=$entry.FullName -replace '^sferorumiya-progression-assets-v1/',''
     if ($relative -match '/warhead_cake\.webp$') {continue} # Ошибочная картинка, исключена владельцем.
     $root=$null
-    if ($relative -match '^webp/(64|128|256)/boosters/(awl|fire|clan_shield|flaming_sword|whirlwind)\.webp$') {
-      $size=$Matches[1]
-      $item=$Matches[2]
-      if($item -eq 'flaming_sword'){$item='fire_sword'}
-      if($item -eq 'whirlwind'){$item='vortex'}
-      $root=Join-Path $projectRoot 'public/assets/boosters'
-      $relative="$item/variants/progression/$size.webp"
-    }
-    elseif($relative -match '^webp/(64|128|256|512)/rank_chests/([a-z_]+)\.webp$') {
+    if($relative -match '^webp/(64|128|256|512)/rank_chests/([a-z_]+)\.webp$') {
+      if ($Matches[2] -in @('pro','prince','king','emperor')) {continue}
       $root=Join-Path $projectRoot 'public/assets/inventory/chests/titles'
       $relative="$($Matches[2])/$($Matches[1]).webp"
     }
     elseif ($relative -match '^webp/(64|128|256)/(achievements|leagues|league_medals|rank_trophies)/([a-z_]+\.webp)$') {
+      if ($Matches[2] -eq 'achievements' -and ($Matches[1] -eq '256' -or $Matches[3] -eq 'top.webp')) {continue}
       $families=@{achievements='achievements/legacy';leagues='clans/leagues/badges';league_medals='clans/leagues/medals';rank_trophies='profile/titles/trophies'}
       $root=Join-Path $projectRoot ('public/assets/'+$families[$Matches[2]])
       $relative=$Matches[1]+'/'+$Matches[3]

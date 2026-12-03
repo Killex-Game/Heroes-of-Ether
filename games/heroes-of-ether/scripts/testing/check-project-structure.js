@@ -2,6 +2,7 @@
 
 // Проверка переносов: импорты, HTML/CSS, каталоги изображений и список переименований.
 const fs = require("node:fs");
+const { createHash } = require("node:crypto");
 const path = require("node:path");
 const vm = require("node:vm");
 const parser = require("prettier/plugins/babel").parsers.babel;
@@ -105,6 +106,23 @@ for (const file of filesBelow(root)) {
       failures.push("index.html still contains inline application code");
   } else {
     for (const match of source.matchAll(/url\((["']?)([^)"']+)\1\)/g)) localUrl(match[2], file);
+  }
+}
+const imagesBySize = new Map();
+for (const file of filesBelow(path.join(publicRoot, "assets"))) {
+  if (!/\.(?:avif|gif|jpe?g|png|svg|webp)$/i.test(file)) continue;
+  const size = fs.statSync(file).size;
+  if (!imagesBySize.has(size)) imagesBySize.set(size, []);
+  imagesBySize.get(size).push(file);
+}
+for (const files of imagesBySize.values()) {
+  if (files.length < 2) continue;
+  const byHash = new Map();
+  for (const file of files) {
+    const hash = createHash("sha256").update(fs.readFileSync(file)).digest("hex");
+    if (byHash.has(hash))
+      failures.push(`Identical published images: ${path.relative(publicRoot, byHash.get(hash))} and ${path.relative(publicRoot, file)}`);
+    else byHash.set(hash, file);
   }
 }
 const identity = require("../../public/shared/player-identity");

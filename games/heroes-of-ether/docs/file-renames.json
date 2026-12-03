@@ -1056,22 +1056,22 @@
   },
   {
     "old": "public/assets/skins/Лиловый дракон в янтарном круге-4.png",
-    "new": "public/assets/profile/avatars/moon-dragon/portrait-256.webp",
+    "new": "public/assets/profile/avatars/moon-dragon/starter-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Мудрый лесной дух с янтарными глазами-2.png",
-    "new": "public/assets/profile/avatars/forest-spirit/portrait-256.webp",
+    "new": "public/assets/profile/avatars/forest-spirit/starter-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Огненный феникс в фиолетовом круге-1.png",
-    "new": "public/assets/profile/avatars/sun-phoenix/portrait-256.webp",
+    "new": "public/assets/profile/avatars/sun-phoenix/starter-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Кристальный страж Сферорумии-3.png",
-    "new": "public/assets/profile/avatars/crystal-guardian/portrait-256.webp",
+    "new": "public/assets/profile/avatars/crystal-guardian/starter-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
