@@ -678,6 +678,9 @@
   const skinSource = (skin, size = 256) => {
     skin = resolveSkin(skin);
     if (!skin.variants) skin = skins[0];
+    if (Number.isInteger(size) && size > 0 && Object.hasOwn(skin.variants, size)) {
+      return skin.variants[size];
+    }
     const sizes = Object.keys(skin.variants)
       .map(Number)
       .sort((a, b) => a - b);

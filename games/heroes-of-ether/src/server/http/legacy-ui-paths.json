@@ -1,4 +1,5 @@
 {
+  "/favicon.ico": "/assets/currencies/ether/favicon-32.png",
   "/ui/progression/joker.js": "/ui/events/joker-and-magician/joker.js",
   "/ui/progression/joker-motion.js": "/ui/events/joker-and-magician/joker-motion.js",
   "/ui/progression/joker-slots.js": "/ui/events/joker-and-magician/joker-slots.js",
