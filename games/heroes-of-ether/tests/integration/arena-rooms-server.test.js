@@ -96,6 +96,29 @@ async function until(predicate) {
   throw Error("Expected server message was not received");
 }
 
+test("Срок истории брони сохраняет точную границу и учитывает перевод часов назад", async (t) => {
+  const env = await setup(t);
+  const first = env.player(), second = env.player(), third = env.player();
+  const ids = [randomUUID(), randomUUID(), randomUUID()];
+  assert.equal((await env.reserve(first, "arena-1", ids[0])).status, 200);
+  env.advance(-1000);
+  const original = await env.reserve(second, "arena-1", ids[1]);
+  assert.equal(original.status, 200);
+  env.advance(500);
+  assert.equal((await env.reserve(third, "arena-1", ids[2])).status, 200);
+  env.advance(89500);
+  assert.equal((await env.reserve(second, "arena-1", ids[1])).body.code, "RESERVATION_EXPIRED");
+  env.advance(1);
+  const again = await env.reserve(second, "arena-1", ids[1]);
+  assert.equal(again.status, 200);
+  assert.notEqual(again.body.ticket, original.body.ticket);
+  assert.deepEqual(await env.reserve(second, "arena-1", ids[1]), again);
+  assert.equal((await env.reserve(third, "arena-1", ids[2])).body.code, "RESERVATION_EXPIRED");
+  assert.equal((await env.reserve(first, "arena-1", ids[0])).body.code, "RESERVATION_EXPIRED");
+  env.advance(1000);
+  assert.equal((await env.reserve(first, "arena-1", ids[0])).status, 200);
+});
+
 test("Продолжение жизни не строит внеочередной снимок соседней комнаты", async (t) => {
   const env = await setup(t);
   const actor = await env.join(env.player(), "arena-1");
