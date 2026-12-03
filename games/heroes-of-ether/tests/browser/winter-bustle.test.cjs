@@ -311,6 +311,16 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         (luminance(getComputedStyle(label).color) + .05) / (background + .05));
     });
     assert(contrast.length === 3 && contrast.every(value => value >= 4.5), "Boss HUD text contrast");
+    for (const viewport of width < 500 ? [[320,568], [844,390], [width,height]] : [[width,height]]) {
+      await page.setViewportSize({width:viewport[0],height:viewport[1]});
+      assert(await frame.locator(".arena-head .health").evaluate(panel => {
+        const box = panel.getBoundingClientRect();
+        return ["#leave", "#arenaEmoteHotkeys", ".leaderboard"].every(selector => {
+          const other = document.querySelector(selector).getBoundingClientRect();
+          return other.bottom <= box.top || other.top >= box.bottom || other.right <= box.left || other.left >= box.right;
+        });
+      }), "Health and countdown share no space with controls or the damage ranking at " + viewport.join("x"));
+    }
     const slotArt = frame.locator('#arena img[src*="snowball.webp"]').first();
     await slotArt.waitFor();
     await slotArt.evaluate(img => img.decode());
