@@ -1,0 +1,10 @@
+apiVersion: 1
+providers:
+  - name: Killex
+    orgId: 1
+    folder: Герои Эфира
+    type: file
+    disableDeletion: false
+    allowUiUpdates: false
+    options:
+      path: /etc/killex-grafana/dashboards

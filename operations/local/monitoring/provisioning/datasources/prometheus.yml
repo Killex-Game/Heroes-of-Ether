@@ -1,0 +1,13 @@
+apiVersion: 1
+datasources:
+  - name: Killex Prometheus
+    uid: killex-prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:19398
+    isDefault: true
+    editable: false
+    jsonData:
+      timeInterval: 15s
+      httpMethod: POST
+      prometheusType: Prometheus

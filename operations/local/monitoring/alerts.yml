@@ -1,0 +1,28 @@
+groups:
+  - name: killex
+    rules:
+      - alert: KillexExporterUnavailable
+        expr: up{job="killex"} == 0 or absent(up{job="killex"})
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Сборщик не получает метрики игрового VPS"}
+      - alert: KillexGameSnapshotStale
+        expr: killex_game_metrics_available{job="killex"} == 0 or killex_game_snapshot_age_seconds{job="killex"} > 45
+        for: 1m
+        labels: {severity: warning}
+        annotations: {summary: "Снимок игровых показателей устарел"}
+      - alert: KillexTickBudget
+        expr: killex_tick_work_seconds{job="killex",quantile="0.95"} > 0.050
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Время игрового такта p95 превышает 50 мс"}
+      - alert: KillexNetworkApproachingLimit
+        expr: 8 * sum(rate(killex_network_transmit_bytes_total{job="killex"}[2m])) > 80000000
+        for: 5m
+        labels: {severity: warning}
+        annotations: {summary: "Исходящий трафик VPS превышает 80 Мбит/с"}
+      - alert: KillexDatabaseUnhealthy
+        expr: killex_database_healthy{job="killex"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Сервер сообщает об ошибке базы данных"}

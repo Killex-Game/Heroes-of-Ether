@@ -1,0 +1,33 @@
+[Unit]
+Description=Killex private Grafana dashboards
+After=network.target
+
+[Service]
+Type=simple
+User=killex-grafana
+Group=killex-grafana
+WorkingDirectory=/opt/killex-grafana
+ExecStart=/opt/killex-grafana/bin/grafana server --homepath=/opt/killex-grafana --config=/etc/killex-grafana/grafana.ini
+Restart=on-failure
+RestartSec=10
+StateDirectory=killex-grafana
+LogsDirectory=killex-grafana
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectKernelTunables=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+CPUQuota=65%
+MemoryHigh=320M
+MemoryMax=448M
+TasksMax=128
+Environment=GOMEMLIMIT=220MiB
+Environment=GOMAXPROCS=1
+
+[Install]
+WantedBy=multi-user.target

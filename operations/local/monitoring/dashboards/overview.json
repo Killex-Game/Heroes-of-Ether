@@ -1,0 +1,889 @@
+{
+  "uid": "killex-overview",
+  "title": "Герои Эфира - обзор нагрузки",
+  "tags": [
+    "killex"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "refresh": "15s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Доступность сбора",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "up{job=\"killex\"}",
+          "legendFormat": "Сборщик",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_game_metrics_available{job=\"killex\"}",
+          "legendFormat": "Показатели игры",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_database_healthy{job=\"killex\"}",
+          "legendFormat": "PostgreSQL",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Возраст данных",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_game_snapshot_age_seconds{job=\"killex\"}",
+          "legendFormat": "Снимок игры",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_database_check_age_seconds{job=\"killex\"}",
+          "legendFormat": "Проверка PostgreSQL",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Работа и интервал игрового такта",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_tick_work_seconds{job=\"killex\",quantile=\"0.95\"}",
+          "legendFormat": "Работа p95",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_tick_interval_seconds{job=\"killex\",quantile=\"0.95\"}",
+          "legendFormat": "Интервал p95",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_event_loop_delay_seconds{job=\"killex\",quantile=\"0.99\"}",
+          "legendFormat": "Цикл Node.js p99",
+          "refId": "C"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Исходящий трафик VPS",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "8 * sum(rate(killex_network_transmit_bytes_total{job=\"killex\"}[2m]))",
+          "legendFormat": "Бит/с",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Процессор игры",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "sum(rate(killex_game_cpu_seconds_total{job=\"killex\"}[2m]))",
+          "legendFormat": "Занятые ядра",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Память игры",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 14,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_game_resident_bytes{job=\"killex\"}",
+          "legendFormat": "Резидентная память",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "title": "Очередь применения бустеров",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_booster_queue_actions{job=\"killex\"}",
+          "legendFormat": "Действия",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Очередь сохранений",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 21,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_save_pending_bytes{job=\"killex\"}",
+          "legendFormat": "Ожидают записи",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Длительность опроса",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "scrape_duration_seconds{job=\"killex\"}",
+          "legendFormat": "Длительность",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Действующие предупреждения",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "ALERTS{job=\"killex\",alertstate=\"firing\"} or ALERTS{alertname=~\"Killex.*\",alertstate=\"firing\"}",
+          "legendFormat": "{{alertname}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "Игроки и комнаты",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_room_players{job=\"killex\"}",
+          "legendFormat": "Игроки {{arena}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_room_count{job=\"killex\"}",
+          "legendFormat": "Комнаты {{arena}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "title": "Части и снаряды",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 35,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_room_parts{job=\"killex\"}",
+          "legendFormat": "Части {{arena}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_room_projectiles{job=\"killex\"}",
+          "legendFormat": "Снаряды {{arena}}",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "title": "Игровые действия в секунду",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 42,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "sum by (arena, action) (rate(killex_actions_total{job=\"killex\"}[2m]))",
+          "legendFormat": "{{arena}} / {{action}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "title": "Отправки сообщений чата в секунду",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 42,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "sum by (arena) (rate(killex_chat_deliveries_total{job=\"killex\"}[2m]))",
+          "legendFormat": "{{arena}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "title": "Исходящие данные WebSocket по аренам",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 49,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "sum by (arena) (rate(killex_room_socket_written_bytes_total{job=\"killex\"}[2m]))",
+          "legendFormat": "{{arena}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "title": "Данные в очереди сокетов",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 49,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_room_socket_buffered_bytes{job=\"killex\"}",
+          "legendFormat": "{{arena}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "title": "Интервалы кадров и обновлений в браузере, p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 56,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, arena, kind) (rate(killex_scenario_duration_seconds_bucket{job=\"killex\",kind=~\"raf|state\"}[5m])))",
+          "legendFormat": "{{arena}} / {{kind}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "title": "Время первого состояния при входе и восстановлении, p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 56,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, arena, kind) (rate(killex_scenario_duration_seconds_bucket{job=\"killex\",kind=~\"first|reconnect\"}[5m])))",
+          "legendFormat": "{{arena}} / {{kind}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "title": "Обработка чата, подарков, взносов и наград, p95",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 63,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le, arena, kind) (rate(killex_scenario_duration_seconds_bucket{job=\"killex\",kind=~\"chat|gift|treasury|reward\"}[5m])))",
+          "legendFormat": "{{arena}} / {{kind}}",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "title": "Длительность пауз сборки мусора",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 63,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(killex_gc_pause_seconds_bucket{job=\"killex\"}[5m])))",
+          "legendFormat": "Пауза p95",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "title": "Ожидания блокировок PostgreSQL",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 70,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_db_lock_waiters{job=\"killex\"}",
+          "legendFormat": "Ожидающие сеансы",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "increase(killex_db_deadlocks_total{job=\"killex\"}[5m])",
+          "legendFormat": "Взаимные блокировки за 5 мин",
+          "refId": "B"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "title": "Длительность ожиданий PostgreSQL",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 70,
+        "w": 12,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_db_oldest_lock_wait_seconds{job=\"killex\"}",
+          "legendFormat": "Старейшее ожидание",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "killex_db_contention_age_seconds{job=\"killex\"}",
+          "legendFormat": "Возраст выборки блокировок",
+          "refId": "B"
+        }
+      ]
+    }
+  ]
+}
