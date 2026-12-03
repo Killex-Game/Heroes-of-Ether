@@ -8,13 +8,22 @@ const { randomUUID } = require("node:crypto");
 const { createGameServer } = require("../../src/server/game-server");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { Arena } = require("../../src/server/arena/arena-simulation");
-const { WEEK, fresh } = require("../../src/server/accounts/account-benefits");
+const { WEEK, fresh, loginRewardDay } = require("../../src/server/accounts/account-benefits");
 const output =
   process.env.SFER_ARTIFACT_DIR ||
   path.resolve(__dirname, "../../../../artifacts/currency-packs-20261025/browser");
 fs.mkdirSync(output, { recursive: true });
-const profiles = new ProfileStore({ promotionConfig: require("../../config/promotions.json") });
+const promotionConfig = require("../../config/promotions.json");
+const profiles = new ProfileStore({
+  promotionConfig: {
+    ...promotionConfig,
+    preview: true,
+    levelMilestones: false,
+    weekend: { ...promotionConfig.weekend, enabled: false },
+  },
+});
 const app = createGameServer({
+  mockPaymentsEnabled: true,
   profiles,
   arena: new Arena({ etherCount: 0 }),
   autoTick: false,
@@ -41,7 +50,7 @@ const app = createGameServer({
         });
         profiles.finishLobbyGuide(auth.token, randomUUID());
         const profile = profiles.find(auth.token);
-        profile.loginReward = {date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()),day:1};
+        profile.loginReward = { date: loginRewardDay(Date.now()), day: 1 };
         profile.account = fresh();
         profile.account.vipUntil = profile.account.premiumUntil = Date.now() + WEEK;
         profile.seenPromotionIds = [...profiles.view(profile).promotions];
@@ -52,6 +61,8 @@ const app = createGameServer({
         const page = await context.newPage(),
           errors = [];
         page.on("pageerror", (error) => errors.push(error.message));
+        await page.addLocatorHandler(page.locator("#releaseNotesDialog[open]"), () =>
+          page.locator("#releaseNotesDialog[open] button[aria-label*=Закрыть]").first().click());
         await page.goto(url);
         await page.waitForFunction(() => !document.getElementById("playButton").disabled);
         const settle = async () => {
@@ -120,7 +131,7 @@ const app = createGameServer({
                     rect: rect(c),
                     image: rect(c.querySelector("img")),
                     title: rect(c.querySelector("h3")),
-                    src: c.querySelector("img").getAttribute("src"),
+                    src: new URL(c.querySelector("img").src).pathname,
                     overflow: c.scrollHeight - c.clientHeight,
                     action: rect(c.querySelector("button")),
                   })),
@@ -128,7 +139,7 @@ const app = createGameServer({
               });
               if (index === 0 || (currency === "bucks" && width === 390))
                 await page.screenshot({
-                  path: path.join(output, `${engine}-${width}-${currency}-${index}.png`),
+                  path: path.join(output, `${engine}-${width}-${currency === "bucks" ? "ether" : currency}-${index}.png`),
                 });
               const d = layout.dialog;
               assert.ok(
@@ -155,13 +166,13 @@ const app = createGameServer({
                   JSON.stringify(c),
                 );
                 if (c.id === "vip" || c.id === "premium")
-                  assert.equal(c.src, `assets/accounts/${c.id}.png`);
+                  assert.equal(c.src, `/assets/accounts/${c.id}.png`);
                 else
                   assert.equal(
                     c.src,
                     currency === "bucks"
-                      ? `assets/currency-packs/ether-original/${c.id}.png`
-                      : `assets/currency-packs/v1/${currency}-${c.id}.webp`,
+                      ? `/assets/currency-packs/ether-original/${c.id}.png`
+                      : `/assets/currency-packs/v1/${currency}-${c.id}.webp`,
                   );
               }
               assert.equal(await dialog.locator("#donationNotice,.donation-notice").count(), 0);
@@ -177,11 +188,15 @@ const app = createGameServer({
             const t = b.querySelector(".promotions-countdown").getBoundingClientRect(),
               name = b.querySelector("strong").getBoundingClientRect(),
               r = b.getBoundingClientRect();
-            return { right: t.right, buttonRight: r.right, left: t.left, nameRight: name.right };
+            return {
+              insideButton: t.left >= r.left - 1 && t.right <= r.right + 1 &&
+                t.top >= r.top - 1 && t.bottom <= r.bottom + 1,
+              separateFromName: t.top >= name.bottom - 1 || t.bottom <= name.top + 1 ||
+                t.left >= name.right - 1 || t.right <= name.left + 1,
+            };
           });
           assert.ok(
-            timerLayout.right <= timerLayout.buttonRight &&
-              timerLayout.left >= timerLayout.nameRight,
+            timerLayout.insideButton && timerLayout.separateFromName,
             JSON.stringify(timerLayout),
           );
           await page.locator("#promotionsButton").click();
@@ -189,7 +204,7 @@ const app = createGameServer({
             await page
               .locator("#promotionsDialog .booster-close")
               .evaluate((e) => e.getBoundingClientRect().width),
-            height <= 560 ? 30 : 34,
+            40,
           );
           if (width === 1366)
             await page.screenshot({ path: path.join(output, `${engine}-promotions-close.png`) });
@@ -209,9 +224,9 @@ const app = createGameServer({
         assert.deepEqual(profiles.find(auth.token).wallet, before);
         await page.getByRole("button", { name: "Купить: Горсть золота", exact: true }).click();
         await page.getByRole("button", { name: "Подтвердить", exact: true }).click();
-        await page.locator('#mockPaymentDialog[data-state="success"]').waitFor();
+        await page.getByText("Покупка получена", { exact: true }).waitFor();
         assert.equal(profiles.find(auth.token).wallet.coins, before.coins + 300);
-        await page.getByRole("button", { name: "Готово", exact: true }).click();
+        await page.getByRole("button", { name: "Отлично", exact: true }).click();
         await page
           .getByRole("button", { name: "Получить бонус VIP: монеток", exact: true })
           .click();
