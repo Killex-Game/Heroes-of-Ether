@@ -15,6 +15,7 @@
   const PLAYER_REF_PROTOCOL = platform.stateProtocol(12);
   const EFFECT_TIMER_PROTOCOL = platform.stateProtocol(13);
   const GROUPED_MOTION_PROTOCOL = platform.stateProtocol(14);
+  const ENTITY_ORDER_PROTOCOL = platform.stateProtocol(15);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -410,6 +411,24 @@
     if (offset !== bytes.length) throw Error("Invalid part movement length");
     return result;
   }
+  function reorderEntities(items, spans) {
+    const original = [...items.values()], ordered = new Map();
+    if (!Array.isArray(spans) || spans.length % 2 || spans.length > original.length * 2)
+      throw Error("Invalid entity order");
+    for (let i = 0; i < spans.length; i += 2) {
+      const start = spans[i], count = spans[i + 1];
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(count) || start < 0 ||
+          count < 1 || count > original.length - start || count > original.length - ordered.size)
+        throw Error("Invalid entity span");
+      for (let j = start; j < start + count; j++) {
+        const row = original[j];
+        if (ordered.has(row.id)) throw Error("Repeated entity in order");
+        ordered.set(row.id, row);
+      }
+    }
+    if (ordered.size !== original.length) throw Error("Incomplete entity order");
+    return ordered;
+  }
   class Decoder {
     constructor() {
       this.players = new Map();
@@ -428,7 +447,8 @@
         items.set(change.id, value);
       }
       // Preserve snapshot/render order when shots are added before held swords.
-      if (delta.ids) this[kind] = new Map(delta.ids.map((id) => [id, items.get(id)]));
+      if (delta.spans) this[kind] = reorderEntities(items, delta.spans);
+      else if (delta.ids) this[kind] = new Map(delta.ids.map((id) => [id, items.get(id)]));
       const ordered = [...this[kind].values()];
       if (delta.moves) {
         const bytes = base64Bytes(delta.moves);
@@ -544,5 +564,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

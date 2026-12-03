@@ -95,6 +95,30 @@ test("Projectile and hazard deltas retain exact geometry, metadata, order and ol
   assert.deepEqual(stalled.packets.at(-1).projectiles, []);
 });
 
+test("entity spans preserve ordering on births, removals, movement and reconnection", () => {
+  const old = client(wire.GROUPED_MOTION_PROTOCOL), next = client(wire.ENTITY_ORDER_PROTOCOL);
+  const rows = Array.from({length: 9}, (_, i) => ({id: "long-entity-identifier-" + i, x: i, y: 0}));
+  const reordered = [rows[5], rows[6], {...rows[1], x: 1.375}, {id: "birth", x: 8, y: 0}, rows[7], rows[8]];
+  function publish(peer, tick, values) {
+    peer.stream.publish({...state(tick, []), projectiles: values, hazards: [...values].reverse()});
+    peer.stream.acknowledge(peer.stream.sequence);
+    assert.deepEqual(peer.packets.at(-1).projectiles, values);
+    assert.deepEqual(peer.packets.at(-1).hazards, [...values].reverse());
+    return JSON.parse(peer.buffers.at(-1));
+  }
+  for (const peer of [old, next]) publish(peer, 1, rows);
+  assert(publish(old, 2, reordered).projectilesDelta.ids);
+  const packet = publish(next, 2, reordered);
+  assert(packet.projectilesDelta.spans);
+  assert(packet.projectilesDelta.moves);
+  assert(packet.hazardsDelta.spans);
+  publish(client(wire.ENTITY_ORDER_PROTOCOL), 2, reordered);
+  for (const peer of [old, next]) publish(peer, 3, rows.slice(1, 3));
+  for (const invalid of [[0, 3], [0, 1, 0, 1], [1, 1], [0, 1, 1]]) {
+    assert.throws(() => next.decoder.entities("projectiles", {removed: [], upsert: [], spans: invalid}));
+  }
+});
+
 test("Stationary mine/web/stone and hazards are sent once, then removed on leaving the viewport", () => {
   const c = client();
   const frame = {

@@ -559,6 +559,7 @@ function encodeView(source, view, privateHud = false) {
 
 const playerSchemaFields = new Set(wire.playerKeys);
 const GROUPED_FORMATION = 3;
+const RANGED_ENTITY_ORDER = 4;
 function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
   const cache = motion === GROUPED_FORMATION ? (player.groupedDeltas ??= new HistoryCache())
@@ -630,6 +631,28 @@ function playerDelta(player, previous, motion = false, schema = false, effectTim
   return result;
 }
 
+function entityOrder(next, previous, useRanges) {
+  const ids = JSON.stringify([...next.keys()]);
+  if (useRanges) {
+    // After removals and upserts the receiver holds surviving objects first,
+    // then births in wire order. Consecutive spans describe the new draw order.
+    const ordinal = new Map();
+    for (const id of previous.keys()) if (next.has(id)) ordinal.set(id, ordinal.size);
+    for (const id of next.keys()) if (!previous.has(id)) ordinal.set(id, ordinal.size);
+    const spans = [];
+    let last = -2;
+    for (const id of next.keys()) {
+      const i = ordinal.get(id);
+      if (i === last + 1) spans[spans.length - 1]++;
+      else spans.push(i, 1);
+      last = i;
+    }
+    const ranges = JSON.stringify(spans);
+    if (ranges.length + 2 < ids.length) return ',"spans":' + ranges;
+  }
+  return ',"ids":' + ids;
+}
+
 function entityDelta(rows, next, previous, motion) {
   const changes = [];
   let moves, used = 0;
@@ -661,7 +684,7 @@ function entityDelta(rows, next, previous, motion) {
       ',"upsert":[' +
       changes.join(",") +
       "]" +
-      (orderChanged ? ',"ids":' + JSON.stringify([...next.keys()]) : "") +
+      (orderChanged ? entityOrder(next, previous, motion === RANGED_ENTITY_ORDER) : "") +
       (moves ? ',"moves":"' + moves.toString("base64", 0, used) + '"' : "") +
       "}";
 }
@@ -703,7 +726,8 @@ function sectionFor(key, rows, previous, motion, schema = false, useRefs = false
     section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
     deltaSections.set(rows, section);
   }
-  const cache = motion === GROUPED_FORMATION ? (section.groupedDeltas ??= new HistoryCache())
+  const cache = motion === RANGED_ENTITY_ORDER ? (section.rangedDeltas ??= new HistoryCache())
+    : motion === GROUPED_FORMATION ? (section.groupedDeltas ??= new HistoryCache())
     : effectTimers ? (section.timerDeltas ??= new HistoryCache())
     : useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
   let bytes = cache.get(previous);
@@ -723,7 +747,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.groupedMotion = ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
+    this.entityOrder = ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
+    this.groupedMotion = this.entityOrder || ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
     this.effectTimers = this.groupedMotion || ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
     this.playerRefs = this.effectTimers || ws.protocol === wire.PLAYER_REF_PROTOCOL;
     this.relativeFood = this.playerRefs || ws.protocol === wire.FOOD_MOTION_PROTOCOL;
@@ -841,7 +866,7 @@ class ArenaStateStream {
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
-        (Number(this.groupedMotion) << 11);
+        (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -885,7 +910,7 @@ class ArenaStateStream {
           ["projectiles", encoded.shots],
           ["hazards", encoded.hazards],
         ]) {
-          const delta = sectionFor(key, rows, this[key], this.motion);
+          const delta = sectionFor(key, rows, this[key], this.entityOrder ? RANGED_ENTITY_ORDER : this.motion);
           this[key] = delta.next;
           pieces.push(delta.bytes);
         }

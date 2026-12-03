@@ -22,9 +22,15 @@ for(const engine of ["chromium","firefox","webkit"]){
     const decode = Decoder.prototype.decode;
     window.__wire.timerPackets = 0;
     window.__wire.groupedPackets = 0;
+    window.__wire.orderedPackets = 0;
     Decoder.prototype.decode = function(packet) {
       const ids = packet.playersDelta?.refs ? [...this.players.keys()].sort() : null;
       const result = decode.call(this, packet);
+      const shots = result.projectiles || [];
+      if (shots.some(shot => shot.boosterId === "vortex") && shots.some(shot => shot.boosterId === "mine"))
+        window.__wire.initialShots = true;
+      if (packet.projectilesDelta?.spans && shots.filter(shot => shot.boosterId === "vortex").length >= 2 &&
+          shots.at(-1)?.boosterId === "mine") window.__wire.orderedPackets++;
       for (const row of packet.playersDelta?.upsert || []) {
         const fields = playerWireFields(row, ids), player = this.players.get(fields.id);
         const parts = typeof fields.parts === "string" ? fields.parts : fields.parts?.data;
@@ -36,15 +42,21 @@ for(const engine of ["chromium","firefox","webkit"]){
       return result;
     };
   });
-  const actor = [...app.rooms.values()].flatMap(room => [...room.arena.players.values()]).find(player => player.profileId === p.id);
+  const room = [...app.rooms.values()].find(room => [...room.arena.players.values()].some(player => player.profileId === p.id));
+  const actor = [...room.arena.players.values()].find(player => player.profileId === p.id);
   assert(actor, "The client joined an arena with its own profile");
   actor.effects.speed = performance.now() + 30000;
   actor.mass = 4000;
   actor.radius = require("../../src/server/arena/arena-simulation").radiusForMass(actor.mass);
+  actor.protectedUntil = 0;
+  const aim = {aimX: actor.x + 50, aimY: actor.y + 50};
+  for (const id of ["vortex","mine"])
+    room.arena.combat.prepare(actor, room.arena.boosters.get(id), aim, performance.now())();
+  await page.waitForFunction(() => window.__wire.initialShots);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
-  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").GROUPED_MOTION_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").ENTITY_ORDER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
  }
  }finally{await browser?.close();await app.close();}
