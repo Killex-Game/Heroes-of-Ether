@@ -12,6 +12,7 @@
     [".promo-offers"],
     ["#lobby .progress-experience", ["top", "cane", "medium", 0.79]],
     ["#boosterExchangeButton", ["top", "berries", "short", 0.58]],
+    [".alchemy-recipe-overlay:not([hidden])", ["top", "cane", "medium", 0.52]],
     ["#clanDialog[open]", ["top", "gift", "medium", 0.7], ["left", "left", "medium", 0.34]],
     [
       "#etherGeneratorDialog[open]",
@@ -72,6 +73,16 @@
   const decorations = frames.map(([selector, ...sprigs]) => ({
     selector, sprigs, assets: snow.concat(sprigs.map(([, kind, size]) => "sprig-" + kind + "-" + size)),
   }));
+  const windowSelector = 'dialog[open]:not(.joker-event-layer), [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
+  const defaultSprigs = [["top", "baubles", "medium", 0.36], ["bottom", "bottom", "short", 0.78]];
+  const windowFrame = { sprigs: defaultSprigs, assets: snow.concat(["sprig-baubles-medium", "sprig-bottom-short"]) };
+  function* frameHosts() {
+    for (const frame of decorations) {
+      const host = document.querySelector(frame.selector);
+      if (host) yield [host, frame];
+    }
+    for (const host of document.querySelectorAll(windowSelector)) yield [host, windowFrame];
+  }
   function requestArt(assets) {
     let ready = 0;
     for (const name of assets) {
@@ -109,8 +120,10 @@
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, angle + Math.PI / 2];
   }
   function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace) {
-    if (!w || !h) return;
-    const density = Math.min(2, devicePixelRatio || 1),
+    if (w <= 4 || h <= 4) return;
+    // Bound the backing store of large top-layer windows on high-density screens.
+    const area = (w + gutter + rightGutter) * (h + 2 * gutter);
+    const density = Math.min(2, devicePixelRatio || 1, Math.sqrt(2400000 / area)),
       scale = Math.min(1, Math.max(0.46, innerWidth / 1680));
     canvas.width = Math.round((w + gutter + rightGutter) * density);
     canvas.height = Math.round((h + 2 * gutter) * density);
@@ -202,26 +215,30 @@
     }
   }
   const resize = new ResizeObserver(schedule);
+  const trackedSelector = [windowSelector, ...decorations.map(frame => frame.selector)].join(",");
+  function containsFrame(node) {
+    return node.nodeType === 1 && node.tagName !== "CANVAS" &&
+      (canvases.has(node) || node.matches(trackedSelector) ||
+        (node.childElementCount > 0 && node.querySelector(trackedSelector)));
+  }
   const observer = new MutationObserver((changes) => {
-    if (
-      changes.some(
-        (c) =>
-          c.type === "attributes" ||
-          [...c.addedNodes, ...c.removedNodes].some(
-            (n) => n.nodeType === 1 && n.tagName !== "CANVAS",
-          ),
-      )
-    )
-      schedule();
+    if (scheduled) return;
+    for (const change of changes) {
+      if (change.type === "attributes" || Array.from(change.addedNodes).some(containsFrame) ||
+          Array.from(change.removedNodes).some(containsFrame) ||
+          (canvases.has(change.target) && !canvases.get(change.target).canvas.isConnected)) {
+        schedule();
+        return;
+      }
+    }
   });
   function sync() {
     scheduled = 0;
     if (!active) return;
     const visible = new Set();
-    for (const {selector, sprigs, assets} of decorations) {
-      const host = document.querySelector(selector);
-      if (!host?.isConnected || !host.getClientRects().length || host.closest("[hidden]")) continue;
-      if (document.body.dataset.screen === "arena" && !host.closest("dialog[open]")) continue;
+    for (const [host, {sprigs, assets}] of frameHosts()) {
+      if (visible.has(host) || !host.isConnected || !host.getClientRects().length || host.closest("[hidden]")) continue;
+      if (document.body.dataset.screen === "arena" && !host.closest(windowSelector)) continue;
       visible.add(host);
       let current = canvases.get(host);
       const outside = host.id !== "lobby" && !host.closest("dialog") && host.offsetParent;
@@ -303,7 +320,7 @@
           subtree: true,
           childList: true,
           attributes: true,
-          attributeFilter: ["open", "hidden", "data-screen"],
+          attributeFilter: ["open", "hidden", "role", "data-screen"],
         });
         addEventListener("resize", schedule);
         schedule();

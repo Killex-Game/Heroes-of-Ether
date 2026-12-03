@@ -30,6 +30,11 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     };
     hero.loginReward = { date: loginRewardDay(app.profiles.now()), day: 1 };
     hero.greatness = 105;
+    hero.level = 12;
+    hero.progress.xp = require("../../src/server/progression/experience-progression").xpForLevel(hero.level);
+    const now = app.profiles.now();
+    hero.pets.owned.manya = { games: 100, vitalityMs: 3000000, purchasedAt: now, refillAt: now + 60000 };
+    hero.wallet.crystals = 150;
     awardTitles(hero, app.profiles.now());
     hero.honors.notified = 1;
     hero.wallet.coins = 400;
@@ -102,6 +107,33 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(completeRim, "Exchange rim needs painting space outside all four sides");
     await exchange.getByRole("button", {name:"Закрыть обменник"}).click();
     await exchangeTrim.waitFor({state:"detached"});
+    await page.locator("#accountButton").click();
+    const statuses = page.locator("#accountDialog[open]");
+    await statuses.locator(":scope > canvas.winter-edges").waitFor();
+    assert(await statuses.locator(".account-plan").count() >= 2);
+    await statuses.getByRole("button", {name:"Закрыть статусы"}).click();
+    await page.locator("#petsSection").click();
+    const pets = page.locator("#petsDialog[open]");
+    await pets.locator(":scope > canvas.winter-edges").waitFor();
+    await pets.locator('[data-pet="manya"].pet-choice').click();
+    assert.equal(await pets.locator(".pet-choice").count(), 4);
+    for (const selector of [".pets-heading", ".pet-choice", ".pet-care", ".pet-details"]) {
+      const panel = pets.locator(selector).first();
+      assert(await panel.evaluate(el => {
+        const edge = getComputedStyle(el, "::after");
+        return edge.pointerEvents === "none" && edge.borderImageSource.includes("svg") &&
+          edge.backgroundImage.includes("sprig-") && edge.backgroundImage.includes("drift");
+      }), selector);
+    }
+    await pets.getByRole("button", {name:"Развитие", exact:true}).click();
+    await pets.getByRole("button", {name:"Способности", exact:true}).click();
+    await pets.locator("[data-action=food]").click();
+    const food = page.locator("dialog.pet-confirm[open]");
+    await food.locator(":scope > .winter-edges").waitFor();
+    await food.getByRole("button", {name:"Отмена"}).click();
+    await food.waitFor({state:"hidden"});
+    await pets.getByRole("button", {name:"В лобби", exact:true}).click();
+    await pets.waitFor({state:"hidden"});
     // Wait for the decorated profile and XP rims before sampling the visible labels.
     await page.evaluate(() => Promise.all(["gift-medium", "cane-medium", "berries-short"].map(async sprig => {
       const image = new Image();
@@ -215,9 +247,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const headings = await frame.locator("#lobby h1, #lobby h2, .winter-portal strong").evaluateAll(nodes =>
       nodes.filter(node => node.getClientRects().length).map(node => getComputedStyle(node).fontFamily));
     assert(headings.length > 0 && headings.every(font => !/Georgia|(?:^|,\s*)serif(?:$|,)/i.test(font)));
-    await frame.locator("#winterStages").click();
-    assert.equal(await frame.locator("#winterStagesDialog figure").count(), 5);
-    await frame.locator("#winterStagesDialog .winter-close").click();
+    assert.equal(await frame.getByRole("button", {name:"Все стадии"}).count(), 0);
+    assert.equal(await frame.locator("#winterStagesDialog").count(), 0);
     assert(await frame.locator("body").evaluate((el) => el.scrollWidth <= innerWidth));
     if (compact) {
       const [left, tree, right] = await Promise.all(
