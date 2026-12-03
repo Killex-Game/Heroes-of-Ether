@@ -395,6 +395,10 @@
 .achievement-badge[data-badge="joker_multiplier"]::before {
   background: #31022a;
 }
+.achievement-badge:is([data-badge="lucky_attempt"], [data-badge="lucky_lite"], [data-badge="friday_status"]) > .achievement-symbol {
+  box-sizing: border-box;
+  padding: 16%;
+}
 .achievement-badge[data-badge="joker_multiplier"] > .achievement-symbol {
   box-sizing: border-box;
   padding: 21%;
