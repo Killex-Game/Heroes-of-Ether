@@ -6,6 +6,7 @@
   "use strict";
   const position=n=>Math.round(n*10)/10;
   const etherMapProtocol = "boss-ether-map-v1";
+  const foodOrderProtocol = "boss-food-order-v1";
   function unpackEtherMap({styles, points}) {
     const bytes = atob(points);
     if (bytes.length % 5 !== 0) throw new Error("Incomplete boss ether map");
@@ -124,7 +125,64 @@
     }
     return changes;
   }
-  function motionUpdate(update, base) {
+  // Positive integers copy a run from the previous frame, [index] seeks in it.
+  // Coordinate pairs move its next point. A complete tuple supplies a new point.
+  function foodOperations(current, previous, order, oldOrder) {
+    let cursor = 0, unchanged = 0, indexes;
+    const ops = [];
+    for (let i = 0; i < current.length; i++) {
+      const ref = order[i];
+      let index = cursor;
+      if (oldOrder[cursor] !== ref) {
+        if (!indexes) {
+          indexes = new Map();
+          for (let j = 0; j < oldOrder.length; j++) indexes.set(oldOrder[j], j);
+        }
+        index = indexes.get(ref);
+      }
+      const change = changedTuple(current[i], previous[index]);
+      if (change === 0 && cursor === index) {
+        unchanged++;
+        cursor++;
+        continue;
+      }
+      if (unchanged) {
+        ops.push(unchanged);
+        unchanged = 0;
+      }
+      if (index !== undefined && cursor !== index && (change === 0 || change.length === 2)) {
+        ops.push([index]);
+        cursor = index;
+      }
+      if (change === 0) unchanged++;
+      else ops.push(change);
+      cursor++;
+    }
+    if (!ops.length && current.length === previous.length && unchanged === current.length) return;
+    if (unchanged) ops.push(unchanged);
+    return ops;
+  }
+  function restoreFood(ops, previous) {
+    if (!Array.isArray(ops)) return null;
+    const food = [];
+    let cursor = 0;
+    for (const op of ops) {
+      if (Number.isSafeInteger(op) && op > 0) {
+        if (cursor + op > previous.length) return null;
+        for (let i = 0; i < op; i++) food.push(previous[cursor++]);
+      } else if (Array.isArray(op) && op.length === 1) {
+        cursor = op[0];
+        if (!Number.isSafeInteger(cursor) || cursor < 0 || cursor >= previous.length) return null;
+      } else {
+        if (!Array.isArray(op) || op.length < 2) return null;
+        const point = restoreTuple(op, previous[cursor++]);
+        if (!point) return null;
+        food.push(point);
+      }
+    }
+    return food;
+  }
+  function motionUpdate(update, base, order, oldOrder) {
     const players=update.players.map((row,i)=>{
       const [x,y,parts]=row, old=base.parts[i];
       const cells=new Array(parts.length);
@@ -140,6 +198,9 @@
       result[0]=ref ?? (typeof id==="number" ? [id] : id);
       return result;
     });
+    if (order && oldOrder && order.length === update.food.length && oldOrder.length === base.food.length) {
+      return {...update,players,shots,food:undefined,foodOps:foodOperations(update.food,base.food,order,oldOrder),motion:1};
+    }
     return {...update,players,shots,food:changedFood(update.food,base.food),motion:1};
   }
   function restoreTuple(tuple,old) {
@@ -162,9 +223,10 @@
       if(id==null)return null;
       shots.push([id,...shot]);
     }
-    const food=update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
-    if(food.some(item=>!item))return null;
-    const {motion,...fields}=update;
+    const {motion,foodOps,...fields}=update;
+    const food=foodOps!==undefined ? restoreFood(foodOps,previous.food) :
+      update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
+    if(!food || food.some(item=>!item))return null;
     return {...fields,players,shots,food};
   }
   function readUpdate(update, previous) {
@@ -186,5 +248,5 @@
     }
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
-  return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,etherMapProtocol,unpackEtherMap};
+  return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,etherMapProtocol,unpackEtherMap,foodOrderProtocol};
 });

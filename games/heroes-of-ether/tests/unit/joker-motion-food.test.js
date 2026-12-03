@@ -18,6 +18,40 @@ function reference(current,previous) {
     return v;
   });
 }
+
+test("ordered food survives pickup, movement, insertion and reordering on the same tick", () => {
+  const old = Array.from({length:125}, (_,i) => [i,i+1,6,"gold",5,1,null]);
+  const keys = old.map(() => ({}));
+  const oldFrame = frame(old);
+  const baseline = wire.motionBase(oldFrame);
+  const encoded = wire.updates(oldFrame);
+  const state = wire.readUpdate(copyPacket(encoded.full));
+  function check(rows, order) {
+    const next = frame(rows);
+    const sparse = wire.sparseUpdate(wire.updates(next, encoded.keys).delta, encoded.keys);
+    const packet = copyPacket(wire.motionUpdate(sparse, baseline, order, keys));
+    assert.deepEqual(wire.readUpdate(packet,state).frame, copyPacket(next));
+    assert.deepEqual(state.frame.food, old);
+    return packet;
+  }
+  assert.equal(check(old,keys).foodOps, undefined);
+  assert.deepEqual(check([],[]).foodOps, []);
+  assert.deepEqual(check(old.slice(3),keys.slice(3)).foodOps, [[3],122]);
+  assert.deepEqual(check(old.slice(0,10),keys.slice(0,10)).foodOps, [10]);
+  for(let start=0;start<old.length;start++) {
+    const indexes=[start,...Array.from({length:60},(_,i)=>(start+7+i*2)%125)];
+    const rows=indexes.map((v,i)=>i%3===0 ? [v+0.5,v+3,...old[v].slice(2)] : old[v]);
+    const order=indexes.map(v=>keys[v]);
+    rows.splice(2,0,[20,21,9,"blue",9,4,null]);
+    order.splice(2,0,{});
+    rows[5]=[5,6,8,"red",3,2,7];
+    check(rows,order);
+  }
+  const packet = check(old.slice(0,4),keys.slice(0,4));
+  for (const invalid of [null, {}, [126], [[-1]], [[0.5]], [[125]], [[124],2], [[124],[0,0],[0,0]]]) {
+    assert.equal(wire.readUpdate({...packet,foodOps:invalid},state),null);
+  }
+});
 test("generated Joker food deltas match wire bytes and decode to the complete next frame", () => {
   const makeRow = (random,index) => [random(10000)/10,random(10000)/10,1+random(6),"c"+random(4),index+1,null,random(12)];
   for (let seed=1;seed<=400;seed++) {

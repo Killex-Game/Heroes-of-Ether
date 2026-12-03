@@ -140,6 +140,7 @@ class BossEvent {
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
       ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.indexedFoodJoker=ws.motionJoker && protocols.includes(wire.foodOrderProtocol);
       ws.packedEtherMap = protocols.includes(wire.etherMapProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
@@ -334,7 +335,7 @@ class BossEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,foodPacket;
 
     for(const id of room.tokens.keys()){
       const ws=this.peers.get(id);
@@ -360,13 +361,19 @@ class BossEvent {
               next={token:Symbol(),roster:packed.roster,keys:updates.keys};
             }
             if(ws.motionJoker)next.motion ||= wire.motionBase(packed.frame);
+            if(ws.indexedFoodJoker && !payload.battle)next.foodOrder ??= room.looseFoodOrder();
             if(continuous && (ws.sparseJoker || previous.roster===packed.roster)){
               if (ws.sparseJoker) {
                 sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
                 if(ws.motionJoker&&previous.motion){
                   // All peers on this baseline receive the same UTF-8 text frame.
-                  motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
-                  ws.send(motionPacket, {binary:false});
+                  if(ws.indexedFoodJoker && next.foodOrder && previous.foodOrder){
+                    foodPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion,next.foodOrder,previous.foodOrder),now:payload.now}));
+                    ws.send(foodPacket, {binary:false});
+                  }else{
+                    motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
+                    ws.send(motionPacket, {binary:false});
+                  }
                 }else{
                   sparsePacket ||= Buffer.from(JSON.stringify({battleUpdate:sparse,now:payload.now}));
                   ws.send(sparsePacket, {binary:false});

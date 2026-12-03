@@ -454,6 +454,10 @@ class JokerBattle {
       }
   }
   ranking(){return this.players.filter(p=>!p.bot&&!p.abandoned).sort((a,b)=>b.damage-a.damage||a.id.localeCompare(b.id));}
+  looseFoodOrder() {
+    // Same order as view(). Keep these identities on the server for one broadcast.
+    return this.food.slice(ETHER_COUNT).concat(this.physics.ether);
+  }
   view(now){
     const available=Buffer.alloc(Math.ceil(ETHER_COUNT/8));
     for(let i=0;i<ETHER_COUNT;i++)if(this.food[i].returnsAt<=now)available[i>>3]|=1<<(i%8);

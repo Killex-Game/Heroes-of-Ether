@@ -384,6 +384,12 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterMitten:disabled").waitFor();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {
+      const readUpdate = JokerWire.readUpdate;
+      JokerWire.readUpdate = (packet, previous) => {
+        const decoded = readUpdate(packet, previous);
+        if (packet.foodOps && decoded?.frame.food.length) window.receivedLooseFood = true;
+        return decoded;
+      };
       const unpack = JokerWire.unpackEtherMap;
       JokerWire.unpackEtherMap = layout => {
         const points = unpack(layout);
@@ -401,6 +407,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       orb.radius > 0 && orb.value > 0 && /^#[0-9a-f]{6}$/i.test(orb.color)));
     advanceClock(60000);
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
+    await frame.locator("#arena canvas").first().press("w");
+    await arenaFrame.waitForFunction(() => window.receivedLooseFood);
     const contrast = await frame.locator(".arena-head .health").evaluate(panel => {
       function luminance(color) {
         const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(value => value / 255)

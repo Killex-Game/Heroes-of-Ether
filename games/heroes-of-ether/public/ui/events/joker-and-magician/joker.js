@@ -338,6 +338,7 @@
     if(typeof JokerWire.readUpdate==="function")protocols.push("joker-frame-v2");
     if(typeof JokerWire.sparseUpdate==="function")protocols.push("joker-frame-v3");
     if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
+    if(JokerWire.foodOrderProtocol)protocols.push(JokerWire.foodOrderProtocol);
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
