@@ -36,7 +36,7 @@ const loadout = require("../../public/shared/quick-slot-rules"),
   accounts = require("./accounts/account-benefits");
 
 const { sessionCookie } = require("../../public/shared/platform-contract");
-const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL } = require("../../public/shared/arena-wire");
+const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, LIFE_PROFILE_PROTOCOL } = require("../../public/shared/arena-wire");
 function sessionToken(req) {
   return (req.headers.cookie || "")
     .split(";")
@@ -1611,6 +1611,7 @@ function createGameServer({
     arenaPlayerConnections.set(p.id, ws);
     emotes.join(room, ws);
     ws.alive = true;
+    ws.appliesLifeProfile = (req.headers["sec-websocket-protocol"] || "").split(",").some(name => name.trim() === LIFE_PROFILE_PROTOCOL);
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
     const inputBudget = new ArenaInputBudget();
     inputBudget.refresh(rateNow(), stalledAt);
@@ -2292,7 +2293,7 @@ function createGameServer({
           reason: event.type,
         };
         ws.lastLifeResult = result;
-        safeSend(
+        const sent = safeSend(
           ws,
           JSON.stringify({
             type: "lifeEnded",
@@ -2300,6 +2301,9 @@ function createGameServer({
             profile: profile ? profiles.view(profile) : undefined,
           }),
         );
+        // This peer already applies the full profile from its reliable life result.
+        if (sent && ws.appliesLifeProfile && profile && profileConnections.get(profile.id) === ws)
+          dirtyArenaProfiles.delete(profile.id);
       }
     publishArenaProfiles();
   }

@@ -51,11 +51,11 @@ async function setup(t, filePath = null) {
   };
   const reserve = (auth, preferredArenaId = null, requestId = randomUUID()) =>
     api(auth, "/api/arena-reservations", { preferredArenaId, requestId });
-  const connect = (auth, reservation, overridePath) =>
+  const connect = (auth, reservation, overridePath, protocols = []) =>
     new Promise((resolve, reject) => {
       const ws = new WebSocket(
         url.replace("http:", "ws:") + (overridePath || reservation.wsPath),
-        [`ticket.${reservation.ticket}`],
+        [`ticket.${reservation.ticket}`, ...protocols],
         { headers: { Cookie: auth.cookie } },
       );
       sockets.push(ws);
@@ -425,4 +425,31 @@ test("Отказ сохранения замораживает обе арены
   env.app.tick();
   for (const [i, auth] of [a, b].entries())
     assert.deepEqual(env.profiles.find(auth.token).progress, progress[i]);
+});
+
+test("the life result delivers the final profile once to an opted-in peer; other clients keep their full notifications", async (t) => {
+  for (const compact of [false,true]) {
+    const env = await setup(t), auth = env.player();
+    const offer = compact ? [require("../../public/shared/arena-wire").LIFE_PROFILE_PROTOCOL] : [];
+    const reservation = await env.reserve(auth,"arena-1");
+    const peer = await env.connect(auth,reservation.body,undefined,offer);
+    await until(() => peer.messages.some(m => m.type === "profile"));
+    const actor = env.app.rooms.get("arena-1").arena.players.get(peer.welcome.id);
+    const serial = actor.spawnSerial, id = actor.lifeId;
+    for (let attempt=0; attempt<2; attempt++) {
+      peer.messages.length = 0;
+      peer.ws.send(JSON.stringify({type:"leaveLife",spawnSerial:serial}));
+      await until(() => peer.messages.some(m => m.type === "lifeEnded"));
+      // A pong confirms the server has processed all preceding synchronous sends.
+      const pong = once(peer.ws,"pong"); peer.ws.ping(); await pong;
+      const result = peer.messages.find(m => m.type === "lifeEnded");
+      assert.equal(result.result.id,id);
+      assert.deepEqual(result.result,env.profiles.find(auth.token).progress.lastLife);
+      assert.equal(result.profile.revision,env.profiles.find(auth.token).revision);
+      assert.equal(result.profile.id,auth.profile.id);
+      const copies = peer.messages.filter(m => m.type === "profile");
+      assert.equal(copies.length,!compact && attempt===0 ? 1 : 0);
+      if (copies.length) assert.deepEqual(copies[0].profile,result.profile);
+    }
+  }
 });

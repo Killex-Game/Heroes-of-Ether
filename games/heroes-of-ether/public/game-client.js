@@ -722,6 +722,7 @@
         ...(window.KillexArenaWire.PLAYER_REF_PROTOCOL ? [window.KillexArenaWire.PLAYER_REF_PROTOCOL] : []),
         window.KillexArenaWire.PROTOCOL,
         window.KillexArenaWire.PRIVATE_STATE_PROTOCOL,
+        ...(window.KillexArenaWire.LIFE_PROFILE_PROTOCOL ? [window.KillexArenaWire.LIFE_PROFILE_PROTOCOL] : []),
         window.KillexArenaWire.MOTION_PROTOCOL,
         window.KillexPlatform.stateProtocol(1),
         `ticket.${reservation.ticket}`,
