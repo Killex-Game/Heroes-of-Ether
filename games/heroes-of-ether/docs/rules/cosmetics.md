@@ -350,7 +350,7 @@
       "boosterId": "fire",
       "name": "Огонь",
       "count": 3,
-      "icon": "assets/boosters/fire/variants/progression/256.webp"
+      "icon": "assets/boosters/fire/icons/256.webp"
     },
     "description": "Сохраняет обычные правила Огня и защиты."
   },
@@ -424,7 +424,7 @@
       "boosterId": "vortex",
       "name": "Вихрь",
       "count": 3,
-      "icon": "assets/boosters/vortex/variants/progression/256.webp"
+      "icon": "assets/boosters/vortex/icons/256.webp"
     },
     "description": "Обычный срок действия, без сложения силы пересекающихся зон."
   },

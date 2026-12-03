@@ -11,6 +11,7 @@ const before = load("before.json"), current = load("current.json"), table = load
 const digest = bytes => crypto.createHash("sha256").update(bytes).digest("hex");
 if (digest(fs.readFileSync(path.join(directory,"before.json"))) !== table.baseSnapshotSha256) throw Error("Baseline checksum mismatch");
 const moves = new Map(table.moves.map(row=>[row.from,row.to]));
+const retired = new Map(table.moves.filter(row=>row.retiredVariant).map(row=>[row.from,row.retiredVariant]));
 const targets = new Set(moves.values());
 const normalize = name => moves.get(name) || name;
 const oldFiles = new Map(before.nodes.filter(n=>n.sha256).map(n=>[n.path,n]));
@@ -68,6 +69,9 @@ function removal(item) {
   const text=source(from),beforeUrl=publicAlias(oldTarget);
   if(beforeUrl && pub+beforeUrl.slice(1)===to && hasLiteral(text,oldTarget))
     return {reason:"archived-public-spelling",proof:beforeUrl};
+  const intermediate=retired.get(oldTarget);
+  if(intermediate && publicAlias(intermediate.file) && pub+publicAlias(intermediate.file).slice(1)===to && hasLiteral(text,intermediate.file))
+    return {reason:"retired-variant-spelling",proof:intermediate.file};
   if(hasLiteral(text,to))return {reason:"canonical-literal-present",proof:to};
   if((from==="docs/current-release.json"||from==="AGENTS.md"||from.includes("/docs/")||from.includes("/design/"))&&
     hasLiteral(text,oldTarget))return {reason:"historical-filesystem-record",proof:oldTarget};
