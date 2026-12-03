@@ -300,7 +300,7 @@ function sameFoodMetadata(orb, keys, previous, compareNested) {
 }
 function movementId(id, previous) {
   // Launch IDs stay fixed as particles move; coordinates are checked per frame.
-  if (previous?.id === id && previous.movementId !== undefined) return previous.movementId;
+  if (previous && previous.id === id && previous.movementId !== undefined) return previous.movementId;
   if (typeof id !== "string" || id[0] !== "e") return undefined;
   const number = parseInt(id.slice(1), 36);
   if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36)) return number;

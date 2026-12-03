@@ -238,6 +238,13 @@ test("W movement keeps exact packet bounds, metadata and identities across reuse
   }
 });
 
+test("Legacy numeric W IDs use the original full-row format", () => {
+  const { stream, packets } = setup();
+  const orb = { id: 0, x: 20, y: 30, value: 5, ejected: true };
+  stream.publish(state(1, [orb]));
+  assert.deepEqual(packets[0].ether, [orb]);
+});
+
 test("Cached natural food invalidates on movement, metadata changes, removed keys and nested edits", () => {
   const { stream, packets } = setup();
   const orb = food("natural");
