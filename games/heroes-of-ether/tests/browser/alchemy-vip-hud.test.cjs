@@ -1,7 +1,7 @@
 const fs=require('fs'),path=require('path'),assert=require('assert/strict'),{once}=require('events');
 const root=path.resolve(__dirname,'../..'),req=require('module').createRequire(root+'/package.json'),pw=require('playwright');
 const artifacts=process.env.KILLEX_TEST_ARTIFACTS||path.join(__dirname,'../artifacts/alchemy-hud');fs.mkdirSync(artifacts,{recursive:true});
-const fixture=req('./tests/helpers/black-friday-fixture')();fixture.command('stop',{runId:fixture.run.id});fixture.command('start',{eventId:req('./src/server/events/ether-alchemy').manifest.id});
+const fixture=req('./tests/helpers/black-friday-fixture')();fixture.command('stop',{runId:fixture.run.id});fixture.command('start',{eventId:req('./src/server/events/ether-alchemy/ether-alchemy').manifest.id});
 const p=fixture.store.find(fixture.user.token);p.name='Арден';p.personal={nameSet:true,introPending:false,gender:'male',vkUrl:''};p.level=30;p.progress.xp=req('./src/server/progression/experience-progression').xpForLevel(30);p.wallet={coins:1234567,crystals:1234567,bucks:1234567};
 p.account={...req('./src/server/accounts/account-benefits').fresh(),vipUntil:fixture.now()+86400000,premiumUntil:fixture.now()+86400000};
 p.alchemy={version:1,natural:0,ingredients:{},learned:[],equipped:'knowledge',queue:['knowledge','swiftness','satiety']};
