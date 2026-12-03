@@ -279,11 +279,26 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
     await frame.locator("#winterFir").evaluate((image) => image.decode());
     await page.locator(".winter-entry[open]").waitFor({state:"hidden"});
+    await frame.locator(".winter-recipes").evaluate(recipes => {
+      const queue = document.querySelector("#queue");
+      let writes = 0;
+      const changes = new MutationObserver(records => {
+        writes += records.filter(record => recipes.contains(record.target)).length;
+        if (records.some(record => record.target === queue)) {
+          changes.disconnect();
+          queue.dataset.recipeWrites = String(writes);
+        }
+      });
+      changes.observe(recipes, { attributes:true, childList:true, subtree:true });
+      changes.observe(queue, { childList:true });
+    });
     const idlePoll = await page.waitForResponse(async response =>
       new URL(response.url()).pathname === "/api/winter-bustle" &&
       response.request().method() === "GET" && (await response.json()).unchanged === true);
     assert.equal(await idlePoll.headerValue("X-Killex-Event-State"),
       await idlePoll.request().headerValue("X-Killex-Event-State"));
+    assert.equal(await frame.locator("#queue[data-recipe-writes]").getAttribute("data-recipe-writes"), "0",
+      "An unchanged poll must preserve the recipe buttons and their accessible names");
     assert.deepEqual(wrongArt, [], "Winter must never load Joker artwork");
     page.off("request", recordArt);
     const headings = await frame.locator("#lobby h1, #lobby h2, .winter-portal strong").evaluateAll(nodes =>

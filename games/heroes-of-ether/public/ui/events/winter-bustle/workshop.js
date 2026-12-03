@@ -1,7 +1,11 @@
 "use strict";
 (() => {
   const rules = window.KillexWinterBustle;
-  const number = (n) => (n || 0).toLocaleString("ru-RU");
+  const numbers = new Intl.NumberFormat("ru-RU");
+  const number = (n) => numbers.format(n || 0);
+  function setText(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
   const stageNames = [
     "Заснеженная ёлка",
     "Первые шары",
@@ -204,42 +208,49 @@
     function updateWorkshop() {
       const stock = state.toys || {},
         stage = state.stage || 1;
-      $("winterNatural").textContent = number(state.natural);
+      setText($("winterNatural"), number(state.natural));
       for (const r of rules.recipes) {
         const qty = stock[r.id] || 0,
           b = recipeButtons.get(r.id);
-        b.setAttribute("aria-pressed", String(r === selected));
-        b.lastChild.textContent = "×" + number(qty);
-        b.setAttribute("aria-label", r.name + ", в запасе " + qty);
+        const pressed = String(r === selected);
+        if (b.getAttribute("aria-pressed") !== pressed) b.setAttribute("aria-pressed", pressed);
+        const label = r.name + ", в запасе " + qty;
+        if (b.getAttribute("aria-label") !== label) {
+          b.setAttribute("aria-label", label);
+          setText(b.lastChild, "×" + number(qty));
+        }
       }
-      $("winterCost").textContent = selected.name + " - " + price(selected);
+      setText($("winterCost"), selected.name + " - " + price(selected));
       const balance =
         selected.cost === "boosters"
           ? (state.inventory || []).reduce((n, r) => n + r.count * (r.potion ? 10 : 1), 0)
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
             : state[selected.cost] || 0;
-      $("winterHint").textContent = selected.cost === "greatness"
-        ? "Доступно " + number(balance) + " величия." : sources[selected.cost];
+      setText($("winterHint"), selected.cost === "greatness"
+        ? "Доступно " + number(balance) + " величия." : sources[selected.cost]);
       const craft = $("winterCraft");
-      craft.textContent = selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку";
-      craft.disabled = pending || !state.active || balance < selected.amount;
+      setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
-      $("winterUpgrade").hidden = stage === 5;
-      $("winterUpgrade").disabled = locked;
-      $("winterPhase").textContent = "Стадия " + stage + " из 5 - " + stageNames[stage - 1];
+      const cannotCraft = locked || balance < selected.amount;
+      if (craft.disabled !== cannotCraft) craft.disabled = cannotCraft;
+      const upgradeButton = $("winterUpgrade");
+      if (upgradeButton.disabled !== locked) upgradeButton.disabled = locked;
       if (displayed !== stage) {
         displayed = stage;
+        upgradeButton.hidden = stage === 5;
+        setText($("winterPhase"), "Стадия " + stage + " из 5 - " + stageNames[stage - 1]);
         $("winterFir").src = rules.stages[stage - 1].image;
         $("winterFir").alt = stageNames[stage - 1];
         treeLights(scene.querySelector(".winter-lights"), stage);
       }
       const ms = Math.max(0, (state.mittenUntil || 0) - state.now);
       const mitten = $("winterMitten");
-      mitten.disabled = pending || !state.active || ms > 0;
-      mitten.lastChild.textContent = ms
+      const cannotBuyMitten = locked || ms > 0;
+      if (mitten.disabled !== cannotBuyMitten) mitten.disabled = cannotBuyMitten;
+      setText(mitten.lastChild, ms
         ? "Варежка ×3 - " + Math.ceil(ms / 60000) + " мин"
-        : "Варежка ×3 - " + rules.mittenCost + " Эфира";
+        : "Варежка ×3 - " + rules.mittenCost + " Эфира");
     }
     async function run(action, args) {
       if (pending) return;
@@ -388,7 +399,7 @@
       },
       render(s) {
         state = s;
-        $("wallet").textContent = number(s.snowTokens);
+        setText($("wallet"), number(s.snowTokens));
         updateWorkshop();
       },
     };
