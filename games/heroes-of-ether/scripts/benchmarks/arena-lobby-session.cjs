@@ -15,14 +15,42 @@ function lobbySession(client, setup, onFrame, onReturn) {
   if (base.hostname !== "127.0.0.1" || base.protocol !== "ws:") throw Error("Expected local test arena");
   const origin = base.origin.replace("ws:", "http:");
   const headers = { Cookie: sessionCookie + "=" + setup.token, Origin: origin };
+  const entryMode = process.env.LOAD_ARENA_ENTRY || "baseline";
+  if (!["baseline","browser","browser-before-backoff"].includes(entryMode)) throw Error("Unknown arena entry mode");
+  const audit = require("./load-ack-audit.cjs").createAckAudit(setup.token);
   const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0, setupRateLimits: 0,
     profileReads: 0, catalogDownloads: 0, profileBytes: 0,
+    preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
+    refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
 
   async function post(path, body) {
     return fetch(origin + path, { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
+  }
+
+  async function prepare(profile) {
+    const body = {skinId:profile.skinId,quickSlots:profile.quickSlots || [],requestId:randomUUID()};
+    const send = () => post("/api/profile/loadout",body);
+    let response = await send().catch(send);
+    for (let retry=0; response.status===429 && !metrics.welcomes && retry<3; retry++) {
+      const seconds=Number(response.headers.get("Retry-After"));
+      if (!(seconds>0 && seconds<=60)) break;
+      metrics.setupPrepareRateLimits++;
+      await response.arrayBuffer();
+      await delay(seconds*1000);
+      response = await send();
+    }
+    const text = await response.text();
+    metrics.prepareBytes += Buffer.byteLength(text);
+    if (response.status===429) metrics.prepareRateLimits++;
+    const result=JSON.parse(text);
+    if (!response.ok) throw Error("Loadout HTTP "+response.status+": "+(result.code || result.error));
+    if (result.profile?.id!==profile.id || result.profile.skinId!==body.skinId ||
+        JSON.stringify(result.profile.quickSlots)!==JSON.stringify(body.quickSlots)) throw Error("Different prepared arena loadout");
+    metrics.preparedLoadouts++;
+    audit(body.requestId,"arena:loadout");
   }
 
   async function enter() {
@@ -46,8 +74,9 @@ function lobbySession(client, setup, onFrame, onReturn) {
     }
     metrics.profileReads++;
     metrics.profileBytes += Buffer.byteLength(text);
+    if (entryMode!=="baseline") await prepare(snapshot.profile);
     const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
-    let socket, cancelOnError = true, lostResponse = false;
+    let socket, cancelOnError = true, lostResponse = false, retriedRefusal = false;
     try {
       const body = { requestId, preferredArenaId: setup.roomId };
       const path = "/api/arena-reservations";
@@ -65,6 +94,20 @@ function lobbySession(client, setup, onFrame, onReturn) {
         await response.arrayBuffer();
         await delay(seconds * 1000);
         response = await post(path, body);
+      }
+      if (metrics.welcomes && response.status===429) {
+        metrics.refusedReturns++;
+        const seconds=Number(response.headers.get("Retry-After"));
+        if (entryMode==="browser" && !lostResponse && seconds>0 && seconds<=2) {
+          metrics.retriesAfterRefusal++;
+          retriedRefusal=true;
+          await response.arrayBuffer();
+          await delay(seconds*1000 + Math.random()*500);
+          response = await post(path,body).catch(() => {
+            lostResponse=true;
+            return post(path,body);
+          });
+        }
       }
       if (response.status === 429 && !lostResponse) cancelOnError = false;
       const seat = await response.json();
@@ -108,6 +151,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
           if (welcomed && frame.type === "state" && resultAt !== undefined) {
             const now = performance.now();
             metrics.returned++;
+            if (retriedRefusal) metrics.recoveredAfterRefusal++;
             metrics.maxResultToFrameMs = Math.max(metrics.maxResultToFrameMs, now - resultAt);
             onReturn({ lobbyProfile: lobbyProfileMs, reservation: reservedAt - requestedAt, welcome: welcomedAt - reservedAt,
               firstFrame: now - welcomedAt, requestToFrame: now - requestedAt, resultToFrame: now - resultAt });
