@@ -276,12 +276,13 @@ function sameFoodMetadata(orb, keys, previous, compareNested) {
   // Canonical simulation rows contain a handful of scalar fields. Avoid a
   // dynamic nested-value walk for every particle, while explicitly checking
   // the full key order so extensions, deletions and cloned rows remain valid.
-  if (compareNested && previous.canonical && canonicalFoodKeys(keys)) {
+  if (previous.canonical && canonicalFoodKeys(keys)) {
     const values = previous.values;
     if (orb.id !== values[0] || orb.value !== values[3] || orb.radius !== values[4] || orb.color !== values[5] ||
         (keys.length > 6 && (orb.artValue !== values[6] || orb.ejected !== values[7]))) return false;
     if (keys.length < 9) return true;
     const birth = orb.birth;
+    if (!compareNested) return birth === values[8];
     return birth !== null && (typeof birth === "object" || typeof birth === "function")
       ? 8 in previous.nested && previous.nested[8] === jsonField(birth)
       : !(8 in previous.nested) && birth === values[8];
@@ -296,6 +297,13 @@ function sameFoodMetadata(orb, keys, previous, compareNested) {
     } else if ((compareNested && i in previous.nested) || value !== previous.values[i]) return false;
   }
   return true;
+}
+function movementId(id, previous) {
+  // Launch IDs stay fixed as particles move; coordinates are checked per frame.
+  if (previous?.id === id && previous.movementId !== undefined) return previous.movementId;
+  if (typeof id !== "string" || id[0] !== "e") return undefined;
+  const number = parseInt(id.slice(1), 36);
+  if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36)) return number;
 }
 function encodeFood(orb, roomCache) {
   // W snapshots copy positions but share their immutable launch information.
@@ -321,10 +329,9 @@ function encodeFood(orb, roomCache) {
     meta = JSON.stringify(metadata);
   }
   const row = { id, px, py, meta };
-  if (orb.ejected && typeof id === "string" && id[0] === "e") {
-    const number = parseInt(id.slice(1), 36);
-    if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36) &&
-        px >= 0 && px <= 6553.5 && py >= 0 && py <= 6553.5) {
+  if (orb.ejected && px >= 0 && px <= 6553.5 && py >= 0 && py <= 6553.5) {
+    const number = movementId(id, previous?.row);
+    if (number !== undefined) {
       row.movementId = number;
       row.movementXY = Math.round(py * 10) * 65536 + Math.round(px * 10);
     }
@@ -355,7 +362,7 @@ function encodeFood(orb, roomCache) {
     const primitive = value => value === null || (typeof value !== "object" && typeof value !== "function");
     if (values.every(value => primitive(value) || (value === birth && Object.isFrozen(birth) &&
         Object.values(birth).every(primitive))))
-      encodedFood.set(key, { keys, values, row });
+      encodedFood.set(key, { keys, values, row, canonical: orb.ejected && canonicalFoodKeys(keys) });
     else encodedFood.delete(key);
   }
   return row;

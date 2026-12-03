@@ -217,6 +217,27 @@ test("Copies of a W drop share launch data but still replicate movement and pois
   }
 });
 
+test("W movement keeps exact packet bounds, metadata and identities across reused launch data", () => {
+  const wire = require("../../public/shared/arena-wire");
+  const { stream, packets } = setup(wire.PROTOCOL);
+  const decoder = new wire.Decoder();
+  const birth = Object.freeze({ x: 10, y: 20, tick: 1 });
+  const rows = [
+    ["e0", 10, 5], ["e0", 15, 5], ["e0", 6553.6, 5], ["e0", 19, 4],
+    ["e01", 18, 4], ["e01", 17, 4], ["e2", 16, 4], ["e2", 14, 4],
+  ];
+  for (const [tick, [id, x, value]] of rows.entries()) {
+    const orb = { id, x, y: 20, value, radius: 6, color: "gold", artValue: 2, ejected: true, birth };
+    stream.publish(state(tick, [orb]));
+    const packet = packets.at(-1);
+    decoder.decode(packet);
+    assert.deepEqual([...decoder.food.values()], [orb]);
+    if (tick === 1 || tick === 7) assert.ok(packet.foodDelta.moves);
+    if (tick === 2 || tick === 5) assert.equal(packet.foodDelta.moves, undefined);
+    stream.acknowledge(stream.sequence);
+  }
+});
+
 test("Cached natural food invalidates on movement, metadata changes, removed keys and nested edits", () => {
   const { stream, packets } = setup();
   const orb = food("natural");
