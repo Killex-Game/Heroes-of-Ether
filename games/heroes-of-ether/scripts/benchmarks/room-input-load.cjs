@@ -104,6 +104,8 @@ if (process.env.LOAD_CLIENT === "1") {
     count = perRoom * roomCount,
     duration = Number(process.env.LOAD_PHASE_MS || 8000);
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
+  const exitSpreadMs = Number(process.env.LOAD_LOBBY_EXIT_SPREAD_MS || 0);
+  if (!Number.isSafeInteger(exitSpreadMs) || exitSpreadMs < 0) throw Error("Invalid first-exit spread");
   const linkProxy = require("./room-link-proxy.cjs");
   const linkSettings = linkProxy.linkSettings(process.env);
   let relay;
@@ -236,13 +238,25 @@ if (process.env.LOAD_CLIENT === "1") {
   const ask = (payload, driver = drivers[0]) =>
     new Promise((resolve, reject) => {
       const id = ++requestSequence;
+      const cleanup = () => {
+        driver.off("message", receive);
+        driver.off("disconnect", disconnected);
+      };
+      const disconnected = () => {
+        cleanup();
+        reject(Error("Load driver disconnected before replying to " + payload.type));
+      };
       const receive = (m) => {
         if (m.id !== id) return;
-        driver.off("message", receive);
+        cleanup();
         m.error ? reject(Error(m.error)) : resolve(m.result);
       };
+      if (!driver.connected) return disconnected();
       driver.on("message", receive);
-      driver.send({ ...payload, id });
+      driver.once("disconnect", disconnected);
+      driver.send({ ...payload, id }, error => {
+        if (error) { cleanup(); reject(error); }
+      });
     });
   const askAll = (payload) => Promise.all(drivers.map((driver) => ask(payload, driver)));
   const experimentalStepPool = process.env.LOAD_STEP_WORKERS
@@ -250,14 +264,15 @@ if (process.env.LOAD_CLIENT === "1") {
       maxWorkers: Number(process.env.LOAD_STEP_WORKERS), timeoutMs: 2000,
       delta: process.env.LOAD_STEP_DELTA === "1",
       }) : null;
-  let events;
-  if (process.env.LOAD_EVENT || process.env.LOAD_REALISTIC === "1") {
+  let events, jokerDriver;
+  const withJoker = process.env.LOAD_JOKER_PARTY === "1";
+  if (withJoker || process.env.LOAD_EVENT || process.env.LOAD_REALISTIC === "1") {
     const kind = process.env.LOAD_EVENT || "lucky-week";
     if (!["black-friday", "easter-hunt", "ether-alchemy", "lucky-week"].includes(kind)) throw Error("Invalid synthetic event");
     const at = Math.floor(gameNow() / 60000) * 60000;
     events = new (require("../../src/server/events/event-manager").EventManager)({ now: () => at });
     events.apply("fixture", "start", { requestId: randomUUID(), revision: events.data.revision,
-      eventId: require("../../src/server/events/" + kind + "/" + kind).manifest.id });
+      eventId: withJoker ? "joker-and-magician" : require("../../src/server/events/" + kind + "/" + kind).manifest.id });
     events.now = gameNow;
   }
   const app = createGameServer({
@@ -301,6 +316,28 @@ if (process.env.LOAD_CLIENT === "1") {
     testBots: { enabled: withBots, maxActive: 16, boostersEnabled: withBots },
   });
   // Isolated transport experiment only. Live servers keep compression disabled.
+  const dictionaryMode = process.env.LOAD_COMPRESSION;
+  let stateCompression;
+  if (coordinated && (dictionaryMode === "history" || dictionaryMode === "reset")) {
+    const threshold = 512, prefix = '{"type":"state",', start = Buffer.from(prefix);
+    app.wss.options.perMessageDeflate = {
+      clientNoContextTakeover: true, serverNoContextTakeover: dictionaryMode === "reset",
+      serverMaxWindowBits: 13, threshold: 0, concurrencyLimit: 4,
+      zlibDeflateOptions: { level: 1, memLevel: 4 },
+    };
+    stateCompression = { mode: dictionaryMode, eligibleFrames: 0, plainMessages: 0 };
+    app.wss.prependListener("connection", ws => {
+      const send = ws.send;
+      ws.send = function (data, options, callback) {
+        const compress = Buffer.isBuffer(data)
+          ? data.length >= threshold && data.compare(start, 0, start.length, 0, start.length) === 0
+          : typeof data === "string" && data.startsWith(prefix) && Buffer.byteLength(data) >= threshold;
+        if (compress) stateCompression.eligibleFrames++;
+        else stateCompression.plainMessages++;
+        return send.call(this, data, { ...options, compress }, typeof options === "function" ? options : callback);
+      };
+    });
+  }
   if (coordinated && process.env.LOAD_COMPRESSION === "1") {
     app.wss.options.perMessageDeflate = {
       clientNoContextTakeover: true, serverNoContextTakeover: true,
@@ -486,6 +523,17 @@ if (process.env.LOAD_CLIENT === "1") {
     const serverPort = app.httpServer.address().port;
     if (linkSettings) relay = await linkProxy.start(serverPort, linkSettings);
     const url = "ws://127.0.0.1:" + (relay?.port ?? serverPort);
+    if (withJoker) {
+      const rooms = Number(process.env.LOAD_JOKER_ROOMS || 1);
+      const players = Number(process.env.LOAD_JOKER_PLAYERS || 15);
+      if (!Number.isSafeInteger(rooms) || rooms < 1 || rooms > 4)
+        throw Error("Expected one to four isolated boss rooms");
+      const { prepareParty } = require("./mixed-joker-clients.cjs");
+      const members = Array.from({ length: rooms }, (_, i) => prepareParty(profiles,
+        fixture?.tokens.slice(count + lobbyCount + i * players), players)).flat();
+      jokerDriver = fork(path.join(__dirname, "event-peer.cjs"), [], { execArgv: [] });
+      await ask({ type: "join", base: url.replace("ws:", "http:"), members }, jokerDriver);
+    }
     if (lobbyDriver) {
       const tokens = [], profileIds = [];
       for (let i = 0; i < lobbyCount; i++) {
@@ -546,6 +594,7 @@ if (process.env.LOAD_CLIENT === "1") {
         ticket: reservation?.ticket,
         roomId,
         indexInRoom: i % perRoom,
+        firstExitOffsetMs: Math.floor(exitSpreadMs * ((i % perRoom) * roomCount + Math.floor(i / perRoom)) / count),
         token: auth.token,
         profileId: p.id,
         boosters: p.quickSlots,
@@ -648,6 +697,7 @@ if (process.env.LOAD_CLIENT === "1") {
       tickWorkSamples = [];
       lastTick = null;
       delay.reset();
+      if (jokerDriver) await ask({ type: "start" }, jokerDriver);
       gcSamples=[];
       await askAll({ type: "phase", name });
       if (lobbyDriver) await ask({type:"phase",name},lobbyDriver);
@@ -680,10 +730,17 @@ if (process.env.LOAD_CLIENT === "1") {
       const resourceUsage=resources.delta(resourceBefore);
       const link = relay ? linkProxy.interval(linkSettings, linkBefore, await relay.stats()) : null;
       const cpuProfile=stopCpuProfile ? await stopCpuProfile() : null;
-      const [samples, lobby] = await Promise.all([
+      const [samples, lobby, fight] = await Promise.all([
         askAll({ type: "stats" }),
         lobbyDriver ? ask({type:"drain"}, lobbyDriver) : null,
+        jokerDriver ? ask({type:"sample"}, jokerDriver) : null,
       ]);
+      if (fight) {
+        Object.assign(fight, require("./mixed-joker-clients.cjs").resultsFor(profiles, fight.members));
+        fight.roomSizes = [...fight.members.reduce((sizes, { room }) =>
+          sizes.set(room, (sizes.get(room) || 0) + 1), new Map()).values()];
+        delete fight.members;
+      }
       const network = samples.length === 1 ? samples[0] : {
         connections: samples.reduce((sum, sample) => sum + sample.connections, 0),
         drivers: samples.map(sample => sample.driver),
@@ -722,6 +779,8 @@ if (process.env.LOAD_CLIENT === "1") {
         room.parts = living.reduce((sum, p) => sum + simulation.bodies(p).length, 0);
       }
       const row = {
+        ...(stateCompression ? { benchmarkStateCompression: { ...stateCompression } } : {}),
+        ...(fight ? { joker: fight } : {}),
         configuration: { incrementalSettlement: !!profiles.settlementCache,
           gameClockOffsetMs: Number(process.env.LOAD_GAME_OFFSET_MS || 0), seedClockVersion: 2,
           profileWorker: !!profiles.arenaPreparer, stateWorkerCount: app.stateWorkers.lanes.length,
@@ -788,8 +847,14 @@ if (process.env.LOAD_CLIENT === "1") {
         effects: applied,
         ...network,
       };
-      if (process.env.LOAD_REJOIN === "lobby" && phaseIndex === phases.length - 1)
-        row.lobbyDrain = await askAll({ type: "drainReturns" });
+      if (phaseIndex === phases.length - 1) {
+        const [returns, boss] = await Promise.all([
+          process.env.LOAD_REJOIN === "lobby" ? askAll({ type: "drainReturns" }) : null,
+          jokerDriver ? ask({ type: "drain" }, jokerDriver) : null,
+        ]);
+        if (returns) row.lobbyDrain = returns;
+        if (boss) row.jokerDrain = boss;
+      }
       rows.push(row);
       console.log(JSON.stringify(row));
       if (coordinated) process.send({ type: "sample", row });
@@ -809,6 +874,7 @@ if (process.env.LOAD_CLIENT === "1") {
       clearInterval(monitorTimer);
       timer?.();
       clearInterval(inputTimer);
+      if (jokerDriver?.connected) jokerDriver.disconnect();
       for (const driver of drivers) driver.kill();
       lobbyDriver?.kill();
       database?.sync.pause();

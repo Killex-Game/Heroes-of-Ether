@@ -5,7 +5,7 @@ const {createHash} = require("node:crypto");
 const { recover } = require("../../src/server/profiles/profile-journal");
 const receipts = require("../../src/server/profiles/operation-receipts");
 const history = require("../../src/server/profiles/transaction-history");
-function audit(directory) {
+function audit(directory, { unconfirmed = [] } = {}) {
   const output = path.resolve(directory);
   const runs = fs.readdirSync(output).filter(n => /^(local|database)-\d+-\d+$/.test(n));
   let summary, resident;
@@ -96,6 +96,19 @@ function audit(directory) {
   }
   const report = { acknowledged, recovered: acknowledged, duplicates: 0, profiles: profiles.length,
     types, gifts, notices, deposits, created, ...(resident ? { appliedEffects: applied } : {}), validInventoriesAndTransactions: true };
+  if (unconfirmed.length) {
+    const counts = { confirmedDuringClose: 0, committedWithoutReply: 0, noReceipt: 0 };
+    const pendingIds = new Set();
+    for (const { profileId, id } of unconfirmed) {
+      const profile = byId.get(profileId);
+      assert(profile && id && !pendingIds.has(id), "Invalid unconfirmed action");
+      pendingIds.add(id);
+      if (seen.has(id)) counts.confirmedDuringClose++;
+      else if (receipts.read(profile, id) === receipts.MISSING) counts.noReceipt++;
+      else counts.committedWithoutReply++;
+    }
+    report.unconfirmed = counts;
+  }
   if (alchemy) report.alchemy = alchemy.finish(world);
   if (summary.retainedHistory) {
     const bytes = fs.readFileSync(path.join(output, "synthetic-world.json"));

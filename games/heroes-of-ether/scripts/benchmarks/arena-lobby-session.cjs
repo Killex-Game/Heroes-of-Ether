@@ -10,14 +10,15 @@ const { sessionCookie } = require("../../public/shared/platform-contract");
 
 // The ordinary browser leaves its socket after the result screen. A new
 // reservation is necessary even if the next battle is in the same room.
-function lobbySession(client, setup, onFrame) {
+function lobbySession(client, setup, onFrame, onReturn) {
   const base = new URL(setup.url);
   if (base.hostname !== "127.0.0.1" || base.protocol !== "ws:") throw Error("Expected local test arena");
   const origin = base.origin.replace("ws:", "http:");
   const headers = { Cookie: sessionCookie + "=" + setup.token, Origin: origin };
-  const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0,
+  const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0, setupRateLimits: 0,
+    profileReads: 0, catalogDownloads: 0, profileBytes: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
-  let lastLifeId, resultAt, returning = false, closingAfterResult;
+  let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
 
   async function post(path, body) {
     return fetch(origin + path, { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
@@ -26,28 +27,60 @@ function lobbySession(client, setup, onFrame) {
 
   async function enter() {
     const requestId = randomUUID();
+    const loadAt = performance.now();
+    // Both initial entry and revealLobby() load the authenticated player first.
+    const profileResponse = await fetch(origin + "/api/profile", {
+      headers: { ...headers, "X-Killex-Profile": setup.profileId,
+        ...(catalogVersion ? { "X-Killex-Catalog": catalogVersion } : {}) },
+      signal: AbortSignal.timeout(10000),
+    });
+    const text = await profileResponse.text();
+    const snapshot = JSON.parse(text);
+    if (!profileResponse.ok || snapshot.profile?.id !== setup.profileId)
+      throw Error("Lobby profile HTTP " + profileResponse.status + ": " + (snapshot.code || "invalid profile"));
+    if (snapshot.catalog) {
+      catalogVersion = snapshot.catalogVersion;
+      metrics.catalogDownloads++;
+    } else if (!catalogVersion || snapshot.catalogVersion !== catalogVersion) {
+      throw Error("Lobby returned an unknown catalog version");
+    }
+    metrics.profileReads++;
+    metrics.profileBytes += Buffer.byteLength(text);
+    const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
     let socket;
     try {
       const body = { requestId, preferredArenaId: setup.roomId };
       const path = "/api/arena-reservations";
       // Lost HTTP responses use the same request id as the browser retry.
-      const response = await post(path, body).catch(() => post(path, body));
+      let response = await post(path, body).catch(() => post(path, body));
+      // A single loopback source can fill the admission budget while setting
+      // up a large fixture. Record it; in-play re-entry keeps browser behavior.
+      for (let retry = 0; response.status === 429 && !metrics.welcomes && retry < 3; retry++) {
+        const seconds = Number(response.headers.get("Retry-After"));
+        if (!(seconds > 0 && seconds <= 60)) break;
+        metrics.setupRateLimits++;
+        await response.arrayBuffer();
+        await delay(seconds * 1000);
+        response = await post(path, body);
+      }
       const seat = await response.json();
       if (!response.ok) throw Error("Reservation HTTP " + response.status + ": " + (seat.code || seat.error || "unknown"));
       if (!/^arena-[1-9]\d*$/.test(seat.arenaId) || seat.wsPath !== "/ws/" + seat.arenaId || !seat.ticket)
         throw Error("Invalid arena reservation");
+      const reservedAt = performance.now();
       metrics.reservations++;
       client.roomId = seat.arenaId;
       client.sortedIds = client.visibleIds = client.serial = client.x = client.y = undefined;
       client.potionPending = false;
       client.potionLife = undefined;
       socket = new WebSocket(base.origin + seat.wsPath,
-        [process.env.LOAD_PROTOCOL || wire.PROTOCOL, wire.LIFE_PROFILE_PROTOCOL, "ticket." + seat.ticket], { headers });
+        [process.env.LOAD_PROTOCOL || wire.PROTOCOL, ...(wire.LIFE_PROFILE_PROTOCOL ? [wire.LIFE_PROFILE_PROTOCOL] : []),
+          "ticket." + seat.ticket], { headers });
       client.ws = socket;
       return await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(Error("Arena welcome timeout")), 10000);
         const finish = () => clearTimeout(timeout);
-        let welcomed = false;
+        let welcomed = false, welcomedAt;
         socket.once("close", () => {
           finish();
           if (!welcomed) reject(Error("Socket closed before welcome"));
@@ -63,13 +96,17 @@ function lobbySession(client, setup, onFrame) {
           const frame = JSON.parse(raw);
           if (frame.type === "welcome") {
             welcomed = true;
+            welcomedAt = performance.now();
             finish();
             metrics.welcomes++;
             resolve({ playerId: frame.id, roomId: seat.arenaId });
           }
-          if (frame.type === "state" && resultAt !== undefined) {
+          if (welcomed && frame.type === "state" && resultAt !== undefined) {
+            const now = performance.now();
             metrics.returned++;
-            metrics.maxResultToFrameMs = Math.max(metrics.maxResultToFrameMs, performance.now() - resultAt);
+            metrics.maxResultToFrameMs = Math.max(metrics.maxResultToFrameMs, now - resultAt);
+            onReturn({ lobbyProfile: lobbyProfileMs, reservation: reservedAt - requestedAt, welcome: welcomedAt - reservedAt,
+              firstFrame: now - welcomedAt, requestToFrame: now - requestedAt, resultToFrame: now - resultAt });
             resultAt = undefined;
             returning = false;
           }
@@ -91,14 +128,16 @@ function lobbySession(client, setup, onFrame) {
         throw Error("Completed life and delivered profile differ");
       lastLifeId = frame.result.id;
       metrics.results++;
+      const endedAt = client.lastLifeEndAt;
       const old = client.ws;
+      // The browser keeps the arena socket open while the player reads the
+      // result. Queued action replies can still arrive on that connection.
+      await delay(1000);
       closingAfterResult = old;
       const closing = once(old, "close", { signal: AbortSignal.timeout(10000) });
       old.close();
       await closing;
-      // Allow one second to read the result and choose the next arena.
-      await delay(1000);
-      resultAt = client.lastLifeEndAt;
+      resultAt = endedAt;
       await enter();
     } catch (error) {
       metrics.errors++;

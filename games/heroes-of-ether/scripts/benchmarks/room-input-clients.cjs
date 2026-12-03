@@ -2,14 +2,27 @@
 const WebSocket = require("ws"),
   { once } = require("node:events"),
   { randomUUID } = require("node:crypto"),
-  { performance, monitorEventLoopDelay } = require("node:perf_hooks");
+  { performance, monitorEventLoopDelay, createHistogram } = require("node:perf_hooks");
 const driverDelay = monitorEventLoopDelay({ resolution: 10 });
 driverDelay.enable();
 let driverCpu;
 const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
 const wire = require("../../public/shared/arena-wire");
+const playerFields = wire.playerWireFields || wire.unpackPlayerChange;
 const gapContext = require("./state-gap-context.cjs");
 const clients = [];
+// One bounded histogram per phase of re-entry for the entire driver.
+const returnTimings = new Map();
+function recordReturn(timings) {
+  for (const [stage, ms] of Object.entries(timings)) {
+    let hist = returnTimings.get(stage);
+    if (!hist) {
+      hist = createHistogram({ figures: 2 });
+      returnTimings.set(stage, hist);
+    }
+    hist.record(Math.max(1, Math.round(ms * 1000)));
+  }
+}
 const realistic = process.env.LOAD_REALISTIC === "1";
 const voluntaryExitMs = Number(process.env.LOAD_LOBBY_EXIT_MS);
 // Optional bounded samples for offline wire-format comparisons. Synthetic
@@ -57,6 +70,7 @@ process.on("message", async (m) => {
         boosters: m.boosters,
         potion:m.potion,potionPending:false,potionReadyAt:0,
         requests: new Map(),
+        profileId: m.profileId,
         roomId: m.roomId,
         indexInRoom: m.indexInRoom ?? clients.length,
       };
@@ -67,7 +81,10 @@ process.on("message", async (m) => {
         const at = performance.now();
         if (v.type === "welcome") {
           c.playerId = v.id;
-          if (c.lobby && voluntaryExitMs) c.nextExit = at + voluntaryExitMs + c.indexInRoom * 37;
+          if (c.lobby && voluntaryExitMs) {
+            const firstOffset = c.lobby.metrics.welcomes === 1 ? m.firstExitOffsetMs || 0 : 0;
+            c.nextExit = at + voluntaryExitMs + firstOffset + c.indexInRoom * 37;
+          }
           acceptWelcome?.({ playerId: v.id });
         }
         if (v.type === "lifeEnded" && v.result?.id) {
@@ -117,8 +134,8 @@ process.on("message", async (m) => {
           }
         }
         const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
-          (Array.isArray(p) ? wire.resolvePlayerId(p[0], previousIds) : p.id) === c.playerId);
-        const previousSerial = c.serial, me = wire.playerWireFields(ownRow, previousIds);
+          (Array.isArray(p) ? (previousIds ? wire.resolvePlayerId(p[0], previousIds) : p[0]) : p.id) === c.playerId);
+        const previousSerial = c.serial, me = playerFields(ownRow, previousIds);
         if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
         if (me?.x !== undefined) c.x = me.x;
         if (me?.y !== undefined) c.y = me.y;
@@ -147,7 +164,7 @@ process.on("message", async (m) => {
         }
       }
       if (process.env.LOAD_REJOIN === "lobby") {
-        c.lobby = require("./arena-lobby-session.cjs").lobbySession(c, m, receiveFrame);
+        c.lobby = require("./arena-lobby-session.cjs").lobbySession(c, m, receiveFrame, recordReturn);
         result = await c.lobby.enter();
       } else {
         const welcome = new Promise(resolve => { acceptWelcome = resolve; });
@@ -170,8 +187,16 @@ process.on("message", async (m) => {
       result = {
         elapsedMs: performance.now() - begin,
         pendingClients: clients.filter(outstanding).length,
+        pendingTransitions: clients.filter(c => c.lobby.transitioning() || c.nextExit === Infinity).length,
         actionPending: clients.reduce((sum, c) => sum + c.requests.size, 0),
+        ...(process.env.LOAD_ACK_DIR && {
+          unconfirmed: clients.flatMap(c => Array.from(c.requests.keys(), id => ({profileId:c.profileId, id}))),
+        }),
         sessions: clients.map(c => ({...c.lobby.metrics})),
+        returnTimingMs: Object.fromEntries(Array.from(returnTimings, ([stage, hist]) => [stage, {
+          count: hist.count, p50: hist.percentile(50) / 1000, p95: hist.percentile(95) / 1000,
+          p99: hist.percentile(99) / 1000, max: hist.max / 1000,
+        }])),
       };
     } else if (m.type === "phase") {
       phase = m.name;
