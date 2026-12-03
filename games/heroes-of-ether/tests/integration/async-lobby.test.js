@@ -65,9 +65,35 @@ test("HTTP purchase waits for durable staging, rebases and replays without a sec
     assert.deepEqual(f.current().wallet, after);
   } finally { gate.release(); gate.restore(); }
 });
+test("arena entry acknowledges the saved kit after the journal write; old clients can replay it for the full profile", async t => {
+  const f = await fixture(t);
+  const fields = {requestId: randomUUID(), skinId:"forest-spirit", quickSlots:[]};
+  const gate = hold(t, f.store);
+  try {
+    const pending = f.post("/api/profile/loadout", {...fields, response:"arena-entry"});
+    await gate.entered;
+    assert.notEqual(f.saved().skinId, fields.skinId);
+    gate.release();
+    const result = await pending;
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body, {replay:false, savedLoadout:{profileId:f.user.profile.id, revision:f.current().revision}});
+    assert.equal(f.saved().skinId, fields.skinId);
+    const replay = await f.post("/api/profile/loadout", fields);
+    assert.equal(replay.status, 200);
+    assert.equal(replay.body.replay, true);
+    assert.equal(replay.body.profile.skinId, fields.skinId);
+    assert.equal(replay.body.profile.revision, result.body.savedLoadout.revision);
+    assert.deepEqual(replay.body.profile.quickSlots, fields.quickSlots);
+    assert(Buffer.byteLength(JSON.stringify(result.body)) < Buffer.byteLength(JSON.stringify(replay.body)) / 8);
+    const conflict = await f.post("/api/profile/loadout", {...fields, skinId:"moon-dragon", response:"arena-entry"});
+    assert.equal(conflict.status, 409);
+    assert.equal(f.saved().skinId, fields.skinId);
+  } finally { gate.release(); gate.restore(); }
+});
 for (const [route, fields] of [
   ["/api/shop/buy", { boosterId: "candy" }],
   ["/api/profile/loadout", { skinId: "forest-spirit", quickSlots: [] }],
+  ["/api/profile/loadout", { skinId: "forest-spirit", quickSlots: [], response:"arena-entry" }],
 ]) test(`${route} cannot publish if the player joins the arena during the disk write`, async t => {
   const f = await fixture(t), before = structuredClone(f.current()), gate = hold(t, f.store);
   const requestId = randomUUID();

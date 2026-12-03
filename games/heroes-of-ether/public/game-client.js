@@ -682,15 +682,18 @@
     preparingJoin = true;
     refreshJoinControls();
     setLobbyStatus("");
-    let reservation;
+    let reservation, deferredProfile = false;
     try {
       if (!(await window.KillexArenaLandscape.begin())) {
         if (phase === "connecting" && generation === joinGeneration) ui.cancel.click();
         return;
       }
       if (phase !== "connecting" || generation !== joinGeneration) return;
-      await boosterUI.prepareArena();
-      if (phase !== "connecting" || generation !== joinGeneration) return;
+      deferredProfile = (await boosterUI.prepareArena(true)) === null;
+      if (phase !== "connecting" || generation !== joinGeneration) {
+        if (deferredProfile && phase === "lobby") void boosterUI.load(true);
+        return;
+      }
       setLobbyStatus("");
       reservation = await arenaPicker.reserve(clanMemberId);
     } catch (error) {
@@ -700,6 +703,7 @@
         setLobbyStatus(error.message, true);
         if (error.code === "ARENA_TEMPORARILY_CLOSED") arenaPicker?.showClosed(error.message);
         if (!error.serverResponse) waitForServer();
+        if (deferredProfile) void boosterUI.load(true);
       }
       return;
     } finally {
@@ -726,6 +730,7 @@
       transition?.finish(transitionToken);
       waitForServer();
       refreshJoinControls();
+      if (deferredProfile) void boosterUI.load(true);
       setLobbyStatus(
         "Браузер не смог открыть соединение. Проверь адрес игры и запущенный сервер.",
         true,
