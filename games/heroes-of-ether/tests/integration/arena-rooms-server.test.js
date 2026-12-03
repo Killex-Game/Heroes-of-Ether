@@ -96,6 +96,33 @@ async function until(predicate) {
   throw Error("Expected server message was not received");
 }
 
+test("Чтение профиля учитывает присутствующего игрока один раз и сохраняет бронь при полном лобби", async (t) => {
+  const env = await setup(t);
+  const player = env.player();
+  const waiting = env.player();
+  const rooms = env.app.arenaRooms;
+  const reservation = await env.reserve(player);
+  assert.equal(reservation.status, 200);
+  const { maximumArenaPlayers, lobbyReserve } = rooms.directory.policy;
+  for (let i = 1; i < maximumArenaPlayers + lobbyReserve; i++) rooms.enterLobby("lobby-" + i);
+  const refresh = t.mock.method(rooms, "refresh");
+
+  const profile = await env.api(player, "/api/profile");
+  assert.equal(profile.status, 200);
+  assert.equal(profile.body.profile.id, player.profile.id);
+  assert.equal(refresh.mock.callCount(), 1);
+  const seat = rooms.directory.players.get(player.profile.id);
+  assert.equal(seat.state, "reserved");
+  assert.equal(seat.ticket, reservation.body.ticket);
+
+  const profileCount = Object.keys(env.profiles.data.profiles).length;
+  assert.equal((await env.api(waiting, "/api/profile")).status, 503);
+  assert.equal((await env.api(null, "/api/profile")).status, 503);
+  assert.equal(Object.keys(env.profiles.data.profiles).length, profileCount);
+  assert.equal(rooms.directory.players.has(waiting.profile.id), false);
+  await env.connect(player, reservation.body);
+});
+
 test("Продолжение жизни не строит внеочередной снимок соседней комнаты", async (t) => {
   const env = await setup(t);
   const actor = await env.join(env.player(), "arena-1");

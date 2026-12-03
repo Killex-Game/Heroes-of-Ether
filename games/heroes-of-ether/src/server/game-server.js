@@ -1068,13 +1068,19 @@ function createGameServer({
         if (req.url === "/api/profile" && req.method === "GET") {
           if (!visitor && req.headers["x-killex-profile"])
             throw new BoosterError("Не удалось восстановить сеанс. Разреши cookie для игры и обнови страницу.", 401);
-          if (!profiles.find(sessionToken(req))) limitRequest(req, "registration");
-          if (!arenaRooms.hasLobbySpace(visitor?.id))
-            throw new BoosterError("Сервер заполнен, попробуйте позже", 503);
+          // Authenticated visitors already passed enterLobby in this request.
+          // Check capacity before creating a profile for a new session.
+          if (!visitor) {
+            limitRequest(req, "registration");
+            if (!arenaRooms.hasLobbySpace())
+              throw new BoosterError("Сервер заполнен, попробуйте позже", 503);
+          }
           const opened = profiles.open(sessionToken(req));
-          arenaRooms.enterLobby(opened.profile.id);
-          if (!eventViews.current(opened.profile.id)) presence.touch(opened.profile.id);
-          registrationCleanup.touch(opened.profile.id);
+          if (opened.profile.id !== visitor?.id) {
+            arenaRooms.enterLobby(opened.profile.id);
+            if (!eventViews.current(opened.profile.id)) presence.touch(opened.profile.id);
+            registrationCleanup.touch(opened.profile.id);
+          }
           opened.profile.online = true;
           if (opened.created)
             res.setHeader(
