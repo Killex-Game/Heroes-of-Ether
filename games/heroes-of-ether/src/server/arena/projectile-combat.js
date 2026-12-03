@@ -6,8 +6,32 @@ const gifts = require("../profiles/gift-effects");
 const arenaPets = require("../pets/arena-pets");
 const accessories = require("../../../public/shared/accessory-catalog");
 const accessoryPassives = require("./accessory-passives");
+const foodPickupIndex = require("./food-pickup-index");
 const vortexRadius = (part) => part.radius + Math.min(240, 100 + part.radius * 0.6);
 const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
+
+// Consecutive vortices move food, but cannot change its order, size or radius.
+// The index describes the initial positions. Expand the next query by the
+// total distance an orb could have travelled since that index was built.
+function vortexFoodCandidates(batch, arena, sources, radii, travel) {
+  if (!batch || batch.index === null) return;
+  const cellSize = 256;
+  if (!batch.index || batch.drift >= cellSize) {
+    batch.index = foodPickupIndex.forBoundedRoom(arena, cellSize) || null;
+    batch.drift = 0;
+  }
+  const margin = batch.drift + 1;
+  batch.drift += Math.abs(travel);
+  if (!batch.index) return;
+  const regions = [];
+  for (let i = 0; i < sources.length; i++) {
+    const { x, y } = sources[i], radius = radii[i] + margin;
+    if (!(x >= 0 && x <= arena.world.width && y >= 0 && y <= arena.world.height &&
+        radius >= 0 && radius + batch.index.largestRadius < cellSize * 30)) return;
+    regions.push({ x, y, radius });
+  }
+  return batch.index.queryOrdinals(regions, batch.found);
+}
 
 function launchDirection(player,booster,aimX,aimY,bodies){
   // Mines are thrown behind movement; standing still uses the opposite aim direction.
@@ -683,8 +707,13 @@ class Combat {
     this.contacts = [];
     this.flyingBlades.length = 0;
     const keep = [];
+    let previousVortex = false, vortexFood = null;
     for (const shot of this.shots) {
       const booster = shot.effectBooster || shot.petBooster || this.arena.boosters.get(shot.boosterId);
+      if (booster.kind !== "vortex") {
+        previousVortex = false;
+        vortexFood = null;
+      }
       if (booster.kind === "laser") {
         if (require("./event-specials").laser(this, shot, now)) keep.push(shot);
         continue;
@@ -701,7 +730,10 @@ class Combat {
         const areaUntil = shot.landsAt + booster.durationMs;
         const dt = Math.max(0, Math.min(now, areaUntil) - shot.areaLastAt) / 1000;
         shot.areaLastAt = Math.min(now, areaUntil);
-        this.vortex(shot, dt, now);
+        if (previousVortex && !vortexFood && this.arena.ether.length >= 256)
+          vortexFood = { drift: 0, found: [] };
+        this.vortex(shot, dt, now, vortexFood);
+        previousVortex = true;
         if (now < areaUntil) keep.push(shot);
         continue;
       }
@@ -903,7 +935,7 @@ class Combat {
     }
     return true;
   }
-  vortex(shot, dt, now) {
+  vortex(shot, dt, now, foodBatch = null) {
     this.hitBounds?.clear();
     const owner = this.alive(shot.ownerId, shot.ownerLife);
     if (!owner || dt <= 0) return;
@@ -950,11 +982,12 @@ class Combat {
       }
       return source;
     };
+    const pullDistance = (shot.effectBooster?.pullSpeed ?? 200) * dt;
     const move = (part, destination) => {
       if (!destination) return;
       const distance = Math.hypot(destination.x - part.x, destination.y - part.y);
       if (!distance) return;
-      const ratio = Math.min(1, ((shot.effectBooster?.pullSpeed ?? 200) * dt) / distance);
+      const ratio = Math.min(1, pullDistance / distance);
       part.x += (destination.x - part.x) * ratio;
       part.y += (destination.y - part.y) * ratio;
     };
@@ -1030,7 +1063,13 @@ class Combat {
       }
       this.arena.syncParts(p);
     }
-    for (const food of this.arena.ether) move(food, nearestSource(food));
+    const food = this.arena.ether;
+    const candidates = vortexFoodCandidates(foodBatch, this.arena, sources, radii, pullDistance);
+    if (candidates) {
+      for (const index of candidates) move(food[index], nearestSource(food[index]));
+    } else {
+      for (const orb of food) move(orb, nearestSource(orb));
+    }
   }
   snapshot() {
     const rows = [];

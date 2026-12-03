@@ -441,6 +441,31 @@ test("Вихрь двигает природную еду из fillEther, вкл
   assert.equal(arena.ether[0].x, 4900);
   assert.equal(p.mass, 10);
 });
+test("Последовательные Вихри находят частицу, пересёкшую границу ячеек в том же шаге", () => {
+  function simulate(indexed, largeOrb) {
+    const { arena, a, b } = scene(100);
+    const c = arena.addPlayer(0, "third-owner");
+    for (const [p, x] of [[a, 3500], [b, 600], [c, 690]]) {
+      Object.assign(p, { x, y: 5000, level: 121, radius: 32, protectedUntil: 0 });
+      launch(arena, p, "vortex");
+      p.protectedUntil = 90000;
+    }
+    arena.ether = Array.from({ length: 256 }, (_, i) => ({
+      id: "orb" + i, x: i ? 6000 + i : 510, y: 5000, radius: i && largeOrb ? 300 : 5,
+    }));
+    if (!indexed) {
+      const vortex = arena.combat.vortex.bind(arena.combat);
+      arena.combat.vortex = (shot, dt, now) => vortex(shot, dt, now);
+    }
+    arena.combat.update(5300);
+    return arena.ether;
+  }
+  for (const largeOrb of [false, true]) {
+    const actual = simulate(true, largeOrb);
+    assert.equal(actual[0].x, 630);
+    assert.deepEqual(actual, simulate(false, largeOrb));
+  }
+});
 test("Губка снимает ожидание, не переносит части и не обходит неподвижность Паутины", () => {
   const { arena, a, b } = scene();
   hit(arena, a, b, "rocket");

@@ -72,7 +72,7 @@ class FoodPickupIndex {
     return result;
   }
 }
-function forRoom(room, size) {
+function forBoundedRoom(room, size) {
   const columns = Math.floor(room.world.width / size) + 1;
   const rows = Math.floor(room.world.height / size) + 1;
   if (columns > 0 && rows > 0 && columns * rows <= 4096 && room.ether.length <= 65536) {
@@ -83,6 +83,8 @@ function forRoom(room, size) {
     }
     if (grid.rebuild(room.ether)) return grid;
   }
-  return new CircleIndex(room.ether, size, false, 5.5);
 }
-module.exports = { forRoom };
+function forRoom(room, size) {
+  return forBoundedRoom(room, size) || new CircleIndex(room.ether, size, false, 5.5);
+}
+module.exports = { forRoom, forBoundedRoom };
