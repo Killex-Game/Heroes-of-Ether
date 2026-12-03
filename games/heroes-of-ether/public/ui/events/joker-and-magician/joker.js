@@ -340,14 +340,22 @@
     if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
     if(JokerWire.foodOrderProtocol)protocols.push(JokerWire.foodOrderProtocol);
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
+    if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     chat.start(state.id);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
     const connectedRoom=state.room;
-    let roster=null, wireState=null, etherMap=[], previousMask=null, finished=false;
+    let roster=null, rosterText=null, wireState=null, etherMap=[], previousMask=null, finished=false;
     socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){finished=true;exitArena();refresh();return;}
-      if(m.roster){roster=m.roster;if(!m.keepWireState)wireState=null;return;}
+      if(m.roster){roster=m.roster;rosterText=null;if(!m.keepWireState)wireState=null;return;}
+      if(m.rosterEdit){
+        if(!roster || !wireState){socket.close();return;}
+        rosterText=JokerWire.applyRosterEdit(rosterText ?? JSON.stringify(roster),m.rosterEdit);
+        try {roster=rosterText && JSON.parse(rosterText);} catch {roster=null;}
+        if(!Array.isArray(roster))socket.close();
+        return;
+      }
       if(m.battleUpdate){
         wireState=JokerWire.readUpdate(m.battleUpdate,wireState);
         if(!wireState || !roster){socket.close();return;}

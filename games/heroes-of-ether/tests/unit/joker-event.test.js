@@ -265,6 +265,11 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
       send(text){
         const msg=JSON.parse(text);
         if(msg.roster){this.receivedRoster=msg.roster;this.kept=!!msg.keepWireState;if(!this.kept)this.state=null;}
+        if(msg.rosterEdit){
+          assert(this.editsRoster && this.state);
+          this.receivedRoster=JSON.parse(wire.applyRosterEdit(JSON.stringify(this.receivedRoster),msg.rosterEdit));
+          this.editCount=(this.editCount||0)+1;
+        }
         if(msg.battleUpdate){
           this.update=msg.battleUpdate;
           this.state=wire.readUpdate(this.update,this.state);
@@ -274,7 +279,7 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
       }};
   }
   const first=client(),second=client(),peers=new Map([[a.id,first],[b.id,second]]);
-  second.motionJoker=true;
+  second.motionJoker=true;second.editsRoster=true;
   function send(at){
     JokerEvent.prototype.send.call({peers},room,{now:at},true);
     const expected=wire.pack(room.view(at));
@@ -299,6 +304,19 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   assert.equal(second.update.motion,undefined);
   room.split(a,1400);
   send(1400);
+  assert.equal(second.editCount,1);
+  a.name="Север ❄️🐿️";
+  send(1410);
+  assert.equal(second.receivedRoster[0].name,a.name);
+  second.bufferedAmount=65536;
+  a.name="Север 🐾";
+  send(1420);
+  const sentEdits=second.editCount;
+  second.bufferedAmount=0;
+  send(1430);
+  assert.equal(second.editCount,sentEdits);
+  assert.equal(second.kept,false);
+  assert.equal(second.receivedRoster[0].name,a.name);
   assert(first.kept);
   peers.set(b.id,client(false));
   send(1500);
