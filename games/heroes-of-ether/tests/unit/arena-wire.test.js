@@ -235,6 +235,36 @@ test("sparse frames preserve cached shots, hazards, food and reliable presentati
   assert(after.buffers.reduce((n, b) => n + b.length, 0) < before.buffers.reduce((n, b) => n + b.length, 0));
 });
 
+test("room headers follow the last delivered frame, including changed and removed map fields", () => {
+  const legacy = client(wire.SPARSE_FRAME_PROTOCOL), modern = client(wire.ROOM_HEADER_PROTOCOL);
+  const late = client(wire.ROOM_HEADER_PROTOCOL);
+  const meta = { serverVersion: "0.6.0", backgroundId: "snow", world: { width: 4800, height: 3200 } };
+  const headers = [meta, meta, { ...meta, backgroundId: "night" }, meta, { ...meta, world: { width: 6200, height: 4200 } },
+    { world: { width: 6200, height: 4200, layers: [1, 2] }, backgroundId: null }, {}];
+  for (const [i, header] of headers.entries()) {
+    const frame = { ...state(i + 1, []), ...header, extension: { i } };
+    for (const peer of [legacy, modern]) {
+      peer.ws.bufferedAmount = i === 2 ? 100000 : 0;
+      peer.stream.publish(frame);
+      peer.stream.acknowledge(peer.stream.sequence);
+    }
+    assert.deepEqual(modern.packets.at(-1), legacy.packets.at(-1));
+    const raw = JSON.parse(modern.buffers.at(-1));
+    if (i === 1 || i === 3) assert.equal(raw.h, 0);
+    if (i === 3) {
+      late.stream.publish(frame);
+      assert.equal(late.packets[0].backgroundId, "snow");
+      assert.deepEqual(late.packets[0].world, meta.world);
+      assert.notEqual(JSON.parse(late.buffers[0]).h, 0);
+    }
+    if (i === 4) assert.equal(raw.h.w, 6200);
+  }
+  assert.deepEqual(modern.packets[0].world, meta.world);
+  assert(!Object.hasOwn(modern.packets.at(-1), "world"));
+  assert.throws(() => new wire.Decoder().decode({ q: 2, h: 0, c: 0 }), /Missing arena header/);
+  assert.throws(() => modern.decoder.decode({ q: 2, h: 0, c: 0, stateReset: true }), /Missing arena header/);
+});
+
 test("gift avatar extensions switch and expire through v8 and v10 deltas without changing equipped skin", () => {
   for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL]) {
     const c=client(protocol);let tick=0;

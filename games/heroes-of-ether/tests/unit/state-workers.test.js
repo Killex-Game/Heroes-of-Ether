@@ -168,7 +168,7 @@ test("room isolation, legacy compatibility, backpressure and invalid ACKs", asyn
   assert.equal(b.raw.at(-1).tick, 104);
   assert.deepEqual(a.raw.at(-1).events.map(e => e.tick), [5, 6]);
 });
-for (const protocol of [wire.PROTOCOL, wire.SPARSE_FRAME_PROTOCOL])
+for (const protocol of [wire.PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.ROOM_HEADER_PROTOCOL])
 test(`worker crash resumes the same connection with a complete reset, without stale entities (${protocol})`, async t => {
   const errors = [], pool = new ArenaStateWorkers({ maxWorkers: 1, packedFood: true, onError: e => errors.push(e) });
   t.after(() => pool.close());

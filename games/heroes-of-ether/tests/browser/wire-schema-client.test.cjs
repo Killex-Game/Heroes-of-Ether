@@ -1,13 +1,16 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict"),{once}=require("node:events");
 const engines=require("playwright-core"),{createGameServer}=require("../../src/server/game-server");
+const {Arena, radiusForMass}=require("../../src/server/arena/arena-simulation");
 const output=process.env.WIRE_BROWSER_OUTPUT||path.resolve(__dirname,"../artifacts/wire-schema");fs.mkdirSync(output,{recursive:true});
 (async()=>{const report=[];
 for(const engine of ["chromium","firefox","webkit"]){
  const browser=await engines[engine].launch({headless:true,...(engine==="chromium"?{channel:"chrome"}:{})});
  try{
  for(const mobile of [false,true]){
-  const app=createGameServer({testBots:{enabled:false}});
+  const arena=new Arena();
+  arena.chooseSpawn=()=>({x:arena.world.width/2,y:arena.world.height/2});
+  const app=createGameServer({arena,testBots:{enabled:false}});
   try {
   app.httpServer.listen(0,"127.0.0.1");await once(app.httpServer,"listening");const url="http://127.0.0.1:"+app.httpServer.address().port;
   const auth=app.profiles.open(),p=app.profiles.find(auth.token);p.name="Проверка сети";p.personal={nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
@@ -49,22 +52,28 @@ for(const engine of ["chromium","firefox","webkit"]){
   const room = [...app.rooms.values()].find(room => [...room.arena.players.values()].some(player => player.profileId === p.id));
   const actor = [...room.arena.players.values()].find(player => player.profileId === p.id);
   assert(actor, "The client joined an arena with its own profile");
+  assert.equal(room.arena,arena);
+  assert.equal(arena.players.size,1);
   // Keep the launch area clear so a random thorn cannot consume the mine before it is observed.
   const hazards=room.arena.hazards;
   hazards.items=hazards.items.filter(h=>Math.hypot(h.x-actor.x,h.y-actor.y)>1100);
   hazards.nextAt=Infinity;
   actor.effects.speed = performance.now() + 30000;
   actor.mass = 4000;
-  actor.radius = require("../../src/server/arena/arena-simulation").radiusForMass(actor.mass);
+  actor.radius = radiusForMass(actor.mass);
   actor.protectedUntil = 0;
-  const aim = {aimX: actor.x + 50, aimY: actor.y + 50};
+  actor.stopped = true;
+  actor.moveDirection = null;
+  actor.targetX = actor.x;
+  actor.targetY = actor.y;
+  const aim = {aimX: actor.x + 250, aimY: actor.y};
   for (const id of ["vortex","mine"])
     room.arena.combat.prepare(actor, room.arena.boosters.get(id), aim, performance.now())();
   await page.waitForFunction(() => window.__wire.initialShots);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
   await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").SPARSE_FRAME_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").ROOM_HEADER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
   } finally {await app.close();}
  }

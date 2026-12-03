@@ -498,7 +498,7 @@ function encodeShared(snapshot, foodEncoder) {
   delete compact.players;
   delete compact.projectiles;
   delete compact.hazards;
-  const core = JSON.stringify(compact).slice(0, -1);
+  let core;
   const shots = (snapshot.projectiles || []).map(encodeEntity);
   const hazards = (snapshot.hazards || []).map(encodeEntity);
   const projections = (snapshot.players || []).map(playerProjection);
@@ -510,7 +510,7 @@ function encodeShared(snapshot, foodEncoder) {
     },
     get compact() {
       return (
-        core +
+        this.core +
         ',"projectiles":[' +
         shots.map((x) => x.json).join(",") +
         '],"hazards":[' +
@@ -518,7 +518,24 @@ function encodeShared(snapshot, foodEncoder) {
         "]"
       );
     },
-    core,
+    get core() { return core ??= JSON.stringify(compact).slice(0, -1); },
+    // Keep a single pair of encoded strings per room snapshot, shared by every camera.
+    headerFrame() {
+      if (this.headerFields) return this.headerFields;
+      const { serverVersion, backgroundId, world, playerCount, ...frame } = compact;
+      frame.c = playerCount;
+      const header = {};
+      if (typeof serverVersion === "string") header.v = serverVersion;
+      else frame.serverVersion = serverVersion;
+      if (typeof backgroundId === "string") header.b = backgroundId;
+      else frame.backgroundId = backgroundId;
+      if (world && Number.isFinite(world.width) && Number.isFinite(world.height) && Object.keys(world).length === 2) {
+        header.w = world.width;
+        header.h = world.height;
+      } else frame.world = world;
+      const metadata = JSON.stringify(header), prefix = JSON.stringify(frame).slice(0, -1) + ',"h":';
+      return this.headerFields = { metadata, first: prefix + metadata, repeat: prefix + "0" };
+    },
     shots,
     hazards,
     views: new Map(),
@@ -539,7 +556,7 @@ function encodeView(source, view, privateHud = false) {
   let encoded = source.views.get(key);
   if (encoded) return encoded;
   encoded = {
-    core: source.core,
+    get core() { return source.core; },
     shots: view ? visibleRows(source.shots, view.projectiles, source.selections.shots) : source.shots,
     hazards: view ? visibleRows(source.hazards, view.hazards, source.selections.hazards) : source.hazards,
     get compact() {
@@ -795,7 +812,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.sparseFrame = ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
+    this.roomHeader = ws.protocol === wire.ROOM_HEADER_PROTOCOL;
+    this.sparseFrame = this.roomHeader || ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
     this.projectileAreas = this.sparseFrame || ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
     this.entityOrder = this.projectileAreas || ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
     this.groupedMotion = this.entityOrder || ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
@@ -905,6 +923,9 @@ class ArenaStateStream {
     if (this.presentationOnly && view)
       payload = visibleEventPayload(payload, encoded.players, this.players);
     const ranks = encoded ? [rankingFor(packet.leaderboard), rankingFor(packet.clanLeaderboard)] : [];
+    const headerFrame = this.roomHeader ? source.headerFrame() : null;
+    const fullHeader = headerFrame && (packet.stateReset || this.sentHeader !== headerFrame.metadata);
+    if (headerFrame) this.sentHeader = headerFrame.metadata;
     let cache, cacheKey;
     if (encoded && !(this.privateHud && this.ws.playerId)) {
       // Legacy peers and spectators can share the final packet. Personal HUDs
@@ -917,7 +938,7 @@ class ArenaStateStream {
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
         (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13) | (Number(this.sparseFrame) << 14);
-      cacheKey = format + ":" + (this.sequence + 1) + ":" +
+      cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0)) + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
       if (cached) {
@@ -934,7 +955,8 @@ class ArenaStateStream {
     if (encoded) {
       const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema, this.relativeFood);
       this.inFlight = ++this.sequence;
-      const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
+      const common = headerFrame ? (fullHeader ? headerFrame.first : headerFrame.repeat)
+        : this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
       const pieces = [Buffer.from(this.sparseFrame && foodWire === emptyFoodWire ? common : common + "," + foodWire)];
       if (this.compact) {
         const motion = this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;

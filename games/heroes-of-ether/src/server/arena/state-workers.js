@@ -330,7 +330,7 @@ class ArenaStateWorkers {
     };
   }
   createStream(roomId, ws, send) {
-    if (!this.maxWorkers || this.closed || ![wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PRIVATE_STATE_PROTOCOL].includes(ws.protocol))
+    if (!this.maxWorkers || this.closed || ![wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PRIVATE_STATE_PROTOCOL].includes(ws.protocol))
       return new ArenaStateStream(ws, send, this.now);
     let room = this.rooms.get(roomId);
     if (!room && this.maxRooms && this.rooms.size >= this.maxRooms) {

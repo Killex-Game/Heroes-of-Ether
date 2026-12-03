@@ -18,6 +18,7 @@
   const ENTITY_ORDER_PROTOCOL = platform.stateProtocol(15);
   const PROJECTILE_AREA_PROTOCOL = platform.stateProtocol(16);
   const SPARSE_FRAME_PROTOCOL = platform.stateProtocol(17);
+  const ROOM_HEADER_PROTOCOL = platform.stateProtocol(18);
   const LIFE_PROFILE_PROTOCOL = "arena-life-profile-v1";
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
@@ -489,7 +490,19 @@
       // q identifies a v17 frame. Empty sections still describe the current room.
       const sparse = Object.hasOwn(packet, "q");
       if (sparse) {
-        const { q, ...full } = packet;
+        const { q, h, c, ...full } = packet;
+        if (h !== undefined && c !== undefined) {
+          if (h !== 0) this.roomHeader = h;
+          else if (!this.roomHeader || full.stateReset) throw Error("Missing arena header");
+          full.playerCount = c;
+          const header = this.roomHeader;
+          if (header.v !== undefined) full.serverVersion = header.v;
+          if (header.b !== undefined) full.backgroundId = header.b;
+          if (header.w !== undefined) full.world = { width: header.w, height: header.h };
+        } else {
+          if (h !== undefined) full.h = h;
+          if (c !== undefined) full.c = c;
+        }
         full.stateSequence = q;
         full.events ??= [];
         full.audioEvents ??= [];
@@ -597,5 +610,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

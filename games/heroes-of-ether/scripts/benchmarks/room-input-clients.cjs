@@ -107,7 +107,7 @@ process.on("message", async (m) => {
           // actual packets and ACKs them, but does not render/decode 35 entire worlds
           // on the same two CPU cores as the server under test.
           let previousIds;
-          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL || c.ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
+          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL || c.ws.protocol === wire.SPARSE_FRAME_PROTOCOL || c.ws.protocol === wire.ROOM_HEADER_PROTOCOL;
           if ((usesTimers || c.ws.protocol === wire.PLAYER_REF_PROTOCOL) && v.playersDelta) {
             if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
             if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
