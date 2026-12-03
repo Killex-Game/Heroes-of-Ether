@@ -9,6 +9,7 @@ const { createGameServer } = require("../../src/server/game-server");
 const { awardTitles } = require("../../src/server/progression/title-chest-rewards");
 const { loginRewardDay } = require("../../src/server/accounts/account-benefits");
 const workshop = require("../../src/server/events/winter-bustle/workshop");
+const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 
 async function visit(app, browser, url, run, width, height) {
   const context = await browser.newContext({
@@ -34,6 +35,7 @@ async function visit(app, browser, url, run, width, height) {
     hero.wallet.coins = 400;
     hero.wallet.bucks = 400;
     require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(hero, 100);
+    for (const [id,item] of BOOSTERS) if (item.ready) hero.inventory[id] = 1400;
     hero.inventory.hook = 100;
     hero.inventory.snowball = 10;
     hero.quickSlots = ["snowball"];
@@ -129,7 +131,7 @@ async function visit(app, browser, url, run, width, height) {
       return result;
     });
     assert.deepEqual(obscured, [], "Spruce artwork must leave lobby text readable");
-    const coversGarland = await page.locator(".player-progress").evaluate(node => {
+    const coversGarland = await page.locator(".progress-experience").evaluate(node => {
       const edge = node.getBoundingClientRect();
       const from = edge.left + edge.width * .72, to = edge.left + edge.width * .9;
       const y = edge.top + 2 + 6 * Math.max(.46, Math.min(1, innerWidth / 1680));
@@ -154,8 +156,11 @@ async function visit(app, browser, url, run, width, height) {
     assert(trimmed.every(Boolean), "All three balances and all three buttons have non-interactive winter trim");
     const snowOnly = await page.locator("#walletStatus .sf-currency, #accountButton, #rouletteButton").evaluateAll(nodes =>
       nodes.every(node => {
-        const images = getComputedStyle(node, "::after").backgroundImage;
-        return images.includes("/drift") && !images.includes("/sprig-");
+        const drift = getComputedStyle(node, "::after");
+        const rim = node.classList.contains("sf-currency") ? parseFloat(getComputedStyle(node, "::before").top) : 0;
+        const top = parseFloat(drift.top) + new DOMMatrixReadOnly(drift.transform).m42;
+        return drift.backgroundImage.includes("/drift") && !drift.backgroundImage.includes("/sprig-") &&
+          top < rim && top + parseFloat(drift.height) > rim;
       }));
     assert(snowOnly, "Balances, Status and Roulette show snow only");
     for (const button of await page.locator("#walletStatus .currency-add, #playButton, #accountButton").all()) {
@@ -166,11 +171,34 @@ async function visit(app, browser, url, run, width, height) {
       }), "Winter trim must leave the control clickable");
     }
     await page.evaluate(() => scrollTo(0,0));
-    await page.locator("#winterShortcut").click();
+    const wrongArt = [];
+    const recordArt = request => {
+      if (request.resourceType() === "image" && /\/assets\/(?:events\/joker\/|characters\/(?:joker|magician)\/|profile\/gifts\/event-v1\/joker-mask)/.test(new URL(request.url()).pathname))
+        wrongArt.push(new URL(request.url()).pathname);
+    };
+    page.on("request", recordArt);
+    let releaseWorkshop, requestedWorkshop;
+    const delayed = new Promise(resolve => { releaseWorkshop = resolve; });
+    const requested = new Promise(resolve => { requestedWorkshop = resolve; });
+    await page.route("**/winter-bustle/workshop.js*", async route => {
+      requestedWorkshop();
+      await delayed;
+      await route.continue();
+    }, {times: 1});
+    try {
+      await page.locator("#winterShortcut").click();
+      await requested;
+      const loading = page.locator(".winter-entry[open]");
+      assert.equal(await loading.locator("h2").innerText(), "Зимняя суета");
+      assert(await loading.evaluate(node => node.contains(document.elementFromPoint(innerWidth/2, innerHeight/2))));
+    } finally { releaseWorkshop(); }
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
     await frame.locator("#winterFir").evaluate((image) => image.decode());
+    await page.locator(".winter-entry[open]").waitFor({state:"hidden"});
+    assert.deepEqual(wrongArt, [], "Winter must never load Joker artwork");
+    page.off("request", recordArt);
     const headings = await frame.locator("#lobby h1, #lobby h2, .winter-portal strong").evaluateAll(nodes =>
       nodes.filter(node => node.getClientRects().length).map(node => getComputedStyle(node).fontFamily));
     assert(headings.length > 0 && headings.every(font => !/Georgia|(?:^|,\s*)serif(?:$|,)/i.test(font)));
@@ -204,6 +232,27 @@ async function visit(app, browser, url, run, width, height) {
     }
     await frame.locator('[data-toy="snowman"]').click();
     await craft.click();
+    const picker = frame.locator("#winterIngredients");
+    assert(await picker.locator(".winter-material").count() >= 30);
+    for (const size of (compact ? [{width:320,height:568}, {width,height}] :
+        [{width:844,height:390}, {width,height}])) {
+      await page.setViewportSize(size);
+      await picker.evaluate(node => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const layout = await picker.evaluate(node => {
+        const list = node.querySelector(".winter-materials"), submit = node.querySelector("footer button");
+        const dialog = node.getBoundingClientRect(), head = node.querySelector("header").getBoundingClientRect();
+        const footer = submit.getBoundingClientRect(), box = list.getBoundingClientRect();
+        list.scrollTop = list.scrollHeight;
+        const end = list.lastElementChild.getBoundingClientRect();
+        const reachable = end.bottom <= box.bottom + 2;
+        list.scrollTop = 0;
+        return {fits:dialog.top >= 0 && dialog.bottom <= innerHeight && head.top >= dialog.top &&
+          footer.bottom <= dialog.bottom && box.bottom <= footer.top && list.scrollWidth <= list.clientWidth + 1,
+          reachable, columns:getComputedStyle(list).gridTemplateColumns.split(" ").length};
+      });
+      assert(layout.fits && layout.reachable, JSON.stringify({size,layout}));
+      assert.equal(layout.columns, size.width < 575 ? 1 : size.width < 900 ? 2 : 3);
+    }
     for (let i = 0; i < 10; i++) await frame.getByRole("button", { name: "Добавить Крюк" }).click();
     await frame.getByRole("button", { name: "Создать снеговика" }).click();
     await frame.locator("#winterIngredients").waitFor({ state: "hidden" });

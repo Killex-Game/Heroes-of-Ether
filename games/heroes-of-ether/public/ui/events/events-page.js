@@ -214,11 +214,15 @@
       const event=this.profile?.event, now=window.KillexAppearance?.now?.()??Date.now();
       const winter = event?.contentPack==="winter-bustle-v1" && event.startsAt<=now && now<event.endsAt;
       this.winterShortcut.hidden=!winter;
-      this.winterActive=winter;
-      if (winter) {
-        this.winterShortcut.firstElementChild.src="assets/events/winter-bustle/toy-1.webp";
-        window.JokerTransition.prepareWinter().then(()=>window.KillexWinterDecor?.setActive(this.winterActive)).catch(()=>{});
-      } else window.KillexWinterDecor?.setActive(false);
+      if (this.winterActive !== winter) {
+        this.winterActive=winter;
+        if (winter) {
+          this.winterShortcut.firstElementChild.src="assets/events/winter-bustle/toy-1.webp";
+          window.JokerTransition.prepareWinter()
+            .then(()=>window.KillexWinterDecor?.setActive(this.winterActive === true))
+            .catch(()=>{ if (this.winterActive) this.winterActive=undefined; });
+        } else window.KillexWinterDecor?.setActive(false);
+      }
       clearTimeout(this.winterBoundary);
       if (event?.contentPack==="winter-bustle-v1") {
         const next=event.startsAt>now?event.startsAt:event.endsAt;

@@ -7,7 +7,7 @@ const {defaults,battleWeapons} = require("../../runtime/game-mechanics");
 const WIDTH = Math.round(sandbox.width*33/34), HEIGHT = Math.round(sandbox.height*33/34), HP = defaults.jokerHealth;
 const ELIXIR = Object.freeze({ count: 8, max: 5, respawn: 8000 });
 const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require("../../arena/arena-simulation");
-const ETHER_COLS = 24, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
+const ETHER_COLS = 20, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
 const {catalogFor} = require("../../boosters/arena-booster-rules");
 const { BOOSTERS, BoosterError } = require("../../boosters/booster-catalog");
 const SHOTS = require("./joker-weapons");

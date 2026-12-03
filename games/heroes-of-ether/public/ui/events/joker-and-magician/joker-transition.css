@@ -24,6 +24,21 @@ dialog.joker-event-layer[open] {
 }
 .joker-event-layer iframe {display:block;width:100%;height:100%;border:0;}
 
+/* Available on the first click, including while the seasonal stylesheet is in flight. */
+dialog.joker-transition.winter-entry[open], body[data-joker-entry][data-winter] {
+  color: #29483c;
+  background: radial-gradient(ellipse at 50% 44%, #fff6e7, #f9ead9 57%, #e9c9b5);
+}
+.winter-entry::backdrop {background: #f9ead9;}
+.winter-entry .joker-loading-center h2 {font-family: Inter, Arial, sans-serif;}
+.winter-entry .joker-loading-center p {color: #675742;}
+.winter-entry .joker-loading-cards {width: min(32vw, 132px); height: auto;}
+.winter-entry svg {display: block; width: 100%;}
+.winter-tree-stroke {fill: none; stroke: #346a52; stroke-linecap: round; stroke-width: 4; stroke-dasharray: 1; animation: winter-tree-draw 1.35s ease-out both;}
+@keyframes winter-tree-draw {from {stroke-dashoffset: 1;} to {stroke-dashoffset: 0;}}
+@media (prefers-reduced-motion: reduce) {.winter-tree-stroke {animation: none;}}
+body[data-winter] #lobby > :is(.event-title, .event-board) {display: none;}
+
 /* The opaque event dialog owns the viewport. Resume the lobby's layout and
    animations as soon as the dialog closes. Other top-layer dialogs stay live. */
 body:has(> dialog.joker-event-layer[open]) main#lobby { display: none; }

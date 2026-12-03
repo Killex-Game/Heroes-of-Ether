@@ -38,64 +38,66 @@
   position: relative;
 }
 .winter-trim-active[data-screen="lobby"] #lobby .progress-summary {
-  padding-block-start: clamp(7px, .6vw, 10px);
+  padding-block-start: clamp(8px, .85vw, 15px);
 }
+/* Center the body of each snowcap on a flat section of the visible top border. */
 .winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton:not(.connection-pending))::after {
   content: "";
   position: absolute;
-  z-index: 2;
   pointer-events: none;
-  left: 5%;
-  right: 7%;
-  bottom: calc(100% - 6px);
-  height: 18px;
+  z-index: 2;
+  top: 0;
+  bottom: auto;
+  transform: translateY(-44%);
   background-repeat: no-repeat;
-  background-position: left bottom, right bottom;
-  background-size: 48% auto, 45% auto;
+}
+.winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton)::after {
+  width: 52%;
+  height: auto;
+  aspect-ratio: 450 / 53;
+  background: var(--winter-drift-b) center / contain no-repeat;
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency::after {
-  left: 2%;
-  right: 26%;
-  bottom: calc(88% - 4px);
-  background-image: var(--winter-drift-b);
-  background-size: 55% auto;
+  /* Match the 12% top inset of the gold pill in menu-icons.css and clear its icon. */
+  top: 12%;
+  left: 31%;
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-crystals::after {
+  left: auto;
+  right: 13%;
+  width: 46%;
+  aspect-ratio: 450 / 76;
   background-image: var(--winter-drift-c);
-  background-position: right bottom;
-  background-size: 54% auto;
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-bucks::after {
-  background-image: var(--winter-drift-c), var(--winter-drift-a);
-  background-size: 56% auto, 37% auto;
+  width: 48%;
+  aspect-ratio: 450 / 46;
+  background-image: var(--winter-drift-a);
 }
 .winter-trim-active[data-screen="lobby"] #accountButton::after {
+  right: max(12px, 9%);
+  aspect-ratio: 450 / 76;
   background-image: var(--winter-drift-c);
-  background-position: right bottom;
-  background-size: 59% auto;
 }
 .winter-trim-active[data-screen="lobby"] #rouletteButton::after {
-  right: 24%;
+  left: max(14px, 10%);
+  aspect-ratio: 450 / 46;
   background-image: var(--winter-drift-a);
-  background-size: 58% auto;
 }
 .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
+  left: max(24px, 9%);
+  right: max(24px, 9%);
+  height: 18px;
+  transform: translateY(-50%);
   background-image: var(--winter-drift-c), var(--winter-berries);
   background-size: 43% auto, auto 18px;
+  background-position: left center, right center;
 }
 @media (max-width: 900px) {
-  .winter-trim-active[data-screen="lobby"] :is(#accountButton, #rouletteButton)::after {
-    bottom: calc(100% - 6px);
-    background-size: 51% auto;
-  }
-  .winter-trim-active[data-screen="lobby"] #walletStatus :is(.sf-currency-coins, .sf-currency-crystals)::after {
-    background-size: 52% auto;
-  }
   .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
     background-size: 32% auto, auto 12px;
   }
 }
-dialog.joker-transition.winter-entry[open],
 body[data-winter="true"]:not([data-screen="arena"]) {
   color-scheme: light;
   color: #29483c;
@@ -103,27 +105,6 @@ body[data-winter="true"]:not([data-screen="arena"]) {
     radial-gradient(ellipse at 50% 44%, #fff6e7 5%, #f9ead9ed 55%, #e9c9b56b),
     url("../../../assets/events/winter-bustle/tile.webp") center/240px,
     #f8eee0;
-}
-dialog.winter-entry .joker-loading-center p {
-  color: #675742;
-}
-dialog.winter-entry .joker-loading-cards {
-  width: min(36vw, 180px);
-  height: auto;
-  aspect-ratio: 2/3;
-  background: url("../../../assets/events/winter-bustle/fir-5.webp") center/contain no-repeat;
-  animation: winter-rise 1.8s ease-out both;
-}
-dialog.winter-entry .joker-loading-cards i {
-  display: none;
-}
-@keyframes winter-rise {
-  from {
-    clip-path: inset(100% 0 0);
-  }
-  to {
-    clip-path: inset(0);
-  }
 }
 body[data-winter="true"] #lobby:not([hidden]) {
   --winter-ink: #29483c;
@@ -504,21 +485,50 @@ dialog.winter-sheet::backdrop {
   height: 32px;
   object-fit: contain;
 }
+#winterIngredients[open] {
+  width: min(1040px, calc(100vw - 20px));
+  max-width: calc(100vw - 20px);
+  max-height: min(760px, calc(100dvh - 20px));
+}
+#winterIngredients > header {flex: none; padding: 9px 14px;}
+#winterIngredients h2 {font-size: clamp(17px, 2vw, 23px);}
+#winterIngredients .winter-sheet-body {
+  padding: 10px clamp(8px, 1.5vw, 16px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  overflow: hidden;
+}
+#winterIngredients .winter-sheet-body > p {margin: 0; font-size: 13px;}
 .winter-materials {
   display: grid;
-  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  align-content: start;
+  gap: 4px 10px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 2px;
 }
-.winter-material span {
-  flex: 1;
+.winter-material {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 3ch auto;
+  gap: 4px;
+  min-width: 0;
+  padding: 2px 4px;
+  border-bottom: 1px solid #b99a6245;
+  font-size: 13px;
+  line-height: 1.2;
 }
-.winter-material output {
-  min-width: 1.7em;
-  text-align: center;
-}
-.winter-sheet-body > output {
-  margin: 10px;
-  display: inline-block;
-}
+.winter-material img {width: 24px; height: 24px;}
+.winter-material span {overflow-wrap: anywhere;}
+.winter-material output, .winter-material-footer output {text-align: center; font-variant-numeric: tabular-nums;}
+.winter-material button {width: 30px; height: 30px; padding: 0;}
+.winter-material-footer {display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #b99a62; padding-top: 8px;}
+.winter-material-footer output {font-weight: 700; white-space: nowrap;}
+.winter-material-footer .winter-primary {margin: 0;}
+@media (pointer: coarse) {.winter-material button {width: 36px; height: 36px;}}
 .winter-prizes {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -578,7 +588,6 @@ dialog.winter-sheet::backdrop {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  dialog.winter-entry .joker-loading-cards,
   .winter-lights i {
     animation: none;
   }

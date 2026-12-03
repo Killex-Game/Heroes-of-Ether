@@ -10,7 +10,7 @@
     [".promo-products", ["left", "left", "short", 0.5]],
     [".promo-events", ["bottom", "baubles", "long", 0.5]],
     [".promo-offers"],
-    [".player-progress", ["top", "cane", "medium", 0.79]],
+    ["#lobby .progress-experience", ["top", "cane", "medium", 0.79]],
     ["#boosterExchangeButton", ["top", "berries", "short", 0.58]],
     ["#clanDialog[open]", ["top", "gift", "medium", 0.7], ["left", "left", "medium", 0.34]],
     [
@@ -51,16 +51,14 @@
     canvases = new Map();
   let active = false,
     scheduled = 0;
-  let artRevision = 0;
   const schedule = () => {
     if (active && !scheduled) scheduled = requestAnimationFrame(sync);
   };
   function art(name) {
     if (!images.has(name)) {
       const im = new Image();
-      im.onload = () => {
+      im.onload = im.onerror = () => {
         if (images.get(name) !== im) return;
-        artRevision++;
         schedule();
       };
       const revision = /-(medium|long)$/.test(name) ? "20261203-ornaments" : "20261203-rims";
@@ -69,6 +67,23 @@
     }
     const im = images.get(name);
     return im.naturalWidth ? im : null;
+  }
+  const snow = ["drift0", "drift1", "drift2"];
+  const decorations = frames.map(([selector, ...sprigs]) => ({
+    selector, sprigs, assets: snow.concat(sprigs.map(([, kind, size]) => "sprig-" + kind + "-" + size)),
+  }));
+  function requestArt(assets) {
+    let ready = 0;
+    for (const name of assets) {
+      if (art(name)) ready++;
+    }
+    return ready;
+  }
+  // The profile has enabled winter. Start visible rim images while its CSS is still loading.
+  if (document.getElementById("winterShortcut")?.hidden === false) {
+    for (const { selector, assets } of decorations) {
+      if (document.querySelector(selector)?.getClientRects().length) requestArt(assets);
+    }
   }
   function edgePoint(distance, w, h, r) {
     const lengths = [
@@ -152,7 +167,7 @@
       const thick = length * (vertical ? im.width / im.height : im.height / im.width);
       // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
       // The candy hangs below the needles. Seat the needles themselves on the XP rim.
-      const intrusion = host.classList.contains("player-progress") ? thick * .78 :
+      const intrusion = host.classList.contains("progress-experience") ? thick * .73 :
         gutter ? Math.min(4 * scale, thick * 0.22) :
         host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
       const x = vertical
@@ -171,11 +186,14 @@
     for (const [i, fraction] of [0.12, 0.47, 0.82].entries()) {
       const im = art("drift" + i);
       if (!im) continue;
-      const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale),
-        x = width * fraction - size / 2;
+      const corner = r + 2 * scale;
+      const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale, width - 2 * corner);
+      if (size <= 0) continue;
+      const x = Math.max(corner, Math.min(width - corner - size, width * fraction - size / 2));
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
       const thick = Math.min(20 * scale, (size * im.height) / im.width);
-      ctx.drawImage(im, x, -thick * 0.45, size, thick);
+      const top = (gutter ? -inset : 0) - thick * 0.44;
+      ctx.drawImage(im, x, top, size, thick);
     }
   }
   const resize = new ResizeObserver(schedule);
@@ -195,7 +213,7 @@
     scheduled = 0;
     if (!active) return;
     const visible = new Set();
-    for (const [selector, ...sprigs] of frames) {
+    for (const {selector, sprigs, assets} of decorations) {
       const host = document.querySelector(selector);
       if (!host?.isConnected || !host.getClientRects().length || host.closest("[hidden]")) continue;
       if (document.body.dataset.screen === "arena" && !host.closest("dialog[open]")) continue;
@@ -239,7 +257,7 @@
         w, h, gutter, rightGutter,
         innerWidth,
         devicePixelRatio,
-        artRevision,
+        requestArt(assets),
       ].join("/");
       if (key === current.key) continue;
       current.key = key;

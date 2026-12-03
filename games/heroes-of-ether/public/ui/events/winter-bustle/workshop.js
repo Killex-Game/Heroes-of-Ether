@@ -289,6 +289,12 @@
       const list = node("div", "winter-materials"),
         total = node("output"),
         confirm = button("Создать снеговика", craft, "winter-primary");
+      list.tabIndex = 0;
+      list.setAttribute("role", "region");
+      list.setAttribute("aria-label", "Бустеры и зелья");
+      const footer = node("footer", "winter-material-footer");
+      total.setAttribute("aria-label", "Выбрано очков");
+      footer.append(total, confirm);
       const controls = [];
       function update() {
         const sum = points();
@@ -324,7 +330,7 @@
         controls.push([row, minus, count, plus]);
         list.append(line);
       }
-      ingredients.body.append(list, total, confirm);
+      ingredients.body.append(list, footer);
       update();
       ingredients.root.showModal();
     }

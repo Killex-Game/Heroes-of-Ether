@@ -372,7 +372,7 @@ body:is(.account-vip, .account-premium) .skin-art::after,
   opacity: 0.4;
   cursor: default;
 }
-.compact-window {
+.compact-window:where(:not(.winter-sheet)) {
   max-height: none !important;
   overflow: hidden !important;
 }
