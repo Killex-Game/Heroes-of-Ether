@@ -632,7 +632,6 @@ function playerDelta(player, previous, motion = false, schema = false, effectTim
 }
 
 function entityOrder(next, previous, useRanges) {
-  const ids = JSON.stringify([...next.keys()]);
   if (useRanges) {
     // After removals and upserts the receiver holds surviving objects first,
     // then births in wire order. Consecutive spans describe the new draw order.
@@ -648,9 +647,14 @@ function entityOrder(next, previous, useRanges) {
       last = i;
     }
     const ranges = JSON.stringify(spans);
-    if (ranges.length + 2 < ids.length) return ',"spans":' + ranges;
+    // Even one-character JSON values require two brackets and n-1 commas.
+    // Most reorders beat that lower bound, so never allocate their ID list.
+    const rangesCost = ranges.length + 2;
+    if (rangesCost < 2 * next.size + 1) return ',"spans":' + ranges;
+    const ids = JSON.stringify([...next.keys()]);
+    return rangesCost < ids.length ? ',"spans":' + ranges : ',"ids":' + ids;
   }
-  return ',"ids":' + ids;
+  return ',"ids":' + JSON.stringify([...next.keys()]);
 }
 
 function entityDelta(rows, next, previous, motion) {

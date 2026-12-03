@@ -114,7 +114,7 @@ test("entity spans preserve ordering on births, removals, movement and reconnect
   assert(packet.hazardsDelta.spans);
   publish(client(wire.ENTITY_ORDER_PROTOCOL), 2, reordered);
   for (const peer of [old, next]) publish(peer, 3, rows.slice(1, 3));
-  for (const invalid of [[0, 3], [0, 1, 0, 1], [1, 1], [0, 1, 1]]) {
+  for (const invalid of [[0, 3], [0, 1, 0, 1], [0, 2, 1, 1], [1, 1], [0, 1, 1]]) {
     assert.throws(() => next.decoder.entities("projectiles", {removed: [], upsert: [], spans: invalid}));
   }
 });

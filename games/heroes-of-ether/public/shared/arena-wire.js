@@ -415,17 +415,20 @@
     const original = [...items.values()], ordered = new Map();
     if (!Array.isArray(spans) || spans.length % 2 || spans.length > original.length * 2)
       throw Error("Invalid entity order");
+    let remaining = original.length;
     for (let i = 0; i < spans.length; i += 2) {
       const start = spans[i], count = spans[i + 1];
       if (!Number.isSafeInteger(start) || !Number.isSafeInteger(count) || start < 0 ||
-          count < 1 || count > original.length - start || count > original.length - ordered.size)
+          count < 1 || count > original.length - start || count > remaining)
         throw Error("Invalid entity span");
+      remaining -= count;
       for (let j = start; j < start + count; j++) {
         const row = original[j];
-        if (ordered.has(row.id)) throw Error("Repeated entity in order");
         ordered.set(row.id, row);
       }
     }
+    // At most original.length positions were read. Full size proves that each
+    // original ID occurred exactly once, including across overlapping spans.
     if (ordered.size !== original.length) throw Error("Incomplete entity order");
     return ordered;
   }
