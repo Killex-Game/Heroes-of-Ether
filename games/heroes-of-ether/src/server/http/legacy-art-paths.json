@@ -631,6 +631,8 @@
   "/assets/interface-packs/heroic/menu-v2/nav-shop.webp": "/assets/menu/heroic/shop.webp",
   "/assets/interface-packs/heroic/menu-v2/nav-top.webp": "/assets/menu/heroic/top.webp",
   "/assets/interface-packs/heroic/menu-v2/nav-wardrobe.webp": "/assets/menu/heroic/wardrobe.webp",
+  "/assets/interface-packs/heroic/ui/surfaces/currency_coin.svg": "/assets/ui/themes/gold/surfaces/currency_coin.svg",
+  "/assets/interface-packs/heroic/ui/surfaces/currency_crystal.svg": "/assets/ui/themes/gold/surfaces/currency_crystal.svg",
   "/assets/interface-packs/prism/menu-v2/nav-news.webp": "/assets/menu/prism/news.webp",
   "/assets/interface-packs/prism/menu-v2/nav-pets.webp": "/assets/menu/prism/pets.webp",
   "/assets/interface-packs/prism/menu-v2/nav-promo.webp": "/assets/menu/prism/promo.webp",
@@ -645,6 +647,8 @@
   "/assets/interface-packs/prism/nav-skins.webp": "/assets/menu/prism/skins.webp",
   "/assets/interface-packs/prism/nav-top.webp": "/assets/menu/prism/top.webp",
   "/assets/interface-packs/prism/nav-wardrobe.webp": "/assets/menu/prism/wardrobe.webp",
+  "/assets/interface-packs/prism/ui/surfaces/currency_coin.svg": "/assets/ui/svg/surfaces/currency_coin.svg",
+  "/assets/interface-packs/prism/ui/surfaces/currency_crystal.svg": "/assets/ui/svg/surfaces/currency_crystal.svg",
   "/assets/interface-packs/visual/menu-v2/nav-news.webp": "/assets/menu/visual/news.webp",
   "/assets/interface-packs/visual/menu-v2/nav-pets.webp": "/assets/menu/visual/pets.webp",
   "/assets/interface-packs/visual/menu-v2/nav-promo.webp": "/assets/menu/visual/promo.webp",
@@ -659,6 +663,8 @@
   "/assets/interface-packs/visual/nav-skins.webp": "/assets/menu/visual/skins.webp",
   "/assets/interface-packs/visual/nav-top.webp": "/assets/menu/visual/top.webp",
   "/assets/interface-packs/visual/nav-wardrobe.webp": "/assets/menu/visual/wardrobe.webp",
+  "/assets/interface-packs/visual/ui/surfaces/currency_coin.svg": "/assets/ui/svg/surfaces/currency_coin.svg",
+  "/assets/interface-packs/visual/ui/surfaces/currency_crystal.svg": "/assets/ui/svg/surfaces/currency_crystal.svg",
   "/assets/lobby/azure-champagne.webp": "/assets/world/lobby/azure-champagne.webp",
   "/assets/lobby/easter-azure-champagne.webp": "/assets/events/easter-hunt/lobby-azure-champagne.webp",
   "/assets/menu-icons/128/currency_bucks.webp": "/assets/currencies/ether/icon-128.webp",
@@ -1590,5 +1596,9 @@
   "/assets/title-share/v1/pro.png": "/assets/profile/titles/share/pro.png",
   "/assets/title-share/v1/sage.png": "/assets/profile/titles/share/sage.png",
   "/assets/ui/art/clan_astral.png": "/assets/clans/crests/default/astral.png",
-  "/assets/ui/art/clan_grove.png": "/assets/clans/crests/default/grove.png"
+  "/assets/ui/art/clan_grove.png": "/assets/clans/crests/default/grove.png",
+  "/assets/ui/themes/azure-base/surfaces/currency_coin.svg": "/assets/ui/svg/surfaces/currency_coin.svg",
+  "/assets/ui/themes/azure-base/surfaces/currency_crystal.svg": "/assets/ui/svg/surfaces/currency_crystal.svg",
+  "/assets/ui/themes/diamond/surfaces/currency_coin.svg": "/assets/ui/svg/surfaces/currency_coin.svg",
+  "/assets/ui/themes/diamond/surfaces/currency_crystal.svg": "/assets/ui/svg/surfaces/currency_crystal.svg"
 }

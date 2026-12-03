@@ -1,6 +1,7 @@
 /* npm-installed Prettier parses CSS; the original layout/cascade stays in its own files.
    Repeatable build: unwrap our fallbacks, recollect colors and regenerate palette/SVG variants. */
 "use strict";
+const { writePaletteSvg } = require("./write-palette-svg.cjs");
 const fs = require("node:fs"),
   path = require("node:path");
 const parser = require("prettier/plugins/postcss").parsers.css;
@@ -8,9 +9,11 @@ const theme = require("../../public/shared/interface-theme");
 const root = path.resolve(__dirname, "../.."),
   publicRoot = path.join(root, "public");
 const index = fs.readFileSync(path.join(publicRoot, "index.html"), "utf8");
-const files = [...index.matchAll(/href="(styles\/[^" ]+\.css)"/g)]
+const generatedSheets = new Set(["interface-themes.css", "base-palette-materials.css", "interface-pack-palettes.css"]);
+const files = [...index.matchAll(/href="(styles\/[^"? ]+\.css)(?:\?[^"]*)?"/g)]
   .map((m) => m[1])
-  .filter((f) => !f.endsWith("interface-themes.css"));
+  .filter((f) => !generatedSheets.has(path.posix.basename(f)));
+if (files.length === 0) throw Error("No source stylesheets were found in index.html");
 const colors = new Map(),
   art = new Map(),
   aliases = new Map();
@@ -28,7 +31,7 @@ function convert(value, file, prop) {
   const protectedUrls = [];
   value = value.replace(/url\(([^)]+)\)/g, (whole, url) => {
     const cleaned = url.trim().replace(/^["']|["']$/g, "");
-    const asset = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleaned));
+    const asset = path.posix.normalize(path.posix.join(path.posix.dirname(file), cleaned.split("?")[0]));
     let result = whole;
     if (/^assets\/ui\/svg\/.+\.svg$/.test(asset) && !/item_slot_|divider\.svg/.test(asset)) {
       const short = asset.slice("assets/ui/svg/".length),
@@ -128,8 +131,7 @@ for (const id of ids) {
   output += `[data-ui-theme="${id}"] {\n`;
   for (const [token, hex] of colors) output += `  ${token}: ${theme.color(hex, id)};\n`;
   for (const [token, { asset, short }] of art) {
-    const target = id === "default" ? asset : `assets/ui/themes/${id}/${short}`;
-    output += `  ${token}: url("../../${target}");\n`;
+    let target = id === "default" ? asset : `assets/ui/themes/${id}/${short}`;
     if (id !== "default") {
       const kept = [];
       const svg = fs
@@ -149,10 +151,9 @@ for (const id of ids) {
             after,
         )
         .replace(/__KEEP_GOLD_(\d+)__/g, (_, i) => kept[i]);
-      const full = path.join(publicRoot, target);
-      fs.mkdirSync(path.dirname(full), { recursive: true });
-      fs.writeFileSync(full, svg);
+      target = writePaletteSvg(publicRoot, target, svg);
     }
+    output += `  ${token}: url("../../${target}");\n`;
   }
   output += "}\n";
 }

@@ -1,5 +1,6 @@
 /* Generate additional palette scopes without rewriting the existing stylesheets. */
 "use strict";
+const { writePaletteSvg } = require("./write-palette-svg.cjs");
 const fs = require("node:fs"),
   path = require("node:path");
 const theme = require("../../public/shared/interface-theme");
@@ -15,7 +16,7 @@ for (const { id } of catalog.interfaceThemes) {
       /(--ui-c-([a-f\d]+):\s*)#[a-f\d]+/gi,
       (_, before, hex) => before + theme.color("#" + hex, id),
     )
-    .replace(/url\("\.\.\/\.\.\/(assets\/ui\/svg\/([^"]+))"\)/g, (_, source, short) => {
+    .replace(/url\("\.\.\/\.\.\/(assets\/ui\/svg\/([^"?]+))(\?[^"]*)?"\)/g, (_, source, short, query = "") => {
       const target = `assets/interface-packs/${id}/ui/${short}`;
       const svg = fs
         .readFileSync(path.join(publicRoot, source), "utf8")
@@ -23,9 +24,8 @@ for (const { id } of catalog.interfaceThemes) {
           /((?:fill|stroke|stop-color|flood-color)=["'])(#[a-f\d]{3,8})(["'])/gi,
           (_, before, hex, after) => before + theme.color(hex, id) + after,
         );
-      fs.mkdirSync(path.dirname(path.join(publicRoot, target)), { recursive: true });
-      fs.writeFileSync(path.join(publicRoot, target), svg);
-      return `url("../../${target}")`;
+      const materialPath = writePaletteSvg(publicRoot, target, svg);
+      return `url("../../${materialPath}${query}")`;
     });
   output += `[data-ui-theme="${id}"] {${block}\n}\n`;
 }

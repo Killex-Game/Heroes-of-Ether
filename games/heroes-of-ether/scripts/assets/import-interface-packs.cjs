@@ -3,6 +3,7 @@
 const fs = require("node:fs"),
   path = require("node:path"),
   crypto = require("node:crypto");
+const previousArt = require("../../src/server/http/legacy-art-paths.json");
 const root = path.resolve(__dirname, "../.."),
   base = path.resolve(root, "../../..");
 const packs = {
@@ -50,7 +51,8 @@ for (const [id, folder] of Object.entries(packs)) {
     ]);
   for (const [input, output] of files) {
     const bytes = fs.readFileSync(path.join(source, input));
-    const destination = `public/assets/interface-packs/${id}/${output}`;
+    const previous = `/assets/interface-packs/${id}/${output}`;
+    const destination = "public" + (previousArt[previous] || previous);
     fs.mkdirSync(path.dirname(path.join(root, destination)), { recursive: true });
     fs.writeFileSync(path.join(root, destination), bytes);
     manifest.push({

@@ -431,8 +431,8 @@
   --ui-art-controls-button_danger_default-svg: url("../../assets/interface-packs/heroic/ui/controls/button_danger_default.svg?art=20261123-interface-art");
   --ui-art-controls-button_primary_disabled-svg: url("../../assets/interface-packs/heroic/ui/controls/button_primary_disabled.svg?art=20261123-interface-art");
   --ui-art-identity-player_card_default-svg: url("../../assets/interface-packs/heroic/ui/identity/player_card_default.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_coin-svg: url("../../assets/interface-packs/heroic/ui/surfaces/currency_coin.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_crystal-svg: url("../../assets/interface-packs/heroic/ui/surfaces/currency_crystal.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_coin-svg: url("../../assets/ui/themes/gold/surfaces/currency_coin.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_crystal-svg: url("../../assets/ui/themes/gold/surfaces/currency_crystal.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_default-svg: url("../../assets/interface-packs/heroic/ui/surfaces/input_default.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_focus-svg: url("../../assets/interface-packs/heroic/ui/surfaces/input_focus.svg?art=20261123-interface-art");
   --ui-art-controls-button_round_default-svg: url("../../assets/interface-packs/heroic/ui/controls/button_round_default.svg?art=20261123-interface-art");
@@ -892,8 +892,8 @@
   --ui-art-controls-button_danger_default-svg: url("../../assets/interface-packs/visual/ui/controls/button_danger_default.svg?art=20261123-interface-art");
   --ui-art-controls-button_primary_disabled-svg: url("../../assets/interface-packs/visual/ui/controls/button_primary_disabled.svg?art=20261123-interface-art");
   --ui-art-identity-player_card_default-svg: url("../../assets/interface-packs/visual/ui/identity/player_card_default.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_coin-svg: url("../../assets/interface-packs/visual/ui/surfaces/currency_coin.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_crystal-svg: url("../../assets/interface-packs/visual/ui/surfaces/currency_crystal.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_coin-svg: url("../../assets/ui/svg/surfaces/currency_coin.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_crystal-svg: url("../../assets/ui/svg/surfaces/currency_crystal.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_default-svg: url("../../assets/interface-packs/visual/ui/surfaces/input_default.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_focus-svg: url("../../assets/interface-packs/visual/ui/surfaces/input_focus.svg?art=20261123-interface-art");
   --ui-art-controls-button_round_default-svg: url("../../assets/interface-packs/visual/ui/controls/button_round_default.svg?art=20261123-interface-art");
@@ -1353,8 +1353,8 @@
   --ui-art-controls-button_danger_default-svg: url("../../assets/interface-packs/prism/ui/controls/button_danger_default.svg?art=20261123-interface-art");
   --ui-art-controls-button_primary_disabled-svg: url("../../assets/interface-packs/prism/ui/controls/button_primary_disabled.svg?art=20261123-interface-art");
   --ui-art-identity-player_card_default-svg: url("../../assets/interface-packs/prism/ui/identity/player_card_default.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_coin-svg: url("../../assets/interface-packs/prism/ui/surfaces/currency_coin.svg?art=20261123-interface-art");
-  --ui-art-surfaces-currency_crystal-svg: url("../../assets/interface-packs/prism/ui/surfaces/currency_crystal.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_coin-svg: url("../../assets/ui/svg/surfaces/currency_coin.svg?art=20261123-interface-art");
+  --ui-art-surfaces-currency_crystal-svg: url("../../assets/ui/svg/surfaces/currency_crystal.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_default-svg: url("../../assets/interface-packs/prism/ui/surfaces/input_default.svg?art=20261123-interface-art");
   --ui-art-surfaces-input_focus-svg: url("../../assets/interface-packs/prism/ui/surfaces/input_focus.svg?art=20261123-interface-art");
   --ui-art-controls-button_round_default-svg: url("../../assets/interface-packs/prism/ui/controls/button_round_default.svg?art=20261123-interface-art");
