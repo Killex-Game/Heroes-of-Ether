@@ -168,7 +168,7 @@
         : interfaceTheme(id) && ["frame", "profile", "lobby"].includes(kind)
           ? `assets/interface-packs/${id}/${kind}.webp?art=${kind === "frame" ? "20261122c" : "20261122b"}`
           : theme(id) && ["lobby", "profile", "frame", "clan"].includes(kind)
-            ? `assets/league-appearance/${id}-${kind}.svg?art=20261123-interface-art`
+            ? `assets/league-appearance/${id}-${kind}.svg?art=${kind === "clan" ? "20261123-interface-art" : "20261203-league-stars"}`
             : null;
   return {
     leagueProfileFrame, titleProfileFrame, variantFrames, variantFrame, baseFrame, frameForSlot,

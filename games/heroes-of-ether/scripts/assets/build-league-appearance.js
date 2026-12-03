@@ -120,7 +120,7 @@ function frame(t) {
     ? championFrame(t)
     : require("./league-frame-design")(frameTheme(t.id));
 }
-function sparkles(t, w, h, count = 80) {
+function sparkles(t, w, h, count, opacity) {
   // Общая анимация фонов: движение и мерцание в разных фазах.
   // Градиентные ореолы без blur-фильтров и отдельного игрового цикла.
   const particles = Array(8).fill("");
@@ -134,7 +134,7 @@ function sparkles(t, w, h, count = 80) {
         : `<circle cx="${x}" cy="${y}" r="${4 + (i % 3)}" fill="url(#spark-glow)" opacity=".45"/><circle cx="${x}" cy="${y}" r="${0.9 + (i % 3) * 0.4}" fill="${t.light}" opacity="${0.4 + (i % 5) * 0.12}"/>`;
   }
   let elements = `<defs><radialGradient id="spark-glow"><stop stop-color="#fffdf1" stop-opacity=".85"/><stop offset=".2" stop-color="${t.light}" stop-opacity=".6"/><stop offset=".55" stop-color="${t.metal}" stop-opacity=".2"/><stop offset="1" stop-color="${t.metal}" stop-opacity="0"/></radialGradient></defs><style>
-    .league-sparkles { animation: league-spark-drift var(--period) ease-in-out var(--phase) infinite alternate; }
+    .league-sparkles { opacity: ${opacity}; animation: league-spark-drift var(--period) ease-in-out var(--phase) infinite alternate; }
     .league-spark-shine { animation: league-spark-shine var(--shine-period) ease-in-out var(--phase) infinite; }
     @keyframes league-spark-drift {
       from { transform: translate(calc(-1 * var(--dx)), calc(-1 * var(--dy))); }
@@ -160,7 +160,7 @@ function scene(t, mini) {
     h = mini ? 420 : 1000,
     cx = w / 2,
     cy = mini ? h / 2 - 10 : 400;
-  let elements = sparkles(t, w, h);
+  let elements = sparkles(t, w, h, 80, mini ? 0.9 : 0.82);
   const sideX = mini ? 170 : 240,
     sideY = mini ? h / 2 - 5 : 400;
   if (!mini)
@@ -220,7 +220,7 @@ function clanScene(theme) {
     <g opacity=".9">${backgroundEmblem(t, 800, 110, 0.85)}</g>
     <g opacity=".65">${backgroundEmblem(t, 195, 400, 0.8)}${backgroundEmblem(t, 1405, 400, 0.8)}</g>
     <path d="M595 122H695M905 122H1005" stroke="url(#metal)" stroke-width="2"/>
-    ${star(595, 122, 9, t.light)}${star(1005, 122, 9, t.light)}${sparkles(t, 1600, 1000, 56)}`,
+    ${star(595, 122, 9, t.light)}${star(1005, 122, 9, t.light)}${sparkles(t, 1600, 1000, 56, 0.18)}`,
     "still",
   );
 }
