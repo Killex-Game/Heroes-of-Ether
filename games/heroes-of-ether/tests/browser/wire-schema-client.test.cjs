@@ -4,10 +4,12 @@ const engines=require("playwright-core"),{createGameServer}=require("../../src/s
 const output=process.env.WIRE_BROWSER_OUTPUT||path.resolve(__dirname,"../artifacts/wire-schema");fs.mkdirSync(output,{recursive:true});
 (async()=>{const report=[];
 for(const engine of ["chromium","firefox","webkit"]){
- const app=createGameServer({testBots:{enabled:false}});let browser;
- try{app.httpServer.listen(0,"127.0.0.1");await once(app.httpServer,"listening");const url="http://127.0.0.1:"+app.httpServer.address().port;
- browser=await engines[engine].launch({headless:true,...(engine==="chromium"?{channel:"chrome"}:{})});
+ const browser=await engines[engine].launch({headless:true,...(engine==="chromium"?{channel:"chrome"}:{})});
+ try{
  for(const mobile of [false,true]){
+  const app=createGameServer({testBots:{enabled:false}});
+  try {
+  app.httpServer.listen(0,"127.0.0.1");await once(app.httpServer,"listening");const url="http://127.0.0.1:"+app.httpServer.address().port;
   const auth=app.profiles.open(),p=app.profiles.find(auth.token);p.name="Проверка сети";p.personal={nameSet:true,introPending:false,guidePending:false,gender:"male",vkUrl:""};
   p.loginReward={date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()),day:1};
   p.account=require("../../src/server/accounts/account-benefits").fresh();p.account.vipUntil=p.account.premiumUntil=Date.now()+86400000;
@@ -47,6 +49,10 @@ for(const engine of ["chromium","firefox","webkit"]){
   const room = [...app.rooms.values()].find(room => [...room.arena.players.values()].some(player => player.profileId === p.id));
   const actor = [...room.arena.players.values()].find(player => player.profileId === p.id);
   assert(actor, "The client joined an arena with its own profile");
+  // Keep the launch area clear so a random thorn cannot consume the mine before it is observed.
+  const hazards=room.arena.hazards;
+  hazards.items=hazards.items.filter(h=>Math.hypot(h.x-actor.x,h.y-actor.y)>1100);
+  hazards.nextAt=Infinity;
   actor.effects.speed = performance.now() + 30000;
   actor.mass = 4000;
   actor.radius = require("../../src/server/arena/arena-simulation").radiusForMass(actor.mass);
@@ -60,8 +66,9 @@ for(const engine of ["chromium","firefox","webkit"]){
   await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0);
   const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").SPARSE_FRAME_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
+  } finally {await app.close();}
  }
- }finally{await browser?.close();await app.close();}
+ }finally{await browser.close();}
 }
 fs.writeFileSync(output+"/report.json",JSON.stringify(report,null,2));console.log(JSON.stringify(report));
 })().catch(e=>{console.error(e);process.exitCode=1;});

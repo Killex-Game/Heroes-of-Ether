@@ -71,13 +71,19 @@ function eventPayload(batches) {
       wire: '"' + key + '":[' + rows.map((row) => row.json).join(",") + "]",
     };
   });
-  // Immediate receivers share the exact event list even with different views
-  // or state sequence numbers. Encode the text only once for that list.
-  payload.prefix = Buffer.from("," + payload.map(batch => batch.wire).join(",") + ',"stateSequence":');
   // Split/feed bursts can carry hundreds of event IDs. The signature is a
   // property of this shared payload, not of each recipient's camera/sequence.
   payload.signature = JSON.stringify(payload.map(batch => batch.ids));
   return payload;
+}
+const noSparseEvents = Buffer.from(',"q":');
+function eventPrefix(payload, sparse) {
+  if (!sparse)
+    return payload.prefix ??= Buffer.from("," + payload.map(batch => batch.wire).join(",") + ',"stateSequence":');
+  if (payload.sparsePrefix) return payload.sparsePrefix;
+  let text = "";
+  for (const batch of payload) if (batch.rows.length) text += "," + batch.wire;
+  return payload.sparsePrefix = text ? Buffer.from(text + ',"q":') : noSparseEvents;
 }
 function renderEvent(event) {
   if (event.type !== "absorbed") return event;
@@ -948,11 +954,7 @@ class ArenaStateStream {
       }
       if (ranks[0]) tail.push('"leaderboard":' + ranks[0].json);
       if (ranks[1]) tail.push('"clanLeaderboard":' + ranks[1].json);
-      if (this.sparseFrame) {
-        payload.sparsePrefix ??= Buffer.from(payload.filter(batch => batch.rows.length)
-          .map(batch => "," + batch.wire).join("") + ',"q":');
-      }
-      pieces.push(this.sparseFrame ? payload.sparsePrefix : payload.prefix, Buffer.from(tail.join(",")));
+      pieces.push(eventPrefix(payload, this.sparseFrame), Buffer.from(tail.join(",")));
       if (this.entityDeltas) {
         for (const [key, rows] of [
           ["projectiles", encoded.shots],

@@ -487,7 +487,8 @@
     }
     decode(packet) {
       // q identifies a v17 frame. Empty sections still describe the current room.
-      if (Object.hasOwn(packet, "q")) {
+      const sparse = Object.hasOwn(packet, "q");
+      if (sparse) {
         const { q, ...full } = packet;
         full.stateSequence = q;
         full.events ??= [];
@@ -562,16 +563,13 @@
           }));
         this.players.set(change.id, value);
       }
-      return {
-        ...packet,
-        players: this.withSelf(packet),
-        ...(packet.projectilesDelta
-          ? { projectiles: this.entities("projectiles", packet.projectilesDelta) }
-          : {}),
-        ...(packet.hazardsDelta ? { hazards: this.entities("hazards", packet.hazardsDelta) } : {}),
-        ...(packet.foodDelta ? { etherDelta: { removed: packet.foodDelta.removed, upsert } } : {}),
-        ...(packet.stateReset ? { ether: [...this.food.values()] } : {}),
-      };
+      const state = sparse ? packet : { ...packet };
+      state.players = this.withSelf(packet);
+      if (packet.projectilesDelta) state.projectiles = this.entities("projectiles", packet.projectilesDelta);
+      if (packet.hazardsDelta) state.hazards = this.entities("hazards", packet.hazardsDelta);
+      if (packet.foodDelta) state.etherDelta = { removed: packet.foodDelta.removed, upsert };
+      if (packet.stateReset) state.ether = [...this.food.values()];
+      return state;
     }
   }
   // Overlay the owner's HUD without mutating the shared baseline or older
