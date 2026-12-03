@@ -33,15 +33,18 @@ async function joinParty(base,profiles,tokens,count=15) {
 }
 async function connectParty(base, participants) {
   const repeat = process.env.LOAD_JOKER_REJOIN === "1";
-  const protocol = process.env.LOAD_JOKER_PROTOCOL || "v3";
-  if (!["v3", "v4"].includes(protocol)) throw Error("Expected LOAD_JOKER_PROTOCOL=v3 or v4");
-  if (protocol === "v4" && (!wire.motionUpdate || !wire.etherMapProtocol))
+  const protocol = process.env.LOAD_JOKER_PROTOCOL || (wire.etherMapProtocol ? "v4" : "v3");
+  const useFeed = process.env.LOAD_JOKER_FEED === "1";
+  if (!["v3", "v4", "v4-food-order"].includes(protocol)) throw Error("Unknown boss client protocol");
+  if (protocol !== "v3" && (!wire.motionUpdate || !wire.etherMapProtocol))
     throw Error("This build cannot reproduce the v4 boss client");
+  if (protocol === "v4-food-order" && !wire.foodOrderProtocol) throw Error("Ordered food decoder unavailable");
   const people = [];
   let stopping = false, transitions = Promise.resolve(), transitionError;
   let timer, errors = 0, gaps = [], frames = 0, accepted = 0, chatAccepted = 0;
   let started=performance.now(), receivedBytes=0;
   let waitingGaps = [], fightGaps = [], maxParts = 0;
+  let feedSent = 0, feedSeen = 0, foodPackets = 0;
   let requestsSent = 0, replies = 0, rejected = 0, unexpectedReplies = 0;
   let rateLimitedAtJoin = 0;
   const lease = {attempts:0, renewed:0, rejected:0, reopened:0};
@@ -69,14 +72,16 @@ async function connectParty(base, participants) {
       }
       await request("/api/joker/lobby",{action:"enter",view});
       const player = {id:auth.id, times:[], acknowledged:0, pending:new Map(), reentryFrames:0};
-      player.nextRenew = performance.now() + 15000;
+      player.lastLeaseAt = performance.now();
+      player.nextRenew = player.lastLeaseAt + 15000;
       player.renew = async () => {
+        const sentAt = performance.now();
         lease.attempts++;
         try {
           const response = await fetch(base + "/api/joker/lobby", {method:"POST", headers,
             body:JSON.stringify({action:"enter",view}),signal:AbortSignal.timeout(5000)});
           await response.arrayBuffer();
-          if (response.ok) lease.renewed++;
+          if (response.ok) {lease.renewed++;player.lastLeaseAt=sentAt;}
           else lease.rejected++;
         } catch { lease.rejected++; }
         finally { player.renewing = null; }
@@ -90,9 +95,10 @@ async function connectParty(base, participants) {
         const protocols=["view."+view,"joker-frame-v1"];
         if(typeof wire.readUpdate==="function")protocols.push("joker-frame-v2");
         if(typeof wire.sparseUpdate==="function")protocols.push("joker-frame-v3");
-        if (protocol === "v4") protocols.push("joker-frame-v4", wire.etherMapProtocol);
+        if (protocol !== "v3") protocols.push("joker-frame-v4", wire.etherMapProtocol);
+        if (protocol === "v4-food-order") protocols.push(wire.foodOrderProtocol);
         const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
-        Object.assign(player,{ws,room:state.room,index:-1,sequence:0,finished:false,
+        Object.assign(player,{ws,room:state.room,index:-1,sequence:0,issuedFeed:0,seenFeed:0,life:undefined,finished:false,
           finishedAt:undefined,target:null,rocketSlot:null,wireState:null,previous:undefined});
         ws.once("close",()=>{
           if (!repeat || player.ws !== ws) return;
@@ -109,6 +115,7 @@ async function connectParty(base, participants) {
             catch (error) {
               if (error.code !== "EVENT_VIEW_EXPIRED") throw error;
               await request("/api/joker/lobby",{action:"enter",view});
+              player.lastLeaseAt = performance.now();
               lease.reopened++;
               final = await request("/api/joker");
             }
@@ -145,6 +152,7 @@ async function connectParty(base, participants) {
           if(msg.roster){player.index=msg.roster.findIndex(p=>p.id===player.id);if(!msg.keepWireState)player.wireState=null;}
           if (msg.etherLayout) wire.unpackEtherMap(msg.etherLayout);
           if(msg.battleUpdate){
+            if (msg.battleUpdate.foodOps !== undefined) foodPackets++;
             player.wireState=wire.readUpdate(msg.battleUpdate,player.wireState);
             if(!player.wireState){errors++;ws.terminate();return;}
           }
@@ -162,6 +170,11 @@ async function connectParty(base, participants) {
           }
           player.forming=frame.forming;
           maxParts=Math.max(maxParts,self.parts.length);
+          if (useFeed) {
+            if (player.life !== self.life) player.issuedFeed = self.feedSequence;
+            else if (self.feedSequence > player.seenFeed) feedSeen++;
+            player.seenFeed = self.feedSequence;
+          }
           player.previous=at;frames++;player.life=self.life;player.target=frame.boss;
           player.canUseRocket = self.respawnAt == null || self.respawnAt <= msg.now;
           player.serverNow = msg.now;
@@ -176,13 +189,18 @@ async function connectParty(base, participants) {
       for (const [i,p] of people.entries()) {
         if (repeat && !p.renewing && performance.now() >= p.nextRenew) {
           p.nextRenew = performance.now() + 15000;
-          p.renewing = p.renew();
+          if (performance.now() - p.lastLeaseAt >= 24000) p.renewing = p.renew();
         }
         if(!p.target||p.finished||p.ws.readyState!==WebSocket.OPEN)continue;
         const packet={room:p.room,life:p.life,x:p.target.x+Math.cos(beat/12+i)*500,y:p.target.y+Math.sin(beat/12+i)*500};
         const available = !repeat || (p.canUseRocket && p.rocketSlot?.count > 0 && p.rocketSlot.readyAt <= p.serverNow);
         if((beat+i)%53===0 && available)Object.assign(packet,{key:"A",item:"rocket",requestId:randomUUID()});
         else if((beat+i)%71===0)Object.assign(packet,{key:"Space",sequence:++p.sequence});
+        else if(useFeed && (beat+i)%13===0 && p.canUseRocket) {
+          p.issuedFeed = Math.max(p.issuedFeed,p.seenFeed)+1;
+          Object.assign(packet,{key:"W",sequence:p.issuedFeed});
+          feedSent++;
+        }
         if (packet.requestId) { p.pending.set(packet.requestId,{type:"joker:rocket",at:performance.now()}); requestsSent++; }
         p.ws.send(JSON.stringify(packet));
         if ((beat+i*9)%250===0) {
@@ -220,13 +238,13 @@ async function connectParty(base, participants) {
         ...(repeat && {lease, settlements:people.map(p=>p.proof), reentryFrames:people.map(p=>p.reentryFrames)}),
       };
     }
-    return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];frames=accepted=errors=chatAccepted=maxParts=receivedBytes=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
+    return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
       sample(){const sorted=gaps.sort((a,b)=>a-b);
         const now=performance.now();
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         if (transitionError) throw transitionError;
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
-        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,
+        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
         auditVersion:1,totalAcknowledged:people.reduce((n,p)=>n+p.acknowledged,0),
