@@ -96,6 +96,22 @@ async function until(predicate) {
   throw Error("Expected server message was not received");
 }
 
+test("arena chat stays in its room and life results reach only the player who left", async t => {
+  const env = await setup(t);
+  const sender = await env.join(env.player(), "arena-1");
+  const neighbor = await env.join(env.player(), "arena-1");
+  const outsider = await env.join(env.player(), "arena-2");
+  const player = env.app.rooms.get("arena-1").arena.players.get(sender.welcome.id);
+
+  sender.ws.send(JSON.stringify({type: "chatSend", requestId: randomUUID(), text: "Играем вместе"}));
+  await until(() => neighbor.messages.some(m => m.type === "chatMessage"));
+  sender.ws.send(JSON.stringify({type: "leaveLife", spawnSerial: player.spawnSerial}));
+  await until(() => sender.messages.some(m => m.type === "lifeEnded"));
+  assert.equal(sender.messages.find(m => m.type === "lifeEnded").result.id, player.lifeId);
+  assert.equal(neighbor.messages.some(m => m.type === "lifeEnded"), false);
+  assert.equal(outsider.messages.some(m => m.type === "chatMessage" || m.type === "lifeEnded"), false);
+});
+
 test("emote socket path stays transient and isolated to the sender's arena", async t => {
   const env = await setup(t);
   const a = await env.join(env.player(), "arena-1"), b = await env.join(env.player(), "arena-1"), c = await env.join(env.player(), "arena-2");

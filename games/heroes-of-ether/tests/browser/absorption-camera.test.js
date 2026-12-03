@@ -49,13 +49,24 @@ function position(p, mass, x) {
     browser = await chromium.launch({ headless: true, channel: "chrome" });
     const page = await browser.newPage({ viewport: { width: 800, height: 600 } }),
       errors = [];
+    const session = app.profiles.open();
+    const hero = app.profiles.find(session.token);
+    hero.name = "Искатель";
+    Object.assign(hero.personal, { nameSet: true, introPending: false, guidePending: false });
+    const { loginRewardDay } = require("../../src/server/accounts/account-benefits");
+    hero.loginReward = { date: loginRewardDay(app.profiles.now()), day: 1 };
+    await page.context().addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
+    const news = page.locator("#releaseNotesDialog[open]");
+    await page.addLocatorHandler(news, () => news.getByRole("button", { name: "Закрыть новости" }).click());
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(url);
     await page.waitForFunction(() => !document.getElementById("playButton").disabled);
     await page.locator("#playButton").click();
     await page.locator("#arena").waitFor({ state: "visible" });
     // На 800×600 открытый чат перекрывает цель и намеренно игнорирует наведение.
-    await page.getByRole("button", { name: "Свернуть чат", exact: true }).click();
+    const chatToggle = page.locator(".arena-chat-toggle");
+    await chatToggle.waitFor({ state: "visible" });
+    if (await chatToggle.getAttribute("aria-expanded") === "true") await chatToggle.click();
     const a = [...app.arena.players.values()][0];
     const response = await fetch(url + "/api/profile"),
       cookie = response.headers.get("set-cookie").split(";")[0];

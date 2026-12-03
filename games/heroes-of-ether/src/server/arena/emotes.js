@@ -10,6 +10,7 @@ class ArenaEmotes {
     peers.add(ws);
   }
   leave(room, ws) { this.peers.get(room)?.delete(ws); }
+  roomPeers(room) { return this.peers.get(room) || []; }
   send(room, player, input, at, send, premium = false) {
     if (!player?.profileId || player.dead || player.isRemnant ||
         (player.parts ? !player.parts.length : !(player.mass > 0)) || !rules.valid(input?.index) ||
@@ -20,7 +21,7 @@ class ArenaEmotes {
     this.accepted.set(player, at);
     const packet = JSON.stringify({ type: "emote", playerId: player.id,
       spawnSerial: player.spawnSerial, index: input.index, variant: premium === true ? "pets" : "basic" });
-    for (const peer of this.peers.get(room) || []) {
+    for (const peer of this.roomPeers(room)) {
       // Cosmetics never build a queue for a slow client.
       if (peer.readyState === 1 && peer.bufferedAmount <= 16384) send(peer, packet);
     }

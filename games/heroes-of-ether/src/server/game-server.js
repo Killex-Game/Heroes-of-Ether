@@ -129,6 +129,7 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
+  const arenaPlayerConnections = new Map();
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");
   const joker = new BossEvent(profiles, events, wallNow);
@@ -1607,6 +1608,7 @@ function createGameServer({
       p.quickSlots = [...(profile.quickSlots || [])];
     }
     ws.playerId = p.id;
+    arenaPlayerConnections.set(p.id, ws);
     emotes.join(room, ws);
     ws.alive = true;
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
@@ -1703,8 +1705,8 @@ function createGameServer({
           () => !closing && !removed && !maintenance.active && !arenaTesting.active,
           packet => {
             let recipients = 0;
-            for (const peer of wss.clients)
-              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
+            for (const peer of emotes.roomPeers(room))
+              if (arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
             return recipients;
           });
         return;
@@ -2169,6 +2171,7 @@ function createGameServer({
     const remove = () => {
       if (removed) return;
       removed = true;
+      arenaPlayerConnections.delete(p.id);
       emotes.leave(room, ws);
       ws.stateStream.dispose?.();
       // Закрытие между тиками сохраняет накопление за последний активный интервал.
@@ -2278,8 +2281,9 @@ function createGameServer({
         event.type === "burned"
       ) {
         const playerId = event.type === "left" ? event.playerId : event.victimId;
+        const ws = arenaPlayerConnections.get(playerId);
+        if (!ws) continue;
         const victim = rooms.get(event.arenaId || "arena-1")?.arena.players.get(playerId);
-        const ws = [...wss.clients].find((client) => client.playerId === playerId);
         const profile = victim?.profileId ? profiles.byId(victim.profileId) : null;
         const result = profile?.progress.lastLife || {
           id: event.lifeId,
@@ -2288,17 +2292,15 @@ function createGameServer({
           killer: event.killer || null,
           reason: event.type,
         };
-        if (ws) {
-          ws.lastLifeResult = result;
-          safeSend(
-            ws,
-            JSON.stringify({
-              type: "lifeEnded",
-              result,
-              profile: profile ? profiles.view(profile) : undefined,
-            }),
-          );
-        }
+        ws.lastLifeResult = result;
+        safeSend(
+          ws,
+          JSON.stringify({
+            type: "lifeEnded",
+            result,
+            profile: profile ? profiles.view(profile) : undefined,
+          }),
+        );
       }
     publishArenaProfiles();
   }
