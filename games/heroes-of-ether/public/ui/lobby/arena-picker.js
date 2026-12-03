@@ -195,6 +195,7 @@
       this.loading = null;
     }
     syncVisibility() {
+      if (document.hidden && this.pending?.endWait) this.cancelPending();
       if (document.hidden || !this.dialog.open || !this.owner.isLobby()) this.stop();
       else this.load();
     }
@@ -230,11 +231,24 @@
             serverResponse: true,
             status: response.status,
             code: data.code,
+            retryAfter: Number(response.headers?.get("Retry-After")),
           });
         return data;
       } finally {
         clearTimeout(timeout);
       }
+    }
+    waitForReservation(pending, seconds) {
+      return new Promise(resolve => {
+        // Spread returns from players who shared an address during a battle.
+        const timeout = setTimeout(() => finish(true), seconds * 1000 + Math.random() * 500);
+        function finish(retry) {
+          clearTimeout(timeout);
+          delete pending.endWait;
+          resolve(retry);
+        }
+        pending.endWait = finish;
+      });
     }
     async reserve(clanMemberId = null) {
       const pending = {
@@ -243,22 +257,32 @@
         ...(clanMemberId ? { clanMemberId } : {}),
       };
       this.pending = pending;
-      let result;
-      for (let attempt = 0; attempt < 2; attempt++) {
+      let result, waited = false, lostReply = false;
+      for (;;) {
         try {
           result = await this.post("/api/arena-reservations", pending);
           break;
         } catch (error) {
-          if (error.serverResponse || attempt || pending.cancelled) {
+          if (!lostReply && !waited && !pending.cancelled && !document.hidden &&
+              error.status === 429 && error.retryAfter > 0 && error.retryAfter <= 2) {
+            waited = true;
+            if (await this.waitForReservation(pending, error.retryAfter) &&
+                this.pending === pending && !pending.cancelled && !document.hidden) {
+              // A definitive refusal used no seat. Keep the transport retry for a lost reply.
+              continue;
+            }
+          }
+          if (error.serverResponse || lostReply || pending.cancelled) {
             // A first-attempt 429 is returned before a seat can be reserved.
             // After a lost response the earlier request may still own a seat.
-            if (attempt === 0 && error.status === 429) {
+            if (!lostReply && error.status === 429) {
               if (this.pending === pending) this.pending = null;
             } else if (!pending.cancelled) {
               this.cancelPending(pending);
             }
             throw error;
           }
+          lostReply = true;
         }
       }
       if (pending.cancelled) {
@@ -288,6 +312,10 @@
       if (!pending) return;
       pending.cancelled = true;
       if (this.pending === pending) this.pending = null;
+      if (pending.endWait) {
+        pending.endWait(false);
+        return;
+      }
       this.post("/api/arena-reservations/cancel", { requestId: pending.requestId }).catch(() => {});
     }
   }
