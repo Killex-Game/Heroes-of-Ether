@@ -2219,7 +2219,7 @@ function createGameServer({
       if (!ws.arena || !ws.stateStream) continue;
       let audience = audiences.get(ws.arenaId);
       if (!audience) {
-        audience = { arena: ws.arena, peers: [], hudOwners: new Set() };
+        audience = { arena: ws.arena, peers: [], hudOwners: new Set(), events: [] };
         audiences.set(ws.arenaId, audience);
       }
       audience.peers.push(ws);
@@ -2227,10 +2227,9 @@ function createGameServer({
       if (!ws.stateStream.privateHud) audience.hudOwners = null;
       else audience.hudOwners?.add(ws.playerId);
     }
-    for (const [arenaId, audience] of audiences) {
-      const snapshot = arenaSnapshot(audience.arena, at,
-        events.filter(event => (event.arenaId || "arena-1") === arenaId),
-        includeRankings, audience.hudOwners);
+    for (const event of events) audiences.get(event.arenaId || "arena-1")?.events.push(event);
+    for (const audience of audiences.values()) {
+      const snapshot = arenaSnapshot(audience.arena, at, audience.events, includeRankings, audience.hudOwners);
       for (const ws of audience.peers) ws.stateStream.publish(snapshot);
     }
     stateWorkers.flush();

@@ -96,6 +96,23 @@ async function until(predicate) {
   throw Error("Expected server message was not received");
 }
 
+test("Кадр комнаты сохраняет порядок её событий и адрес событий без номера комнаты", async (t) => {
+  const env = await setup(t);
+  const first = await env.join(env.player(), "arena-1");
+  const second = await env.join(env.player(), "arena-2");
+  const input = [
+    { type: "left", playerId: "first" },
+    { type: "left", arenaId: "arena-2", playerId: "second" },
+    { type: "left", arenaId: "empty-room", playerId: "absent" },
+    { type: "left", arenaId: "arena-1", playerId: "third" },
+  ];
+  env.app.broadcast(input);
+  const events = peer => peer.messages.find(m => m.type === "state" && m.events?.length)?.events;
+  await until(() => events(first) && events(second));
+  assert.deepEqual(events(first), [input[0], input[3]]);
+  assert.deepEqual(events(second), [input[1]]);
+});
+
 test("Продолжение жизни не строит внеочередной снимок соседней комнаты", async (t) => {
   const env = await setup(t);
   const actor = await env.join(env.player(), "arena-1");
