@@ -5,6 +5,36 @@
  "hashes": "SHA-256 of working-tree bytes captured by the respective graph; prebaseline compatibility has no before node",
  "moves": [
   {
+   "from": "games/heroes-of-ether/design/pet-character-20261124/imagegen-sources.tar.gz",
+   "to": "games/heroes-of-ether/design/pet-character-20261124/sources-manifest.json",
+   "beforeSha256": "ef688147b9a0daeef762f07bd235988c450c54d9627b3fd957acb33f8295a44c",
+   "afterSha256": "4ff06583a24b203fc25f0ad8e5971d0fed61183505d62bf9487f217d2c7fb3d3",
+   "disposition": "local-authoring-source",
+   "owner": "development",
+   "reason": "The verified offline archive holds the original PNGs identified by the member manifest",
+   "registry": "games/heroes-of-ether/docs/artwork/development-materials.json"
+  },
+  {
+   "from": "games/heroes-of-ether/docs/artwork/style-canon/CANON_OVERVIEW.png",
+   "to": "games/heroes-of-ether/docs/artwork/style-canon/refs/image.png",
+   "beforeSha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1",
+   "afterSha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1",
+   "disposition": "use-identical-reference",
+   "owner": "development",
+   "reason": "Retain the identical full-size approved visual reference",
+   "registry": "games/heroes-of-ether/docs/artwork/development-materials.json"
+  },
+  {
+   "from": "games/heroes-of-ether/docs/audio/sound-audition-20261027/sound-audition.zip",
+   "to": "games/heroes-of-ether/docs/audio/sound-audition-20261027/package.py",
+   "beforeSha256": "e7242e802b9b7c31b99b74767c757e76cfbd1a6736a7f5aff3443511a9e3003d",
+   "afterSha256": "c3c949b81cefd67038990e0da6bbfe57e10e6e831c2fe6aa1f9d588175aecf55",
+   "disposition": "rebuild-on-demand",
+   "owner": "development",
+   "reason": "Package the reviewed 83 members using the registered builder",
+   "registry": "games/heroes-of-ether/docs/artwork/development-materials.json"
+  },
+  {
    "from": "games/heroes-of-ether/public/assets/accessories/fitted-v3/alchemist_hat.webp",
    "to": "games/heroes-of-ether/public/assets/accessories/hats/alchemist_hat.webp",
    "beforeSha256": "65b3f9bdae05e744bf7fdc3d5e070bd22e81df4432aa6080d009f68e0d9c19af",

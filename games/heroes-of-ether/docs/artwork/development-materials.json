@@ -1,0 +1,33 @@
+[
+  {
+    "id": "pet-art-20261124",
+    "formerPath": "design/pet-character-20261124/imagegen-sources.tar.gz",
+    "disposition": "local-authoring-source",
+    "archiveKey": "artwork/pet-character-20261124/imagegen-sources.tar.gz",
+    "sha256": "ef688147b9a0daeef762f07bd235988c450c54d9627b3fd957acb33f8295a44c",
+    "bytes": 42188448,
+    "members": 28,
+    "memberManifest": "design/pet-character-20261124/sources-manifest.json",
+    "verify": "scripts/artwork/restore-pet-sources.py",
+    "historyCommit": "078579c9"
+  },
+  {
+    "id": "sound-audition-20261027",
+    "formerPath": "docs/audio/sound-audition-20261027/sound-audition.zip",
+    "disposition": "rebuild-on-demand",
+    "sha256": "e7242e802b9b7c31b99b74767c757e76cfbd1a6736a7f5aff3443511a9e3003d",
+    "bytes": 4359029,
+    "members": 83,
+    "rebuild": "docs/audio/sound-audition-20261027/package.py",
+    "arguments": ["--zip-only"],
+    "preview": "docs/audio/sound-audition-20261027/index.html"
+  },
+  {
+    "id": "style-canon-overview",
+    "formerPath": "docs/artwork/style-canon/CANON_OVERVIEW.png",
+    "disposition": "use-identical-reference",
+    "canonical": "docs/artwork/style-canon/refs/image.png",
+    "sha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1",
+    "bytes": 400687
+  }
+]

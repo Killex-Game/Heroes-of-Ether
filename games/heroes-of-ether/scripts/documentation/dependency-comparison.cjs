@@ -18,6 +18,7 @@ const oldFiles = new Map(before.nodes.filter(n=>n.sha256).map(n=>[n.path,n]));
 const files = new Map(current.nodes.filter(n=>n.sha256).map(n=>[n.path,n]));
 const aliases = require("../../src/server/http/legacy-art-paths.json");
 const redirects = require("../../src/server/http/legacy-ui-paths.json");
+const developmentMaterials = require("../../docs/artwork/development-materials.json");
 const game = "games/heroes-of-ether/", pub = game+"public/";
 const sourceCache = new Map();
 function source(name) {
@@ -39,6 +40,22 @@ function mappings() {
     if(to in aliases||to in redirects||!files.has(pub+to.slice(1)))throw Error("Missing or chained target "+from);
   }
   return {missingFiles,hashMismatch,publicAliases:Object.keys(aliases).length,publicRedirects:Object.keys(redirects).length};
+}
+function verifyDevelopmentMaterials() {
+  return developmentMaterials.map(record=>{
+    const from=game+record.formerPath;
+    const to=game+(record.canonical||record.memberManifest||record.rebuild);
+    if(files.has(from)||!files.has(to)||oldFiles.get(from)?.sha256!==record.sha256)throw Error("Development material disposition differs "+from);
+    if(record.canonical&&files.get(to).sha256!==record.sha256)throw Error("Canonical reference differs "+to);
+    if(record.memberManifest){
+      const members=JSON.parse(source(to));
+      if(members.length!==record.members||new Set(members.map(x=>x.file)).size!==members.length||
+        members.some(x=>!Number.isSafeInteger(x.bytes)||x.bytes<1||!/^[a-f0-9]{64}$/.test(x.sha256))||
+        !files.has(game+record.verify))throw Error("Artwork restore metadata differs "+from);
+    }
+    if(record.rebuild&&(!files.has(game+record.preview)||!source(to).includes("--zip-only")))throw Error("Missing audio reproduction material");
+    return {from,to,disposition:record.disposition,bytes:record.bytes,sha256:record.sha256};
+  });
 }
 function edgeKey(a,b,type,status) {return JSON.stringify([a,b,type,status]);}
 function edges(graph,rename){
@@ -196,6 +213,7 @@ const report={schema:1,direction:current.direction,baselineDigest:before.source.
   importsScc:comparison(cycles(before,true),cycles(current,false)),
   boundaries:comparison(boundary(before,true),boundary(current,false)),
   contracts:{before:wireSet(before,netTypes),current:wireSet(current,netTypes),beforeByName:contractsByName(before),currentByName:contractsByName(current),removed:removed.filter(e=>netTypes.has(e.type)),added:added.filter(e=>netTypes.has(e.type))},
+  developmentMaterials:verifyDevelopmentMaterials(),
   dynamic:{staticUncertainty:uncertainGraph(),catalogue,resolvedWorkers:resolvedWorkerEntries()}};
 const text=JSON.stringify(report)+"\n",out=path.join(directory,"comparison.json");
 if(process.argv.includes("--check")){if(!fs.existsSync(out)||fs.readFileSync(out,"utf8")!==text)throw Error("Comparison is stale; regenerate it");}

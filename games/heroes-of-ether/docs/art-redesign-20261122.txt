@@ -31,7 +31,7 @@
 
 Канон: docs/artwork/style-canon/STYLE_CANON.md — точная копия версии 1.2
 от 20.11.2026, SHA256 c757d65ccbe10bfc2da9bc2e6d7dade1b399136b8a790d2e6c15abd30d010e17.
-Рядом 14 эталонов, REFERENCES.png, CANON_OVERVIEW.png и provenance.json.
+Рядом 14 эталонов, REFERENCES.png, полноразмерный каталог refs/image.png и provenance.json.
 Перед будущей отрисовкой читать этот файл; правило закреплено в AGENTS.md.
 
 Проверки до установки:

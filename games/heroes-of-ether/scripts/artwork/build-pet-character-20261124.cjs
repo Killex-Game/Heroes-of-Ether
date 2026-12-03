@@ -15,11 +15,11 @@ async function bounds(input) {
   if(right<0)throw Error("Empty artwork");
   return {left,top,width:right-left+1,height:bottom-top+1};
 }
-const jobs=[...['drakosha','leva','zaya'].flatMap(p=>Array.from({length:6},(_,i)=>({source:`${p}-${i}`,target:`pets/levels-v1/${p}-${i}.webp`}))),
+const jobs=[...['drakosha','leva','zaya'].flatMap(p=>Array.from({length:6},(_,i)=>({source:`${p}-${i}`,target:`characters/${p}/level-${i}.webp`}))),
   ...['drakosha','leva','zaya'].map(p=>({source:`${p}-3`,target:`achievements/icons/pet_level_${p}.webp`})),
-  ...[1,2,4,6,7].map(id=>({source:`emote-${id}`,target:`emotes/pets-v1/${id}.webp`})),
+  ...[1,2,4,6,7].map(id=>({source:`emote-${id}`,target:`chat/emotes/pets-v1/${id}.webp`})),
   {source:'pet-exclusive',target:'achievements/icons/pet_exclusive.webp'},
-  {source:'pets-banner',target:'banners/pets.webp',scene:true},
+  {source:'pets-banner',target:'characters/pets/shop-banner.webp',scene:true},
   {source:'easter-banner-final',target:'events/easter-hunt/banner.png',scene:true},
   {source:'easter-banner-final',target:'events/easter-hunt/card-banner.webp',scene:true}];
 (async()=>{

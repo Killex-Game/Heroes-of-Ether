@@ -2,10 +2,6 @@
   "source": "Owner-supplied STYLE_CANON.md v1.3 from Heroes_of_Ether_Avatars_Canon_2026-11-22.zip; original 14 base references preserved",
   "files": [
     {
-      "path": "CANON_OVERVIEW.png",
-      "sha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1"
-    },
-    {
       "path": "REFERENCES.png",
       "sha256": "5d87727b484789999775616871ab24dcbe8f801fd4c622656f8b05eb857a107c"
     },
@@ -23,7 +19,10 @@
     },
     {
       "path": "refs/image.png",
-      "sha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1"
+      "sha256": "b11141f4904db0607661027155432102d5aedeefcd52f0fa858dbb1da67d1df1",
+      "formerNames": [
+        "CANON_OVERVIEW.png"
+      ]
     },
     {
       "path": "refs/nav_events.webp",
