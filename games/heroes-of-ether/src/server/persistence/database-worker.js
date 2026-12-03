@@ -7,6 +7,7 @@ const { atomicSnapshot } = require("../profiles/profile-journal");
 const dataDir = path.join(workerData.root, "data");
 const State = require('./postgresql-state').PostgreSQLState;
 const state = new State(workerData.config);
+const contention = new (require('./postgresql-contention').DatabaseContention)(workerData.config);
 const {PinnedWorldReader} = require('./pinned-world-reader');
 const {SnapshotBuilder} = require('./snapshot-builder');
 let pinnedReader = new PinnedWorldReader();
@@ -20,7 +21,10 @@ let metricTimer=null;
 let metricsError=null;
 let prepared = null;
 function telemetry(){
-  try{return {metrics:state.metrics(),metricsError};}
+  try{
+    const metrics=state.metrics();
+    return {metrics:metrics ? {...metrics,contention:contention.snapshot()} : null,metricsError};
+  }
   catch(_){metricsError='DATABASE_METRICS_UNAVAILABLE';return {metrics:null,metricsError};}
 }
 function report(values) {
@@ -35,7 +39,11 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
     clearInterval(metricTimer);metricTimer=null;
     try{
       state.metrics.enable(enabled);metricsError=null;
-      if(enabled){metricTimer=setInterval(()=>parentPort.postMessage({type:'metrics',...telemetry()}),5000);metricTimer.unref();}
+      if(enabled){
+        contention.sample();
+        metricTimer=setInterval(()=>{contention.sample();parentPort.postMessage({type:'metrics',...telemetry()});},5000);
+        metricTimer.unref();
+      }else contention.stop();
     }catch(_){metricsError='DATABASE_METRICS_UNAVAILABLE';}
     parentPort.postMessage({type:'metrics',...telemetry()});return;
   }
@@ -76,6 +84,7 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
         pinnedRead: ready?.pinnedRead ?? null };
       report({ ...result, connected: true, lastError: null });
     } else if (command === "close") {
+      clearInterval(metricTimer);contention.stop();
       await state.close();
       report({ connected: false, stopped: true });
     } else throw Object.assign(Error("Unknown command"), { code: "DATABASE_COMMAND" });

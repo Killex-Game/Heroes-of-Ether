@@ -1,5 +1,6 @@
 "use strict";
 const { performance, monitorEventLoopDelay } = require("node:perf_hooks");
+const { GcPauses } = require("./gc-pauses");
 
 const METRIC_LIMITS = Object.freeze({ WINDOW_MS: 60000, SAMPLES: 2048, LOOP_RESOLUTION_MS: 20, LOOP_WINDOW_MS: 10000 });
 const rounded = n => Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
@@ -19,6 +20,8 @@ class PerformanceMonitor {
     this.advanced = new Uint8Array(METRIC_LIMITS.SAMPLES);
     this.count = 0; this.cursor = 0; this.previousAt = null;
     if (observeLoop) {
+      this.gc = new GcPauses();
+      this.gc.start();
       this.loop = monitorEventLoopDelay({ resolution: METRIC_LIMITS.LOOP_RESOLUTION_MS });
       this.loop.enable();
       this.loopStartedAt = now();
@@ -55,8 +58,8 @@ class PerformanceMonitor {
     return { windowMs: rounded(windowMs), ticks: durations.length, advancedTicks: advanced,
       updatesHz: windowMs > 0 ? rounded(advanced * 1000 / windowMs) : 0,
       tickWorkMs: distribution(durations), tickIntervalMs: distribution(gaps),
-      eventLoop: this.lastLoop || this.loopSnapshot() };
+      eventLoop: this.lastLoop || this.loopSnapshot(), gc: this.gc?.snapshot() ?? null };
   }
-  close() { clearInterval(this.timer); this.loop?.disable(); }
+  close() { clearInterval(this.timer); this.loop?.disable(); this.gc?.close(); }
 }
 module.exports = { PerformanceMonitor, METRIC_LIMITS };
