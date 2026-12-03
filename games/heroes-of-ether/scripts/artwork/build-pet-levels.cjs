@@ -7,7 +7,7 @@ const path = require("node:path");
 const sharp = require("sharp");
 const root = path.resolve(__dirname, "../..");
 const sourceDir = path.join(root, "design/generated-20261024/pet-levels");
-const outputDir = path.join(root, "public/assets/pets/levels-v1");
+const outputDir = path.join(root, "public/assets/characters");
 const configs = {
   zaya: { scale: 1.2, anchors: [250,254,254,250,254,254], feet: [403,404,403,394,394,395] },
   leva: { scale: 1.12, anchors: [267,252,232,267,252,232], feet: [433,433,433,393,393,392] },
@@ -33,6 +33,7 @@ async function alphaBounds(input, edgeWidth = 24) {
   const report=[];
   const qa=[];
   for (const [id, config] of Object.entries(configs)) {
+    await fs.mkdir(path.join(outputDir,id), {recursive:true});
     const atlas=path.join(sourceDir,`${id}-levels-0-5-atlas-v1.png`);
     const meta=await sharp(atlas).metadata();
     if (meta.width!==1536 || meta.height!==1024 || !meta.hasAlpha) throw new Error(`${id}: invalid transparent atlas`);
@@ -46,7 +47,8 @@ async function alphaBounds(input, edgeWidth = 24) {
       const top=256+Math.round(452-config.feet[level]*factor);
       const aligned=await sharp({create:{width:1024,height:1024,channels:4,background:{r:0,g:0,b:0,alpha:0}}})
         .composite([{input:artwork,left,top}]).png().toBuffer();
-      const file=path.join(outputDir,`${id}-${level}.webp`);
+      const filename=id==="manya" && level===5 ? "level-5-classic.webp" : `level-${level}.webp`;
+      const file=path.join(outputDir,id,filename);
       await sharp(aligned).extract({left:256,top:256,width:512,height:512}).webp({lossless:true,effort:6}).toFile(file);
       const outMeta=await sharp(file).metadata(), bounds=await alphaBounds(file);
       if (!outMeta.hasAlpha || bounds.edgePixels || !bounds.transparent) throw new Error(`${id}-${level}: invalid export margins or alpha`);

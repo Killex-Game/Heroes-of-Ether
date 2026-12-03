@@ -34,7 +34,7 @@ async function buildVipAvatarVariants() {
     }
   }
   fs.writeFileSync(
-    path.join(root, "public/assets/skins/transparent-v2/vip-manifest.json"),
+    path.join(root, "design/avatars/vip.json"),
     JSON.stringify(outputs, null, 2) + "\n",
   );
   console.log(`VIP: ${outputs.length} WebP files; current transparent portraits rebuilt.`);
