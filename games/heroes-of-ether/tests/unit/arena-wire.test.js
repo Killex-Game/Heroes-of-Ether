@@ -119,6 +119,40 @@ test("entity spans preserve ordering on births, removals, movement and reconnect
   }
 });
 
+test("projectile area references use the reordered view and preserve complete fields on fallback", () => {
+  const old = client(wire.ENTITY_ORDER_PROTOCOL), modern = client(wire.PROJECTILE_AREA_PROTOCOL);
+  const rows = Array.from({ length: 5 }, (_, i) => ({
+    id: "vortex-part-" + i, boosterId: "vortex", areaRadius: 10, x: i + 10, y: 30, power: 1,
+  }));
+  const changing = [
+    { ...rows[4], areaRadius: 14.25, x: Math.PI, y: Math.E },
+    { ...rows[2], id: "new-vortex", areaRadius: 5 },
+    { ...rows[0], areaRadius: 10.000000000001 },
+    { ...rows[1], areaRadius: 15, x: 20 },
+    { ...rows[3], areaRadius: 16, power: 2 },
+  ];
+  const publish = (peer, snapshot) => {
+    peer.stream.publish(snapshot);
+    peer.stream.acknowledge(peer.stream.sequence);
+    assert.deepEqual(peer.packets.at(-1).projectiles, snapshot.projectiles);
+    return JSON.parse(peer.buffers.at(-1)).projectilesDelta;
+  };
+  const first = { ...state(1, []), projectiles: rows }, next = { ...state(2, []), projectiles: changing };
+  for (const peer of [old, modern]) assert.equal(publish(peer, first).areas, undefined);
+  assert.equal(publish(old, next).areas, undefined);
+  const delta = publish(modern, next);
+  assert(delta.spans);
+  assert.deepEqual(delta.areas, [[0, 14.25, Math.PI, Math.E], [2, 10.000000000001]]);
+  assert.deepEqual(delta.upsert.map(r => r.id), ["new-vortex", rows[1].id, rows[3].id]);
+  assert.deepEqual(modern.packets[0].projectiles, rows);
+  assert.equal(publish(client(wire.PROJECTILE_AREA_PROTOCOL), next).areas, undefined);
+  const { power, ...withoutPower } = changing[2];
+  const last = { ...state(3, []), projectiles: [{ ...withoutPower, areaRadius: 20, label: "left" }] };
+  assert.deepEqual(publish(modern, last).upsert[0].unset, ["power"]);
+  for (const areas of [[[1, 2]], [[0, 2, 3]], [[0, Infinity]], [[0, 2, 3, NaN]]])
+    assert.throws(() => modern.decoder.entities("projectiles", { removed: [], upsert: [], areas }));
+});
+
 test("Stationary mine/web/stone and hazards are sent once, then removed on leaving the viewport", () => {
   const c = client();
   const frame = {

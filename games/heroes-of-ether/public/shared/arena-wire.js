@@ -16,6 +16,7 @@
   const EFFECT_TIMER_PROTOCOL = platform.stateProtocol(13);
   const GROUPED_MOTION_PROTOCOL = platform.stateProtocol(14);
   const ENTITY_ORDER_PROTOCOL = platform.stateProtocol(15);
+  const PROJECTILE_AREA_PROTOCOL = platform.stateProtocol(16);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -453,6 +454,21 @@
       if (delta.spans) this[kind] = reorderEntities(items, delta.spans);
       else if (delta.ids) this[kind] = new Map(delta.ids.map((id) => [id, items.get(id)]));
       const ordered = [...this[kind].values()];
+      if (delta.areas) {
+        let last = -1;
+        for (const area of delta.areas) {
+          const [index, radius, x, y] = area;
+          if (!Number.isSafeInteger(index) || index <= last || index >= ordered.length ||
+              !Number.isFinite(radius) || !(area.length === 2 ||
+              (area.length === 4 && Number.isFinite(x) && Number.isFinite(y))))
+            throw Error("Invalid projectile area");
+          const updated = { ...ordered[index], areaRadius: radius };
+          if (area.length === 4) { updated.x = x; updated.y = y; }
+          this[kind].set(updated.id, updated);
+          ordered[index] = updated;
+          last = index;
+        }
+      }
       if (delta.moves) {
         const bytes = base64Bytes(delta.moves);
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -567,5 +583,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

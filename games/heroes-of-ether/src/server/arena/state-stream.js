@@ -560,6 +560,7 @@ function encodeView(source, view, privateHud = false) {
 const playerSchemaFields = new Set(wire.playerKeys);
 const GROUPED_FORMATION = 3;
 const RANGED_ENTITY_ORDER = 4;
+const PROJECTILE_AREAS = 5;
 function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
   const cache = motion === GROUPED_FORMATION ? (player.groupedDeltas ??= new HistoryCache())
@@ -657,12 +658,42 @@ function entityOrder(next, previous, useRanges) {
   return ',"ids":' + JSON.stringify([...next.keys()]);
 }
 
+// A growing Vortex usually changes only its radius or its radius and both
+// coordinates. All other properties, including deletions, use regular upserts.
+function projectileAreaTail(row, prior) {
+  const radius = row.value.areaRadius;
+  if (!prior || !Number.isFinite(radius) || radius === prior.value.areaRadius ||
+      typeof row.id !== "string" || row.id.length < 4) return null;
+  const cache = row.areaChanges ??= new HistoryCache();
+  if (cache.has(prior)) return cache.get(prior);
+  let tail = null;
+  const movedX = row.x !== prior.x, movedY = row.y !== prior.y;
+  if (movedX === movedY && (!movedX || (Number.isFinite(row.x) && Number.isFinite(row.y))) &&
+      prior.fields.has("areaRadius") && row.fields.size === prior.fields.size) {
+    let same = true;
+    for (const [key, value] of row.fields) {
+      if (key === "areaRadius" || (movedX && (key === "x" || key === "y") && prior.fields.has(key))) continue;
+      if (prior.fields.get(key) !== value) { same = false; break; }
+    }
+    if (same) tail = "," + radius + (movedX ? "," + row.x + "," + row.y : "") + "]";
+  }
+  cache.set(prior, tail);
+  return tail;
+}
+
 function entityDelta(rows, next, previous, motion) {
   const changes = [];
-  let moves, used = 0;
+  let moves, areas, used = 0;
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index];
     const prior = previous.get(row.id);
+    if (motion === PROJECTILE_AREAS) {
+      const tail = projectileAreaTail(row, prior);
+      if (tail !== null) {
+        (areas ??= []).push("[" + index + tail);
+        continue;
+      }
+    }
     const delta = playerDelta(row, prior);
     if (!delta) continue;
     if (motion && index <= 65535 && row.coordinateChanges.has(prior)) {
@@ -688,7 +719,8 @@ function entityDelta(rows, next, previous, motion) {
       ',"upsert":[' +
       changes.join(",") +
       "]" +
-      (orderChanged ? entityOrder(next, previous, motion === RANGED_ENTITY_ORDER) : "") +
+      (orderChanged ? entityOrder(next, previous, motion === RANGED_ENTITY_ORDER || motion === PROJECTILE_AREAS) : "") +
+      (areas ? ',"areas":[' + areas.join(",") + "]" : "") +
       (moves ? ',"moves":"' + moves.toString("base64", 0, used) + '"' : "") +
       "}";
 }
@@ -730,7 +762,8 @@ function sectionFor(key, rows, previous, motion, schema = false, useRefs = false
     section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
     deltaSections.set(rows, section);
   }
-  const cache = motion === RANGED_ENTITY_ORDER ? (section.rangedDeltas ??= new HistoryCache())
+  const cache = motion === PROJECTILE_AREAS ? (section.areaDeltas ??= new HistoryCache())
+    : motion === RANGED_ENTITY_ORDER ? (section.rangedDeltas ??= new HistoryCache())
     : motion === GROUPED_FORMATION ? (section.groupedDeltas ??= new HistoryCache())
     : effectTimers ? (section.timerDeltas ??= new HistoryCache())
     : useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
@@ -751,7 +784,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.entityOrder = ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
+    this.projectileAreas = ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
+    this.entityOrder = this.projectileAreas || ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
     this.groupedMotion = this.entityOrder || ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
     this.effectTimers = this.groupedMotion || ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
     this.playerRefs = this.effectTimers || ws.protocol === wire.PLAYER_REF_PROTOCOL;
@@ -870,7 +904,7 @@ class ArenaStateStream {
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
-        (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12);
+        (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -914,7 +948,9 @@ class ArenaStateStream {
           ["projectiles", encoded.shots],
           ["hazards", encoded.hazards],
         ]) {
-          const delta = sectionFor(key, rows, this[key], this.entityOrder ? RANGED_ENTITY_ORDER : this.motion);
+          const motion = this.projectileAreas && key === "projectiles" ? PROJECTILE_AREAS
+            : this.entityOrder ? RANGED_ENTITY_ORDER : this.motion;
+          const delta = sectionFor(key, rows, this[key], motion);
           this[key] = delta.next;
           pieces.push(delta.bytes);
         }

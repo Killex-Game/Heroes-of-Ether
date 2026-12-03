@@ -29,6 +29,8 @@ for(const engine of ["chromium","firefox","webkit"]){
       const shots = result.projectiles || [];
       if (shots.some(shot => shot.boosterId === "vortex") && shots.some(shot => shot.boosterId === "mine"))
         window.__wire.initialShots = true;
+      if (packet.projectilesDelta?.areas?.some(([index, radius]) => shots[index]?.areaRadius === radius))
+        window.__wire.areaPackets = (window.__wire.areaPackets || 0) + 1;
       if (packet.projectilesDelta?.spans && shots.filter(shot => shot.boosterId === "vortex").length >= 2 &&
           shots.at(-1)?.boosterId === "mine") window.__wire.orderedPackets++;
       for (const row of packet.playersDelta?.upsert || []) {
@@ -55,8 +57,8 @@ for(const engine of ["chromium","firefox","webkit"]){
   await page.waitForFunction(() => window.__wire.initialShots);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
-  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").ENTITY_ORDER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").PROJECTILE_AREA_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
  }
  }finally{await browser?.close();await app.close();}
