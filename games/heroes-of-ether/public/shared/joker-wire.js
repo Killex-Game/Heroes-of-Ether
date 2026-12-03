@@ -112,15 +112,21 @@
     return changes;
   }
   function motionUpdate(update, base) {
-    const players=update.players.map(([x,y,parts,...status],i)=>{
-      const old=base.parts[i];
-      const cells=parts.map((cell,j)=>changedTuple(cell,old?.[j]));
-      return parts.length===1 && parts[0][0]===x && parts[0][1]===y ?
-        [cells,...status] : [x,y,cells,...status];
+    const players=update.players.map((row,i)=>{
+      const [x,y,parts]=row, old=base.parts[i];
+      const cells=new Array(parts.length);
+      for (let j=0;j<parts.length;j++) cells[j]=changedTuple(parts[j],old?.[j]);
+      const result=parts.length===1 && parts[0][0]===x && parts[0][1]===y ? [cells] : [x,y,cells];
+      for (let field=3;field<row.length;field++) result.push(row[field]);
+      return result;
     });
     // Number is a previous ordinal. A new numeric ID is escaped explicitly.
-    const shots=update.shots.map(([id,...shot])=>[
-      base.shotOrdinals.get(id) ?? (typeof id==="number"?[id]:id), ...shot]);
+    const shots=update.shots.map(row=>{
+      const id=row[0], ref=base.shotOrdinals.get(id);
+      const result=row.slice();
+      result[0]=ref ?? (typeof id==="number" ? [id] : id);
+      return result;
+    });
     return {...update,players,shots,food:changedFood(update.food,base.food),motion:1};
   }
   function restoreTuple(tuple,old) {
