@@ -3,14 +3,7 @@
 // the last transferred food list. Camera selections/ACK histories stay in
 // ArenaStateStream and never participate in this cache.
 const frozenJson = new WeakMap();
-function immutableRecord(value, keys = Object.keys(value)) {
-  return Object.isFrozen(value) && keys.every(key => {
-    const descriptor = Object.getOwnPropertyDescriptor(value, key);
-    const item = descriptor.value;
-    return 'value' in descriptor && (item === null ||
-      (typeof item !== 'object' && typeof item !== 'function'));
-  });
-}
+const { immutableRecord } = require("./food-snapshot");
 function metadataJson(value) {
   const cached = frozenJson.get(value);
   if (cached !== undefined) return cached;

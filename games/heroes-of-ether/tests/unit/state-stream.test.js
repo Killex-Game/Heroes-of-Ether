@@ -243,6 +243,25 @@ test("Cached natural food invalidates on movement, metadata changes, removed key
   assert.equal(packets[4].etherDelta.upsert[0].future.state, 1);
 });
 
+test("natural food with a frozen getter or mutable child still publishes changes", () => {
+  let x = 12;
+  const metadata = { remaining: 1 };
+  const fixed = Object.freeze({ id: "fixed", x: 14, y: 10, color: "gold" });
+  const getter = Object.freeze({ id: "getter", get x() { return x; }, y: 10 });
+  const nested = Object.freeze({ id: "nested", x: 10, y: 10, metadata });
+  const { stream, packets } = setup();
+  for (let tick = 1; tick <= 3; tick++) {
+    stream.publish(state(tick, [fixed, getter, nested]));
+    stream.acknowledge(stream.sequence);
+    if (tick === 2) { x = 24; metadata.remaining = 2; }
+  }
+  assert.deepEqual(packets[1].etherDelta.upsert, []);
+  assert.deepEqual(packets[2].etherDelta.upsert, [
+    { id: "getter", x: 24, y: 10 },
+    { id: "nested", x: 10, y: 10, metadata: { remaining: 2 } },
+  ]);
+});
+
 test("Coalescing preserves fresh visual events and rankings, bounds and expires stale effects", () => {
   const { stream, packets, setTime } = setup();
   for (let i = 0; i < MAX_IN_FLIGHT; i++) stream.publish(state(0));

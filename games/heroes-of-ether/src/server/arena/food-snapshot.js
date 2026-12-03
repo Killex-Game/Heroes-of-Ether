@@ -12,4 +12,12 @@ function snapshotNatural(row){
   const snapshot=Object.freeze({id:row.id,x:row.x,y:row.y,value:row.value,radius:row.radius,color:row.color,...(row.artValue!==undefined?{artValue:row.artValue}:{})});
   natural.set(row,snapshot);return snapshot;
 }
-module.exports={createNatural,snapshotNatural};
+function immutableRecord(value, keys = Object.keys(value)) {
+  return Object.isFrozen(value) && keys.every(key => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    const item = descriptor.value;
+    return 'value' in descriptor && (item === null ||
+      (typeof item !== 'object' && typeof item !== 'function'));
+  });
+}
+module.exports={createNatural,snapshotNatural,immutableRecord};

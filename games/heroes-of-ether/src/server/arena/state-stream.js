@@ -4,6 +4,7 @@
 const STATE_PROTOCOL = require("../../../public/shared/platform-contract").stateProtocol(1);
 const wire = require("../../../public/shared/arena-wire");
 const visibility = require("./visibility");
+const { immutableRecord } = require("./food-snapshot");
 const MAX_STATE_BUFFER = 64 * 1024;
 // Keep a small bounded pipeline across the network round trip. A single
 // outstanding state caps movement updates at 1 / RTT even on an idle server.
@@ -303,6 +304,7 @@ function encodeFood(orb, roomCache) {
   const birth = orb.birth;
   const key = orb.ejected ? (birth && typeof birth === "object" && Object.isFrozen(birth) ? birth : null) : orb;
   const previous = roomCache ? roomCache.previous.get(orb.id) : key && encodedFood.get(key);
+  if (!orb.ejected && previous?.immutable) return previous.row;
   const keys = (roomCache || key) && Object.keys(orb);
   // Structured clone does not preserve object identity/frozen flags between
   // worker jobs. A room-local cache compares values instead. Keep nested JSON
@@ -355,7 +357,9 @@ function encodeFood(orb, roomCache) {
     const primitive = value => value === null || (typeof value !== "object" && typeof value !== "function");
     if (values.every(value => primitive(value) || (value === birth && Object.isFrozen(birth) &&
         Object.values(birth).every(primitive))))
-      encodedFood.set(key, { keys, values, row });
+      encodedFood.set(key, { keys, values, row,
+        immutable: !orb.ejected && keys[0] === "id" && keys[1] === "x" &&
+          keys[2] === "y" && immutableRecord(orb, keys) });
     else encodedFood.delete(key);
   }
   return row;
