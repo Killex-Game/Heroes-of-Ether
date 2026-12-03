@@ -54,6 +54,7 @@
     grants: () => { dashboard.navigate("players"); playerTabs.select("grants"); } });
   $("openStudioPlayer").onclick = () => { if (adminRole === "owner" && player) studio.go("players", player.id); };
   const maintenancePanel = new window.KillexMaintenancePanel({ api });
+  const historyCharts = new window.KillexPerformanceHistory(api);
   const monitoring = new window.KillexOwnerMonitoring({api,onState:(state,data)=>{
     maintenancePanel.updateStatus(state);
     if(typeof data.control?.gameReady==='boolean'&&data.control.gameReady!==observedGameReady){observedGameReady=data.control.gameReady;refreshPerformance();}
@@ -71,6 +72,7 @@
     onView: id => {
       if (id === "studio" && adminRole === "owner") studio.show();
       monitoring.view(id);
+      historyCharts.view(id === "overview" && adminRole === "owner");
       if (id === "players") playerTabs.open();
       if (id === "overview") dashboard.event(overviewCalendar);
       if (id === "audit") {audit().catch(fail);journalPanels.show();}
@@ -118,6 +120,7 @@
     $("openStudioPlayer").hidden = true;
     maintenancePanel.lock();
     monitoring.lock();
+    historyCharts.lock();
     trash.lock();
     payments.clear();
     dashboard.lock();

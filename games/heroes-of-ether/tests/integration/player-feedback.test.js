@@ -16,6 +16,7 @@ test('player feedback reaches independent admin, moderator handles it offline, a
  const created=(await ownerApi('moderators',{action:'create',login:'helper',name:'Помощник',reason:'Изолированный тест',password,code:otp.code(enroll.secret,Math.floor(at/30000))})).data;
  const login=(await modApi('auth/login',{login:'helper',password:created.temporaryPassword})).data;
  assert.equal((await modApi('auth/verify',{code:otp.code(login.secret,Math.floor(at/30000)),newPassword:'Feedback personal moderator password'})).status,200);
+ assert.equal((await modApi('metrics-history?range=1h')).status,403,'Grafana telemetry is owner-only');
  const send=async(body,headers={})=>{const r=await fetch(gameUrl+'/api/feedback',{method:'POST',headers:{origin:gameUrl,'content-type':'application/json',cookie:'sferorumiya_session='+player.token,...headers},body:JSON.stringify(body)});return{status:r.status,data:await r.json()};};
  const input={text:'<img src=x onerror=alert(1)>\n🌟'.repeat(20),requestId:randomUUID(),playerId:owner.profile.id,playerName:'Поддельный ник'};
  assert.equal((await send(input,{cookie:''})).status,401);assert.equal((await send(input,{origin:'https://evil.example'})).status,403);
