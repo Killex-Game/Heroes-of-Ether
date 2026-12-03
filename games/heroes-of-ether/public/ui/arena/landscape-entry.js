@@ -1,6 +1,38 @@
 "use strict";
 (() => {
   let visit = null;
+  const touchDevice = () => navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches;
+  let gestureRequest = null;
+  let preferredAtLaunch = false;
+  function preferLandscape(fromGesture) {
+    if (!touchDevice() || !screen.orientation?.lock || document.visibilityState === "hidden") return;
+    if (gestureRequest) return gestureRequest;
+    const request = async () => {
+      try {
+        if (fromGesture && !document.fullscreenElement && document.fullscreenEnabled &&
+            !matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches) {
+          try { await document.documentElement.requestFullscreen(); } catch {}
+        }
+        await screen.orientation.lock("landscape");
+        return true;
+      } catch {
+        // Embedded browsers may reserve orientation and fullscreen for the host.
+      }
+    };
+    if (!fromGesture) return request();
+    gestureRequest = request().finally(() => { gestureRequest = null; });
+    return gestureRequest;
+  }
+  if (touchDevice()) {
+    const firstTap = event => {
+      if (!event.isTrusted || event.target.closest?.("input, textarea, select, [contenteditable]")) return;
+      document.removeEventListener("click", firstTap, true);
+      if (preferredAtLaunch || event.target.closest?.("#fullscreenToggle")) return;
+      void preferLandscape(true);
+    };
+    document.addEventListener("click", firstTap, true);
+    Promise.resolve(preferLandscape(false)).then(locked => { preferredAtLaunch = locked === true; });
+  }
   function stop() {
     const current = visit;
     visit = null;
@@ -8,34 +40,13 @@
     current.abort.abort();
     current.dialog?.close();
     current.dialog?.remove();
-    if (current.locked) { try { screen.orientation.unlock(); } catch {} }
-    if (current.fullscreen && document.fullscreenElement === document.documentElement)
-      document.exitFullscreen().catch(() => {});
   }
   async function begin() {
-    if (!navigator.maxTouchPoints || !matchMedia("(pointer: coarse)").matches) return true;
+    if (!touchDevice()) return true;
     stop();
     const current = visit = {abort:new AbortController()};
     const landscape = matchMedia("(orientation: landscape)");
-    const lock = async () => {
-      if (!screen.orientation?.lock) return;
-      try {
-        if (!document.fullscreenElement && document.fullscreenEnabled) {
-          try {
-            await document.documentElement.requestFullscreen();
-            current.fullscreen = true;
-          } catch {}
-        }
-        if (current !== visit) {
-          if (!visit && current.fullscreen && document.fullscreenElement) await document.exitFullscreen();
-          return;
-        }
-        await screen.orientation.lock("landscape");
-        current.locked = true;
-        if (!visit) screen.orientation.unlock();
-      } catch {}
-    };
-    void lock();
+    void preferLandscape(true);
     if (landscape.matches) return true;
     const dialog = current.dialog = document.createElement("dialog");
     dialog.className = "arena-rotate-dialog";

@@ -8,10 +8,18 @@
     cell.type = "button";
     cell.className = "arena-emote-key";
     cell.setAttribute("aria-label", names[index] + ", клавиша " + item.id);
-    cell.addEventListener("pointerdown", event => event.stopPropagation());
-    cell.addEventListener("touchstart", event => event.stopPropagation(), { passive: true });
+    let activatedOnPress = false;
+    cell.addEventListener("pointerdown", event => {
+      event.stopPropagation();
+      activatedOnPress = event.button === 0 && (event.pointerType === "touch" || event.pointerType === "pen");
+      if (!activatedOnPress) return;
+      event.preventDefault();
+      activate(item.id);
+    });
     cell.addEventListener("click", event => {
-      event.preventDefault(); event.stopPropagation(); activate(item.id); cell.blur();
+      event.preventDefault(); event.stopPropagation();
+      if (event.detail && activatedOnPress) return;
+      activate(item.id); cell.blur();
     });
     image.alt = ""; image.draggable = false; image.decoding = "async";
     key.textContent = item.id;

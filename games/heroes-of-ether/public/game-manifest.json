@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Герои Эфира",
+  "short_name": "Герои Эфира",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#112f42",
+  "theme_color": "#101321",
+  "icons": [
+    { "src": "assets/currencies/ether/icon-256.webp", "sizes": "256x256", "type": "image/webp" }
+  ]
+}
