@@ -795,6 +795,7 @@
     createMedal,
     validSkin: (id) => baseById.has(id) || uploadedSkin(id),
     skinAllowed: (id, account, unlockedThemes = [], purchasedCollections = [], grantedSkins = []) => {
+      if (currentSkinId(id) !== id) return false;
       const skin = lookupSkin(id);
       return (
         !!skin &&
