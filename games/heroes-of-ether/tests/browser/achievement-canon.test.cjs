@@ -11,7 +11,7 @@ const app=createGameServer({profiles:store,autoTick:false,testBots:{enabled:fals
  await context.addCookies([{name:"sferorumiya_session",value:auth.token,url}]);const page=await context.newPage();page.on("pageerror",e=>report.errors.push(e.message));
  await page.goto(url);await page.waitForFunction(()=>!window.KillexBoot?.active);await page.route("**/api/**",r=>r.abort());
  await page.evaluate(()=>document.querySelectorAll("dialog[open]").forEach(d=>d.close()));
- const ids=fs.readdirSync(path.resolve(__dirname,"../../public/assets/achievements/illustrated-v2")).filter(s=>s.endsWith(".webp")).map(s=>s.slice(0,-5));
+ const ids=fs.readdirSync(path.resolve(__dirname,"../../public/assets/achievements/icons")).filter(s=>s.endsWith(".webp")).map(s=>s.slice(0,-5));
  await page.evaluate(ids=>{const gallery=document.createElement("dialog");gallery.id="canonGallery";gallery.style.cssText="width:1100px;max-width:95vw;max-height:95vh;background:#f7f0df;color:#253943;padding:16px;overflow:auto";const grid=document.createElement("div");grid.style.cssText="display:grid;grid-template-columns:repeat(10,1fr);gap:12px";for(const id of ids){const box=document.createElement("div");box.style.cssText="text-align:center;font:10px Arial;min-width:0";const badge=window.KillexAchievementBadge.create(id);box.append(badge,document.createElement("br"),id);grid.append(box);}gallery.append(grid);document.body.append(gallery);gallery.showModal();},ids);
  await page.locator("#canonGallery img").evaluateAll(imgs=>Promise.all(imgs.map(i=>i.decode())));
  assert.equal(await page.locator("#canonGallery .achievement-badge").evaluateAll(nodes=>new Set(nodes.map(n=>getComputedStyle(n,"::after").backgroundImage)).size),1);

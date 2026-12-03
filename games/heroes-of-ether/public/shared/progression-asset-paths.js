@@ -87,15 +87,15 @@
     currencyKey: key => key === "bucks" ? "ether" : key,
     rankBounds: (id) => rankBounds[id] || null,
     achievement: (id, size = 128) =>
-      id === "lucky_attempt" ? "assets/menu-icons/avatar-style-v1/256/roulette.webp" :
+      id === "lucky_attempt" ? "assets/menu/default/256/roulette.webp" :
       id === "lucky_lite" ? "assets/accounts/lite.svg" :
       id === "friday_status" ? "assets/accounts/vip.png" :
-      id.startsWith("joker_") ? `assets/achievements/illustrated-v2/${id}.webp` :
+      id.startsWith("joker_") ? `assets/achievements/icons/${id}.webp` :
       id.startsWith("alchemy_potion_") ? `assets/events/ether-alchemy/v1/potion-${id.slice(15)}.webp?art=20261123-interface-art` :
       id === "alchemy_brews" ? "assets/events/ether-alchemy/v1/cauldron-v1.webp?art=20261123-interface-art" :
       id === "alchemy_ingredients" ? "assets/events/ether-alchemy/v1/book.webp?art=20261123-interface-art" :
-      id.startsWith("alchemy_marriage_") ? `assets/achievements/illustrated-v2/${id.endsWith("levels") ? "loving" : "always_together"}.webp?art=20261123-interface-art` :
-      id.startsWith("clan_quest_") ? `assets/achievements/clan-quests-v1/${[64,128,256,512].includes(size)?size:128}/${id}.webp?art=20261124-clan-art` :
+      id.startsWith("alchemy_marriage_") ? `assets/achievements/icons/${id.endsWith("levels") ? "loving" : "always_together"}.webp?art=20261123-interface-art` :
+      id.startsWith("clan_quest_") ? `assets/achievements/clan-quests/${[64,128,256,512].includes(size)?size:128}/${id}.webp?art=20261124-clan-art` :
       [
         "exchange_deals", "exchange_secrets", "fashionista",
         "career",
@@ -137,7 +137,7 @@
         "pet_level_drakosha",
         "pet_level_manya",
       ].includes(id)
-        ? `assets/achievements/illustrated-v2/${id}.webp?art=${id.startsWith("easter_") ? "20261122b" : "20261122c"}`
+        ? `assets/achievements/icons/${id}.webp?art=${id.startsWith("easter_") ? "20261122b" : "20261122c"}`
         : ["vip", "premium"].includes(id)
           ? `assets/accounts/${id}.png?art=20261123-interface-art`
           : temporary.has(id)

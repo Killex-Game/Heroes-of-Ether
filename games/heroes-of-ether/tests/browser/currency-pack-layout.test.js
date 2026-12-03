@@ -171,8 +171,8 @@ const app = createGameServer({
                   assert.equal(
                     c.src,
                     currency === "bucks"
-                      ? `/assets/currency-packs/ether-original/${c.id}.png`
-                      : `/assets/currency-packs/v1/${currency}-${c.id}.webp`,
+                      ? `/assets/currencies/ether/packs/${c.id}.png`
+                      : `/assets/currencies/${currency}/packs/${c.id}.webp`,
                   );
               }
               assert.equal(await dialog.locator("#donationNotice,.donation-notice").count(), 0);

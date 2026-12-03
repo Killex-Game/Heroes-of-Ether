@@ -83,7 +83,7 @@
     if (colors) badge.style.setProperty("--achievement-background", `radial-gradient(ellipse at 32% 25%, ${colors[0]}, ${colors[1]} 50%, ${colors[2]} 100%)`);
     else badge.style.removeProperty("--achievement-background");
     const src = id === "joker_multiplier" ? "assets/events/joker/ruby.webp" : illustrated.has(id) || id.startsWith("joker_")
-      ? `assets/achievements/illustrated-v2/${id}.webp${id.startsWith("friday_") ? "?v=20261109-complete" : ""}`
+      ? `assets/achievements/icons/${id}.webp${id.startsWith("friday_") ? "?v=20261109-complete" : ""}`
       : window.KillexProgressionArt.achievement(id);
     const image = badge.querySelector("img"), url = window.KillexArtRevision.url(src);
     if (badge.dataset.source === url && badge.dataset.ready === "true") return;

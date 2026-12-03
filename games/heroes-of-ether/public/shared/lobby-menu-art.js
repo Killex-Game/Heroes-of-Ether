@@ -15,8 +15,8 @@
   function source(theme, icon) {
     if (icon === "exchange") return "assets/shop/exchange/barter-v2.webp";
     if (!themes.includes(theme)) theme = "default";
-    if (theme === "default") return `assets/menu-icons/avatar-style-v1/128/${icon}.webp?art=20261123-interface-art`;
-    return `assets/interface-packs/${theme}/${theme === "heroic" || ["promo","news","pets"].includes(icon) ? "menu-v2/" : ""}nav-${icon}.webp?art=20261123-interface-art`;
+    if (theme === "default") return `assets/menu/default/128/${icon}.webp?art=20261123-interface-art`;
+    return `assets/menu/${theme}/${icon}.webp?art=20261123-interface-art`;
   }
   return Object.freeze({ buttons, themes, source });
 });

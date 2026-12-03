@@ -16,13 +16,13 @@ test("saved currency IDs resolve to the current ether artwork through both new a
   assert.equal(progressionArt.currencyKey("bucks"), "ether");
   for (const currency of ["coins","crystals"]) assert.equal(progressionArt.currencyKey(currency), currency);
   for (const size of [64,128,256]) pairs.push([
-    "/assets/menu-icons/"+size+"/currency_bucks.webp", "/assets/menu-icons/"+size+"/currency_ether.webp",
+    "/assets/menu-icons/"+size+"/currency_bucks.webp", "/assets/currencies/ether/icon-"+size+".webp",
   ]);
   for (const item of products.currencies.bucks.packages) {
     const product = products.get("bucks:"+item.id);
-    assert.match(product.icon, /currency-packs\/ether-original\//);
+    assert.match(product.icon, /currencies\/ether\/packs\//);
     assert.equal(product.currency, "bucks");
-    pairs.push(["/assets/currency-packs/v1/bucks-"+item.id+".webp", "/assets/currency-packs/ether-v1/"+item.id+".webp"]);
+    pairs.push(["/assets/currency-packs/v1/bucks-"+item.id+".webp", "/assets/currencies/ether/packs/"+item.id+".webp"]);
   }
   assert.equal(pairs.length,9);
   const server = http.createServer((req,res) => serveStatic(req,res,root));

@@ -559,7 +559,7 @@
         const action = button("sf-button", "", () => (owned ? onCollection() : onBuy(collection)));
         const text = el("span"),
           icon = el("img", "booster-price-icon");
-        icon.src = "assets/menu-icons/64/currency_" + window.KillexProgressionArt.currencyKey(collection.currency) + ".webp";
+        icon.src = "assets/currencies/" + window.KillexProgressionArt.currencyKey(collection.currency) + "/icon-64.webp";
         icon.alt = { coins: "монет", crystals: "кристаллов", bucks: "эфира" }[collection.currency];
         action.append(text, icon);
         footer.append(note, action);

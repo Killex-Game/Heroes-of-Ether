@@ -50,13 +50,13 @@ let browser;
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.evaluate((catalog) => {
-      const art = "assets/menu-icons/128/nav_inventory.webp";
+      const art = "assets/menu/classic/128/inventory.webp";
       window.KillexProgressionArt = {
         chest: () => art,
         questChest: () => art,
         clanChest: () => art,
       };
-      window.KillexGreatnessUI = { SOURCE: "assets/menu-icons/128/nav_achievements.webp" };
+      window.KillexGreatnessUI = { SOURCE: "assets/menu/classic/128/achievements.webp" };
       const makeReward = (id, count) => ({
         id,
         items: Object.fromEntries(catalog.items.slice(0, count).map((i) => [i.id, 123])),

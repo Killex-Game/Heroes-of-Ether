@@ -160,7 +160,7 @@ let browser;
           assert(state.srcset);
         } else {
           assert(state.bg.includes(`/interface-packs/${id}/lobby.webp`));
-          assert(state.icon.includes(`/interface-packs/${id}/nav-wardrobe.webp`));
+          assert(state.icon.includes(`/menu/${id}/wardrobe.webp`));
           assert.equal(state.srcset, null);
         }
         await page.screenshot({ path: path.join(out, `${engine}-${viewport.width}-${id}.png`) });

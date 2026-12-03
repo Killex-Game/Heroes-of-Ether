@@ -8,7 +8,7 @@ const root=path.resolve(__dirname,'../..'),docs=path.join(root,'docs/artwork/are
   const saved=path.join(docs,r.id+'.png');
   if(!fs.existsSync(saved))fs.copyFileSync(r.source,saved);
   if(!(await sharp(saved).metadata()).hasAlpha)throw Error('Missing alpha: '+r.id);
-  const output=path.join(root,'public/assets',r.kind==='achievement'?'achievements/illustrated-v2':'events/black-friday/black-friday',r.id+'.webp');
+  const output=path.join(root,'public/assets',r.kind==='achievement'?'achievements/icons':'events/black-friday/black-friday',r.id+'.webp');
   const normalized=sharp(saved).trim({threshold:8}).resize(256,256,{fit:'contain',background:'#00000000'});
   if(r.kind==='achievement'){
    const interior=path.join(docs,r.id+'-composition.png');

@@ -400,9 +400,9 @@
     showLoginReward({ date, day, reward }) {
       if (this.loginRewardDialog?.isConnected) return;
       const art = {
-        coins: ["Монеты", "menu-icons/128/currency_coins.webp"],
-        crystals: ["Кристаллы", "menu-icons/128/currency_crystals.webp"],
-        bucks: ["Эфир", "menu-icons/128/currency_ether.webp"],
+        coins: ["Монеты", "currencies/coins/icon-128.webp"],
+        crystals: ["Кристаллы", "currencies/crystals/icon-128.webp"],
+        bucks: ["Эфир", "currencies/ether/icon-128.webp"],
         rare: ["Случайные редкие бустеры", "boosters/golden_shield/icon.png"],
         advanced: ["Случайные улучшенные бустеры"],
         vipHours: ["VIP", "accounts/vip.png"],
@@ -513,8 +513,8 @@
         icon.alt = "";
         icon.width = 64;
         icon.height = 64;
-        icon.src = `assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`;
-        icon.srcset = `assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp 1x, assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp 2x`;
+        icon.src = `assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-64.webp?art=20261123-interface-art`;
+        icon.srcset = `assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-64.webp 1x, assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-128.webp 2x`;
         pill.append(icon);
         const group = make("span", "sf-currency-wallet");
         const plus = button(`currency-add ${currency}-add`, "", () =>
@@ -739,7 +739,7 @@
               const size = make("span", "booster-pack-size", "×" + quantity);
               const price = make("span", "booster-pack-price", total.toLocaleString("ru-RU"));
               const icon = make("img", "booster-price-icon");icon.alt="";icon.width=24;icon.height=24;
-              icon.src=`assets/menu-icons/64/currency_${window.KillexProgressionArt.currencyKey(currency)}.webp?art=20261123-interface-art`;
+              icon.src=`assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-64.webp?art=20261123-interface-art`;
               price.append(icon);buy.append(size,price);
               buy.setAttribute("aria-label", `Купить ${item.name}: ${quantity} шт. за ${total} ${currency==='coins'?'монет':currency==='bucks'?'эфира':'кристаллов'}`);
               const blocked=this.purchasesBlocked();
@@ -872,7 +872,7 @@
         );
         if (!owned) {
           const icon = make("img", "booster-price-icon");
-          icon.src = "assets/menu-icons/64/currency_" + window.KillexProgressionArt.currencyKey(item.currency) + ".webp";
+          icon.src = "assets/currencies/" + window.KillexProgressionArt.currencyKey(item.currency) + "/icon-64.webp";
           icon.alt = item.currency === "coins" ? "монет" : "кристаллов";
           action.append(icon);
         }

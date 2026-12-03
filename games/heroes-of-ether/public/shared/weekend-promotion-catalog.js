@@ -13,14 +13,14 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 1500,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 100,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       }
     ]
   },
@@ -35,14 +35,14 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 1000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 200,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -202,14 +202,14 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 1000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -238,7 +238,7 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 1500,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -281,7 +281,7 @@
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 500,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -339,21 +339,21 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 2500,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
         "amount": 750,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 250,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       }
     ]
   },
@@ -368,14 +368,14 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 10000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
         "amount": 250,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       }
     ]
   },
@@ -419,7 +419,7 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 5000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -455,7 +455,7 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 1000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -506,7 +506,7 @@
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 250,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -528,7 +528,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -564,14 +564,14 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 5000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 250,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -629,14 +629,14 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 500,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -765,7 +765,7 @@
         "id": "bucks",
         "name": "Эфир",
         "amount": 50,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",
@@ -794,21 +794,21 @@
         "id": "coins",
         "name": "Монеты",
         "amount": 10000,
-        "icon": "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/coins/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "crystals",
         "name": "Кристаллы",
         "amount": 1000,
-        "icon": "assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/crystals/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "currency",
         "id": "bucks",
         "name": "Эфир",
         "amount": 500,
-        "icon": "assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art"
+        "icon": "assets/currencies/ether/icon-128.webp?art=20261123-interface-art"
       },
       {
         "kind": "booster",

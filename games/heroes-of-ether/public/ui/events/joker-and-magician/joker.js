@@ -224,12 +224,12 @@
     if(r.kind==="empty")return ["Пусто",null];
     if(r.kind==="gems")return [num(r.amount)+" "+units(r.amount,"драгоценный камень","драгоценных камня","драгоценных камней"),asset+"ruby.webp"];
     if(r.kind==="greatness")return [num(r.amount)+" "+units(r.amount,"очко величия","очка величия","очков величия"),KillexGreatnessUI.SOURCE];
-    if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/illustrated-v2/vip.webp"];
+    if(r.kind==="vip")return ["VIP на 1 час","assets/achievements/icons/vip.webp"];
     if(r.kind==="boosters"){
       const item=state?.loadout?.items?.find(item=>item.id===r.id);
       return [(r.name||item?.name||gifts[r.id]||"Бустер")+" ×"+r.amount,r.icon||item?.icon||"assets/boosters/"+r.id+"/icon.png"];
     }
-    return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/menu-icons/64/currency_"+window.KillexProgressionArt.currencyKey(r.kind)+".webp"];
+    return [num(r.amount)+" "+({coins:units(r.amount,"монета","монеты","монет"),crystals:units(r.amount,"кристалл","кристалла","кристаллов"),bucks:"эфира"}[r.kind]),"assets/currencies/" + window.KillexProgressionArt.currencyKey(r.kind) + "/icon-64.webp"];
   }
   function card(i){
     const b=document.createElement("button");b.className="card";b.disabled=true;b.setAttribute("aria-label","Карта "+(i+1));

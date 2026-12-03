@@ -8,7 +8,7 @@ edit('public/ui/events/black-friday/black-friday.js',s=>{
  s=rep(s,'this.tab === "orders" ? this.book(s) : this.catalog(s)','this.tab === "orders" ? this.book(s) : this.tab === "achievements" ? this.achievements(s) : this.catalog(s)');
  s=rep(s,'"Маленькие дела, большие подарки"','`Выполнено сегодня: ${s.dailyCompleted} / 10`');
  s=rep(s,'text.append(\n          caption,','text.append(\n          el("small", "manya-order-tier", `${o.tierName}: ${o.done} / ${o.quota}`),\n          caption,');
- s=rep(s,'reward.append(price, claim);','const swap = button(s.swapCost ? "Сменить: 3" : "Сменить бесплатно", () => this.act("swap", o.id), "sf-button manya-swap");\n        if (s.swapCost) swap.append(img("assets/menu-icons/64/currency_ether.webp"));\n        swap.disabled = !!this.busy || o.claimed || (this.owner.getProfile()?.wallet?.bucks || 0) < s.swapCost;\n        reward.append(price, claim, swap);');
+ s=rep(s,'reward.append(price, claim);','const swap = button(s.swapCost ? "Сменить: 3" : "Сменить бесплатно", () => this.act("swap", o.id), "sf-button manya-swap");\n        if (s.swapCost) swap.append(img("assets/currencies/ether/icon-64.webp"));\n        swap.disabled = !!this.busy || o.claimed || (this.owner.getProfile()?.wallet?.bucks || 0) < s.swapCost;\n        reward.append(price, claim, swap);');
  s=s.replaceAll('black-friday/regalia.webp','black-friday/regalia-v2.webp');
  s=rep(s,'"Выполни 15 заказов за событие.','"Выполни 50 заказов за событие.');
  s=rep(s,'" из 15"','" из " + s.finalTarget');
@@ -22,13 +22,13 @@ edit('public/ui/events/black-friday/black-friday.js',s=>{
       const wrap = el("section", "manya-achievements");
       for (const a of s.achievements || []) {
         const card = el("article", "manya-achievement");
-        const icon = img("assets/menu-icons/128/nav_achievements.webp");
+        const icon = img("assets/menu/classic/128/achievements.webp");
         const text = el("div", "");
         text.append(el("h3", "", a.name), el("p", "", a.description));
         const steps = el("div", "manya-achievement-steps");
         a.thresholds.forEach((n,i) => {
           const step=el("span", i < a.claimed ? "is-done" : "");
-          step.append(document.createTextNode((i<a.claimed ? "✓ " : "") + amount(n) + ": +" + a.rewards[i]), img("assets/menu-icons/64/nav_achievements.webp"));
+          step.append(document.createTextNode((i<a.claimed ? "✓ " : "") + amount(n) + ": +" + a.rewards[i]), img("assets/menu/classic/64/achievements.webp"));
           steps.append(step);
         });
         text.append(steps, el("small", "", "Прогресс: " + amount(a.value) + " " + a.unit));

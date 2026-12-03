@@ -9,8 +9,8 @@ const customId = /^studio-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const maxCustom = 128;
 const original = {booster: new Map(), gift: new Map(), exchange: new Map()};
 const rewards = new Map([
-  ["coins", {id:"coins", name:"Монеты", icon:"assets/menu-icons/128/currency_coins.webp"}],
-  ["crystals", {id:"crystals", name:"Кристаллы", icon:"assets/menu-icons/128/currency_crystals.webp"}],
+  ["coins", {id:"coins", name:"Монеты", icon:"assets/currencies/coins/icon-128.webp"}],
+  ["crystals", {id:"crystals", name:"Кристаллы", icon:"assets/currencies/crystals/icon-128.webp"}],
 ]);
 for (const item of BOOSTERS.values()) {
   if (item.ready) rewards.set(item.id, {id:item.id, name:item.name, icon:item.icon, usage:item.usage});

@@ -251,7 +251,7 @@
           },
           "sf-button manya-swap",
         );
-        if (s.swapCost) swap.append(img("assets/menu-icons/64/currency_ether.webp?art=20261123-interface-art"));
+        if (s.swapCost) swap.append(img("assets/currencies/ether/icon-64.webp?art=20261123-interface-art"));
         window.KillexControls.state(
           swap,
           !!this.busy || o.claimed,
@@ -327,7 +327,7 @@
           const step = el("span", i < a.claimed ? "is-done" : "");
           step.append(
             document.createTextNode((i < a.claimed ? "✓ " : "") + amount(n) + ": +" + a.rewards[i]),
-            img("assets/menu-icons/64/nav_achievements.webp?art=20261123-interface-art"),
+            img("assets/menu/classic/64/achievements.webp?art=20261123-interface-art"),
           );
           steps.append(step);
         });
@@ -382,7 +382,7 @@
         });
         buyChest.append(
           document.createTextNode("100 "),
-          img("assets/menu-icons/64/currency_ether.webp?art=20261123-interface-art", "manya-price-icon"),
+          img("assets/currencies/ether/icon-64.webp?art=20261123-interface-art", "manya-price-icon"),
         );
         buyChest.setAttribute("aria-label", "Сундук Чёрной пятницы за 100 эфира");
         window.KillexControls.state(
@@ -414,7 +414,7 @@
           const card = el("article", "manya-prize manya-exchange"),
             cost = el("strong", "manya-token-amount", amount(o.cost));
           cost.append(
-            img(`assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(o.currency)}.webp?art=20261123-interface-art`),
+            img(`assets/currencies/${window.KillexProgressionArt.currencyKey(o.currency)}/icon-128.webp?art=20261123-interface-art`),
             document.createTextNode(" = " + o.tokens),
             token(),
           );

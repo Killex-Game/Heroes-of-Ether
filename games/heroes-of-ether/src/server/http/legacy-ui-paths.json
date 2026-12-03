@@ -1,0 +1,20 @@
+{
+  "/ui/progression/joker.js": "/ui/events/joker-and-magician/joker.js",
+  "/ui/progression/joker-motion.js": "/ui/events/joker-and-magician/joker-motion.js",
+  "/ui/progression/joker-slots.js": "/ui/events/joker-and-magician/joker-slots.js",
+  "/ui/progression/joker-transition.js": "/ui/events/joker-and-magician/joker-transition.js",
+  "/ui/progression/joker-transition.css": "/ui/events/joker-and-magician/joker-transition.css",
+  "/ui/progression/joker.css": "/ui/events/joker-and-magician/joker.css",
+  "/ui/progression/easter-hunt-page.js": "/ui/events/easter-hunt/easter-hunt-page.js",
+  "/ui/progression/ether-alchemy.js": "/ui/events/ether-alchemy/ether-alchemy.js",
+  "/ui/progression/black-friday.js": "/ui/events/black-friday/black-friday.js",
+  "/ui/progression/events-page.js": "/ui/events/events-page.js",
+  "/ui/progression/event-announcement.js": "/ui/events/event-announcement.js",
+  "/ui/progression/event-album.js": "/ui/events/event-album.js",
+  "/styles/components/easter-hunt.css": "/ui/events/easter-hunt/easter-hunt.css",
+  "/styles/components/ether-alchemy.css": "/ui/events/ether-alchemy/ether-alchemy.css",
+  "/styles/components/black-friday.css": "/ui/events/black-friday/black-friday.css",
+  "/styles/components/events-page.css": "/ui/events/events-page.css",
+  "/styles/components/event-album.css": "/ui/events/event-album.css",
+  "/styles/components/event-announcement.css": "/ui/events/event-announcement.css"
+}

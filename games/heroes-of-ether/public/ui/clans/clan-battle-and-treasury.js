@@ -225,7 +225,7 @@
           art(
             spec
               ? window.KillexProgressionArt.clanChest(tier)
-              : "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art",
+              : "assets/currencies/coins/icon-128.webp?art=20261123-interface-art",
             "clan-prize-art",
           ),
           el("b", "", percent + "%"),
@@ -367,7 +367,7 @@
           ? art(
               spec
                 ? window.KillexProgressionArt.clanChest(tier)
-                : "assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art",
+                : "assets/currencies/coins/icon-128.webp?art=20261123-interface-art",
               "clan-personal-reward-art",
             )
           : el("span", "clan-personal-reward-placeholder", "?");
@@ -403,7 +403,7 @@
           amount.append(
             id === "greatness"
               ? window.KillexGreatnessUI.icon(20)
-              : art("assets/menu-icons/64/currency_" + window.KillexProgressionArt.currencyKey(id) + ".webp", ""),
+              : art("assets/currencies/" + window.KillexProgressionArt.currencyKey(id) + "/icon-64.webp", ""),
             el("b", "", num(value)),
           );
           amounts.append(amount);
@@ -588,7 +588,7 @@
         copy.append(el('strong','',league.name),el('small','','Порог '+num(league.threshold)+' киллов'));
         const amounts=el('div','clan-prize-amounts');
         for(const [key,name] of [['coins','монет'],['crystals','кристаллов'],['bucks','эфира'],['greatness','величия']]){
-          const amount=el('span'),icon=key==='greatness'?window.KillexGreatnessUI.icon(17):art('assets/menu-icons/128/currency_'+window.KillexProgressionArt.currencyKey(key)+'.webp','');
+          const amount=el('span'),icon=key==='greatness'?window.KillexGreatnessUI.icon(17):art('assets/currencies/' + window.KillexProgressionArt.currencyKey(key) + '/icon-128.webp','');
           amount.setAttribute('aria-label',num(r[key])+' '+name);amount.title=num(r[key])+' '+name;amount.append(icon,el('span','',num(r[key])));amounts.append(amount);
         }
         copy.append(amounts);

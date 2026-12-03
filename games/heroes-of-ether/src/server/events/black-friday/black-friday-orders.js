@@ -34,7 +34,7 @@ const templates = [
     metric: "food",
     name: "Запасы для лавки",
     text: (n) => `Собери ${n} частиц еды на арене.`,
-    icon: "assets/menu-icons/128/currency_ether.webp",
+    icon: "assets/currencies/ether/icon-128.webp",
   },
   {
     metric: "life",
@@ -121,7 +121,7 @@ templates.push({ metric: "advancedUses", name: "Особый подход", text
 tiers[0].targets.push(null);
 tiers[1].targets.push(150);
 tiers[2].targets.push(null);
-templates.push({ metric: "purchasedBoosters", name: "Пополнение запасов", text: n => "Купи {n} бустеров.".replace('{n}', n.toLocaleString('ru-RU')), icon: 'assets/menu-icons/128/nav_shop.webp' });
+templates.push({ metric: "purchasedBoosters", name: "Пополнение запасов", text: n => "Купи {n} бустеров.".replace('{n}', n.toLocaleString('ru-RU')), icon: 'assets/menu/classic/128/shop.webp' });
 tiers[0].targets.push(75);
 tiers[1].targets.push(150);
 tiers[2].targets.push(300);
@@ -137,7 +137,7 @@ templates.push({ metric: "giftsReceived", name: "Знаки внимания", t
 tiers[0].targets.push(1);
 tiers[1].targets.push(3);
 tiers[2].targets.push(5);
-templates.push({ metric: "coinsEarned", name: "Золотой запас", text: n => "Заработай {n} монет.".replace('{n}', n.toLocaleString('ru-RU')), icon: 'assets/menu-icons/128/currency_coins.webp' });
+templates.push({ metric: "coinsEarned", name: "Золотой запас", text: n => "Заработай {n} монет.".replace('{n}', n.toLocaleString('ru-RU')), icon: 'assets/currencies/coins/icon-128.webp' });
 tiers[0].targets.push(null);
 tiers[1].targets.push(null);
 tiers[2].targets.push(5000);

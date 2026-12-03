@@ -198,8 +198,8 @@
         const icon = el("img");
         icon.alt = "";
         icon.src = id === "players"
-          ? "assets/menu-icons/players-v1.webp"
-          : `assets/menu-icons/64/nav_${{ clans: "clan", event: "events", records: "achievements" }[id]}.webp`;
+          ? "assets/menu/rankings/players.webp"
+          : `assets/menu/classic/64/${{ clans: "clan", event: "events", records: "achievements" }[id]}.webp`;
         control.prepend(icon);
         control.setAttribute("aria-pressed", String(this.section === id));
         control.dataset.busy = "true";
@@ -350,7 +350,7 @@
               icon.src =
                 key === "tickets"
                   ? "assets/roulette/ticket-v2.webp?art=20261123-interface-art"
-                  : `assets/menu-icons/128/currency_${window.KillexProgressionArt.currencyKey(key)}.webp?art=20261123-interface-art`;
+                  : `assets/currencies/${window.KillexProgressionArt.currencyKey(key)}/icon-128.webp?art=20261123-interface-art`;
               icon.alt = { coins: "монет", crystals: "кристаллов", tickets: "билетов" }[key];
               item.append(document.createTextNode(number(value) + " "), icon);
             }
@@ -453,10 +453,10 @@
         ),
       );
       const icons = {
-        greatness: ["assets/menu-icons/128/nav_achievements.webp?art=20261123-interface-art", "величия"],
-        bucks: ["assets/menu-icons/128/currency_ether.webp?art=20261123-interface-art", "эфира"],
-        coins: ["assets/menu-icons/128/currency_coins.webp?art=20261123-interface-art", "монет"],
-        crystals: ["assets/menu-icons/128/currency_crystals.webp?art=20261123-interface-art", "кристаллов"],
+        greatness: ["assets/menu/classic/128/achievements.webp?art=20261123-interface-art", "величия"],
+        bucks: ["assets/currencies/ether/icon-128.webp?art=20261123-interface-art", "эфира"],
+        coins: ["assets/currencies/coins/icon-128.webp?art=20261123-interface-art", "монет"],
+        crystals: ["assets/currencies/crystals/icon-128.webp?art=20261123-interface-art", "кристаллов"],
         tickets: ["assets/roulette/ticket-v2.webp?art=20261123-interface-art", "билетов"],
       };
       const rewards = (prize) => {
@@ -598,7 +598,7 @@
         );
         if (this.clanOrder === "treasury") {
           const icon = el("img");
-          icon.src = "assets/menu-icons/64/currency_ether.webp?art=20261123-interface-art";
+          icon.src = "assets/currencies/ether/icon-64.webp?art=20261123-interface-art";
           icon.alt = "эфира";
           score.append(icon);
         }

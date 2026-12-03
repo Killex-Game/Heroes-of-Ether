@@ -27,7 +27,7 @@ const orders = [
     description: "Собери 150 частиц еды на арене.",
     target: 150,
     tokens: 10,
-    icon: "assets/menu-icons/128/currency_ether.webp",
+    icon: "assets/currencies/ether/icon-128.webp",
   },
   {
     id: "mass",
@@ -89,7 +89,7 @@ const shop = [
     tokens: 10,
     currency: "coins",
     count: 250,
-    icon: "assets/menu-icons/128/currency_coins.webp",
+    icon: "assets/currencies/coins/icon-128.webp",
   },
   {
     id: "crystals",
@@ -97,7 +97,7 @@ const shop = [
     tokens: 15,
     currency: "crystals",
     count: 25,
-    icon: "assets/menu-icons/128/currency_crystals.webp",
+    icon: "assets/currencies/crystals/icon-128.webp",
   },
   {
     id: "bucks",
@@ -105,7 +105,7 @@ const shop = [
     tokens: 20,
     currency: "bucks",
     count: 1,
-    icon: "assets/menu-icons/128/currency_ether.webp",
+    icon: "assets/currencies/ether/icon-128.webp",
   },
   {
     id: "vip",

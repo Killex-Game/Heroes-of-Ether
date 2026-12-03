@@ -9,7 +9,7 @@ const { compose } = require("./compose-achievement.cjs");
     if (!fs.existsSync(saved)) fs.copyFileSync(r.source, saved);
     const meta = await sharp(saved).metadata();
     if (!meta.hasAlpha) throw Error("Missing alpha: " + r.id);
-    const directory = r.kind === "achievement" ? "assets/achievements/illustrated-v2" : "assets/events/black-friday";
+    const directory = r.kind === "achievement" ? "assets/achievements/icons" : "assets/events/black-friday";
     r.output = path.join(root, "public", directory, r.id + ".webp");
     const size = r.kind === "achievement" ? 256 : 512;
     const normalized = sharp(saved).trim({ threshold: 8 }).resize(size, size, { fit: "contain", background: "#00000000" });

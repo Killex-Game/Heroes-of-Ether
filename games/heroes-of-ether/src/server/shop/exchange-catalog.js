@@ -56,7 +56,7 @@ const week = [
   ],
 ];
 const labels = {coins:"монет", crystals:"кристаллов", greatness:"величия", vipHours:"ч VIP"};
-const currencyArt = id => "assets/menu-icons/128/currency_" + currencyArtKey(id) + ".webp";
+const currencyArt = id => "assets/currencies/" + currencyArtKey(id) + "/icon-128.webp";
 const chestArt = tier => "assets/inventory/chests/prism-unified-v4/128/clan-" + tier + ".webp";
 function describe(reward) {
   return Object.entries(reward).map(([id, n]) =>
@@ -87,7 +87,7 @@ function offerList(index, catalog = BOOSTERS) {
 const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/shop/exchange/portrait-v1/secret.webp?art=20261128-secret",
   description:"В каждом сундуке от 50 до 150 монет и от 15 до 50 кристаллов. Ещё три награды выбираются из списка: до 200 монет, до 80 кристаллов, до 10 величия, до 50 редких бустеров или до 30 ивентовых бустеров. Дополнительно можно получить VIP на 1 час."};
 const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1,variable:true},
-  reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
+  reward:{coins:100}, icon:"assets/currencies/coins/icon-128.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };
 const potionCrystals = { id:"potion-crystals", name:"Зелья на кристаллы", cost:{potions:true,amount:3,variable:true},
   reward:{crystals:50}, icon:currencyArt("crystals"), description:"За каждые 3 выбранных зелья ты получишь 50 кристаллов." };
 function rotation(now, catalog = BOOSTERS) {

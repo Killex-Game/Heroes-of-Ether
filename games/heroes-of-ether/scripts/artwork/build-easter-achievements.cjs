@@ -29,7 +29,7 @@ const root = path.resolve(__dirname, "../.."),
       .toFile(input);
     await compose(
       input,
-      path.join(root, "public/assets/achievements/illustrated-v2", id + ".webp"),
+      path.join(root, "public/assets/achievements/icons", id + ".webp"),
     );
   }
   await sharp(path.join(dir, "sources/easter_find.png"))

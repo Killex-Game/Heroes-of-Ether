@@ -63,7 +63,7 @@ let browser;
         assert.equal(await candy.locator(".booster-action").textContent(), "Купить 10");
         assert.match(
           await candy.locator(".booster-price-icon").getAttribute("src"),
-          /currency_coins/,
+          /currencies\/coins\/icon-/,
         );
       }
       backgrounds.push(

@@ -657,7 +657,7 @@
       const kit = window.KillexClanCrests;
       const crystal = () => {
         const img = el("img", "clan-cost-crystal");
-        img.src = "assets/menu-icons/64/currency_crystals.webp?art=20261123-interface-art";
+        img.src = "assets/currencies/crystals/icon-64.webp?art=20261123-interface-art";
         img.alt = "кристаллов";
         return img;
       };

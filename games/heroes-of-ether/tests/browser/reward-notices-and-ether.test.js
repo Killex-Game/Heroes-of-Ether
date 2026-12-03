@@ -127,7 +127,7 @@ async function until(check) {
       assert.ok(
         (
           await purchase.locator(".donation-card[data-package-id] img").first().getAttribute("src")
-        ).includes("ether-original/change.png"),
+        ).includes("currencies/ether/packs/change.png"),
       );
       await purchase.screenshot({ path: path.join(out, `${engine}-ether-purchase.png`) });
       await page.getByRole("button", { name: "Закрыть покупку эфира" }).click();

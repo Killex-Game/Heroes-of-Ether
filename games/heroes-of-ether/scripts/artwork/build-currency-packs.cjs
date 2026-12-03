@@ -6,7 +6,7 @@ const fs = require("node:fs"),
 const root = path.resolve(__dirname, "../.."),
   doc = path.join(root, "docs/artwork/currency-packs-20261025"),
   sourceDir = path.join(doc, "sources"),
-  output = path.join(root, "public/assets/currency-packs/v1");
+  output = path.join(root, "public/assets/currencies");
 async function main() {
   fs.mkdirSync(sourceDir, { recursive: true });
   fs.mkdirSync(output, { recursive: true });
@@ -16,7 +16,11 @@ async function main() {
     if (!fs.existsSync(original)) fs.copyFileSync(entry.source, original);
     const meta = await sharp(original).metadata();
     if (!meta.hasAlpha) throw Error(entry.id + ": alpha required");
-    const target = path.join(output, entry.id + ".webp");
+    const [currency, id] = entry.id.split("-");
+    if (!["coins", "crystals"].includes(currency)) continue;
+    const folder = path.join(output, currency, "packs");
+    fs.mkdirSync(folder, { recursive: true });
+    const target = path.join(folder, id + ".webp");
     await sharp(original)
       .resize(512, 512, { fit: "contain", background: "#00000000" })
       .webp({ quality: 92 })

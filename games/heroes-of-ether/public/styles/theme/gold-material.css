@@ -1,8 +1,6 @@
 /* Only the owner-selected material families. Source images stay unchanged. */
-img[src*="/currency-packs/"],
-img[src*="/currency_coins."],
-img[src*="/currency_ether."],
-img[src*="/currency_crystals."] {
+img[src*="/currencies/"][src*="/packs/"],
+img[src*="/currencies/"][src*="/icon-"] {
   filter: url(#killex-saturated-gold);
 }
 .achievement-badge::after {

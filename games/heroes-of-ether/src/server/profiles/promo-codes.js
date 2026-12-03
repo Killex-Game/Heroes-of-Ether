@@ -58,7 +58,7 @@ function normalize(input) {
     startsAt: input.startsAt, endsAt: input.endsAt, maxRedemptions: input.maxRedemptions, rewards: rewards(input.rewards) };
 }
 function rewardIcon(r) {
-  if (r.kind === "currency") return `assets/menu-icons/128/currency_${currencyArtKey(r.id)}.webp`;
+  if (r.kind === "currency") return `assets/currencies/${currencyArtKey(r.id)}/icon-128.webp`;
   if (r.kind === "booster") return BOOSTERS.get(r.id)?.icon;
   if (r.kind === "accessory") return accessories.item(r.id)?.icon;
   if (r.kind === "skin") return identity.skinSource(r.id, 128);

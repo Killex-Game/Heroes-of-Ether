@@ -73,7 +73,7 @@
         this.tiles.set("nut-cluster", cluster);
         for (const cell of this.cells.values()) cell.dirty = true;
       };
-      img.src = "assets/food/ether-drop-v1.webp?art=20261123-interface-art";
+      img.src = "assets/currencies/ether/arena-drop.webp?art=20261123-interface-art";
     }
     cellKeys(orb) {
       const size = this.cellSize,

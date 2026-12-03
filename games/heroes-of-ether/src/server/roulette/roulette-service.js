@@ -239,7 +239,7 @@ function describe(reward) {
     return {
       ...reward,
       name: reward.amount + (reward.category === "coins" ? " монет" : " кристаллов"),
-      icon: "assets/menu-icons/128/currency_" + currencyArtKey(reward.category) + ".webp",
+      icon: "assets/currencies/" + currencyArtKey(reward.category) + "/icon-128.webp",
       label: String(reward.amount),
     };
   const b = BOOSTERS.get(reward.boosterId);

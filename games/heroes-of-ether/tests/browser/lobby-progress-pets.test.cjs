@@ -40,7 +40,7 @@ const results=[];
   }
   // A deliberately delayed illustration must not reveal the frame by itself.
   const context=await browser.newContext(),page=await context.newPage();let release;const held=new Promise(r=>release=r);
-  await page.route('**/assets/achievements/illustrated-v2/fashionista.webp*',async r=>{await held;await r.continue();});
+  await page.route('**/assets/achievements/icons/fashionista.webp*',async r=>{await held;await r.continue();});
   await page.goto(url);await page.waitForFunction(()=>window.KillexAchievementBadge);
   await page.evaluate(()=>{const n=KillexAchievementBadge.create('fashionista');n.id='atomicProbe';document.body.append(n);});
   const hidden=await page.locator('#atomicProbe').evaluate(n=>[getComputedStyle(n,'::before').visibility,getComputedStyle(n,'::after').visibility,getComputedStyle(n.firstChild).visibility]);assert.deepEqual(hidden,['hidden','hidden','hidden']);

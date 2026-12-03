@@ -52,7 +52,7 @@ const portraits = {
       .toFile(illustration);
     await compose(
       illustration,
-      path.join(root, "public/assets/achievements/illustrated-v2", `pet_level_${id}.webp`),
+      path.join(root, "public/assets/achievements/icons", `pet_level_${id}.webp`),
     );
   }
 })().catch((e) => {

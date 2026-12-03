@@ -12,7 +12,7 @@ const {compose}=require('./compose-achievement.cjs');
   if(!meta.hasAlpha)throw Error('Transparency missing: '+e.id);
   let output;
   if(e.installed){
-   output=path.join(root,'public/assets/achievements/illustrated-v2',e.id+'.webp');
+   output=path.join(root,'public/assets/achievements/icons',e.id+'.webp');
    const interior=path.join(docs,e.id+'-composition.png');
    await sharp(saved).trim({threshold:8}).resize(256,256,{fit:'contain',background:'#00000000'}).png().toFile(interior);
    await compose(interior,output);

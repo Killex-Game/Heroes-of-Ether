@@ -69,7 +69,7 @@ async function geometry(page,selector,label){const r=await page.locator(selector
   await page.locator('.side-nav .menu-icon').evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
   if(size.width===1366&&size.height===900){
    const sources=await page.locator('.side-nav .menu-icon').evaluateAll(images=>images.map(img=>({id:img.closest('button').id,src:img.getAttribute('src'),transform:getComputedStyle(img).transform})));
-   for(const item of sources){assert.equal(item.transform,'none',theme+' '+item.id);if(theme==='heroic')assert.ok(item.src.includes('/heroic/menu-v2/'));if(theme!=='default'&&['promoCodeSection','newsSection','petsSection'].includes(item.id))assert.ok(item.src.includes('/'+theme+'/menu-v2/'));}
+   for(const item of sources){assert.equal(item.transform,'none',theme+' '+item.id);if(theme==='heroic')assert.ok(item.src.includes('/menu/heroic/'));if(theme!=='default'&&['promoCodeSection','newsSection','petsSection'].includes(item.id))assert.ok(item.src.includes('/menu/'+theme+'/'));}
    await page.locator('.side-nav').screenshot({path:path.join(out,'menu-theme-'+theme+'.png')});
   }
   const boxes=await page.locator('.side-nav .menu-tile').evaluateAll(nodes=>nodes.map(n=>{const b=n.getBoundingClientRect(),t=n.querySelector('strong').getBoundingClientRect(),i=n.querySelector('img').getBoundingClientRect();return{id:n.id,height:b.height,delta:Math.abs((t.top+t.bottom-i.top-i.bottom)/2),textTop:t.top-b.top,textBottom:b.bottom-t.bottom,font:getComputedStyle(n.querySelector('strong')).fontSize};}));

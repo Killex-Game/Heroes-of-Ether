@@ -39,7 +39,7 @@ async function until(predicate, label) {
 async function ready(page, url) {
   page.on("pageerror", (error) => errors.push(error.message));
   page.on("response", (response) => {
-    if (/\/assets\/(ui|boosters|menu-icons|progression)\//.test(response.url()) && !response.ok())
+    if (/\/assets\/(ui|boosters|menu|currencies|progression)\//.test(response.url()) && !response.ok())
       errors.push("UI asset: " + response.status() + " " + response.url());
   });
   await page.goto(url);

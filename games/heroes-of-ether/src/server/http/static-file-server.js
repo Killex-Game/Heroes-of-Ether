@@ -3,6 +3,8 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { pipeline } = require("node:stream/promises");
+const legacyArtPaths = require("./legacy-art-paths.json");
+const legacyUiPaths = require("./legacy-ui-paths.json");
 
 const MIME = Object.freeze({
   ".html": "text/html; charset=utf-8",
@@ -31,9 +33,14 @@ async function serveStatic(req, res, root) {
   try {
     let decoded = decodeURIComponent((req.url || "/").split("?")[0]);
     if (decoded.includes("\0") || decoded.includes("\\")) throw new Error("Bad path");
+    if (Object.hasOwn(legacyUiPaths, decoded)) {
+      const queryOffset = req.url.indexOf("?");
+      const search = queryOffset === -1 ? "" : req.url.slice(queryOffset);
+      res.writeHead(307, { Location: legacyUiPaths[decoded] + search });
+      return res.end();
+    }
     // Historical receipts and installed clients may still request the old artwork URLs.
-    decoded = decoded.replace(/^\/assets\/menu-icons\/(64|128|256)\/currency_bucks\.webp$/, "/assets/menu-icons/$1/currency_ether.webp")
-      .replace(/^\/assets\/currency-packs\/v1\/bucks-(bank|change|gift|piggy|stash|treasure)\.webp$/, "/assets/currency-packs/ether-v1/$1.webp");
+    if (Object.hasOwn(legacyArtPaths, decoded)) decoded = legacyArtPaths[decoded];
     requested = path.resolve(root, "." + (decoded === "/" ? "/index.html" : decoded));
   } catch (_) {
     res.writeHead(400);

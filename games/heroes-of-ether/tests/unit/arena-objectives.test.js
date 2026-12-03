@@ -31,7 +31,7 @@ test('all order icons follow the current template, including reassignment with t
  const slot=d.slots.reduce((a,b)=>book.tiers.find(t=>t.id===a.tier).tokens>=book.tiers.find(t=>t.id===b.tier).tokens?a:b);
  d.slots=[slot]; // Isolate one visible order to test replacement without changing its slot ID.
  const id=slot.current.id;
- for(const [template,icon] of [[0,'assets/menu-icons/128/currency_ether.webp'],[5,'assets/world/objects/thorn.webp'],[6,'assets/boosters/rocket/icon.png'],[2,'assets/events/black-friday/order-timer.webp']]) {
+ for(const [template,icon] of [[0,'assets/currencies/ether/icon-128.webp'],[5,'assets/world/objects/thorn.webp'],[6,'assets/boosters/rocket/icon.png'],[2,'assets/events/black-friday/order-timer.webp']]) {
    slot.current.template=template;slot.current.progress=0;
    assert.equal(H.view(f.p(),f.manager,f.now()).event.icon,icon);
    assert.ok(H.view(f.p(),f.manager,f.now()).event.id.endsWith(id));

@@ -116,7 +116,7 @@
       if (event.available) {
         button.append(
           `Забрать ${event.available}`,
-          picture("assets/menu-icons/64/currency_ether.webp?art=20261123-interface-art", ""),
+          picture("assets/currencies/ether/icon-64.webp?art=20261123-interface-art", ""),
         );
         button.setAttribute("aria-label", `Забрать ${event.available} эфира`);
       } else {
