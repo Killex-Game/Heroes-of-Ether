@@ -47,6 +47,7 @@ test("eight player parts share mass and elixirs, survive individual bites and me
  Object.assign(b.elixirs[0],{x:100,y:100,returnsAt:0});p.stacks=5;
  b.collectElixirs(p,1550);assert.equal(p.stacks,5);assert(b.elixirs[0].returnsAt>1550);
  b.hp=200000;b.tactics.eat(p,1600,detached);assert.equal(p.parts.length,7);
+ assert.equal(p.stacks,5);
  assert.equal(p.mass,875);assert.equal(b.hp,200125);assert(!p.respawnAt);
  for(const c of p.parts)Object.assign(c,{x:500,y:500,vx:0,vy:0});
  for(const f of b.food)f.returnsAt=Infinity;
@@ -143,12 +144,32 @@ test("Joker's ordinary-arena radius matches bites, shots and safe starting posit
 });
 test("PvP uses each part, honours spawn protection and grants mass without boss damage",()=>{
  const b=make(2),[e,v]=b.players;
+ v.stacks=3;
  assert(b.split(v,1100));const [first,other]=v.parts;
  Object.assign(e,{x:first.x,y:first.y,mass:9800});other.x=100;other.y=100;
  v.guardUntil=1200;b.resolvePlayerBites(1150);assert.equal(v.parts.length,2);
  b.resolvePlayerBites(1300);assert.equal(e.mass,10000);assert.equal(v.mass,500);assert(!v.parts&&!v.respawnAt);
  Object.assign(e,{x:v.x,y:v.y});b.resolvePlayerBites(1400);
  assert(v.respawnAt>1400);assert.equal(e.damage,0);assert.equal(b.hp,HP);
+ assert.equal(v.stacks,3);
+});
+
+test("the boss consumes one stored elixir once per fully absorbed life",()=>{
+ for(const stock of [0,1,3,5,6]){
+  const room=make(),player=room.players[0];
+  player.boostUntil=30000;player.stacks=stock;
+  for(const pickup of room.elixirs)pickup.returnsAt=Infinity;
+  Object.assign(player,{x:room.boss.x,y:room.boss.y,aimX:room.boss.x,aimY:room.boss.y});
+  room.advance(1200,0);
+  assert(player.dead);
+  const remaining=Math.max(0,stock-1);
+  assert.equal(room.view(1200).players[0].stacks,remaining);
+  room.tactics.eat(player,1200);
+  room.advance(player.respawnAt,0);
+  assert.equal(player.dead,false);
+  assert.equal(player.stacks,remaining);
+  assert.equal(strength(player,5000),Math.max(1,remaining));
+ }
 });
 test("dense ether map is transmitted once per socket and a small availability mask tracks its return",()=>{
  const b=make(),p=b.players[0],f=b.food[39];b.forming=true;

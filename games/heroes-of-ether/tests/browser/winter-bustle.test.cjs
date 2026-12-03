@@ -11,7 +11,7 @@ const { loginRewardDay } = require("../../src/server/accounts/account-benefits")
 const workshop = require("../../src/server/events/winter-bustle/workshop");
 const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 
-async function visit(app, browser, url, run, width, height) {
+async function visit(app, browser, url, run, width, height, advanceClock) {
   const context = await browser.newContext({
     viewport: { width, height },
     hasTouch: width < 500,
@@ -89,6 +89,19 @@ async function visit(app, browser, url, run, width, height) {
     assert.equal(await titles.locator(".title-road-step").count(), 10);
     await titles.getByRole("button", { name: "Закрыть титулы" }).click();
     await page.waitForFunction(() => document.querySelectorAll(".winter-edges").length > 0);
+    await page.locator("#boosterExchangeButton").click();
+    const exchange = page.locator("#boosterExchangeDialog[open]");
+    const exchangeTrim = exchange.locator(".winter-edges");
+    await exchangeTrim.waitFor();
+    const completeRim = await exchangeTrim.evaluate(canvas => {
+      const frame = canvas.parentElement.getBoundingClientRect(), art = canvas.getBoundingClientRect();
+      return art.top < frame.top && art.left < frame.left && art.right > frame.right &&
+        art.bottom > frame.bottom && getComputedStyle(canvas).pointerEvents === "none" &&
+        document.documentElement.scrollWidth <= innerWidth;
+    });
+    assert(completeRim, "Exchange rim needs painting space outside all four sides");
+    await exchange.getByRole("button", {name:"Закрыть обменник"}).click();
+    await exchangeTrim.waitFor({state:"detached"});
     // Wait for the decorated profile and XP rims before sampling the visible labels.
     await page.evaluate(() => Promise.all(["gift-medium", "cane-medium", "berries-short"].map(async sprig => {
       const image = new Image();
@@ -285,6 +298,19 @@ async function visit(app, browser, url, run, width, height) {
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
     assert(sockets.includes("/ws/winter-bustle"));
+    advanceClock(60000);
+    await frame.locator("#fightCountdown:not([hidden])").waitFor();
+    const contrast = await frame.locator(".arena-head .health").evaluate(panel => {
+      function luminance(color) {
+        const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(value => value / 255)
+          .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4);
+        return .2126 * r + .7152 * g + .0722 * b;
+      }
+      const background = luminance(getComputedStyle(panel).backgroundColor);
+      return [...panel.querySelectorAll("strong, span, small")].map(label =>
+        (luminance(getComputedStyle(label).color) + .05) / (background + .05));
+    });
+    assert(contrast.length === 3 && contrast.every(value => value >= 4.5), "Boss HUD text contrast");
     const slotArt = frame.locator('#arena img[src*="snowball.webp"]').first();
     await slotArt.waitFor();
     await slotArt.evaluate(img => img.decode());
@@ -368,7 +394,7 @@ async function visit(app, browser, url, run, width, height) {
       [1440, 900],
       [390, 844],
     ])
-      await visit(app, browser, url, run, width, height);
+      await visit(app, browser, url, run, width, height, ms => { startedAt -= ms; });
     console.log(
       "PASS winter lobby, titles, ingredients, tree rewards, mitten and live arena at 1440×900 and 390×844",
     );

@@ -27,6 +27,9 @@
   max-width: none !important;
   max-height: none !important;
 }
+dialog > .winter-edges {
+  position: fixed !important;
+}
 /* Small controls use the existing artwork at the rim, with no additional canvases. */
 .winter-trim-active[data-screen="lobby"] #lobby {
   --winter-drift-a: url("../../../assets/events/winter-bustle/drift0.webp");

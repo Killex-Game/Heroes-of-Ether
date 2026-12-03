@@ -46,11 +46,12 @@ class JokerTactics {
     this.parts.push(child);this.mergeAt=now+10000;this.nextSplit=now+22000;
   }
   eat(p,now,cell=p){
-    if(!eligible(p,now))return;
+    if(p.dead || !eligible(p,now))return;
     const before=this.game.hp;
     this.game.hp=Math.min(this.game.maxHp,before+Math.max(1,Math.floor(cell.mass)));
     this.healed+=this.game.hp-before;
     this.game.loseCell(p,cell,now);
+    if(p.dead && p.stacks>0)p.stacks--;
   }
   bite(part,p,cell=p){
     const g=this.game;

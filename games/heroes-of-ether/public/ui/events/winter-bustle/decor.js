@@ -108,7 +108,7 @@
       cy = corner === 0 || corner === 3 ? r : h - r;
     return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, angle + Math.PI / 2];
   }
-  function draw(host, canvas, sprigs, w, h, gutter, rightGutter) {
+  function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace) {
     if (!w || !h) return;
     const density = Math.min(2, devicePixelRatio || 1),
       scale = Math.min(1, Math.max(0.46, innerWidth / 1680));
@@ -158,16 +158,20 @@
       if (!im) continue;
       const vertical = edge === "left" || edge === "right",
         side = vertical ? height : width;
-      const length = Math.max(0, Math.min(side - 18 * scale, sizes[size] * scale));
+      const aspect = vertical ? im.width / im.height : im.height / im.width;
+      // On an edge-to-edge phone dialog, keep the whole sprig in the available rim.
+      const maxLength = modalSpace ? (modalSpace[edge] + inset + 12 * scale) / aspect : Infinity;
+      const length = Math.max(0, Math.min(side - 18 * scale, sizes[size] * scale, maxLength));
       if (length < Math.min(120, sizes.short * scale * 0.85)) continue;
       const center = Math.min(
         side - length / 2 - 7 * scale,
         Math.max(length / 2 + 7 * scale, side * fraction),
       );
-      const thick = length * (vertical ? im.width / im.height : im.height / im.width);
+      const thick = length * aspect;
       // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
       // The candy hangs below the needles. Seat the needles themselves on the XP rim.
-      const intrusion = host.classList.contains("progress-experience") ? thick * .73 :
+      const intrusion = modalSpace ? Math.max(thick * .35, thick - modalSpace[edge] - inset) :
+        host.classList.contains("progress-experience") ? thick * .73 :
         gutter ? Math.min(4 * scale, thick * 0.22) :
         host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
       const x = vertical
@@ -192,7 +196,8 @@
       const x = Math.max(corner, Math.min(width - corner - size, width * fraction - size / 2));
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
       const thick = Math.min(20 * scale, (size * im.height) / im.width);
-      const top = (gutter ? -inset : 0) - thick * 0.44;
+      const desiredTop = (gutter ? -inset : 0) - thick * 0.44;
+      const top = modalSpace ? Math.max(desiredTop, -modalSpace.top - inset) : desiredTop;
       ctx.drawImage(im, x, top, size, thick);
     }
   }
@@ -220,8 +225,9 @@
       visible.add(host);
       let current = canvases.get(host);
       const outside = host.id !== "lobby" && !host.closest("dialog") && host.offsetParent;
+      const modal = host instanceof HTMLDialogElement;
       const parent = outside || host;
-      const gutter = outside ? Math.ceil(38 * Math.min(1, Math.max(0.46, innerWidth / 1680))) : 0;
+      const gutter = outside || modal ? Math.ceil(38 * Math.min(1, Math.max(0.46, innerWidth / 1680))) : 0;
       if (!current) {
         const canvas = document.createElement("canvas");
         canvas.className = "winter-edges";
@@ -241,7 +247,22 @@
         current.key = "";
       }
       let w = host.clientWidth, h = host.clientHeight, rightGutter = gutter;
-      if (outside) {
+      let modalSpace;
+      if (modal) {
+        // Stay in the dialog's top layer, but outside its scrolling and clipping box.
+        const rect = host.getBoundingClientRect();
+        w = host.offsetWidth;
+        h = host.offsetHeight;
+        const zoom = rect.width / w || 1;
+        modalSpace = {
+          left: Math.max(0, rect.left / zoom), right: Math.max(0, (innerWidth - rect.right) / zoom),
+          top: Math.max(0, rect.top / zoom), bottom: Math.max(0, (innerHeight - rect.bottom) / zoom),
+        };
+        Object.assign(current.canvas.style, {
+          left: rect.left / zoom - gutter + "px", top: rect.top / zoom - gutter + "px",
+          width: w + 2 * gutter + "px", height: h + 2 * gutter + "px",
+        });
+      } else if (outside) {
         const target = host.getBoundingClientRect(), container = parent.getBoundingClientRect();
         const scaleX = container.width / parent.offsetWidth || 1, scaleY = container.height / parent.offsetHeight || 1;
         const left = (target.left - container.left) / scaleX - parent.clientLeft + parent.scrollLeft;
@@ -255,13 +276,14 @@
       }
       const key = [
         w, h, gutter, rightGutter,
+        ...(modalSpace ? Object.values(modalSpace).map(Math.floor) : []),
         innerWidth,
         devicePixelRatio,
         requestArt(assets),
       ].join("/");
       if (key === current.key) continue;
       current.key = key;
-      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter);
+      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter, modalSpace);
     }
     for (const [host, state] of canvases) if (!visible.has(host)) remove(host, state);
   }

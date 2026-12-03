@@ -43,7 +43,15 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
   pointer-events: none;
 }
 .arena-head #leave { justify-self: start; pointer-events: auto; }
-.arena-head .health { width: min(100% - 8px, 400px); margin: 0; }
+.arena-head .health {
+  width: min(100% - 8px, 400px);
+  margin: 0;
+  background: #292534;
+  color: #fff8eb;
+  font-variant-numeric: tabular-nums;
+}
+.arena-head .health #fightCountdown { color: #f2e6c8; font-size: .9em; font-weight: 600; }
+.arena-head .health #bossBar { accent-color: #ff8593; }
 .battle-top {
   top: var(--hud-top);
   right: var(--hud-right);
