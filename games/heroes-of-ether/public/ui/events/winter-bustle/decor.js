@@ -63,7 +63,8 @@
         artRevision++;
         schedule();
       };
-      im.src = directory + name + ".webp?v=20261203-rims";
+      const revision = /-(medium|long)$/.test(name) ? "20261203-ornaments" : "20261203-rims";
+      im.src = directory + name + ".webp?v=" + revision;
       images.set(name, im);
     }
     const im = images.get(name);
@@ -151,7 +152,7 @@
       const thick = length * (vertical ? im.width / im.height : im.height / im.width);
       // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
       // The candy hangs below the needles. Seat the needles themselves on the XP rim.
-      const intrusion = host.classList.contains("player-progress") ? Math.min(thick * .53, 12 * scale) :
+      const intrusion = host.classList.contains("player-progress") ? thick * .78 :
         gutter ? Math.min(4 * scale, thick * 0.22) :
         host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
       const x = vertical

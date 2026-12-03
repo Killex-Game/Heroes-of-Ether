@@ -33,10 +33,12 @@
   --winter-drift-b: url("../../../assets/events/winter-bustle/drift1.webp");
   --winter-drift-c: url("../../../assets/events/winter-bustle/drift2.webp");
   --winter-berries: url("../../../assets/events/winter-bustle/sprig-berries-short.webp?v=20261203-rims");
-  --winter-fir: url("../../../assets/events/winter-bustle/sprig-top-short.webp?v=20261203-rims");
 }
 .winter-trim-active[data-screen="lobby"] #accountButton {
   position: relative;
+}
+.winter-trim-active[data-screen="lobby"] #lobby .progress-summary {
+  padding-block-start: clamp(7px, .6vw, 10px);
 }
 .winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton:not(.connection-pending))::after {
   content: "";
@@ -55,27 +57,27 @@
   left: 2%;
   right: 26%;
   bottom: calc(88% - 4px);
-  background-image: var(--winter-drift-b), var(--winter-fir);
-  background-size: 55% auto, auto 10px;
+  background-image: var(--winter-drift-b);
+  background-size: 55% auto;
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-crystals::after {
-  background-image: var(--winter-drift-c), var(--winter-berries);
-  background-position: right bottom, left bottom;
-  background-size: 54% auto, auto 10px;
+  background-image: var(--winter-drift-c);
+  background-position: right bottom;
+  background-size: 54% auto;
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-bucks::after {
   background-image: var(--winter-drift-c), var(--winter-drift-a);
   background-size: 56% auto, 37% auto;
 }
 .winter-trim-active[data-screen="lobby"] #accountButton::after {
-  background-image: var(--winter-drift-c), var(--winter-fir);
-  background-position: right bottom, left bottom;
-  background-size: 59% auto, auto 13px;
+  background-image: var(--winter-drift-c);
+  background-position: right bottom;
+  background-size: 59% auto;
 }
 .winter-trim-active[data-screen="lobby"] #rouletteButton::after {
   right: 24%;
-  background-image: var(--winter-drift-a), var(--winter-berries);
-  background-size: 58% auto, auto 12px;
+  background-image: var(--winter-drift-a);
+  background-size: 58% auto;
 }
 .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
   background-image: var(--winter-drift-c), var(--winter-berries);
@@ -84,10 +86,10 @@
 @media (max-width: 900px) {
   .winter-trim-active[data-screen="lobby"] :is(#accountButton, #rouletteButton)::after {
     bottom: calc(100% - 6px);
-    background-size: 51% auto, auto 8px;
+    background-size: 51% auto;
   }
   .winter-trim-active[data-screen="lobby"] #walletStatus :is(.sf-currency-coins, .sf-currency-crystals)::after {
-    background-size: 52% auto, auto 7px;
+    background-size: 52% auto;
   }
   .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
     background-size: 32% auto, auto 12px;

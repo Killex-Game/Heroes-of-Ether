@@ -90,7 +90,8 @@ async function visit(app, browser, url, run, width, height) {
     // Wait for the decorated profile and XP rims before sampling the visible labels.
     await page.evaluate(() => Promise.all(["gift-medium", "cane-medium", "berries-short"].map(async sprig => {
       const image = new Image();
-      image.src = "assets/events/winter-bustle/sprig-" + sprig + ".webp?v=20261203-rims";
+      const revision = sprig.endsWith("-short") ? "20261203-rims" : "20261203-ornaments";
+      image.src = "assets/events/winter-bustle/sprig-" + sprig + ".webp?v=" + revision;
       await image.decode();
     })));
     await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
@@ -116,7 +117,8 @@ async function visit(app, browser, url, run, width, height) {
             const height = Math.max(1, Math.floor((bottom - top) * yScale));
             const pixels = canvas.getContext("2d").getImageData(x, y, width, height).data;
             for (let i = 0; i < pixels.length; i += 4) {
-              if (pixels[i + 3] > 160 && pixels[i + 1] > pixels[i] * 1.15 && pixels[i + 1] > pixels[i + 2] * 1.6) {
+              const progressText = selector === "#progressLevel" || selector === "#progressXp";
+              if (pixels[i + 3] > 160 && (progressText || (pixels[i + 1] > pixels[i] * 1.15 && pixels[i + 1] > pixels[i + 2] * 1.6))) {
                 result.push(selector);
                 break;
               }
@@ -127,6 +129,22 @@ async function visit(app, browser, url, run, width, height) {
       return result;
     });
     assert.deepEqual(obscured, [], "Spruce artwork must leave lobby text readable");
+    const coversGarland = await page.locator(".player-progress").evaluate(node => {
+      const edge = node.getBoundingClientRect();
+      const from = edge.left + edge.width * .72, to = edge.left + edge.width * .9;
+      const y = edge.top + 2 + 6 * Math.max(.46, Math.min(1, innerWidth / 1680));
+      return Array.from(document.querySelectorAll(".winter-edges")).some(canvas => {
+        const box = canvas.getBoundingClientRect();
+        if (box.left > from || box.right < to || box.top > y || box.bottom <= y) return false;
+        const dx = canvas.width / box.width, dy = canvas.height / box.height;
+        const data = canvas.getContext("2d").getImageData(Math.floor((from - box.left) * dx),
+          Math.floor((y - box.top) * dy), Math.floor((to - from) * dx), 1).data;
+        let opaque = 0;
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 180) opaque++;
+        return opaque > data.length / 4 * .65;
+      });
+    });
+    assert(coversGarland, "The XP sprig must cover the upper garland lamps");
     const trimmed = await page.locator("#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton").evaluateAll(nodes =>
       nodes.map(node => {
         const style = getComputedStyle(node, "::after");
@@ -134,6 +152,12 @@ async function visit(app, browser, url, run, width, height) {
       }));
     assert.equal(trimmed.length, 6);
     assert(trimmed.every(Boolean), "All three balances and all three buttons have non-interactive winter trim");
+    const snowOnly = await page.locator("#walletStatus .sf-currency, #accountButton, #rouletteButton").evaluateAll(nodes =>
+      nodes.every(node => {
+        const images = getComputedStyle(node, "::after").backgroundImage;
+        return images.includes("/drift") && !images.includes("/sprig-");
+      }));
+    assert(snowOnly, "Balances, Status and Roulette show snow only");
     for (const button of await page.locator("#walletStatus .currency-add, #playButton, #accountButton").all()) {
       await button.scrollIntoViewIfNeeded();
       assert(await button.evaluate(node => {
