@@ -314,14 +314,6 @@ body[data-winter="true"] #play {
 #winterPhase {
   font-size: 13px;
 }
-.winter-room .winter-link {
-  padding: 4px;
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  font-size: 13px;
-}
 .winter-lights {
   position: absolute;
   inset: 0;
@@ -445,24 +437,10 @@ dialog.winter-sheet::backdrop {
 .winter-sheet-body p {
   margin: 0 0 0.8em;
 }
-.winter-stage-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 8px;
-}
-.winter-stage-grid figure,
 .winter-prizes figure {
   margin: 0;
   text-align: center;
   min-width: 0;
-}
-.winter-stage-grid img {
-  width: 100%;
-  aspect-ratio: 2/3;
-  object-fit: contain;
-}
-.winter-stage-grid figcaption {
-  font-size: 13px;
 }
 .winter-required {
   list-style: none;
@@ -597,9 +575,6 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
     grid-column: 2;
     grid-row: 1;
   }
-  .winter-stage-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
   .winter-sheet header .winter-close {
     width: 30px;
     height: 30px;
@@ -705,5 +680,49 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   }
   #winterBossSheet .winter-kit #equipment .booster-slot {
     width: 36px;
+  }
+}
+
+/* The pet collection, care and status panels share one four-sided string of lights.
+   The separate snow and sprig layers follow the panel edges as the layout changes. */
+.winter-trim-active {
+  --winter-panel-wire: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2289%22%20height%3D%2289%22%20rx%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23496443%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2225.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2263.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%224%22%20fill%3D%22%23ffeba1%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%222.4%22%20fill%3D%22%23ffeba1%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2225.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2263.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%2269.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2231.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2269.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2231.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3C%2Fsvg%3E");
+  --winter-panel-snow: url("../../../assets/events/winter-bustle/drift1.webp?v=20261203-rims");
+  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-berries-short.webp?v=20261203-rims");
+}
+.winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card) {
+  position: relative;
+}
+.winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  border-radius: inherit;
+  border-image: var(--winter-panel-wire) 13 / 9px round;
+  background:
+    var(--winter-panel-sprig) var(--winter-sprig-x, 88%) var(--winter-sprig-y, top) / auto var(--winter-sprig-height, 15px) no-repeat,
+    var(--winter-panel-snow) var(--winter-snow-x, 18%) top / min(27%, 110px) auto no-repeat;
+}
+.winter-trim-active .pets-heading {
+  --winter-sprig-x: 39%;
+  --winter-sprig-y: bottom;
+  --winter-sprig-height: 20px;
+  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-baubles-medium.webp?v=20261203-ornaments");
+}
+.winter-trim-active .pet-choice:nth-child(even), .winter-trim-active .account-plan.premium {
+  --winter-sprig-y: bottom;
+  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-gift-medium.webp?v=20261203-ornaments");
+}
+.winter-trim-active :is(.pet-care, .pet-details) {
+  --winter-sprig-y: bottom;
+  --winter-sprig-x: 76%;
+  --winter-snow-x: 56%;
+  --winter-panel-sprig: url("../../../assets/events/winter-bustle/sprig-bottom-short.webp?v=20261203-rims");
+}
+@media (max-width: 700px), (max-height: 520px) {
+  .winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card) {
+    --winter-sprig-height: 8px;
   }
 }

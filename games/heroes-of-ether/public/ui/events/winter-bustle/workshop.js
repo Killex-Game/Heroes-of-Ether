@@ -119,7 +119,7 @@
     header.querySelector("a").after(heading);
     const scene = node("div", "winter-room");
     scene.innerHTML =
-      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button><span id="winterStatus" role="status"></span></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button><button id="winterStages" class="winter-link" type="button">Все стадии</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
+      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button><span id="winterStatus" role="status"></span></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
     lobby.append(scene);
     scene.querySelector(".winter-kit").append(kit);
     $("winterBossArt").src = rules.asset("boss-ready");
@@ -131,8 +131,7 @@
     $("omen").querySelector("img").alt = "";
     $("omen").querySelector("b").textContent = "Атака Злой белки";
     $("fieldGems").setAttribute("aria-label", "Снежные жетоны за бой");
-    const stages = dialog("winterStagesDialog", "Стадии убранства"),
-      upgrade = dialog("winterUpgradeDialog", "Улучшить ёлку");
+    const upgrade = dialog("winterUpgradeDialog", "Улучшить ёлку");
     const reward = dialog("winterRewardDialog", "Ёлка украшена!"),
       ingredients = dialog("winterIngredients", "Материалы для снеговика");
     const compact = matchMedia("(max-width:575px)");
@@ -201,21 +200,6 @@
       b.append(image(recipe.image), node("span", "", recipe.name), node("small"));
       craftBody.querySelector(".winter-recipes").append(b);
       recipeButtons.set(recipe.id, b);
-    }
-    function stageGallery() {
-      stages.body.replaceChildren();
-      const grid = node("div", "winter-stage-grid");
-      for (const stage of rules.stages) {
-        const fig = node("figure");
-        fig.append(
-          image(stage.image),
-          node("figcaption", "", stage.stage + ". " + stageNames[stage.stage - 1]),
-        );
-        if (stage.stage === state.stage) fig.append(node("small", "", "Текущая стадия"));
-        grid.append(fig);
-      }
-      stages.body.append(grid);
-      stages.root.showModal();
     }
     function updateWorkshop() {
       const stock = state.toys || {},
@@ -333,7 +317,6 @@
       ingredients.root.showModal();
     }
     $("winterCraft").onclick = () => (selected.cost === "boosters" ? materials() : craft());
-    $("winterStages").onclick = stageGallery;
     $("winterUpgrade").onclick = () => {
       const next = rules.stages[state.stage];
       if (!next) return;
@@ -400,7 +383,7 @@
     };
     return {
       battle() {
-        for (const d of [bossSheet, craftSheet, stages, upgrade, reward, ingredients])
+        for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients])
           if (d.root.open) d.root.close();
       },
       render(s) {
