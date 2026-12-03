@@ -26,10 +26,11 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261203-winter-entry"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261203-toy-hints"),
       load("script","ui/events/winter-bustle/decor.js?v=20261203-winter-entry")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261203-rims"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261203-winter-entry"));
+      load("script","ui/events/winter-bustle/workshop.js?v=20261203-toy-hints"));
+    if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
   }
@@ -183,7 +184,7 @@
     const target = new URL("joker.html",location.href);
     if (winter) {
       target.searchParams.set("event","winter");
-      target.searchParams.set("v","20261203-winter-entry");
+      target.searchParams.set("v","20261203-toy-hints");
       frameTimer = setTimeout(() => failed(async () => { await leave(); enter(chest,true); },
         "Не удалось открыть зимнее лобби. Проверь соединение и попробуй снова."), 25000);
     }

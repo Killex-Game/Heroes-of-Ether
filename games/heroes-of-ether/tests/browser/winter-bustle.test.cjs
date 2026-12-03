@@ -217,8 +217,16 @@ async function visit(app, browser, url, run, width, height) {
     }
     const craft = frame.locator("#winterCraft"),
       say = frame.locator("#winterStatus");
+    for (const [toy, price] of Object.entries({ball:"100 природного эфира",snowman:"1 зелье - 10 очков",
+      gift:"при открытии сундука",berry:"100 природного эфира",cane:"50 снежных жетонов",
+      snowflake:"100 снежных жетонов",star:"5 величия"})) {
+      const recipe = frame.locator('[data-toy="' + toy + '"]');
+      if (compact) await recipe.focus(); else await recipe.hover();
+      await frame.locator("#boosterTooltip:popover-open p").filter({hasText:price}).waitFor();
+    }
     for (const id of ["ball", "star"]) {
       await frame.locator('[data-toy="' + id + '"]').click();
+      if (id === "star") assert.match(await frame.locator("#winterHint").innerText(), /^Доступно [\d\s]+ величия\.$/);
       await craft.click();
       await say.getByText(id === "ball" ? /Ёлочный шар/ : /Звезда/).waitFor();
       if (id === "ball") assert(await craft.isDisabled());

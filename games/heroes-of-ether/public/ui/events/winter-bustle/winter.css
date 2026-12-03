@@ -528,6 +528,21 @@ dialog.winter-sheet::backdrop {
 .winter-material-footer {display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #b99a62; padding-top: 8px;}
 .winter-material-footer output {font-weight: 700; white-space: nowrap;}
 .winter-material-footer .winter-primary {margin: 0;}
+body[data-winter] #boosterTooltip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: min(290px, calc(100vw - 20px));
+  padding: 9px 12px;
+  border: 1px solid #b99b67;
+  border-radius: 9px;
+  background: #fff5e4;
+  color: #304839;
+  box-shadow: 0 4px 14px #203b3833;
+  font: 14px/1.35 Inter, Arial, sans-serif;
+  pointer-events: none;
+}
+body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 @media (pointer: coarse) {.winter-material button {width: 36px; height: 36px;}}
 .winter-prizes {
   display: grid;

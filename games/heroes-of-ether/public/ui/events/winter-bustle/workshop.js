@@ -16,6 +16,12 @@
     snowTokens: "снежных жетонов",
     greatness: "величия",
   };
+  const sources = {
+    natural: "Эфир берётся из генератора.",
+    boosters: "1 бустер - 1 очко. 1 зелье - 10 очков.",
+    coins: "Во время события подарок также выдают по одному при открытии сундука.",
+    snowTokens: "Жетоны можно получить в бою со Злой белкой.",
+  };
   const bulbs = [
     [433, 454],
     [493, 465],
@@ -189,6 +195,9 @@
         updateWorkshop();
       });
       b.dataset.toy = recipe.id;
+      b.dataset.boosterHintName = recipe.name;
+      b.dataset.boosterHint = [price(recipe) + ".", sources[recipe.cost]].filter(Boolean).join(" ");
+      b.title = b.dataset.boosterHint;
       b.append(image(recipe.image), node("span", "", recipe.name), node("small"));
       craftBody.querySelector(".winter-recipes").append(b);
       recipeButtons.set(recipe.id, b);
@@ -226,19 +235,8 @@
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
             : state[selected.cost] || 0;
-      const hints = {
-        natural: "Эфир берётся из генератора.",
-        boosters: "1 бустер - 1 очко. 1 зелье - 10 очков.",
-        coins: "Ещё один подарок можно найти в каждом открытом сундуке.",
-        snowTokens: "Жетоны можно получить в бою со Злой белкой.",
-        greatness:
-          "Порог текущего титула - " +
-          number(state.greatnessFloor) +
-          ". Доступно " +
-          number(balance) +
-          " величия.",
-      };
-      $("winterHint").textContent = hints[selected.cost];
+      $("winterHint").textContent = selected.cost === "greatness"
+        ? "Доступно " + number(balance) + " величия." : sources[selected.cost];
       const craft = $("winterCraft");
       craft.textContent = selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку";
       craft.disabled = pending || !state.active || balance < selected.amount;
