@@ -32,6 +32,10 @@ async function joinParty(base,profiles,tokens,count=15) {
   return {...party,sample(){const {members,...sample}=party.sample();return {...sample,...resultsFor(profiles,members)};}};
 }
 async function connectParty(base, participants) {
+  const protocol = process.env.LOAD_JOKER_PROTOCOL || "v3";
+  if (!["v3", "v4"].includes(protocol)) throw Error("Expected LOAD_JOKER_PROTOCOL=v3 or v4");
+  if (protocol === "v4" && (!wire.motionUpdate || !wire.etherMapProtocol))
+    throw Error("This build cannot reproduce the v4 boss client");
   const sockets = [], people = [];
   let timer, errors = 0, gaps = [], frames = 0, accepted = 0, chatAccepted = 0;
   let started=performance.now(), receivedBytes=0;
@@ -64,6 +68,7 @@ async function connectParty(base, participants) {
       const protocols=["view."+view,"joker-frame-v1"];
       if(typeof wire.readUpdate==="function")protocols.push("joker-frame-v2");
       if(typeof wire.sparseUpdate==="function")protocols.push("joker-frame-v3");
+      if (protocol === "v4") protocols.push("joker-frame-v4", wire.etherMapProtocol);
       const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
       sockets.push(ws);
       const player={ws,id:auth.id,room:state.room,index:-1,sequence:0,times:[],acknowledged:0,pending:new Map()};
@@ -88,6 +93,7 @@ async function connectParty(base, participants) {
           audit(msg.requestId,"joker:chat",{room:player.room});
         }
         if(msg.roster){player.index=msg.roster.findIndex(p=>p.id===player.id);if(!msg.keepWireState)player.wireState=null;}
+        if (msg.etherLayout) wire.unpackEtherMap(msg.etherLayout);
         if(msg.battleUpdate){
           player.wireState=wire.readUpdate(msg.battleUpdate,player.wireState);
           if(!player.wireState){errors++;ws.terminate();return;}
@@ -149,7 +155,7 @@ async function connectParty(base, participants) {
         const now=performance.now();
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         const stateByClient=people.filter(p=>(p.finishedAt??now)>started).map(p=>cadence(p.times,started,p.finishedAt??now));
-        return {players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,
+        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
         auditVersion:1,totalAcknowledged:people.reduce((n,p)=>n+p.acknowledged,0),
