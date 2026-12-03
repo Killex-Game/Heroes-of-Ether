@@ -19,8 +19,14 @@ function build(destination) {
       return e.isDirectory() ? enumerate(relative) : [relative];
     });
   }
-  const operations = enumerate('scripts/deployment').filter(file => /\.cjs$/.test(file) &&
-    !/\/(?:build-production|production-code|finalize-production)\.cjs$/.test(file));
+  const operations = [
+    'scripts/deployment/admin-security-backup.cjs',
+    'scripts/deployment/configure-admin-control.cjs',
+    'scripts/deployment/maintenance.cjs',
+    'scripts/deployment/postgresql-backup.cjs',
+    'scripts/deployment/postgresql-data.cjs',
+    'scripts/deployment/postgresql-health.cjs',
+  ];
   const files = [...new Set([...tracked, ...enumerate('src'), ...operations, 'scripts/monitoring/service-watch.cjs'])]
     .filter(file => !/^config\/[^/]+\.(?:example|draft)\.json$/.test(file))
     .sort();
