@@ -140,6 +140,7 @@ class BossEvent {
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
       ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.editsRoster = ws.motionJoker && protocols.includes(wire.rosterEditProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
       ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
@@ -334,6 +335,7 @@ class BossEvent {
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
     let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket;
+    let rosterUpdate, rosterWithState, rosterReset;
 
     for(const id of room.tokens.keys()){
       const ws=this.peers.get(id);
@@ -346,7 +348,17 @@ class BossEvent {
           const continuous = previous && ws.lastWireToken === previous.token && ws.roster === previous.roster;
           if(ws.roster!==packed.roster){
             const keep = ws.sparseJoker && continuous;
-            ws.send((keep ? '{"keepWireState":true,"roster":' : '{"roster":')+packed.roster+'}');
+            if (keep) {
+              rosterWithState ??= '{"keepWireState":true,"roster":'+packed.roster+'}';
+              if (ws.editsRoster && rosterUpdate === undefined) {
+                const edit = JSON.stringify({rosterEdit:wire.rosterEdit(previous.roster,packed.roster)});
+                rosterUpdate = Buffer.byteLength(edit) < Buffer.byteLength(rosterWithState) ? edit : rosterWithState;
+              }
+              ws.send(ws.editsRoster ? rosterUpdate : rosterWithState);
+            } else {
+              rosterReset ??= '{"roster":'+packed.roster+'}';
+              ws.send(rosterReset);
+            }
             ws.roster=packed.roster;
           }
           if(ws.deltaJoker){

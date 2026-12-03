@@ -65,7 +65,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       if (r.status() >= 400 && r.url().includes("/winter-bustle/"))
         missing.push(new URL(r.url()).pathname);
     });
-    page.on("websocket", (s) => sockets.push(new URL(s.url()).pathname));
+    let rosterEdits = 0;
+    page.on("websocket", s => {
+      const pathname = new URL(s.url()).pathname;
+      sockets.push(pathname);
+      if (pathname === "/ws/winter-bustle") s.on("framereceived", ({payload}) => {
+        if (typeof payload === "string" && payload.startsWith('{"rosterEdit":')) rosterEdits++;
+      });
+    });
     for (const [selector, name] of [
       ["#achievementNotice", "Отлично"],
       ["#releaseNotesDialog", "Закрыть новости"],
@@ -298,6 +305,20 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
     assert(sockets.includes("/ws/winter-bustle"));
+    await frame.locator("#arena").evaluate((_, id) => {
+      const expand = JokerWire.expand;
+      JokerWire.expand = (frame, roster) => {
+        const battle = expand(frame, roster);
+        const player = battle?.players.find(p => p.id === id);
+        if (player?.parts.length > 1) window.decodedSplitIds = player.parts.map(part => part.id);
+        return battle;
+      };
+    }, hero.id);
+    await frame.locator("#split").evaluate(button => button.click());
+    const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
+    const cells = await (await arenaFrame.waitForFunction(() => window.decodedSplitIds)).jsonValue();
+    assert(cells.every(id => typeof id === "string") && new Set(cells).size === cells.length);
+    assert(rosterEdits > 0);
     advanceClock(60000);
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
     const contrast = await frame.locator(".arena-head .health").evaluate(panel => {

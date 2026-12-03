@@ -5,6 +5,23 @@
 })(globalThis,()=>{
   "use strict";
   const position=n=>Math.round(n*10)/10;
+  const rosterEditProtocol = "joker-roster-edit-v1";
+  // Offsets count UTF-16 code units on both ends of the WebSocket.
+  function rosterEdit(before, after) {
+    const limit = Math.min(before.length, after.length);
+    let prefix = 0, suffix = 0;
+    while (prefix < limit && before.charCodeAt(prefix) === after.charCodeAt(prefix)) prefix++;
+    while (suffix < limit - prefix &&
+      before.charCodeAt(before.length - 1 - suffix) === after.charCodeAt(after.length - 1 - suffix)) suffix++;
+    return [prefix, suffix, after.slice(prefix, after.length - suffix)];
+  }
+  function applyRosterEdit(before, edit) {
+    if (typeof before !== "string" || !Array.isArray(edit) || edit.length !== 3) return null;
+    const [prefix, suffix, insert] = edit;
+    if (!Number.isSafeInteger(prefix) || !Number.isSafeInteger(suffix) || prefix < 0 || suffix < 0 ||
+      prefix + suffix > before.length || typeof insert !== "string") return null;
+    return before.slice(0, prefix) + insert + before.slice(before.length - suffix);
+  }
   function pack(battle) {
     const {players,food,...frame}=battle;
     const roster=[];
@@ -173,5 +190,6 @@
     }
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
-  return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate};
+  return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,
+    rosterEditProtocol,rosterEdit,applyRosterEdit};
 });
