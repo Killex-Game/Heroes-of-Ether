@@ -46,10 +46,10 @@ test("Смена VIP-портрета на обычный заменяет вс�
   identity.setSkinImage(image, "vip-2", 64);
   assert.match(
     attributes.get("srcset"),
-    /transparent-v2\/64\/vip-2\.webp\?art=20261122-canon16 1x, .*128\/vip-2\.webp\?art=20261122-canon16 2x$/,
+    /vip-2\/portrait-64\.webp\?art=20261122-canon16 1x, .*vip-2\/portrait-128\.webp\?art=20261122-canon16 2x$/,
   );
   identity.setSkinImage(image, "moon-dragon", 64);
-  assert.match(attributes.get("srcset"), /64\/moon-dragon\.webp\?art=20261122b 1x, .*128\/moon-dragon\.webp\?art=20261122b 2x$/);
+  assert.match(attributes.get("srcset"), /moon-dragon\/starter-64\.webp\?art=20261122b 1x, .*moon-dragon\/starter-128\.webp\?art=20261122b 2x$/);
   assert.equal(attributes.get("src"), "assets/profile/avatars/moon-dragon/starter-64.webp?art=20261122b");
   assert.equal(image.dataset.skinId, "moon-dragon");
   identity.setSkinImage(image, "unknown-skin");

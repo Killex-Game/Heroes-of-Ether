@@ -53,9 +53,9 @@ test("Thirteen collections: approved prices, currency order and five complete po
           fs.existsSync(
             path.join(
               __dirname,
-              "../../public/assets/skins/collections-v1",
-              String(size),
-              m.id + ".webp",
+              "../../public/assets/profile/avatars",
+              m.id,
+              `collection-${size}.webp`,
             ),
           ),
         );

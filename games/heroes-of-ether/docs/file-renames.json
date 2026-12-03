@@ -486,127 +486,127 @@
   },
   {
     "old": "public/assets/busters/catalog.html",
-    "new": "public/assets/boosters/catalog.html",
+    "new": "design/references/booster-catalog.html",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/axe.png",
-    "new": "public/assets/boosters/png/axe.png",
+    "new": "public/assets/boosters/axe/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/cake.png",
-    "new": "public/assets/boosters/png/cake.png",
+    "new": "public/assets/boosters/cake/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/candy.png",
-    "new": "public/assets/boosters/png/candy.png",
+    "new": "public/assets/boosters/candy/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/colorful_shield.png",
-    "new": "public/assets/boosters/png/colorful_shield.png",
+    "new": "public/assets/boosters/colorful_shield/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/donut.png",
-    "new": "public/assets/boosters/png/donut.png",
+    "new": "public/assets/boosters/donut/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/freeze.png",
-    "new": "public/assets/boosters/png/freeze.png",
+    "new": "public/assets/boosters/freeze/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/glove.png",
-    "new": "public/assets/boosters/png/glove.png",
+    "new": "public/assets/boosters/glove/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/golden_shield.png",
-    "new": "public/assets/boosters/png/golden_shield.png",
+    "new": "public/assets/boosters/golden_shield/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/harpoon.png",
-    "new": "public/assets/boosters/png/harpoon.png",
+    "new": "public/assets/boosters/harpoon/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/hook.png",
-    "new": "public/assets/boosters/png/hook.png",
+    "new": "public/assets/boosters/hook/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/ice_cream.png",
-    "new": "public/assets/boosters/png/ice_cream.png",
+    "new": "public/assets/boosters/ice_cream/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/knuckles.png",
-    "new": "public/assets/boosters/png/knuckles.png",
+    "new": "public/assets/boosters/knuckles/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/lock.png",
-    "new": "public/assets/boosters/png/lock.png",
+    "new": "public/assets/boosters/lock/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/meat.png",
-    "new": "public/assets/boosters/png/meat.png",
+    "new": "public/assets/boosters/meat/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/mega_poison.png",
-    "new": "public/assets/boosters/png/mega_poison.png",
+    "new": "public/assets/boosters/mega_poison/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/mine.png",
-    "new": "public/assets/boosters/png/mine.png",
+    "new": "public/assets/boosters/mine/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/poison.png",
-    "new": "public/assets/boosters/png/poison.png",
+    "new": "public/assets/boosters/poison/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/rocket.png",
-    "new": "public/assets/boosters/png/rocket.png",
+    "new": "public/assets/boosters/rocket/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/speed.png",
-    "new": "public/assets/boosters/png/speed.png",
+    "new": "public/assets/boosters/speed/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/sphere.png",
-    "new": "public/assets/boosters/png/sphere.png",
+    "new": "public/assets/boosters/sphere/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/sponge.png",
-    "new": "public/assets/boosters/png/sponge.png",
+    "new": "public/assets/boosters/sponge/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/stone.png",
-    "new": "public/assets/boosters/png/stone.png",
+    "new": "public/assets/boosters/stone/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/warheads.png",
-    "new": "public/assets/boosters/png/warheads.png",
+    "new": "public/assets/boosters/warheads/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/png/web.png",
-    "new": "public/assets/boosters/png/web.png",
+    "new": "public/assets/boosters/web/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
@@ -1046,7 +1046,7 @@
   },
   {
     "old": "public/assets/banners/vip-crown.png",
-    "new": "public/assets/banners/vip.png",
+    "new": "public/assets/accounts/vip-banner.png",
     "purpose": "Действующий VIP-баннер с короной."
   },
   {
@@ -1056,182 +1056,182 @@
   },
   {
     "old": "public/assets/skins/Лиловый дракон в янтарном круге-4.png",
-    "new": "public/assets/skins/transparent-v2/256/moon-dragon.webp",
+    "new": "public/assets/profile/avatars/moon-dragon/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Мудрый лесной дух с янтарными глазами-2.png",
-    "new": "public/assets/skins/transparent-v2/256/forest-spirit.webp",
+    "new": "public/assets/profile/avatars/forest-spirit/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Огненный феникс в фиолетовом круге-1.png",
-    "new": "public/assets/skins/transparent-v2/256/sun-phoenix.webp",
+    "new": "public/assets/profile/avatars/sun-phoenix/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/Кристальный страж Сферорумии-3.png",
-    "new": "public/assets/skins/transparent-v2/256/crystal-guardian.webp",
+    "new": "public/assets/profile/avatars/crystal-guardian/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/vip-1.png",
-    "new": "public/assets/skins/transparent-v2/256/vip-1.webp",
+    "new": "public/assets/profile/avatars/vip-1/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/vip-2.png",
-    "new": "public/assets/skins/transparent-v2/256/vip-2.webp",
+    "new": "public/assets/profile/avatars/vip-2/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/vip-3.png",
-    "new": "public/assets/skins/transparent-v2/256/vip-3.webp",
+    "new": "public/assets/profile/avatars/vip-3/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/vip-4.png",
-    "new": "public/assets/skins/transparent-v2/256/vip-4.webp",
+    "new": "public/assets/profile/avatars/vip-4/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/vip-5.png",
-    "new": "public/assets/skins/transparent-v2/256/vip-5.webp",
+    "new": "public/assets/profile/avatars/vip-5/portrait-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/premium-1.svg",
-    "new": "public/assets/skins/premium-v2/256/premium-1.webp",
+    "new": "public/assets/profile/avatars/premium-1/premium-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/premium-2.svg",
-    "new": "public/assets/skins/premium-v2/256/premium-2.webp",
+    "new": "public/assets/profile/avatars/premium-2/premium-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/premium-3.svg",
-    "new": "public/assets/skins/premium-v2/256/premium-3.webp",
+    "new": "public/assets/profile/avatars/premium-3/premium-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/premium-4.svg",
-    "new": "public/assets/skins/premium-v2/256/premium-4.webp",
+    "new": "public/assets/profile/avatars/premium-4/premium-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/skins/premium-5.svg",
-    "new": "public/assets/skins/premium-v2/256/premium-5.webp",
+    "new": "public/assets/profile/avatars/premium-5/premium-256.webp",
     "purpose": "Скин игрока; имя файла соответствует изображению, ID профиля сохранён."
   },
   {
     "old": "public/assets/busters/svg/advanced/donut.svg",
-    "new": "public/assets/boosters/png/donut.png",
+    "new": "public/assets/boosters/donut/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/lock.svg",
-    "new": "public/assets/boosters/png/lock.png",
+    "new": "public/assets/boosters/lock/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/mine.svg",
-    "new": "public/assets/boosters/png/mine.png",
+    "new": "public/assets/boosters/mine/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/poison.svg",
-    "new": "public/assets/boosters/png/poison.png",
+    "new": "public/assets/boosters/poison/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/speed.svg",
-    "new": "public/assets/boosters/png/speed.png",
+    "new": "public/assets/boosters/speed/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/sphere.svg",
-    "new": "public/assets/boosters/png/sphere.png",
+    "new": "public/assets/boosters/sphere/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/advanced/web.svg",
-    "new": "public/assets/boosters/png/web.png",
+    "new": "public/assets/boosters/web/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/candy.svg",
-    "new": "public/assets/boosters/png/candy.png",
+    "new": "public/assets/boosters/candy/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/colorful_shield.svg",
-    "new": "public/assets/boosters/png/colorful_shield.png",
+    "new": "public/assets/boosters/colorful_shield/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/freeze.svg",
-    "new": "public/assets/boosters/png/freeze.png",
+    "new": "public/assets/boosters/freeze/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/glove.svg",
-    "new": "public/assets/boosters/png/glove.png",
+    "new": "public/assets/boosters/glove/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/hook.svg",
-    "new": "public/assets/boosters/png/hook.png",
+    "new": "public/assets/boosters/hook/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/ice_cream.svg",
-    "new": "public/assets/boosters/png/ice_cream.png",
+    "new": "public/assets/boosters/ice_cream/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/common/rocket.svg",
-    "new": "public/assets/boosters/png/rocket.png",
+    "new": "public/assets/boosters/rocket/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/axe.svg",
-    "new": "public/assets/boosters/png/axe.png",
+    "new": "public/assets/boosters/axe/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/golden_shield.svg",
-    "new": "public/assets/boosters/png/golden_shield.png",
+    "new": "public/assets/boosters/golden_shield/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/harpoon.svg",
-    "new": "public/assets/boosters/png/harpoon.png",
+    "new": "public/assets/boosters/harpoon/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/knuckles.svg",
-    "new": "public/assets/boosters/png/knuckles.png",
+    "new": "public/assets/boosters/knuckles/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/meat.svg",
-    "new": "public/assets/boosters/png/meat.png",
+    "new": "public/assets/boosters/meat/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/mega_poison.svg",
-    "new": "public/assets/boosters/png/mega_poison.png",
+    "new": "public/assets/boosters/mega_poison/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/sponge.svg",
-    "new": "public/assets/boosters/png/sponge.png",
+    "new": "public/assets/boosters/sponge/icon.png",
     "purpose": "Изображение или каталог бустеров."
   },
   {
     "old": "public/assets/busters/svg/rare/stone.svg",
-    "new": "public/assets/boosters/png/stone.png",
+    "new": "public/assets/boosters/stone/icon.png",
     "purpose": "Изображение или каталог бустеров."
   }
 ]
