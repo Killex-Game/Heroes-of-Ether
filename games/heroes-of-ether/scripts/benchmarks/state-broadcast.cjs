@@ -68,7 +68,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
     return {
     food:Array.from({length:Number(process.env.REPLAY_FOOD || 300)},(_,i)=>Object.freeze({id:"f"+i,x:i*17%6000,y:i*11%4000,radius:5,value:1})),
     peers:Array.from({length:35},(_,i)=>{
-      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol:wire.PROTOCOL,readyState:1,bufferedAmount:0};
+      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol:process.env.REPLAY_PROTOCOL || wire.PROTOCOL,readyState:1,bufferedAmount:0};
       const packets=[];
       const stream=new Stream(ws,(_,data)=>packets.push(data),()=>times[0],foodEncoder);
       return {ws,stream,packets};

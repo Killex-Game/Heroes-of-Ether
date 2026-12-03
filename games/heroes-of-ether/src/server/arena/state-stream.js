@@ -511,7 +511,7 @@ function encodeShared(snapshot, foodEncoder) {
     roomPlayers: projections.map(player => player.room),
     selfPlayers: new Map(projections.map(player => [player.self.id, player.self])),
     food: { rows: food, index: new Map(), changes: new HistoryCache() },
-    wires: new HistoryCache(),
+    wires: null,
   };
   for (let i = 0; i < food.length; i++) encoded.food.index.set(food[i].id, i);
   encodedSnapshots.set(snapshot, encoded);
@@ -541,7 +541,7 @@ function encodeView(source, view, privateHud = false) {
       : privateHud ? source.roomPlayers : source.players,
     food: source.food,
     foodWords: view?.foodWords,
-    wires: new HistoryCache(),
+    wires: null,
   };
   source.views.set(key, encoded);
   return encoded;
@@ -712,13 +712,18 @@ class ArenaStateStream {
       }
     }
     const previous = this.pending;
-    this.pending = { ...snapshot };
+    this.pending = snapshot;
     // A blocked connection only keeps the latest snapshot. Do not build its
     // viewport and wire data for states that will never be sent.
     this.pendingSnapshot = snapshot;
     // Rankings are refreshed once a second and must survive a skipped snapshot.
-    for (const key of ["leaderboard", "clanLeaderboard"])
-      if (!this.pending[key] && previous?.[key]) this.pending[key] = previous[key];
+    if (previous) {
+      for (const key of ["leaderboard", "clanLeaderboard"]) {
+        if (snapshot[key] || !previous[key]) continue;
+        if (this.pending === snapshot) this.pending = { ...snapshot };
+        this.pending[key] = previous[key];
+      }
+    }
     // Unblocked peers all see this tick's same event sequence. Only a stalled
     // connection needs its own queue to merge across skipped snapshots.
     if (immediate && !batches.payload) {
@@ -777,17 +782,17 @@ class ArenaStateStream {
       payload = visibleEventPayload(payload, encoded.players, this.players);
     const ranks = encoded ? [rankingFor(packet.leaderboard), rankingFor(packet.clanLeaderboard)] : [];
     let cache, cacheKey;
-    if (encoded) {
+    if (encoded && !this.privateHud) {
       // Players who received the same previous snapshot need the exact same
       // delta. Encode its UTF-8 bytes once for the whole group, not 35 times.
+      encoded.wires ??= new HistoryCache();
       cache = encoded.wires.get(this.previousEncoded);
       if (!cache) encoded.wires.set(this.previousEncoded, (cache = new Map()));
       const format = Number(this.compact) | (Number(this.entityDeltas) << 1) |
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
-        (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature +
-        (this.privateHud ? ":" + (this.ws.playerId || "") : "");
+        (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
       if (cached) {
         this.players = cached.players;
@@ -800,14 +805,11 @@ class ArenaStateStream {
         return;
       }
     }
-    if (this.acknowledged) {
-      packet.foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema);
-      packet.stateSequence = ++this.sequence;
-      this.inFlight = packet.stateSequence;
-    }
     if (encoded) {
+      const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema);
+      this.inFlight = ++this.sequence;
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
-      const pieces = [Buffer.from(common + "," + packet.foodWire)];
+      const pieces = [Buffer.from(common + "," + foodWire)];
       if (this.compact) {
         const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema);
         pieces.push(section.bytes);
@@ -815,7 +817,7 @@ class ArenaStateStream {
       }
       // Event bodies were encoded once per room snapshot. Re-encoding them in
       // both the cache key and payload for every receiver dominated split/W bursts.
-      const tail = [String(packet.stateSequence)];
+      const tail = [String(this.sequence)];
       if (this.privateHud) {
         const self = source.selfPlayers.get(this.ws.playerId);
         const previous = this.self?.id === self?.id ? this.self : null;
@@ -838,7 +840,7 @@ class ArenaStateStream {
       }
       pieces.push(closeObject);
       const data = Buffer.concat(pieces);
-      cache.set(cacheKey, {
+      cache?.set(cacheKey, {
         data,
         players: this.players,
         projectiles: this.projectiles,
@@ -848,8 +850,9 @@ class ArenaStateStream {
       this.previousEncoded = encoded;
       this.send(this.ws, data);
     } else {
-      eventKinds.forEach((key, index) => { packet[key] = payload[index].events; });
-      this.send(this.ws, JSON.stringify(packet));
+      const legacyPacket = { ...packet };
+      eventKinds.forEach((key, index) => { legacyPacket[key] = payload[index].events; });
+      this.send(this.ws, JSON.stringify(legacyPacket));
     }
   }
 }
