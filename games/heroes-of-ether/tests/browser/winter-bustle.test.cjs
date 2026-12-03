@@ -371,6 +371,13 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterMitten:disabled").waitFor();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {
+      const readUpdate = JokerWire.readUpdate;
+      JokerWire.readUpdate = (update, previous) => {
+        const result = readUpdate(update, previous);
+        if (result && update.motion === 3 && result.frame.players.some(p => p.parts.length > 1))
+          window.decodedWinterRelativeSplit = true;
+        return result;
+      };
       const unpack = JokerWire.unpackEtherMap;
       JokerWire.unpackEtherMap = layout => {
         const points = unpack(layout);
@@ -397,6 +404,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(map.every(orb => Number.isInteger(orb.x) && Number.isInteger(orb.y) &&
       orb.radius > 0 && orb.value > 0 && /^#[0-9a-f]{6}$/i.test(orb.color)));
     const cells = await (await arenaFrame.waitForFunction(() => window.decodedSplitIds)).jsonValue();
+    await arenaFrame.waitForFunction(() => window.decodedWinterRelativeSplit);
     assert(cells.every(id => typeof id === "string") && new Set(cells).size === cells.length);
     assert(rosterEdits > 0);
     advanceClock(60000);

@@ -256,7 +256,8 @@ test("compact snapshots initialize new peers and replace the roster on splits",(
     assert(Math.abs(cell.x-restored.players[i].parts[j].x)<=.051);
 });
 
-test("boss frame updates match complete snapshots after skips, splits and reconnects",()=>{
+for(const motionVersion of [1,2,3])
+test("boss frame updates match complete snapshots after skips, splits and reconnects, motion " + motionVersion,()=>{
   const wire=require("../../public/shared/joker-wire");
   const room=make(2),[a,b]=room.players;
   room.tokens=new Map([[a.id,"a"],[b.id,"b"]]);
@@ -280,6 +281,8 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   }
   const first=client(),second=client(),peers=new Map([[a.id,first],[b.id,second]]);
   second.motionJoker=true;second.editsRoster=true;
+  second.compactStepsJoker=motionVersion>=2;
+  second.relativeBodyJoker=motionVersion===3;
   function send(at){
     JokerEvent.prototype.send.call({peers},room,{now:at},true);
     const expected=wire.pack(room.view(at));
@@ -288,7 +291,7 @@ test("boss frame updates match complete snapshots after skips, splits and reconn
   }
   send(1000);
   send(1100);
-  assert.equal(second.update.motion,1);
+  assert.equal(second.update.motion,motionVersion);
   assert(!Object.hasOwn(first.update,"context"));
   assert.equal(first.update.players[0].length,3);
   second.bufferedAmount=65536;
@@ -357,6 +360,53 @@ test("motion frames restore changed food, single cell centres, reordered shots a
   assert.equal(same.food,undefined);
   const current=wire.readUpdate(wireCopy(now.full));
   assert.deepEqual(wire.readUpdate(wireCopy(same),current).frame,current.frame);
+});
+test("short signed body steps preserve the published body and fall back outside their domain",()=>{
+  const wire=require("../../public/shared/joker-wire");
+  const makeFrame=(x,y,mass)=>({players:[{x,y,parts:[[x,y,mass,6]]}],shots:[],food:[]});
+  const copy=value=>JSON.parse(JSON.stringify(value));
+  for(const [from,x,y,mass,packed] of [
+    [100,74.4,125.5,30,true],[100,125.5,74.4,30,true],[1,1.1,.9,30,true],
+    [100,74.3,125.6,30,false],[1.23,1.5,2,30,false],[1,1.22,2,30,false],
+    [5,4,3,40,false],[0,-2.5,4.8,30,true],
+  ]){
+    const before=makeFrame(from,from,30),after=makeFrame(x,y,mass);
+    const baseline=wire.updates(before), state=wire.readUpdate(copy(baseline.full));
+    const next=wire.updates(after,baseline.keys);
+    const sparse=wire.sparseUpdate(next.delta,baseline.keys);
+    const packet=wire.motionUpdate(sparse,wire.motionBase(before),true);
+    assert.equal(typeof packet.players[0][0][0]==="number",packed);
+    const old=copy(state.frame);
+    assert.equal(wire.readUpdate(copy(packet),null),null);
+    assert.deepEqual(wire.readUpdate(copy(packet),state).frame,wire.readUpdate(copy(next.full)).frame);
+    assert.deepEqual(state.frame,old);
+    for(const bad of [-1,1.3,262145]){
+      packet.players[0][0][0]=bad;
+      assert.equal(wire.readUpdate(copy(packet),state),null);
+    }
+  }
+});
+test("relative body steps reset at stationary, resized and teleported parts and at player boundaries",()=>{
+  const wire=require("../../public/shared/joker-wire");
+  const row=parts=>({x:parts[0][0],y:parts[0][1],parts});
+  const frame=parts=>({players:[row(parts),row(parts.slice().reverse())],food:[],shots:[]});
+  const original=frame(Array.from({length:8},()=>[100,100,50,6]));
+  const changed=frame([[74.4,125.5,50,6],[125.5,74.4,50,6],[100,100,50,6],[101,99,50,6],
+    [95,95,52,7],[97,99,50,6],[180,180,50,6],[101,98,50,6]]);
+  const copy=v=>JSON.parse(JSON.stringify(v));
+  const prev=wire.updates(original),next=wire.updates(changed,prev.keys);
+  const state=wire.readUpdate(copy(prev.full));
+  const packet=wire.relativeBodyUpdate(wire.sparseUpdate(next.delta,prev.keys),wire.motionBase(original));
+  const saved=copy(packet);
+  assert.deepEqual(wire.readUpdate(copy(packet),state).frame,wire.readUpdate(copy(next.full)).frame);
+  assert.deepEqual(copy(packet),saved);
+  assert.deepEqual(state.frame,wire.readUpdate(copy(prev.full)).frame);
+  assert.equal(wire.readUpdate(packet,null),null);
+  for(const invalid of [-1,0.5,1023*1023+1]) {
+    const bad=copy(packet);
+    bad.players[0][2][0]=invalid;
+    assert.equal(wire.readUpdate(bad,state),null);
+  }
 });
 test("a status field removed from the next sparse frame disappears from the decoded state",()=>{
   const wire=require("../../public/shared/joker-wire");

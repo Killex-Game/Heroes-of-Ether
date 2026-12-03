@@ -140,7 +140,9 @@ class BossEvent {
     this.ws.handleUpgrade(req,socket,head,ws=>{
       const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
-      ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.relativeBodyJoker=protocols.includes(wire.relativeBodyProtocol);
+      ws.compactStepsJoker=ws.relativeBodyJoker || protocols.includes("joker-frame-v5");
+      ws.motionJoker=ws.compactStepsJoker || protocols.includes("joker-frame-v4");
       ws.editsRoster = ws.motionJoker && protocols.includes(wire.rosterEditProtocol);
       ws.packedEtherMap = protocols.includes(wire.etherMapProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
@@ -363,7 +365,7 @@ class BossEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,stepPacket,relativePacket;
     let rosterUpdate, rosterWithState, rosterReset;
 
     for(const id of room.tokens.keys()){
@@ -405,8 +407,16 @@ class BossEvent {
                 sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
                 if(ws.motionJoker&&previous.motion){
                   // All peers on this baseline receive the same UTF-8 text frame.
-                  motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
-                  ws.send(motionPacket, {binary:false});
+                  if(ws.relativeBodyJoker){
+                    relativePacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.relativeBodyUpdate(sparse,previous.motion),now:payload.now}));
+                    ws.send(relativePacket, {binary:false});
+                  }else if(ws.compactStepsJoker){
+                    stepPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion,true),now:payload.now}));
+                    ws.send(stepPacket, {binary:false});
+                  }else{
+                    motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
+                    ws.send(motionPacket, {binary:false});
+                  }
                 }else{
                   sparsePacket ||= Buffer.from(JSON.stringify({battleUpdate:sparse,now:payload.now}));
                   ws.send(sparsePacket, {binary:false});
