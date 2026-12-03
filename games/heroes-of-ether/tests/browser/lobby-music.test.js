@@ -57,7 +57,7 @@ const reports = [];
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
       await fixture.clearInitialDialogs(page);
-      const response = await context.request.get(`${url}/assets/audio/tavern-circle-v1.mp3`);
+      const response = await context.request.get(`${url}/assets/world/lobby/music/tavern-circle-v1.mp3`);
       assert.equal(response.status(), 200);
       assert.match(response.headers()["content-type"], /^audio\/mpeg/);
       assert.equal((await response.body()).length, 2745005);

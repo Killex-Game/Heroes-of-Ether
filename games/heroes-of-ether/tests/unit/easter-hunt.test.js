@@ -6,7 +6,7 @@ const test = require("node:test"),
   path = require("node:path");
 const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
-  E = require("../../src/server/events/easter-hunt"),
+  E = require("../../src/server/events/easter-hunt/easter-hunt"),
   { Arena } = require("../../src/server/arena/arena-simulation"),
   T = require("../../src/server/progression/treasury-capacity"),
   { temporary } = require("../temp");
@@ -234,7 +234,7 @@ test("старые фрагменты и постоянная награда с�
 test("Удачная неделя вложена в охоту: старый запуск, Lite, рулетка, достижения и окончание", () => {
   const f = fixture(),
     run = f.events.active(),
-    lucky = require("../../src/server/events/lucky-week");
+    lucky = require("../../src/server/events/lucky-week/lucky-week");
   run.manifest.features = { roulette: false, lite: false };
   const before = JSON.stringify(f.events.data);
   assert.equal(f.events.publicView().linkedEvents[0].id, "lucky-week");

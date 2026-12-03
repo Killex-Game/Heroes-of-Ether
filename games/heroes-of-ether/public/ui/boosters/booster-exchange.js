@@ -25,7 +25,7 @@
       this.body = el("div","exchange-body");
       this.countdown = el("div","exchange-countdown");
       this.remaining = el("time"); this.remaining.setAttribute("aria-live","off");
-      this.countdown.append(picture("assets/exchange/portrait-v1/time.webp"), this.remaining);
+      this.countdown.append(picture("assets/shop/exchange/portrait-v1/time.webp"), this.remaining);
       this.countdown.hidden = true;
       dialog.append(head,this.countdown,this.body); document.body.append(dialog);
       document.getElementById("boosterExchangeButton").onclick = () => this.open();

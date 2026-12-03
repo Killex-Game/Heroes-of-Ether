@@ -1,6 +1,6 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
-const fixture=require('../helpers/black-friday-fixture'),B=require('../../src/server/events/black-friday'),book=require('../../src/server/events/black-friday-orders');
+const fixture=require('../helpers/black-friday-fixture'),B=require('../../src/server/events/black-friday/black-friday'),book=require('../../src/server/events/black-friday/black-friday-orders');
 const Q=require('../../src/server/progression/personal-quests'),appearance=require('../../src/server/profiles/league-appearance');
 function select(f,metric,tier='common',token=f.user.token){
  const p=f.store.find(token); p.blackFriday||={runs:{}};

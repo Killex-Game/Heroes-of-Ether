@@ -498,7 +498,7 @@ function validateActivity(p, previous) {
   if (!prior || p.clanQuestAchievements !== previous.clanQuestAchievements)
     require('./clan-quest-achievements').validate(p);
   if (!prior || p.eventAchievements !== previous.eventAchievements)
-    (luckyWeekValidation ||= require("../events/lucky-week").validate)(p);
+    (luckyWeekValidation ||= require("../events/lucky-week/lucky-week").validate)(p);
   if (a?.chatAccepted !== undefined && !integer(a.chatAccepted))
     throw Error("Повреждён счётчик чата.");
   if (

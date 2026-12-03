@@ -21,7 +21,7 @@
 | [assets/skins](../public/assets/skins) | Скины игроков и каталог исходников | 567 |
 | [assets/ui](../public/assets/ui) | Кнопки, рамки, фоны и подготовленные изображения интерфейса | 378 |
 
-Скины подключаются через [player-identity.js](../public/shared/player-identity.js). Поле `original` в [manifest.json](../public/assets/skins/manifest.json) — имя исходника для импорта; рабочий файл назван по `id`.
+Скины подключаются через [player-identity.js](../public/shared/player-identity.js). Поле `original` в [manifest.json](../design/avatars/original-portraits.json) — имя исходника для импорта; рабочий файл назван по `id`.
 
 Иконки прогрессии выбирает [progression-asset-paths.js](../public/shared/progression-asset-paths.js). Размеры 64/128/256 — подготовленные варианты одной иллюстрации.
 

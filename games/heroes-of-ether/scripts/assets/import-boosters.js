@@ -32,11 +32,11 @@ function readCatalog(file) {
   return data;
 }
 function importBoosters(directory = path.join(__dirname, "../../public/assets/boosters")) {
-  const data = readCatalog(path.join(directory, "catalog.html"));
+  const data = readCatalog(path.join(__dirname, "../../design/references/booster-catalog.html"));
   const items = data.items.map(({ id, name, tier, effect, params, missing, svg }) => {
-    const svgIcon = `svg/${tier}/${id}.svg`;
-    const pngIcon = `png/${id}.png`;
-    fs.mkdirSync(path.join(directory, "svg", tier), { recursive: true });
+    const svgIcon = `${id}/variants/catalog.svg`;
+    const pngIcon = `${id}/icon.png`;
+    fs.mkdirSync(path.dirname(path.join(directory, svgIcon)), { recursive: true });
     fs.writeFileSync(path.join(directory, svgIcon), svg, "utf8");
     // Присланные иллюстрации имеют приоритет; исходные SVG остаются для каталога.
     const icon = fs.existsSync(path.join(directory, pngIcon)) ? pngIcon : svgIcon;

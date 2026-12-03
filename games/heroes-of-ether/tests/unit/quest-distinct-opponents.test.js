@@ -5,8 +5,8 @@ const fixture = require("../helpers/black-friday-fixture");
 const { temporary } = require("../temp");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const Q = require("../../src/server/progression/personal-quests");
-const B = require("../../src/server/events/black-friday");
-const book = require("../../src/server/events/black-friday-orders");
+const B = require("../../src/server/events/black-friday/black-friday");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 
 function select(f, template, questId = "rocket_hit_large") {
   f.p().blackFriday ||= { runs: {} };

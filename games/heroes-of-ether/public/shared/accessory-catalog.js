@@ -184,7 +184,7 @@
         boosterId: "easter_egg",
         count: chargesPerLife,
         name: "Пасхальное яйцо",
-        icon: "assets/events/easter-hunt/egg-sun.webp?art=20261123-interface-art",
+        icon: "assets/boosters/easter_egg/icon.webp?art=20261123-interface-art",
       }),
       description: "Постоянная награда за все четыре коллекции Пасхальной охоты.",
     }),
@@ -229,7 +229,7 @@
         boosterId: "hook",
         name: "Крюк",
         count: chargesPerLife,
-        icon: "assets/boosters/png/hook.png?art=20261123-interface-art",
+        icon: "assets/boosters/hook/icon.png?art=20261123-interface-art",
       },
       description:
         "Обычные правила Крюка, без увеличения силы и дальности.",
@@ -245,7 +245,7 @@
         boosterId: "rocket",
         name: "Ракета",
         count: chargesPerLife,
-        icon: "assets/boosters/png/rocket.png?art=20261123-interface-art",
+        icon: "assets/boosters/rocket/icon.png?art=20261123-interface-art",
       },
       description: "Использует обычную Ракету, а не веер Боеголовок.",
     }),
@@ -285,7 +285,7 @@
         boosterId: "poison",
         name: "Яд",
         count: chargesPerLife,
-        icon: "assets/boosters/png/poison.png?art=20261123-interface-art",
+        icon: "assets/boosters/poison/icon.png?art=20261123-interface-art",
       },
       description: "Обычный Яд, без усиления урона и без Мега яда.",
     }),
@@ -300,7 +300,7 @@
         boosterId: "cake",
         name: "Торт",
         count: chargesPerLife,
-        icon: "assets/boosters/clan-v2/256/cake.webp?art=20261124-clan-art",
+        icon: "assets/boosters/cake/icons/256.webp?art=20261124-clan-art",
       },
       description:
         "Повторный Торт обновляет действие по текущим правилам, без накопления эффекта.",
@@ -316,7 +316,7 @@
         boosterId: "sponge",
         name: "Губка",
         count: chargesPerLife,
-        icon: "assets/boosters/png/sponge.png?art=20261123-interface-art",
+        icon: "assets/boosters/sponge/icon.png?art=20261123-interface-art",
       },
       description:
         "Запускает обычное соединение частей, без телепортации в одну точку.",
@@ -332,7 +332,7 @@
         boosterId: "fire",
         name: "Огонь",
         count: chargesPerLife,
-        icon: "assets/boosters/clan-v2/256/fire.webp?art=20261124-clan-art",
+        icon: "assets/boosters/fire/icons/256.webp?art=20261124-clan-art",
       },
       description: "Сохраняет обычные правила Огня и защиты.",
     }),
@@ -391,7 +391,7 @@
         boosterId: "harpoon",
         name: "Гарпун",
         count: chargesPerLife,
-        icon: "assets/boosters/png/harpoon.png?art=20261123-interface-art",
+        icon: "assets/boosters/harpoon/icon.png?art=20261123-interface-art",
       },
       description:
         "Сила и движение точно такие же, как у обычного Гарпуна.",
@@ -407,7 +407,7 @@
         boosterId: "vortex",
         name: "Вихрь",
         count: chargesPerLife,
-        icon: "assets/boosters/clan-v2/256/vortex.webp?art=20261124-clan-art",
+        icon: "assets/boosters/vortex/icons/256.webp?art=20261124-clan-art",
       },
       description:
         "Обычный срок действия, без сложения силы пересекающихся зон.",
@@ -436,7 +436,7 @@
         boosterId: "freeze",
         name: "Заморозка",
         count: chargesPerLife,
-        icon: "assets/boosters/png/freeze.png?art=20261123-interface-art",
+        icon: "assets/boosters/freeze/icon.png?art=20261123-interface-art",
       },
       description:
         "Каждые 30 секунд даёт Ледяной щит на 20 секунд, если другой щит ещё не действует.",
@@ -465,7 +465,7 @@
         boosterId: "ice_cream",
         name: "Мороженое",
         count: chargesPerLife,
-        icon: "assets/boosters/png/ice_cream.png?art=20261123-interface-art",
+        icon: "assets/boosters/ice_cream/icon.png?art=20261123-interface-art",
       },
       description:
         "Каждое применение даёт обычную прибавку массы.",
@@ -481,7 +481,7 @@
         boosterId: "glove",
         name: "Перчатка",
         count: chargesPerLife,
-        icon: "assets/boosters/png/glove.png?art=20261123-interface-art",
+        icon: "assets/boosters/glove/icon.png?art=20261123-interface-art",
       },
       description: "Обычное отталкивание, без изменения силы.",
     }),
@@ -536,8 +536,8 @@
       ...(slot === "hat" && titleAbilities[t.id] && { ability: Object.freeze({
         boosterId: titleAbilities[t.id][0], count: titleAbilities[t.id][1], name: titleAbilities[t.id][2],
         icon: titleAbilities[t.id][0] === "fire"
-          ? "assets/boosters/clan-v2/256/fire.webp?art=20261124-clan-art"
-          : "assets/boosters/png/" + titleAbilities[t.id][0] + ".png",
+          ? "assets/boosters/fire/icons/256.webp?art=20261124-clan-art"
+          : "assets/boosters/" + titleAbilities[t.id][0] + "/icon.png",
       }) }),
       bonus: Object.freeze({}), bonusLabel: "За титул «" + t.name + "»",
       description: "Декоративный аксессуар",
@@ -547,14 +547,14 @@
     if (Object.hasOwn(extraAbilities, original.id)) {
       const abilities = Object.freeze(extraAbilities[original.id].map(([boosterId, count, name]) => Object.freeze({
         boosterId, count, name, icon: boosterId === "fire_sword"
-          ? "assets/boosters/clan-v2/256/sword.webp"
-          : ["laser", "nut", "magician_card", "rose"].includes(boosterId) ? "assets/boosters/event-specials/" + boosterId + ".webp"
-          : "assets/boosters/png/" + boosterId + ".png?art=20261123-interface-art",
+          ? "assets/boosters/fire_sword/icons/256.webp"
+          : ["laser", "nut", "magician_card", "rose"].includes(boosterId) ? "assets/boosters/" + boosterId + "/icon.webp"
+          : "assets/boosters/" + boosterId + "/icon.png?art=20261123-interface-art",
       })));
       accessory = {...original, abilities, ability: abilities[0]};
     }
     const mapped = abilityList(accessory).map(a => ["fire","cake","warheads","vortex","awl","clan_shield"].includes(a.boosterId)
-      ? Object.freeze({...a, icon: `assets/boosters/clan-v2/256/${a.boosterId}.webp?art=20261124-clan-art`}) : a);
+      ? Object.freeze({...a, icon: `assets/boosters/${a.boosterId}/icons/256.webp?art=20261124-clan-art`}) : a);
     if (mapped.some((a,i) => a !== abilityList(accessory)[i])) accessory = {...accessory, abilities: Object.freeze(mapped), ability: mapped[0]};
     const buff = provisionalBuffs[accessory.id];
     if (!buff && accessory === original) return original;

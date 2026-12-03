@@ -10,7 +10,7 @@ const { Arena, RULES, cleanName } = require("./arena/arena-simulation");
 const mechanicsRules = require("./runtime/game-mechanics");
 const { catalogFor, catalogUpdate } = require("./boosters/arena-booster-rules");
 const { ArenaStateWorkers } = require("./arena/state-workers");
-const easterHunt = require("./events/easter-hunt");
+const easterHunt = require("./events/easter-hunt/easter-hunt");
 const arenaVisibility = require("./arena/visibility");
 const { ProfileStore } = require("./profiles/profile-store");
 const { ArenaBoosterQueue } = require("./profiles/arena-booster-queue");
@@ -128,7 +128,7 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
-  const joker = new (require("./events/joker-event").JokerEvent)(profiles, events, wallNow);
+  const joker = new (require("./events/joker-and-magician/joker-event").JokerEvent)(profiles, events, wallNow);
   joker.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
   const stateWorkers = new ArenaStateWorkers({
     maxWorkers: stateWorkerCount,
@@ -956,7 +956,7 @@ function createGameServer({
               const runId=joker.run()?.id;
               if (["boost","buyChest"].includes(input.action) && runId!==input.runId)
                 throw new BoosterError("Обнови окно события.",409);
-              const result=await durableLobbyAction(token, batch => require("./events/joker-rewards").mutate(
+              const result=await durableLobbyAction(token, batch => require("./events/joker-and-magician/joker-rewards").mutate(
                 profiles,token,input,joker.run()?.id,wallNow(),batch));
               chestReceipt=result?.lastChest;
             }
@@ -973,7 +973,7 @@ function createGameServer({
         if (req.url === "/api/accessories/catalog" && req.method === "GET")
           return reply(200, require("./admin/studio-accessories").publicView(profiles.data));
         if (req.url === "/api/alchemy/recipes" && req.method === "GET")
-          return reply(200, require("./events/alchemy-recipes").view(profiles.data));
+          return reply(200, require("./events/ether-alchemy/alchemy-recipes").view(profiles.data));
         if (req.url === "/api/arena/availability" && req.method === "GET") {
           const ready = !arenaTesting.active && !pendingProgress && !progressErrorReported && arenaBatches.length < 64;
           if (!ready) res.setHeader("Retry-After", "3");
@@ -1261,11 +1261,11 @@ function createGameServer({
           if (req.url === "/api/easter/action") {
             if (!commitProgress())
               throw new BoosterError("Не удалось сохранить сбор яиц. Повтори действие позже.", 503);
-            return reply(200, require("./events/easter-hunt").mutate(profiles, token, body));
+            return reply(200, require("./events/easter-hunt/easter-hunt").mutate(profiles, token, body));
           }
           if (req.url === "/api/exchange" || req.url === "/api/alchemy/action") {
             const observer = lobbyKill, observedAt = observer && wallNow();
-            const mutate = req.url === "/api/exchange" ? require("./shop/booster-exchange").exchange : require("./events/ether-alchemy").mutate;
+            const mutate = req.url === "/api/exchange" ? require("./shop/booster-exchange").exchange : require("./events/ether-alchemy/ether-alchemy").mutate;
             const result = await durableLobbyAction(token, batch => mutate(profiles, token, body, batch));
             observeLobbyAction(observer, token, req.url, body, result, observedAt);
             return reply(200, result);
@@ -1275,7 +1275,7 @@ function createGameServer({
           if (req.url === "/api/black-friday/action") {
             if (!commitProgress())
               throw new BoosterError("Не удалось сохранить заказы. Повтори действие позже.", 503);
-            return reply(200, require("./events/black-friday").mutate(profiles, token, body));
+            return reply(200, require("./events/black-friday/black-friday").mutate(profiles, token, body));
           }
           if (req.url === "/api/profile/skin-collection")
             return reply(
@@ -1964,7 +1964,7 @@ function createGameServer({
               const benefits = accounts.benefits(profile, profiles.now());
               if (
                 !(BOOSTERS.get(message.boosterId)?.kind === "potion" &&
-                  (p.potionQueue || [p.potionEquipped]).includes(require("./events/ether-alchemy").rules.get(message.boosterId)?.id)) &&
+                  (p.potionQueue || [p.potionEquipped]).includes(require("./events/ether-alchemy/ether-alchemy").rules.get(message.boosterId)?.id)) &&
                 !p.quickSlots?.some(
                   (id, index) =>
                     id === message.boosterId && loadout.unlocked(index, benefits, profile.level),

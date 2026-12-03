@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),path=require("node:path"),{randomUUID}=require("node:crypto");
 const {ProfileStore}=require("../../src/server/profiles/profile-store"),{temporary}=require("../temp"),
-  {EventManager}=require("../../src/server/events/event-manager"), E=require("../../src/server/events/easter-hunt"),
+  {EventManager}=require("../../src/server/events/event-manager"), E=require("../../src/server/events/easter-hunt/easter-hunt"),
   album=require("../../src/server/events/event-album"), unlocks=require("../../src/server/profiles/event-gift-unlocks");
 const at=Date.UTC(2026,10,8,12);
 test("Earned Easter gifts authorize the sender, survive event closure/restart and debit once",t=>{
@@ -40,7 +40,7 @@ test("Earned Easter gifts authorize the sender, survive event closure/restart an
  assert.equal(restored.socialAction(a.token,input).replay,true);assert.equal(restored.find(a.token).wallet.crystals,400);
 });
 test("Black Friday final reward grants permanent sending rights; receiving or client flags do not",()=>{
- const f=require("../helpers/black-friday-fixture")(),B=require("../../src/server/events/black-friday"),b=f.store.open();
+ const f=require("../helpers/black-friday-fixture")(),B=require("../../src/server/events/black-friday/black-friday"),b=f.store.open();
  const gift=require("../../src/server/profiles/gift-catalog").gifts.find(g=>g.id==="golden_lucky_cat");
  assert.equal(unlocks.unlocked(f.p(),gift),false);
  const days={},date=B.day(f.now());for(let i=0;i<5;i++)days[date-i]={food:150,mass:5000,life:1,claimed:["food","mass","life"],exchanges:{coins:2}};

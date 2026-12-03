@@ -4,7 +4,7 @@ const test = require("node:test"),
   { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture"),
   activities = require("../../src/server/events/event-activities"),
-  lucky = require("../../src/server/events/lucky-week"),
+  lucky = require("../../src/server/events/lucky-week/lucky-week"),
   roulette = require("../../src/server/roulette/roulette-service"),
   rules = require("../../public/shared/roulette-rules");
 
@@ -17,7 +17,7 @@ test("roulette companions resolve saved and future manifests without enabling un
     assert.equal(result.linkedEvents[0].contentPack, "lucky-week-v1");
     assert.equal(result.features.lite, false);
     assert.equal(result.description, contentPack === "black-friday-v1"
-      ? require("../../src/server/events/black-friday").manifest.description
+      ? require("../../src/server/events/black-friday/black-friday").manifest.description
       : source.description);
     assert.deepEqual(source, before);
   }

@@ -965,7 +965,7 @@
       row.append(avatar, info);
       if (["head", "manager", "officer"].includes(p.role) && !avatar.querySelector(".clan-role-icon")) {
         const roleIcon = el("img", "clan-role-icon");
-        roleIcon.src = "assets/clan-roles/" + p.role + ".png?art=20261123-interface-art";
+        roleIcon.src = "assets/clans/roles/" + p.role + ".png?art=20261123-interface-art";
         roleIcon.alt = roles[p.role];
         roleIcon.title = roles[p.role];
         avatar.append(roleIcon);

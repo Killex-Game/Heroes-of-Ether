@@ -239,7 +239,7 @@
       wallet: { coins: 2500, crystals: 150 },
       boosters: { common: 1000, advanced: 500 },
       description: "2 500 монет, 150 кристаллов, 1 000 случайных обычных и 500 улучшенных бустеров",
-      icon: "assets/promotions/starter-v1.webp?art=20261123-interface-art",
+      icon: "assets/shop/promotions/starter-v1.webp?art=20261123-interface-art",
     },
     {
       id: "promotion:advanced",
@@ -250,7 +250,7 @@
       boosters: { common: 2000, advanced: 1000, rare: 500 },
       description:
         "5 000 монет, 750 кристаллов, 2 000 случайных обычных, 1 000 улучшенных и 500 редких бустеров",
-      icon: "assets/promotions/advanced-v1.webp?art=20261123-interface-art",
+      icon: "assets/shop/promotions/advanced-v1.webp?art=20261123-interface-art",
     },
   ])
     products.push({
@@ -305,7 +305,7 @@
       boosters: { common: 100, advanced: 100, rare: 100 },
       description:
         "10 000 монет, 1 000 кристаллов, по 100 обычных, улучшенных и редких бустеров, VIP на 3 дня",
-      icon: "assets/promotions/century-v2.webp?art=20261123-interface-art",
+      icon: "assets/shop/promotions/century-v2.webp?art=20261123-interface-art",
     });
   };
   const votesLabel = n => `${n.toLocaleString('ru-RU')} ${n % 100 >= 11 && n % 100 <= 14 ? 'голосов' : n % 10 === 1 ? 'голос' : n % 10 >= 2 && n % 10 <= 4 ? 'голоса' : 'голосов'}`;

@@ -176,7 +176,7 @@ class GameGrants {
           accounts.validate(p);
           rewards.validateProfile(p);
           require('../profiles/league-appearance').validate(p);
-          require('../events/easter-hunt').validate(p);
+          require('../events/easter-hunt/easter-hunt').validate(p);
           require('../clans/clan-chest-rewards').validate(p);
           p.gameGiftNotices = [...(p.gameGiftNotices || []), { id: c.id, at, title: c.title, message: c.message, rewards: c.rewards }];
           p.revision++;

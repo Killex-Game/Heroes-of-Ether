@@ -6,9 +6,9 @@ const clans = require("../../src/server/clans/clan-competition-service");
 const daily = require("../../src/server/rankings/daily-leaderboards");
 const rankings = require("../../src/server/rankings/event-leaderboards");
 const social = require("../../src/server/progression/social-calendar");
-const lucky = require("../../src/server/events/lucky-week");
-const friday = require("../../src/server/events/black-friday");
-const easter = require("../../src/server/events/easter-hunt");
+const lucky = require("../../src/server/events/lucky-week/lucky-week");
+const friday = require("../../src/server/events/black-friday/black-friday");
+const easter = require("../../src/server/events/easter-hunt/easter-hunt");
 const AT = Date.UTC(2026, 10, 12, 12);
 function uncached(store, world, at) {
   return clans.due(world, at) || daily.due(world, at) ||

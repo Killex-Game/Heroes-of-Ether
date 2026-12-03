@@ -57,7 +57,7 @@ const week = [
 ];
 const labels = {coins:"монет", crystals:"кристаллов", greatness:"величия", vipHours:"ч VIP"};
 const currencyArt = id => "assets/menu-icons/128/currency_" + currencyArtKey(id) + ".webp";
-const chestArt = tier => "assets/chests/prism-unified-v4/128/clan-" + tier + ".webp";
+const chestArt = tier => "assets/inventory/chests/prism-unified-v4/128/clan-" + tier + ".webp";
 function describe(reward) {
   return Object.entries(reward).map(([id, n]) =>
     id === "secretChest" ? "Секретный сундук" : id === "chest" ? CHESTS[n].name : labels[id] ? n + " " + labels[id] : BOOSTERS.get(id).name + " ×" + n
@@ -84,7 +84,7 @@ function offerList(index, catalog = BOOSTERS) {
     return {id:"v2-"+index+"-"+slot,name,cost,reward,icon,artwork,description:describe(reward)};
   });
 }
-const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret",
+const secret = {id:"secret", name:"Секретный сундук", cost:{amount:1000},icon:"assets/shop/exchange/portrait-v1/secret.webp?art=20261128-secret",
   description:"В каждом сундуке от 50 до 150 монет и от 15 до 50 кристаллов. Ещё три награды выбираются из списка: до 200 монет, до 80 кристаллов, до 10 величия, до 50 редких бустеров или до 30 ивентовых бустеров. Дополнительно можно получить VIP на 1 час."};
 const potionCoins = { id:"potion-coins", name:"Зелья на монеты", cost:{potions:true,amount:1,variable:true},
   reward:{coins:100}, icon:"assets/menu-icons/128/currency_coins.webp", description:"За каждое выбранное зелье ты получишь 100 монет." };

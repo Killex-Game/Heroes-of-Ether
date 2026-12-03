@@ -7,17 +7,17 @@
   "use strict";
   const volumeLevel = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
   const TRACKS = Object.freeze({
-    defeat: { file: "defeat-v1.wav", volume: 0.65, cooldown: 800, voices: 1 },
-    merge: { file: "merge-v1.wav", volume: 0.48, cooldown: 160, voices: 2 },
-    mine: { file: "mine-v1.wav", volume: 0.6, cooldown: 100, voices: 2 },
-    quests: { file: "quests-selected-v1.wav", volume: 0.8, cooldown: 180, voices: 1 },
-    shop: { file: "shop-selected-v1.wav", volume: 0.7, cooldown: 250, voices: 1 },
-    clan: { file: "clan-selected-v1.wav", volume: 0.7, cooldown: 350, voices: 1 },
-    wardrobe: { file: "wardrobe-selected-v1.wav", volume: 0.6, cooldown: 250, voices: 1 },
+    defeat: { file: "world/arenas/audio/defeat-v1.wav", volume: 0.65, cooldown: 800, voices: 1 },
+    merge: { file: "world/arenas/audio/merge-v1.wav", volume: 0.48, cooldown: 160, voices: 2 },
+    mine: { file: "boosters/mine/audio/mine-v1.wav", volume: 0.6, cooldown: 100, voices: 2 },
+    quests: { file: "quests/audio/quests-selected-v1.wav", volume: 0.8, cooldown: 180, voices: 1 },
+    shop: { file: "shop/audio/shop-selected-v1.wav", volume: 0.7, cooldown: 250, voices: 1 },
+    clan: { file: "clans/audio/clan-selected-v1.wav", volume: 0.7, cooldown: 350, voices: 1 },
+    wardrobe: { file: "profile/audio/wardrobe-selected-v1.wav", volume: 0.6, cooldown: 250, voices: 1 },
     // The WAV has a silent tail for WebKit; bound overlapping ticks during fast rotation.
-    roulette: { file: "roulette-tick-selected-v1.wav", volume: 0.55, cooldown: 80, voices: 4 },
-    shield: { file: "shield-selected-v1.wav", volume: 0.5, cooldown: 180, voices: 2 },
-    title: { file: "title-selected-v1.wav", volume: 0.65, cooldown: 500, voices: 1 },
+    roulette: { file: "roulette/audio/roulette-tick-selected-v1.wav", volume: 0.55, cooldown: 80, voices: 4 },
+    shield: { file: "gameplay/audio/shield-selected-v1.wav", volume: 0.5, cooldown: 180, voices: 2 },
+    title: { file: "profile/audio/title-selected-v1.wav", volume: 0.65, cooldown: 500, voices: 1 },
   });
 
   class Player {
@@ -50,7 +50,7 @@
       // Each media element is primed during a user gesture, including Safari's fallback.
       for (const [id, track] of Object.entries(TRACKS)) {
         const voices = Array.from({ length: track.voices }, () => {
-          const audio = new this.Audio("/assets/audio/" + track.file);
+          const audio = new this.Audio("/assets/" + track.file);
           audio.preload = "auto";
           audio.muted = true;
           const voice = { audio, serial: 0, busy: false };
@@ -175,7 +175,7 @@
     constructor({ enabled = true, volume = 1, document = globalThis.document, Audio = globalThis.Audio } = {}) {
       Object.assign(this, { enabled, document, active: false, unlocked: false, cosmos: false });
       this.volume = volumeLevel(volume);
-      this.audio = Audio ? new Audio("/assets/audio/tavern-circle-v1.mp3") : null;
+      this.audio = Audio ? new Audio("/assets/world/lobby/music/tavern-circle-v1.mp3") : null;
       if (this.audio) {
         this.audio.loop = true;
         this.audio.volume = 0.32 * this.volume;
@@ -222,7 +222,7 @@
         this.cosmos = cosmos;
         if (this.audio) {
           this.audio.pause();
-          this.audio.src = cosmos ? "/assets/audio/ether-rebirth-title-v1.mp3" : "/assets/audio/tavern-circle-v1.mp3";
+          this.audio.src = cosmos ? "/assets/world/lobby/music/ether-rebirth-title-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
         }
       }
       this.sync();

@@ -3,7 +3,7 @@ const fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'../..');
 function edit(file,fn){const p=path.join(root,file),s=fs.readFileSync(p,'utf8');fs.writeFileSync(p,fn(s));}
 const replace=(s,a,b)=>{if(!s.includes(a))throw Error('Missing anchor: '+a.slice(0,100));return s.replace(a,b);};
-edit('src/server/events/black-friday.js',s=>{
+edit('src/server/events/black-friday/black-friday.js',s=>{
  s=s.replaceAll('\r\n','\n');
  s=replace(s,'const DAY =','const book = require("./black-friday-orders");\nconst DAY =');
  s=s.replaceAll('За 15 заказов','За 50 заказов').replaceAll('finalTarget: 15','finalTarget: 50').replaceAll('Выполнено 15 заказов','Выполнено 50 заказов').replaceAll('regalia.webp','regalia-v2.webp');
@@ -78,7 +78,7 @@ function achievementView(p,manager,at) {
  s=replace(s,'  manifest,','  manifest,\n  achievements,\n  achievementView,');
  return s;
 });
-edit('src/server/events/black-friday-orders.js',s=>replace(s,'|| at <= session.sampledAt','|| (event.type === "questSample" && at <= session.sampledAt)'));
+edit('src/server/events/black-friday/black-friday-orders.js',s=>replace(s,'|| at <= session.sampledAt','|| (event.type === "questSample" && at <= session.sampledAt)'));
 edit('src/server/events/event-packs.js',s=>replace(s,'title: "Чёрная пятница", achievements: [], hats: [], bows: [], rewards: [],','title: "Чёрная пятница",\n    achievements: [...require("./black-friday").achievements,...require("./lucky-week").achievements],\n    linkedEvents: ["lucky-week"], hats: [], bows: [], rewards: [],'));
 edit('src/server/profiles/profile-store.js',s=>{
  s=replace(s,'          ...easter.achievementView(profile, this.events, this.now()),','          ...easter.achievementView(profile, this.events, this.now()),\n          ...blackFriday.achievementView(profile, this.events, this.now()),');

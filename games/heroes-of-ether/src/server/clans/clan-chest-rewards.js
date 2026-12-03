@@ -17,7 +17,7 @@ const treasury = require("../progression/treasury-capacity");
 const bonuses = require("../progression/chest-bonuses");
 const { capacity } = treasury;
 const secretChest = require("../shop/secret-chest");
-const chestTypes = { ...CHESTS, secret: { name:"Секретный сундук", icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret" } };
+const chestTypes = { ...CHESTS, secret: { name:"Секретный сундук", icon:"assets/shop/exchange/portrait-v1/secret.webp?art=20261128-secret" } };
 function add(a, b) {
   if (!integer(a) || !integer(b) || !integer(a + b))
     throw new BoosterError("Награда превышает допустимый баланс.", 409);

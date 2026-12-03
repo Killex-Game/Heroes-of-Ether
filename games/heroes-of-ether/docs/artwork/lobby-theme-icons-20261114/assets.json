@@ -218,7 +218,7 @@
   {
     "path": "public/assets/menu-icons/community-v2/pets.webp",
     "sha256": "30d9e84bdcd134a7321b95f7aa9448b48f28d4ef53403a93ed2dc6b4d188b126",
-    "source": "public/assets/pets/paw-v3.webp",
+    "source": "public/assets/characters/pets/paw.webp",
     "sourceSha256": "55e592d785ce32c09bbe757ddfe034d871aeb2f48fb8a9098f72f21ed081b532",
     "crop": {
       "left": 46,

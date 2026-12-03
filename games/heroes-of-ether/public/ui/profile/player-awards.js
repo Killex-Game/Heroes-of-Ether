@@ -184,7 +184,7 @@
     if (player.clanFrame === "champion") {
       const item = el("div", "public-trophy"),
         img = el("img", "");
-      img.src = "assets/clan-roles/head.png?art=20261123-interface-art";
+      img.src = "assets/clans/roles/head.png?art=20261123-interface-art";
       img.alt = "";
       item.append(img, el("small", "", "Клан чемпионов"));
       add(item);

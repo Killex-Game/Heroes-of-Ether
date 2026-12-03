@@ -6,7 +6,7 @@ const test = require("node:test"),
   path = require("node:path");
 const { temporary } = require("../temp");
 const { importArt } = require("../../scripts/assets/import-player-skins");
-const manifest = require("../../public/assets/skins/manifest.json");
+const manifest = require("../../design/avatars/original-portraits.json");
 function dirs(t) {
   const root = temporary(t, "art");
   const src = path.join(root, "src"),

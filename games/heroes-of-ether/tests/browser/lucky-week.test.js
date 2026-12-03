@@ -10,7 +10,7 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { OwnerAccess } = require("../../src/server/admin/owner-access"),
   { createGameServer } = require("../../src/server/game-server"),
   { Arena } = require("../../src/server/arena/arena-simulation");
-const lucky = require("../../src/server/events/lucky-week"),
+const lucky = require("../../src/server/events/lucky-week/lucky-week"),
   output = path.resolve(__dirname, "../../../../artifacts/event-timing-frame-20261023/game-browser");
 fs.mkdirSync(output, { recursive: true });
 (async () => {

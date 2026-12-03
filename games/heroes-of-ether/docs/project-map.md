@@ -50,17 +50,17 @@
 | [src/server/clans/clan-season-trophies.js](../src/server/clans/clan-season-trophies.js) | clan-season-trophies.js |
 | [src/server/clans/clan-service.js](../src/server/clans/clan-service.js) | Создание кланов, состав, роли, заявки, казна и оружейная. |
 | [src/server/clans/member-history.js](../src/server/clans/member-history.js) | member-history.js |
-| [src/server/events/black-friday-chests.js](../src/server/events/black-friday-chests.js) | black-friday-chests.js |
-| [src/server/events/black-friday-orders.js](../src/server/events/black-friday-orders.js) | Four independent slots, random tier order, bounded daily quotas. |
-| [src/server/events/black-friday.js](../src/server/events/black-friday.js) | black-friday.js |
-| [src/server/events/easter-hunt.js](../src/server/events/easter-hunt.js) | easter-hunt.js |
+| [src/server/events/black-friday/black-friday-chests.js](../src/server/events/black-friday/black-friday-chests.js) | black-friday-chests.js |
+| [src/server/events/black-friday/black-friday-orders.js](../src/server/events/black-friday/black-friday-orders.js) | Four independent slots, random tier order, bounded daily quotas. |
+| [src/server/events/black-friday/black-friday.js](../src/server/events/black-friday/black-friday.js) | black-friday.js |
+| [src/server/events/easter-hunt/easter-hunt.js](../src/server/events/easter-hunt/easter-hunt.js) | easter-hunt.js |
 | [src/server/events/event-activities.js](../src/server/events/event-activities.js) | Installed companion activities share the parent launch ID and exact lifetime. |
 | [src/server/events/event-album.js](../src/server/events/event-album.js) | event-album.js |
 | [src/server/events/event-manager.js](../src/server/events/event-manager.js) | event-manager.js |
 | [src/server/events/event-packs.js](../src/server/events/event-packs.js) | Only reviewed, installed content can be selected by an uploaded manifest. |
 | [src/server/events/event-run-lookup.js](../src/server/events/event-run-lookup.js) | event-run-lookup.js |
 | [src/server/events/life-collectibles.js](../src/server/events/life-collectibles.js) | Each event supplies its own life counters; the result dialog consumes one common format. |
-| [src/server/events/lucky-week.js](../src/server/events/lucky-week.js) | lucky-week.js |
+| [src/server/events/lucky-week/lucky-week.js](../src/server/events/lucky-week/lucky-week.js) | lucky-week.js |
 | [src/server/game-server.js](../src/server/game-server.js) | HTTP API, WebSocket, игровой цикл и корректное завершение сервера. |
 | [src/server/http/request-rate-limits.js](../src/server/http/request-rate-limits.js) | Ограничение частоты HTTP/WebSocket запросов. |
 | [src/server/http/static-file-server.js](../src/server/http/static-file-server.js) | Безопасная потоковая выдача браузерных файлов и изображений. |
@@ -196,18 +196,18 @@
 | [public/styles/components/arena-touch-controls.css](../public/styles/components/arena-touch-controls.css) | arena-touch-controls.css |
 | [public/styles/components/arena-transition.css](../public/styles/components/arena-transition.css) | Opaque, inexpensive curtain. No blur or heavyweight artwork during loading. |
 | [public/styles/components/avatar-placement.css](../public/styles/components/avatar-placement.css) | Портреты не меняют размер шара, аксессуаров и рамки.    Обратная окружность clip-path остаётся на месте при сдвиге самого рисунка. |
-| [public/styles/components/black-friday.css](../public/styles/components/black-friday.css) | Event-only UI. No running animation, canvas or timer on the arena. |
+| [public/ui/events/black-friday/black-friday.css](../public/ui/events/black-friday/black-friday.css) | Event-only UI. No running animation, canvas or timer on the arena. |
 | [public/styles/components/clan-and-ranking-details.css](../public/styles/components/clan-and-ranking-details.css) | Индикаторы клана и игроков, ровные фильтры и десять строк рейтинга в окне. |
 | [public/styles/components/clan-battle-panel.css](../public/styles/components/clan-battle-panel.css) | Таблицы участников и лиг, шкала битвы и личная награда. |
 | [public/styles/components/clan-crest-editor.css](../public/styles/components/clan-crest-editor.css) | Сетка и элементы редактора гербов. |
 | [public/styles/components/clan-dialog.css](../public/styles/components/clan-dialog.css) | Основная структура окон клана и управления участниками. |
 | [public/styles/components/currency-purchase-dialog.css](../public/styles/components/currency-purchase-dialog.css) | Карточки пополнения валюты. |
 | [public/styles/components/daily-ranking-notice.css](../public/styles/components/daily-ranking-notice.css) | daily-ranking-notice.css |
-| [public/styles/components/easter-hunt.css](../public/styles/components/easter-hunt.css) | easter-hunt.css |
-| [public/styles/components/event-album.css](../public/styles/components/event-album.css) | event-album.css |
-| [public/styles/components/event-announcement.css](../public/styles/components/event-announcement.css) | event-announcement.css |
+| [public/ui/events/easter-hunt/easter-hunt.css](../public/ui/events/easter-hunt/easter-hunt.css) | easter-hunt.css |
+| [public/ui/events/event-album.css](../public/ui/events/event-album.css) | event-album.css |
+| [public/ui/events/event-announcement.css](../public/ui/events/event-announcement.css) | event-announcement.css |
 | [public/styles/components/event-lobby.css](../public/styles/components/event-lobby.css) | Event decoration replaces only the plain lobby (including its Premium tint).    Static vector patterns: no canvas, filters, animation or per-frame work.    Explicit colours keep event art independent of the chosen control palette. |
-| [public/styles/components/events-page.css](../public/styles/components/events-page.css) | Ночной маршрут событий. Декорации не меняют геометрию карточек. |
+| [public/ui/events/events-page.css](../public/ui/events/events-page.css) | Ночной маршрут событий. Декорации не меняют геометрию карточек. |
 | [public/styles/components/experience-progress.css](../public/styles/components/experience-progress.css) | Полосы опыта, результат жизни и уведомления об уровне. |
 | [public/styles/components/game-interactions.css](../public/styles/components/game-interactions.css) | Keep forms editable while game art and labels behave like application UI. |
 | [public/styles/components/game-loading.css](../public/styles/components/game-loading.css) | Initial loading is independent of the player's not-yet-loaded theme. |
@@ -290,13 +290,13 @@
 | [public/ui/profile/public-player-dialog.js](../public/ui/profile/public-player-dialog.js) | Просмотр другого игрока, аватар, награды и ссылка VK. |
 | [public/ui/progression/achievement-dialog.js](../public/ui/progression/achievement-dialog.js) | Коллекция достижений, фильтры, детали и Карьера. |
 | [public/ui/progression/arena-objectives.js](../public/ui/progression/arena-objectives.js) | arena-objectives.js |
-| [public/ui/progression/black-friday.js](../public/ui/progression/black-friday.js) | black-friday.js |
+| [public/ui/events/black-friday/black-friday.js](../public/ui/events/black-friday/black-friday.js) | black-friday.js |
 | [public/ui/progression/chest-opening-dialog.js](../public/ui/progression/chest-opening-dialog.js) | Подтверждение открытия сундука и показ полученных наград. |
 | [public/ui/progression/collection-earned-dialog.js](../public/ui/progression/collection-earned-dialog.js) | Награды полной коллекции: один показ с сохранением отметки в профиле. |
-| [public/ui/progression/easter-hunt-page.js](../public/ui/progression/easter-hunt-page.js) | Альбом и обмен Пасхальной охоты. Все награды подтверждает сервер. |
-| [public/ui/progression/event-album.js](../public/ui/progression/event-album.js) | Постоянный альбом изображений событий. |
-| [public/ui/progression/event-announcement.js](../public/ui/progression/event-announcement.js) | event-announcement.js |
-| [public/ui/progression/events-page.js](../public/ui/progression/events-page.js) | Каталог событий: кольцо вокруг Удачной недели, доступ определяется текущим запуском. |
+| [public/ui/events/easter-hunt/easter-hunt-page.js](../public/ui/events/easter-hunt/easter-hunt-page.js) | Альбом и обмен Пасхальной охоты. Все награды подтверждает сервер. |
+| [public/ui/events/event-album.js](../public/ui/events/event-album.js) | Постоянный альбом изображений событий. |
+| [public/ui/events/event-announcement.js](../public/ui/events/event-announcement.js) | event-announcement.js |
+| [public/ui/events/events-page.js](../public/ui/events/events-page.js) | Каталог событий: кольцо вокруг Удачной недели, доступ определяется текущим запуском. |
 | [public/ui/progression/experience-progress.js](../public/ui/progression/experience-progress.js) | Шкалы опыта, уведомление о новом уровне и итоги жизни. |
 | [public/ui/progression/greatness-label.js](../public/ui/progression/greatness-label.js) | Единое отображение значка и числового значения величия. |
 | [public/ui/progression/quest-dialog.js](../public/ui/progression/quest-dialog.js) | quest-dialog.js |

@@ -8,7 +8,7 @@ const { once } = require("node:events"),
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
-  { manifest } = require("../../src/server/events/lucky-week");
+  { manifest } = require("../../src/server/events/lucky-week/lucky-week");
 const out = path.resolve(
   __dirname,
   "../../../../artifacts/event-presentation-20261027/events-browser",

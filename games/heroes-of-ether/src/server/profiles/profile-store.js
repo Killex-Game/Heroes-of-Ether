@@ -48,11 +48,11 @@ const quests = require("../progression/personal-quests");
 const physicsRules = require("../arena/physics-rules");
 const clanQuests = require("../clans/daily-quests/service");
 const clanSettlement = require("../clans/arena-settlement");
-const easter = require("../events/easter-hunt");
+const easter = require("../events/easter-hunt/easter-hunt");
 const eventAlbum = require("../events/event-album");
-const blackFriday = require("../events/black-friday");
-const alchemy = require("../events/ether-alchemy");
-const luckyWeek = require("../events/lucky-week");
+const blackFriday = require("../events/black-friday/black-friday");
+const alchemy = require("../events/ether-alchemy/ether-alchemy");
+const luckyWeek = require("../events/lucky-week/lucky-week");
 const socialCalendar = require("../progression/social-calendar");
 const moderation = require("../admin/moderation");
 const playerIdentity = require("../../../public/shared/player-identity");
@@ -539,7 +539,7 @@ class ProfileStore {
         personalTrophies.validate(p);
         transactions.validate(p);
         const migratedActivity = activity.migrateStageRules(p);
-        const migratedEvent = require("../events/lucky-week").migrate(p);
+        const migratedEvent = require("../events/lucky-week/lucky-week").migrate(p);
         const migratedFriday = blackFriday.migrate(p);
         const migratedWardrobe = wardrobeState.migrate(p, data.clans, this.now());
         const migratedThemeSkins = require("./retired-theme-skins").migrate(p);
@@ -700,7 +700,7 @@ class ProfileStore {
     for (const key of keys) {
       if (cache && !cache.needs(next.profiles[key], previous.profiles[key], at)) continue;
       const p = next.profiles[key],
-        updated = require("../events/alchemy-achievements").capture(
+        updated = require("../events/ether-alchemy/alchemy-achievements").capture(
           easter.capture(p,easterRunId), previous.profiles[key], this.events, at);
       if (updated === p) continue;
       if (capturedProfiles === next.profiles) capturedProfiles = copyRecord(capturedProfiles);
@@ -713,7 +713,7 @@ class ProfileStore {
     const easterCapturedProfiles = next.profiles;
     next = luckyWeek.recover(next, this.events, at, cache);
     next = blackFriday.recover(next, this.events, at, cache);
-    next = require("../events/alchemy-achievements").recover(next, this.events, at, cache);
+    next = require("../events/ether-alchemy/alchemy-achievements").recover(next, this.events, at, cache);
     trackChanges();
     // A changed marriage/clan can affect the untouched spouse as well. Calendar
     // boundaries already include all expired personal captures in keys.
@@ -987,7 +987,7 @@ class ProfileStore {
       eventAlbum: eventAlbum.view(profile, easterPictures),
       blackFriday: blackFriday.view(profile, this.events, this.now()),
       alchemy: alchemy.view(profile, this.events, this.now(), this.data),
-      fridayChests: require("../events/black-friday-chests").view(
+      fridayChests: require("../events/black-friday/black-friday-chests").view(
         profile,
         this.rouletteConfig,
         this.now(),
@@ -996,7 +996,7 @@ class ProfileStore {
       jokerChests: (profile.joker?.chests||[]).map(({id,stored,expiresAt})=>({id,stored,expiresAt})),
       jokerPendingChest:!!profile.joker?.pendingChest,
       jokerPacks: (profile.joker?.packs || 0) + (profile.joker?.deck || (profile.joker?.lastPrize && !profile.joker.lastPrize.seen) ? 1 : 0),
-      eventRegalia: [...blackFriday.regalia(profile),...require("../events/joker-rewards").regalia(profile)],
+      eventRegalia: [...blackFriday.regalia(profile),...require("../events/joker-and-magician/joker-rewards").regalia(profile)],
       eventVersion: this.events?.stamp(this.now()) || "0:closed",
       quests: quests.view(
         profile,
@@ -1034,8 +1034,8 @@ class ProfileStore {
           ...luckyWeek.view(profile, this.events, this.now()),
           ...easter.achievementView(profile, this.events, this.now()),
           ...blackFriday.achievementView(profile, this.events, this.now()),
-          ...require("../events/joker-achievements").view(profile, this.events, this.now()),
-          ...require("../events/alchemy-achievements").view(profile, this.events, this.now()),
+          ...require("../events/joker-and-magician/joker-achievements").view(profile, this.events, this.now()),
+          ...require("../events/ether-alchemy/alchemy-achievements").view(profile, this.events, this.now()),
           ...progress.achievements,
         ],
       },
@@ -1160,7 +1160,7 @@ class ProfileStore {
       vkUrl: p.personal?.vkUrl || "",
       social: social.view(this, p, false, viewerId === p.id),
       regalia: dailyRankings.publicRegalia(p),
-      eventRegalia: [...blackFriday.regalia(p),...require("../events/joker-rewards").regalia(p)],
+      eventRegalia: [...blackFriday.regalia(p),...require("../events/joker-and-magician/joker-rewards").regalia(p)],
       easter: { trophies: easter.view(p, this.events, this.now()).trophies },
       seasonTrophies: personalTrophies.view(p),
       clanQuestMedals: structuredClone(p.clanQuestMedals || []),
@@ -1313,7 +1313,7 @@ class ProfileStore {
       const settledGreatness = p.greatness, settledHonors = p.honors;
       luckyWeek.arena(p, this.events, { ...event, luckyLevel }, before, previousLevel, at);
       blackFriday.arena(p, this.events, { ...event, fridayLevel }, before, previousLevel, at);
-      require("../events/alchemy-achievements").arena(p,this.events,event,before,previousLevel,alchemyLevel,alchemyTogether,at);
+      require("../events/ether-alchemy/alchemy-achievements").arena(p,this.events,event,before,previousLevel,alchemyLevel,alchemyTogether,at);
       activity.refreshCalendar(p, at, false, awardsCurrent);
       // applyEvent already settles titles when awardsCurrent is true. Event
       // and calendar rewards can add greatness afterwards, so recheck then.
@@ -1640,9 +1640,9 @@ class ProfileStore {
           blackFriday.activateCoupon(p, this.events, input.eventId, this.now(), input.destination, this.rouletteConfig);
         } else if (product.type === "lite") {
           lite.activate(p, this.rouletteConfig, this.now(), input.eventId);
-          require("../events/lucky-week").record(
+          require("../events/lucky-week/lucky-week").record(
             p,
-            require("../events/lucky-week").runAt(this.events, this.now()),
+            require("../events/lucky-week/lucky-week").runAt(this.events, this.now()),
             "lucky_lite",
             1,
           );
@@ -2003,7 +2003,7 @@ class ProfileStore {
       socialCalendar.due(data, at, this.settlementCache) ||
       luckyWeek.recoveryDue(data, this.events, this.settlementCache) ||
       blackFriday.recoveryDue(data, this.events, this.settlementCache) ||
-      require("../events/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
+      require("../events/ether-alchemy/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
       easter.recoveryDue(data,this.events,at,this.settlementCache)
     );
   }

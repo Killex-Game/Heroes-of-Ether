@@ -19,9 +19,9 @@ if (process.env.LOAD_CLIENT === "1") {
   const ioProbe = process.env.LOAD_SYNC_IO_PROBE === "1" ? require("./slow-io-probe.cjs").install() : null;
   if (process.env.LOAD_PROFILE_TIMING === "1") {
     for (const [name, file, methods] of [
-      ["easter", "events/easter-hunt", ["capture"]],
-      ["lucky", "events/lucky-week", ["recover"]],
-      ["friday", "events/black-friday", ["recover", "captureOrders"]],
+      ["easter", "events/easter-hunt/easter-hunt", ["capture"]],
+      ["lucky", "events/lucky-week/lucky-week", ["recover"]],
+      ["friday", "events/black-friday/black-friday", ["recover", "captureOrders"]],
       ["social", "progression/social-calendar", ["settle"]],
       ["moderation", "admin/moderation", ["validate"]],
       ["transactions", "profiles/transaction-history", ["syncWorld"]],

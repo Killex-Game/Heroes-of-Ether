@@ -1,7 +1,7 @@
 "use strict";
 const fs=require('node:fs'),path=require('node:path'),Module=require('node:module');
 const assert=require('node:assert/strict');
-const file=require.resolve('../../src/server/events/black-friday-orders');
+const file=require.resolve('../../src/server/events/black-friday/black-friday-orders');
 const old=new Module(file,module);old.filename=file;old.paths=Module._nodeModulePaths(path.dirname(file));
 old._compile(fs.readFileSync(process.env.BASELINE_ORDER_BOOK,'utf8'),file);
 const books=[old.exports,require(file)], session={id:'life',startedAt:1000,sampledAt:2000,food:10};

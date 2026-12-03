@@ -5,7 +5,7 @@
   else root.KillexGiftAppearance = api;
 })(typeof window !== "undefined" ? window : globalThis, root => {
   "use strict";
-  const paths = Object.freeze({hex:"assets/skins/negative-sets-v3/1024/hex-witch.webp", infection:"assets/skins/negative-sets-v3/1024/infection-zombie.webp", curse:"assets/skins/negative-sets-v2/1024/curse-pig.webp"});
+  const paths = Object.freeze({hex:"assets/profile/avatars/hex-witch/effect-1024.webp", infection:"assets/profile/avatars/infection-zombie/effect-1024.webp", curse:"assets/profile/avatars/curse-pig/curse-1024.webp"});
   function selected(ends, at = Date.now()) {
     for (const id of ["curse", "infection", "hex"]) if (ends?.[id] > at) return id;
     return "";

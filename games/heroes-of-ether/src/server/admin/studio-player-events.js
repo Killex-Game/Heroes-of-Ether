@@ -1,9 +1,9 @@
 "use strict";
-const alchemy = require("../events/alchemy-achievements");
-const joker = require("../events/joker-achievements");
-const lucky = require("../events/lucky-week");
-const easter = require("../events/easter-hunt");
-const friday = require("../events/black-friday");
+const alchemy = require("../events/ether-alchemy/alchemy-achievements");
+const joker = require("../events/joker-and-magician/joker-achievements");
+const lucky = require("../events/lucky-week/lucky-week");
+const easter = require("../events/easter-hunt/easter-hunt");
+const friday = require("../events/black-friday/black-friday");
 const eggs = require("../../../public/shared/easter-rules").eggs;
 
 function jokerState(p) { return p.joker ||= { runs: {}, chests: [], packs: 0 }; }

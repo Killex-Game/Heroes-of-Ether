@@ -4,7 +4,7 @@ const {randomUUID} = require("node:crypto");
 const {ProfileStore} = require("../../src/server/profiles/profile-store");
 const {exchange,view} = require("../../src/server/shop/booster-exchange");
 const {EventManager} = require("../../src/server/events/event-manager");
-const alchemy = require("../../src/server/events/ether-alchemy");
+const alchemy = require("../../src/server/events/ether-alchemy/ether-alchemy");
 const ranks = require("../../src/server/rankings/event-leaderboards");
 
 test("Potions count ten in barter, sell singly for coins, and only arena use updates the record", () => {

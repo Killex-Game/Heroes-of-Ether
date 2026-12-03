@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), path = require("node:path");
 const fixture = require("../helpers/black-friday-fixture");
-const B = require("../../src/server/events/black-friday");
-const chests = require("../../src/server/events/black-friday-chests");
+const B = require("../../src/server/events/black-friday/black-friday");
+const chests = require("../../src/server/events/black-friday/black-friday-chests");
 const accounts = require("../../src/server/accounts/account-benefits");
 const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");

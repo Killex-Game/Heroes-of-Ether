@@ -4,10 +4,10 @@ const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { ArenaBoosterQueue } = require("../../src/server/profiles/arena-booster-queue");
-const { JokerEvent } = require("../../src/server/events/joker-event");
-const { JokerBattle, SHOTS } = require("../../src/server/events/joker-battle");
-const kit = require("../../src/server/events/joker-loadout");
-const abilities = require("../../src/server/events/joker-abilities");
+const { JokerEvent } = require("../../src/server/events/joker-and-magician/joker-event");
+const { JokerBattle, SHOTS } = require("../../src/server/events/joker-and-magician/joker-battle");
+const kit = require("../../src/server/events/joker-and-magician/joker-loadout");
+const abilities = require("../../src/server/events/joker-and-magician/joker-abilities");
 
 test("event loadout enforces ownership, levels, swaps, Premium and excludes potions",()=>{
   const profile={level:1, inventory:{rocket:2,candy:6,fire:5,alchemy_strength:3},quickSlots:["candy"]};

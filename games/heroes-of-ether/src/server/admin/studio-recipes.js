@@ -2,7 +2,7 @@
 const {createHash,randomUUID} = require("node:crypto");
 const {BoosterError} = require("../boosters/booster-catalog");
 const rules = require("../../../public/shared/alchemy-rules");
-const recipes = require("../events/alchemy-recipes");
+const recipes = require("../events/ether-alchemy/alchemy-recipes");
 const fail = (text,status = 400) => { throw new BoosterError(text,status); };
 
 function view(store) {

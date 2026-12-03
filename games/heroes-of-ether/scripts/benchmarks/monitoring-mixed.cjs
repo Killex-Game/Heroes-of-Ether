@@ -25,7 +25,7 @@ async function replay(enabled) {
   Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 
   const { Arena, radiusForMass } = require("../../src/server/arena/arena-simulation");
-  const { JokerBattle } = require("../../src/server/events/joker-battle");
+  const { JokerBattle } = require("../../src/server/events/joker-and-magician/joker-battle");
   const { BoosterError } = require("../../src/server/boosters/booster-catalog");
   const { ArenaStateStream } = require("../../src/server/arena/state-stream");
   const wire = require("../../public/shared/arena-wire");

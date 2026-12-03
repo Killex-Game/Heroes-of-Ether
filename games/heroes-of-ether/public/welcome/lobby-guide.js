@@ -118,7 +118,7 @@
     card = make("section", "effi-tour-card");
     card.setAttribute("aria-label", "Подсказка Эффи");
     const art = make("img", "effi-portrait");
-    art.src = "/assets/guide/effi-v1.webp"; art.alt = "Эффи";
+    art.src = "/assets/characters/effi/guide.webp"; art.alt = "Эффи";
     const words = make("div", "effi-tour-words");
     words.setAttribute("aria-live", "polite");
     title = make("h2"); speech = make("p"); words.append(title, speech);
@@ -222,7 +222,7 @@
     primerDialog.id = "effiArenaPrimer";
     primerDialog.setAttribute("aria-labelledby","effiPrimerTitle");
     const header = make("header"), portrait = make("img", "effi-portrait");
-    portrait.src = "/assets/guide/effi-v1.webp"; portrait.alt = "Эффи";
+    portrait.src = "/assets/characters/effi/guide.webp"; portrait.alt = "Эффи";
     const heading = make("h2", "", "Твой первый выход на арену");
     heading.id = "effiPrimerTitle"; header.append(portrait, heading);
     const footer = make("footer"), status = make("p", "effi-primer-status");

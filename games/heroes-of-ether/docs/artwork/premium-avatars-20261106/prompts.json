@@ -1,8 +1,8 @@
 {
   "tool": "built-in image_gen",
   "references": [
-    "public/assets/skins/transparent-v2/512/vip-3.webp",
-    "public/assets/skins/transparent-v2/512/snow-leopard.webp"
+    "public/assets/profile/avatars/vip-3/portrait-512.webp",
+    "public/assets/profile/avatars/snow-leopard/portrait-512.webp"
   ],
   "avatars": [
     {

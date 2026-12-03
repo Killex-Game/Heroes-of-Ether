@@ -30,7 +30,7 @@ const eventSpecials = [
   ["rose", "Роза", "Снимает эффекты Торта и Пасхального яйца. На 40 секунд превращает получателя в белого голубя и даёт +5% к опыту арены и положительным бустерам."],
   ["magician_card", "Карта фокусника", "При попадании накладывает три разных случайных эффекта. Клановый щит отражает карту."],
 ].map(([id, name, effect]) => ({ id, name, effect, tier: "event",
-  icon: "assets/boosters/event-specials/" + id + ".webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
+  icon: "assets/boosters/" + id + "/icon.webp", price: { amount: 0, currency: "coins", quantity: 1 } }));
 const implementations = {
   laser: { kind: "laser", target: "direction", flightMs: 12000, durationMs: 12000, reach: 210, tickMs: 100, minDrain: 10, maxDrain: 30, speedMultiplier: 0.6 },
   nut: { kind: "nut", target: "direction", flightMs: 2000, maxDistance: 320, flightSpeed: 160, scatterMass: 250 },
@@ -274,7 +274,7 @@ const BOOSTERS = new Map(
       id: "easter_egg",
       name: "Пасхальное яйцо",
       tier: "event",
-      icon: "assets/events/easter-hunt/egg-sun.webp",
+      icon: "assets/boosters/easter_egg/icon.webp",
       effect:
         "Каждые 2 секунды добавляет 50 массы каждой части игрока в течение 10 секунд. За полный срок - по 250 массы на часть. Перезарядка 10 секунд. Используется на себя. Хранится до использования.",
       price: { currency: "coins", amount: 0, quantity: 1 },

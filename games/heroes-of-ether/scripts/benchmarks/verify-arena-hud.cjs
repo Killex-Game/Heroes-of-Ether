@@ -50,7 +50,7 @@ const out = path.join(root, "artifacts/arena-long-session-20261109");
     const page=await browser.newPage();
     await page.setContent('<main id="arena"><div class="leaderboard"></div></main>');
     await page.addScriptTag({content:fs.readFileSync(path.join(game,"public/ui/progression/arena-objectives.js"),"utf8")});
-    for(const [icon,description,progress] of [["assets/menu-icons/128/currency_ether.webp","Собери эфир",1],["assets/boosters/png/rocket.png","Атакуй ракетой",2],["assets/arena/thorn-v2.webp","Атакуй колючкой",3]]){
+    for(const [icon,description,progress] of [["assets/menu-icons/128/currency_ether.webp","Собери эфир",1],["assets/boosters/rocket/icon.png","Атакуй ракетой",2],["assets/world/objects/thorn.webp","Атакуй колючкой",3]]){
       await page.evaluate(({icon,description,progress})=>document.dispatchEvent(new CustomEvent("killex:arena-profile",{detail:{arenaObjectives:{event:{id:"same-slot",name:description,description,icon,progress,target:15,reward:30,expiresAt:Date.now()+60000}}}})),{icon,description,progress});
       assert.equal(await page.locator(".arena-objective").nth(1).locator("img").getAttribute("src"),icon);
       assert.equal(await page.locator(".arena-objective-text").nth(1).textContent(),description);
@@ -58,9 +58,9 @@ const out = path.join(root, "artifacts/arena-long-session-20261109");
     }
     await page.evaluate(()=>document.dispatchEvent(new CustomEvent("killex:profile",{detail:{}})));
     assert.equal(await page.locator(".arena-objective").nth(1).isHidden(),true);
-    await page.evaluate(()=>document.dispatchEvent(new CustomEvent("killex:arena-profile",{detail:{arenaObjectives:{event:{id:"new-life",name:"Ракета",description:"Ракета",icon:"assets/boosters/png/rocket.png",progress:0,target:5,reward:10,expiresAt:Date.now()+60000}}}})));
+    await page.evaluate(()=>document.dispatchEvent(new CustomEvent("killex:arena-profile",{detail:{arenaObjectives:{event:{id:"new-life",name:"Ракета",description:"Ракета",icon:"assets/boosters/rocket/icon.png",progress:0,target:5,reward:10,expiresAt:Date.now()+60000}}}})));
     assert.equal(await page.locator(".arena-objective").nth(1).isVisible(),true);
-    assert.equal(await page.locator(".arena-objective").nth(1).locator("img").getAttribute("src"),"assets/boosters/png/rocket.png");
+    assert.equal(await page.locator(".arena-objective").nth(1).locator("img").getAttribute("src"),"assets/boosters/rocket/icon.png");
     fs.writeFileSync(path.join(out,"hud-verification.json"),JSON.stringify({results:results.map(({snapshots,...r})=>r),sameOutput:true,taskIcons:true},null,2));
     console.log(JSON.stringify(results.map(({snapshots,...r})=>r)));
     console.log("HUD state parity and objective icon transitions passed");

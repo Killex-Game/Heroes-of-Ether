@@ -1,12 +1,12 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
-const {JokerBattle,ELIXIR,HP,collect,strength,SHOTS,massForBoss}=require("../../src/server/events/joker-battle");
-const {JokerEvent}=require("../../src/server/events/joker-event");
-const {rollCard,mutate,payout,privateView,albumPictures,regalia}=require("../../src/server/events/joker-rewards");
+const {JokerBattle,ELIXIR,HP,collect,strength,SHOTS,massForBoss}=require("../../src/server/events/joker-and-magician/joker-battle");
+const {JokerEvent}=require("../../src/server/events/joker-and-magician/joker-event");
+const {rollCard,mutate,payout,privateView,albumPictures,regalia}=require("../../src/server/events/joker-and-magician/joker-rewards");
 const make=(n=1)=>new JokerBattle(Array.from({length:n},(_,i)=>({id:"p"+i,name:"Hero "+i})),1000,()=>.4);
 test("Joker starts new lives at 1000 and carries warmup mass into the fight",()=>{
  const battle=make(), first=battle.players[0];
- const {radius}=require("../../src/server/events/joker-player-parts");
+ const {radius}=require("../../src/server/events/joker-and-magician/joker-player-parts");
  assert.equal(first.mass,1000);assert.equal(first.radius,radius(1000));
  for(const orb of battle.food)orb.returnsAt=Infinity;
  first.mass=1250;first.radius=radius(first.mass);

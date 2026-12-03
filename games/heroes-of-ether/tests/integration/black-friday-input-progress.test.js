@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto'),{once}=require('node:events');
 const WebSocket=require('ws');
 const fixture=require('../helpers/black-friday-fixture');
-const B=require('../../src/server/events/black-friday');
+const B=require('../../src/server/events/black-friday/black-friday');
 const {Arena}=require('../../src/server/arena/arena-simulation');
 const {createGameServer}=require('../../src/server/game-server');
 const {freshProgress}=require('../../src/server/progression/experience-progression');

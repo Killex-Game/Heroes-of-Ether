@@ -158,11 +158,11 @@
     const f = frames.find((x) => x.id === id);
     return f?.vector
       ? "data:image/svg+xml;charset=utf-8," + encodeURIComponent(wrap(f.svg))
-      : "assets/clan-crests/v2/" + id + ".webp";
+      : "assets/clans/crests/v2/" + id + ".webp";
   }
   function symbolSource(id, size = 512) {
     return symbols.some((symbol) => symbol.id === id)
-      ? `assets/clan-crests/prism-refined-v5/${size <= 128 ? 128 : 512}/${id}.webp?art=20261123-interface-art`
+      ? `assets/clans/crests/prism-refined-v5/${size <= 128 ? 128 : 512}/${id}.webp?art=20261123-interface-art`
       : null;
   }
   function defaultSource(legacy = "astral") {

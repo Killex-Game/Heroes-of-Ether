@@ -150,7 +150,7 @@ const app = require("../../src/server/game-server").createGameServer({
       const shields = new KillexShields.Renderer();
       await Promise.all([...shields.images.values()].map(image => image.decode()));
       const img = new Image();
-      img.src = "assets/shields/sphere-static-v3.webp";
+      img.src = "assets/boosters/sphere/effects/sphere.webp";
       await img.decode();
       await new Promise((r) => setTimeout(r, 100));
       const rows = [];
@@ -229,7 +229,7 @@ const app = require("../../src/server/game-server").createGameServer({
       c.style.cssText = "position:fixed;inset:0;z-index:99999;background:#263c47";
       const ctx = c.getContext("2d"),
         skin = new Image();
-      skin.src = "assets/skins/negative-sets-v3/1024/infection-zombie.webp";
+      skin.src = "assets/profile/avatars/infection-zombie/effect-1024.webp";
       await skin.decode();
       for (const [i, label] of ["Без ободка", "С ободком Premium"].entries()) {
         const x = 300 + i * 600,

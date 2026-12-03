@@ -6,7 +6,7 @@ const { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { EventManager } = require("../../src/server/events/event-manager");
 const { recover } = require("../../src/server/profiles/profile-journal");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 
 test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, without regrant or reroll", async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "friday-recovery-"));
@@ -28,7 +28,7 @@ test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, w
     B.mutate(f.store, f.user.token, prepare, () => 0);
     process.stdout.write(JSON.stringify({token:f.user.token, coupon, prepare, chestId, boosterInput, boosterReward, now:f.now(), events:f.manager.data, expected:f.p()}));
     process.exit(0);
-  `, require.resolve("../helpers/black-friday-fixture"), filePath, require.resolve("../../src/server/events/black-friday")], { encoding: "utf8" });
+  `, require.resolve("../helpers/black-friday-fixture"), filePath, require.resolve("../../src/server/events/black-friday/black-friday")], { encoding: "utf8" });
   assert.equal(child.status, 0, child.stderr);
   const saved = JSON.parse(child.stdout);
   assert.ok(fs.statSync(filePath + ".wal").size > 0);

@@ -6,9 +6,9 @@ function unlocked(profile, gift) {
   if (gift.eventId === "black-friday")
     return Object.values(profile.blackFriday?.runs || {}).some(run => Number.isSafeInteger(run.finalAt));
   if (gift.eventId === "easter-hunt")
-    return require("../events/easter-hunt").albumPictures(profile).some(art => art.progress >= art.target);
+    return require("../events/easter-hunt/easter-hunt").albumPictures(profile).some(art => art.progress >= art.target);
   if (gift.eventId === "joker-and-magician")
-    return require("../events/joker-rewards").albumPictures(profile).some(art => art.progress >= art.target);
+    return require("../events/joker-and-magician/joker-rewards").albumPictures(profile).some(art => art.progress >= art.target);
   return false;
 }
 function catalog(profile) {

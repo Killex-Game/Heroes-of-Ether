@@ -141,13 +141,13 @@
   const titleProfileFits = {"title_novice":[0.4960802520498726,0.5350580501666561,0.3615369592813202],"title_experienced":[0.4984100202013826,0.5294213618990071,0.3489242586986948],"title_expert":[0.49641071231311545,0.5239693433811239,0.35095856524427954],"title_sage":[0.4947862253890017,0.5175578148157163,0.34607622953487616],"title_master":[0.49566221112560566,0.5231587107258937,0.3346841128796016],"title_pro":[0.496427334693173,0.5198926838020498,0.3354978354978355],"title_prince":[0.49636518686513004,0.5231052472625249,0.3513654265533965],"title_king":[0.49561820955446556,0.5283429706013979,0.32614002538814574],"title_emperor":[0.4931919062966485,0.5306584799346615,0.3322429450248999],"title_boss":[0.49402483121063484,0.5250226946402605,0.32939491586108127]};
   const titleProfileFrame = (id) => {
     const base = baseFrame(id), fit = titleProfileFits[base];
-    return fit ? { fit, source: `assets/frames/titles-v4/512/${base.slice(6)}.webp?art=20261123-title-frames` } : null;
+    return fit ? { fit, source: `assets/profile/frames/titles/512/${base.slice(6)}.webp?art=20261123-title-frames` } : null;
   };
   // League profile decorations use their own fit, independent from arena rims.
   const leagueProfileFits = {"bronze":[0.4959826764344392,0.5219149809158973,0.36072323666308626],"silver":[0.49318914509897993,0.5331662714202191,0.3558409009536829],"gold":[0.4972681120568017,0.5195164051115465,0.3533997330989812],"platinum":[0.4960250505034565,0.5195351411615778,0.35177228786251347],"diamond":[0.49521098639687994,0.5327396809446455,0.3566546235719168],"champions":[0.4935962894489486,0.5258975168612293,0.3586889301175015]};
   const leagueProfileFrame = (id) => {
     const base = baseFrame(id), fit = leagueProfileFits[base];
-    return fit ? { fit, source: `assets/frames/leagues-v3/512/${base}.webp?art=20261123-league-frames` } : null;
+    return fit ? { fit, source: `assets/profile/frames/leagues/512/${base}.webp?art=20261123-league-frames` } : null;
   };
   const valid = (id, slot) =>
     id === "default" ||
@@ -164,7 +164,7 @@
   const resolveFrame = (id) => (theme(id) || accountFrame(id) || rankFrame(id) || interfaceTheme(id) || variantFrame(id) ? id : "default");
   const source = (id, kind) =>
     kind === "frame" && !!(variantFrame(id) || rankFrame(id) || theme(id) || accountFrame(id))
-      ? `assets/frames/rims-v2/${id}.webp?art=${theme(baseFrame(id)) ? "20261123-league-frames" : "20261123-title-frames"}`
+      ? `assets/profile/frames/rims/${baseFrame(id)}.webp?art=${theme(baseFrame(id)) ? "20261123-league-frames" : "20261123-title-frames"}`
         : interfaceTheme(id) && ["frame", "profile", "lobby"].includes(kind)
           ? `assets/interface-packs/${id}/${kind}.webp?art=${kind === "frame" ? "20261122c" : "20261122b"}`
           : theme(id) && ["lobby", "profile", "frame", "clan"].includes(kind)

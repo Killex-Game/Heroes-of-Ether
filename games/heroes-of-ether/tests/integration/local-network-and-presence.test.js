@@ -92,7 +92,7 @@ test("Два профиля и WebSocket-клиента играют вмест�
 
 test("Ожидание и бой с Джокером учитываются как арена в админке и онлайне", async t => {
   const {EventManager}=require("../../src/server/events/event-manager");
-  const {manifest}=require("../../src/server/events/joker-rewards");
+  const {manifest}=require("../../src/server/events/joker-and-magician/joker-rewards");
   const {randomUUID}=require("node:crypto");
   let now=Math.floor(Date.now()/60000)*60000;
   const events=new EventManager({now:()=>now});

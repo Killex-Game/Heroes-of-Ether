@@ -54,83 +54,83 @@
       "sha256": "e6d543e07ae98150413b6acd9cfc655de3b6c020aad5eb2751a9b878b7702ed5"
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/amber-fox.webp",
+      "file": "public/assets/profile/avatars/amber-fox/portrait-64.webp",
       "sha256": "99d662b9f5c85875d25ecf45b9313991b1f02a4809fa63b5786d4def84d94bc0"
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/amber-fox.webp",
+      "file": "public/assets/profile/avatars/amber-fox/portrait-128.webp",
       "sha256": "6c15378831d46f51e6a55fde56d0162991e6735e18451581afa26905deeb59c9"
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/amber-fox.webp",
+      "file": "public/assets/profile/avatars/amber-fox/portrait-256.webp",
       "sha256": "5be502cd1e9b6c7b7f8242f8aab442c15b6b98f109e4399c889ad4aa5aeea311"
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/amber-fox.webp",
+      "file": "public/assets/profile/avatars/amber-fox/portrait-512.webp",
       "sha256": "404adaed12523c951ee1fcda6a906d7ca87ea9e4c1e9cef90aedf8b8f75c683d"
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/amber-fox.webp",
+      "file": "public/assets/profile/avatars/amber-fox/portrait-1024.webp",
       "sha256": "f3922c03b5455d59c182b5c565c4bd0b0d69d6b0c0b2ed84a26713a040de4b1e"
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/snow-leopard.webp",
+      "file": "public/assets/profile/avatars/snow-leopard/portrait-64.webp",
       "sha256": "f34370bb756da6ed5032f93c0b629bd5724d39530c7e4892b72cb2b7f436ebba"
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/snow-leopard.webp",
+      "file": "public/assets/profile/avatars/snow-leopard/portrait-128.webp",
       "sha256": "d02fd211cbbf75262f056c99617f9577140e12f158a42900410f1871e12acc83"
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/snow-leopard.webp",
+      "file": "public/assets/profile/avatars/snow-leopard/portrait-256.webp",
       "sha256": "b17e50ce47f2bff4c59f664616a0f99f191521a7b4169c98f27a3009a8a291f2"
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/snow-leopard.webp",
+      "file": "public/assets/profile/avatars/snow-leopard/portrait-512.webp",
       "sha256": "6286b9088701ac32fe4e2ac4999dfc1241556a4ec43a2b09645555b4813c7ca7"
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/snow-leopard.webp",
+      "file": "public/assets/profile/avatars/snow-leopard/portrait-1024.webp",
       "sha256": "836f4ba9617da99e3df2a01c65c67bc1aee1dd156e4648d849dccc7ac7041ffc"
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/little-owl.webp",
+      "file": "public/assets/profile/avatars/little-owl/portrait-64.webp",
       "sha256": "8b7db4f39c4c365348c182a5a74ebc33d041a0b64c2d0ce70bfbda91dc69d74c"
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/little-owl.webp",
+      "file": "public/assets/profile/avatars/little-owl/portrait-128.webp",
       "sha256": "b8ade33bb4a8a562aeb1d655c8b2969dd5da1961eacde8d80fc45ad8f4be87ee"
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/little-owl.webp",
+      "file": "public/assets/profile/avatars/little-owl/portrait-256.webp",
       "sha256": "dff04fe0606e36513489c6ca2b10e5d6ba72e5b7406fb3fc4a9dcd7c6ca0da28"
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/little-owl.webp",
+      "file": "public/assets/profile/avatars/little-owl/portrait-512.webp",
       "sha256": "2a1f59df4efd3849bd6db74a98a9c97cd774bb602209a3a5479a40af4eef2cc1"
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/little-owl.webp",
+      "file": "public/assets/profile/avatars/little-owl/portrait-1024.webp",
       "sha256": "ecd768d922c8d1a925f4811448c9e36e6c8697359d6bccce17d881eb10d34b75"
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/sea-dragon.webp",
+      "file": "public/assets/profile/avatars/sea-dragon/portrait-64.webp",
       "sha256": "182b3c1d3da3ec3a29ca744f7f82323bb944074b54f93b3b76afae93bc4330de"
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/sea-dragon.webp",
+      "file": "public/assets/profile/avatars/sea-dragon/portrait-128.webp",
       "sha256": "1d2f65532217a48dc1d36ed07d2bb365971b111ec1031c853077451905520ff5"
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/sea-dragon.webp",
+      "file": "public/assets/profile/avatars/sea-dragon/portrait-256.webp",
       "sha256": "7fa7be1bba7ce4b06cf3cef1445aac1c773c12de588f9242f1fa65582b0903c2"
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/sea-dragon.webp",
+      "file": "public/assets/profile/avatars/sea-dragon/portrait-512.webp",
       "sha256": "da479b2a9ac81eb739f20f7282af5ff591ae17e17be74582b85a95dd437f0ae6"
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/sea-dragon.webp",
+      "file": "public/assets/profile/avatars/sea-dragon/portrait-1024.webp",
       "sha256": "73200f58724b356fa93c46ae84fc7d1e49b2772914567266e6012d0a2b7a0153"
     },
     {

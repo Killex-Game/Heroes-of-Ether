@@ -6,8 +6,8 @@ const {ProfileStore} = require("../../src/server/profiles/profile-store");
 const {OwnerAccess} = require("../../src/server/admin/owner-access");
 const studio = require("../../src/server/admin/studio-mechanics");
 const {defaults} = require("../../src/server/runtime/game-mechanics");
-const alchemy = require("../../src/server/events/ether-alchemy");
-const {JokerEvent} = require("../../src/server/events/joker-event");
+const alchemy = require("../../src/server/events/ether-alchemy/ether-alchemy");
+const {JokerEvent} = require("../../src/server/events/joker-and-magician/joker-event");
 const now = () => Date.UTC(2026,11,3,12);
 function fixture(options = {}) {
   const store = new ProfileStore({now, ...options}), {token} = store.open(), owner = store.find(token);
@@ -111,7 +111,7 @@ test("new Joker rooms bind mechanics at creation for queue, late arrivals, damag
 });
 
 test("all fifteen damaging Joker casts use their edited per-hit or per-tick values and leave existing rooms intact", () => {
-  const {JokerBattle,SHOTS} = require("../../src/server/events/joker-battle");
+  const {JokerBattle,SHOTS} = require("../../src/server/events/joker-and-magician/joker-battle");
   const f = fixture(), before = new JokerBattle([],1000);
   const weapons = Object.entries(SHOTS).filter(([,rule]) => rule.damage > 0);
   const changes = Object.fromEntries(weapons.map(([id],index) => ["damage_" + id, 70 + index]));
@@ -152,7 +152,7 @@ test("all fifteen damaging Joker casts use their edited per-hit or per-tick valu
 });
 
 test("the room damage setting also applies when a shield reflects the boss's own rocket", () => {
-  const {JokerBattle} = require("../../src/server/events/joker-battle");
+  const {JokerBattle} = require("../../src/server/events/joker-and-magician/joker-battle");
   const room = new JokerBattle([{id:"defender"}],1000,() => .5,{...defaults,damage_rocket:73});
   const player = room.players[0], part = room.tactics.parts[0], combat = room.physics.combat;
   Object.assign(player,{x:part.x+room.tactics.radius(part)+player.radius+50,y:part.y,protectedUntil:0});
@@ -163,7 +163,7 @@ test("the room damage setting also applies when a shield reflects the boss's own
 });
 test("all sixteen recipes can change ingredients and yield; the ordinary profile payload contains no recipe catalog", () => {
   const f = fixture(), editor = require("../../src/server/admin/studio-recipes");
-  const recipes = require("../../src/server/events/alchemy-recipes");
+  const recipes = require("../../src/server/events/ether-alchemy/alchemy-recipes");
   const original = JSON.stringify(f.store.view(f.store.find(f.token)));
   assert.equal(recipes.view(f.store.data).recipes.length,16);
   let revision = 0;

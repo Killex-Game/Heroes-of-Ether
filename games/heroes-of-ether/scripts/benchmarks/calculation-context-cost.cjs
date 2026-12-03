@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),v8=require('node:v8');
 const {randomUUID}=require('node:crypto'),{ProfileStore}=require('../../src/server/profiles/profile-store');
 const {ClanArenaProgressShards}=require('../../src/server/profiles/clan-arena-progress-shards');
-const {EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt');
+const {EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt/easter-hunt');
 (async()=>{
  let at=Date.parse('2026-11-24T08:00:00Z');const events=new EventManager({now:()=>at});
  for(let n=0;n<64;n++){

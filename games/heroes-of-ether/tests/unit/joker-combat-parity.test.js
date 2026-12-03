@@ -2,8 +2,8 @@
 const test=require("node:test"),assert=require("node:assert/strict");
 const {Arena,radiusForMass}=require("../../src/server/arena/arena-simulation");
 const {BOOSTERS}=require("../../src/server/boosters/booster-catalog");
-const {JokerBattle,HP}=require("../../src/server/events/joker-battle");
-const catalog=require("../../src/server/events/joker-loadout").catalog;
+const {JokerBattle,HP}=require("../../src/server/events/joker-and-magician/joker-battle");
+const catalog=require("../../src/server/events/joker-and-magician/joker-loadout").catalog;
 function place(p,x,y,mass){
   Object.assign(p,{x,y,targetX:x,targetY:y,aimX:x,aimY:y,level:120,protectedUntil:0,
     guardUntil:0,mass,radius:radiusForMass(mass)});

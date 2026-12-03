@@ -1,6 +1,6 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict"),path=require("node:path"),{once}=require("node:events"),{randomUUID}=require("node:crypto");
-const {ProfileStore}=require("../../src/server/profiles/profile-store"),{temporary}=require("../temp"),{EventManager}=require("../../src/server/events/event-manager"), A=require("../../src/server/events/ether-alchemy");
+const {ProfileStore}=require("../../src/server/profiles/profile-store"),{temporary}=require("../temp"),{EventManager}=require("../../src/server/events/event-manager"), A=require("../../src/server/events/ether-alchemy/ether-alchemy");
 const {createGameServer}=require("../../src/server/game-server"),{Arena}=require("../../src/server/arena/arena-simulation"),WS=require("ws");
 function setup(t,options={}){
  const filePath=path.join(temporary(t,"ether-alchemy"),"profiles.json"),at=Date.UTC(2026,10,16,12),store=new ProfileStore({...options,filePath,now:()=>at});

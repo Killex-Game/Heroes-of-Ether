@@ -39,7 +39,7 @@ function describe(manifest) {
             "Рулетка, Lite подписка и достижения ждут вас. Полученные призы и неиспользованные билеты сохраняются после события.",
         }
       : manifest.contentPack === "black-friday-v1"
-        ? { description: require("./black-friday").manifest.description }
+        ? { description: require("./black-friday/black-friday").manifest.description }
         : {}),
     features: features(manifest),
     linkedEvents: structuredClone(linkedEvents),

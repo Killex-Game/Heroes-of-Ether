@@ -19,7 +19,7 @@
   ].map(([id, name, color, weight]) => ({ id, name, color, weight, image: asset(`ingredient-${id}`) }));
   const recipe = (id, name, color, items, effect, modifiers, yieldCount = 5) => ({
     id, boosterId: `alchemy_${id}`, name: `Зелье ${name}`, color,
-    image: asset(`potion-${id}`), ingredients: Object.entries(items).map(([id, count]) => ({ id, count })),
+    image: `assets/boosters/alchemy_${id}/icon.webp?art=20261123-interface-art`, ingredients: Object.entries(items).map(([id, count]) => ({ id, count })),
     yield: yieldCount, tier: Object.keys(items).length, effect, modifiers,
   });
   const potions = [

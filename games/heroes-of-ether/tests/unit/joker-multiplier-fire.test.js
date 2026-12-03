@@ -1,10 +1,10 @@
 "use strict";
 const {test}=require("node:test"),assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
 const {ProfileStore}=require("../../src/server/profiles/profile-store");
-const {JokerBattle,collect,SHOTS}=require("../../src/server/events/joker-battle");
-const {JokerEvent}=require("../../src/server/events/joker-event");
-const {mutate}=require("../../src/server/events/joker-rewards");
-const achievements=require("../../src/server/events/joker-achievements");
+const {JokerBattle,collect,SHOTS}=require("../../src/server/events/joker-and-magician/joker-battle");
+const {JokerEvent}=require("../../src/server/events/joker-and-magician/joker-event");
+const {mutate}=require("../../src/server/events/joker-and-magician/joker-rewards");
+const achievements=require("../../src/server/events/joker-and-magician/joker-achievements");
 test("five independent purchases pay five degrees even across retries, at most 500 greatness",()=>{
   let now=10000;const store=new ProfileStore({persist:false,now:()=>now}),{token}=store.open();
   const buy=()=>({action:"boost",requestId:randomUUID()});

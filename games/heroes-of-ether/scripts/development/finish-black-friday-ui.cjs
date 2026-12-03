@@ -1,7 +1,7 @@
 const fs=require('node:fs');
 function edit(file, fn){ const old=fs.readFileSync(file,'utf8').replace(/\r\n/g,'\n'); const out=fn(old); fs.writeFileSync(file,out); }
 function rep(s,a,b){if(!s.includes(a))throw Error('Missing '+a.slice(0,80));return s.replace(a,b);}
-edit('public/ui/progression/black-friday.js',s=>{
+edit('public/ui/events/black-friday/black-friday.js',s=>{
  s=rep(s,'// Merchant tokens are emerald tickets, never imitations of the game\'s gold coins.','// Silver merchant tokens are visually distinct from the gold game currency.');
  s=rep(s,'const n = el("span", "manya-token", "М");','const n = img("assets/events/black-friday/token-v2.webp", "manya-token");\n    n.alt = "жетоны Мани";');
  s=rep(s,'["exchange", "Обмен жетонов"],','["exchange", "Обмен жетонов"],\n        ["achievements", "Достижения"],');
@@ -40,13 +40,13 @@ edit('public/ui/progression/black-friday.js',s=>{
  s=rep(s,': action === "exchange"\n',': action === "swap"\n                ? "Заказ заменён."\n                : action === "exchange"\n');
  return s;
 });
-edit('public/ui/progression/events-page.js',s=>{
+edit('public/ui/events/events-page.js',s=>{
  s=rep(s,'huntActive && available && event.linkedEvents?.some((e) => e.id === "lucky-week")','(shopActive || huntActive) && available && event.linkedEvents?.some((e) => e.id === "lucky-week")');
  s=rep(s,'if (this.linked !== !!linked) {\n        this.linked = !!linked;','const source = shopActive ? 1 : 2;\n      if (this.linked !== !!linked || this.linkSource !== source) {\n        this.linked = !!linked;\n        this.linkSource = source;');
  s=rep(s,'if (!this.linked || !cards.includes(this.cards[2])) return;\n      const from = this.cards[2].getBoundingClientRect(),','if (!this.linked || !cards.includes(this.cards[this.linkSource])) return;\n      const from = this.cards[this.linkSource].getBoundingClientRect(),');
  return rep(s,'"data-from": "easter-hunt",','"data-from": this.linkSource === 1 ? "black-friday" : "easter-hunt",');
 });
-for(const f of ['public/ui/progression/event-announcement.js','public/ui/progression/events-page.js','public/ui/lobby/promotion-banners.js']) edit(f,s=>s.replaceAll('black-friday/banner.webp','black-friday/banner-v2.webp'));
+for(const f of ['public/ui/events/event-announcement.js','public/ui/events/events-page.js','public/ui/lobby/promotion-banners.js']) edit(f,s=>s.replaceAll('black-friday/banner.webp','black-friday/banner-v2.webp'));
 edit('public/ui/roulette/roulette-dialog.js',s=>rep(s,'button.title = enabled ? "Рулетка" : "Рулетка откроется во время ивента";','button.removeAttribute("title");'));
 edit('public/index.html',s=>s.replace(/(<button\b[^>]*\bid="(?:rouletteButton|blackFridayButton)"[^>]*?)\s+title="[^"]*"/g,'$1'));
 edit('public/ui/shop/currency-purchase-dialog.js',s=>{
@@ -68,4 +68,4 @@ edit('public/ui/shop/mock-payment-dialog.js',s=>{
  s=rep(s,'`${this.product.description} зачислено на баланс.`','`${this.description.textContent} зачислено на баланс.`');
  return s;
 });
-edit('src/server/events/black-friday.js',s=>rep(s,'description: "Выполнено 50 заказов Лавки Мани во время Чёрной пятницы.",','description: `Выполнено ${s.finalTarget || 15} заказов Лавки Мани во время Чёрной пятницы.`,').replace('const freshDay = () => ({ food: 0, mass: 0, life: 0, claimed: [], exchanges: {} });\n',''));
+edit('src/server/events/black-friday/black-friday.js',s=>rep(s,'description: "Выполнено 50 заказов Лавки Мани во время Чёрной пятницы.",','description: `Выполнено ${s.finalTarget || 15} заказов Лавки Мани во время Чёрной пятницы.`,').replace('const freshDay = () => ({ food: 0, mass: 0, life: 0, claimed: [], exchanges: {} });\n',''));

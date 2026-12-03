@@ -5,8 +5,8 @@ const test = require("node:test"), assert = require("node:assert/strict"),
 // Exercise the actual window controllers with a deterministic scheduler. This
 // verifies background work; visual layout/FPS still need browser scenarios.
 for (const [file, exported] of [
-  ["easter-hunt-page", "KillexEasterPage"],
-  ["black-friday", "KillexBlackFriday"],
+  ["easter-hunt/easter-hunt-page", "KillexEasterPage"],
+  ["black-friday/black-friday", "KillexBlackFriday"],
   ["events-page", "KillexEventsPage"],
 ]) test(`${file}: hidden window does no periodic rendering or profile requests`, () => {
   const intervals = new Map(), listeners={}, micro=[], document = { hidden: false,documentElement:{},addEventListener:(name,fn)=>listeners[name]=fn }, window = {
@@ -17,7 +17,7 @@ for (const [file, exported] of [
     queueMicrotask:fn=>micro.push(fn),setTimeout:fn=>{intervals.set(++id,fn);return id;},clearTimeout:key=>intervals.delete(key)});
   const flush=()=>{while(micro.length)micro.shift()();};
   vm.runInContext(fs.readFileSync(path.resolve(__dirname,'../../public/shared/activity-scheduler.js'),'utf8'),context);
-  vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../../public/ui/progression", file + ".js"), "utf8"), context);
+  vm.runInContext(fs.readFileSync(path.resolve(__dirname, "../../public/ui/events", file + ".js"), "utf8"), context);
   const controller = Object.assign(Object.create(window[exported].prototype), {
     owner: { isLobby: () => true, loadProfile: () => requests++ },
     dialog: { open: false }, message: {}, notice: {}, select: () => {},

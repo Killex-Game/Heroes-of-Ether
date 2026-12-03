@@ -11,7 +11,7 @@ const established = require("../helpers/browser-established-profile");
 test("owner edits reach the player's generator, recipe book, wallet and next Joker combat HUD", async t => {
   const store = new ProfileStore(), owner = store.open(), player = store.open();
   const profile = established.prepareProfile(store,player);
-  require("../../src/server/events/ether-alchemy").creditNatural(profile,2000);
+  require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(profile,2000);
   profile.alchemy.ingredients = {mushroom:10,leaf:10,berries:10,amber:10};
   const bucks = profile.wallet.bucks;
   const ownerAccess = new OwnerAccess({ownerId:owner.profile.id});

@@ -1,6 +1,6 @@
 "use strict";
 // The same step is used by the local server and the isolated process benchmark.
-const easterHunt = require("../events/easter-hunt");
+const easterHunt = require("../events/easter-hunt/easter-hunt");
 const giftEffects = require("../profiles/gift-effects");
 const { ArenaHazards } = require("./arena-hazards");
 function stepRoom(room, at, wallAt, profiles, capacity) {
@@ -24,7 +24,7 @@ function prepareRoomStep(room, at, wallAt, profiles, capacity) {
     }
   arena.hazards ||= new ArenaHazards(arena);
   arena.hazards.setRun(easterHunt.runAt(profiles.events, wallAt));
-  arena.alchemyField.setRun(require("../events/ether-alchemy").runAt(profiles.events, wallAt), at);
+  arena.alchemyField.setRun(require("../events/ether-alchemy/ether-alchemy").runAt(profiles.events, wallAt), at);
   return { botProgress, botEvents: [...bots.events] };
 }
 function finishRoomStep(room, at, profiles, prepared, arenaEvents) {

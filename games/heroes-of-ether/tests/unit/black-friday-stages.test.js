@@ -2,8 +2,8 @@
 const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
-const B = require("../../src/server/events/black-friday");
-const book = require("../../src/server/events/black-friday-orders");
+const B = require("../../src/server/events/black-friday/black-friday");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 const state = f => f.p().blackFriday.runs[f.run.id];
 const achievement = (f, id) => f.view().achievements.find(a => a.id === id);
 const credit = (f, votes, requestId = randomUUID()) => f.store.transact(

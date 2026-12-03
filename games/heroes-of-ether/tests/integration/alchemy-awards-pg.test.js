@@ -5,7 +5,7 @@ test('alchemy and owner greatness persist atomically in isolated PostgreSQL, wit
  const {PostgreSQLState}=require('../../src/server/persistence/postgresql-state'),{pack}=require('../../src/server/persistence/state-snapshot');
  const cfg={...JSON.parse(fs.readFileSync(process.env.HEROETHER_PG_TEST_CONFIG)),schema:'heroether_test_'+randomUUID().replaceAll('-','')};
  const state=new PostgreSQLState(cfg),f=require('../helpers/black-friday-fixture')({incrementalSettlement:true});
- const A=require('../../src/server/events/ether-alchemy');f.command('stop',{runId:f.run.id});f.command('start',{eventId:A.manifest.id});
+ const A=require('../../src/server/events/ether-alchemy/ether-alchemy');f.command('stop',{runId:f.run.id});f.command('start',{eventId:A.manifest.id});
  const owner=f.store.open(),{OwnerAccess}=require('../../src/server/admin/owner-access'),{OwnerService}=require('../../src/server/admin/owner-service');
  const access=new OwnerAccess({ownerId:owner.profile.id,now:f.now}),service=new OwnerService({profiles:f.store,access,now:f.now});
  f.store.transactProfile(f.user.token,randomUUID(),'ingredients',p=>{p.alchemy={version:1,natural:0,ingredients:Object.fromEntries(A.rules.ingredients.map(i=>[i.id,999])),learned:[],equipped:null};});

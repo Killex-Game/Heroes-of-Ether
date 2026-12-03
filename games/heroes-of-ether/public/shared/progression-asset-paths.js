@@ -72,9 +72,10 @@
     diamond: "diamond",
     champions: "champions",
   });
+  const groupDirectories = { achievements: "achievements/legacy", leagues: "clans/leagues/badges", league_medals: "clans/leagues/medals", rank_trophies: "profile/titles/trophies" };
   const url = (group, key, size) =>
     typeof key === "string"
-      ? `assets/progression/webp/${[64, 128, 256].includes(size) ? size : 128}/${group}/${key}.webp?art=20261123-interface-art`
+      ? `assets/${groupDirectories[group]}/${[64, 128, 256].includes(size) ? size : 128}/${key}.webp?art=20261123-interface-art`
       : null;
   // Opaque bounds of the current 256px rank artwork, shared by lobby and shelf.
   const rankBounds = Object.freeze(Object.fromEntries(Object.entries({
@@ -144,27 +145,27 @@
             : url("achievements", achievements[id], size),
     rank: (id, size = 128) =>
       ranks[id]
-        ? `assets/ranks/prism-progression-v2/${[64, 128, 256, 512].includes(size) ? size : 128}/${{ king: "emperor", emperor: "king" }[id] || id}.webp?art=20261123-interface-art`
+        ? `assets/profile/titles/medals/${[64, 128, 256, 512].includes(size) ? size : 128}/${{ king: "emperor", emperor: "king" }[id] || id}.webp?art=20261123-interface-art`
         : null,
     chest: (id, size = 128) =>
       ["pro", "prince", "king", "emperor"].includes(id)
-        ? `assets/chests/prism-unified-v4/${[64, 128, 256, 512].includes(size) ? size : 128}/${id}.webp?art=20261123-interface-art`
+        ? `assets/inventory/chests/prism-unified-v4/${[64, 128, 256, 512].includes(size) ? size : 128}/${id}.webp?art=20261123-interface-art`
         : size === 512 && ranks[id]
-          ? `assets/progression/webp/512/rank_chests/${ranks[id]}.webp?art=20261125-chest-resolution`
-          : url("rank_chests", ranks[id], size),
+          ? `assets/inventory/chests/titles/${ranks[id]}/512.webp?art=20261125-chest-resolution`
+          : ranks[id] ? `assets/inventory/chests/titles/${ranks[id]}/${[64,128,256].includes(size)?size:128}.webp?art=20261123-interface-art` : null,
     questChest: (art) =>
-      `assets/chests/prism-unified-v4/256/quest-${art === "expert" ? "large" : art === "experienced" ? "medium" : "small"}.webp?art=20261123-interface-art`,
+      `assets/inventory/chests/prism-unified-v4/256/quest-${art === "expert" ? "large" : art === "experienced" ? "medium" : "small"}.webp?art=20261123-interface-art`,
     clanChest: (tier) =>
       ["low", "medium", "high"].includes(tier)
-        ? `assets/chests/prism-unified-v4/256/clan-${tier}.webp?art=20261123-interface-art`
+        ? `assets/inventory/chests/prism-unified-v4/256/clan-${tier}.webp?art=20261123-interface-art`
         : null,
     booster: (id, size = 256) =>
-      id === "fire_sword" ? `assets/boosters/clan-v2/${[64,128,256,512].includes(size) ? size : 256}/sword.webp` :
+      id === "fire_sword" ? `assets/boosters/fire_sword/icons/${[64,128,256,512].includes(size) ? size : 256}.webp` :
       ["fire","cake","warheads","vortex","awl","clan_shield"].includes(id)
-        ? `assets/boosters/clan-v2/${[64,128,256,512].includes(size)?size:256}/${id}.webp?art=20261124-clan-art`
+        ? `assets/boosters/${id}/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261124-clan-art`
         : ["rocket"].includes(id)
-        ? `assets/boosters/png/${id}.png?art=20261123-interface-art`
-        : url("boosters", boosters[id], size),
+        ? `assets/boosters/${id}/icon.png?art=20261123-interface-art`
+        : boosters[id] ? `assets/boosters/${id}/variants/progression/${[64,128,256].includes(size)?size:128}.webp?art=20261123-interface-art` : null,
     league: (id, size = 128) => url("leagues", leagues[id], size),
     leagueMedal: (id, size = 128) => url("league_medals", leagues[id], size),
   });

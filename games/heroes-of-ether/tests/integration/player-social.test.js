@@ -175,8 +175,8 @@ function fixture(filePath = null) {
 
 function earnEventGifts({ store, a }) {
   const { EventManager } = require("../../src/server/events/event-manager"),
-    easter = require("../../src/server/events/easter-hunt"),
-    friday = require("../../src/server/events/black-friday");
+    easter = require("../../src/server/events/easter-hunt/easter-hunt"),
+    friday = require("../../src/server/events/black-friday/black-friday");
   const events = new EventManager({ now: store.now });
   store.events = events;
   events.apply("test", "start", { eventId: easter.manifest.id, revision: events.data.revision, requestId: randomUUID() });
@@ -236,7 +236,7 @@ test("Ценные: четыре усилителя супругу, без по�
 test("Развод сбрасывает только текущие степени обоих супругов; повторный брак начинает полный срок заново", t => {
   const filePath = path.join(temporary(t, "marriage-progress-reset"), "profiles.json"), f = fixture(filePath);
   const { store, a, b, action } = f, activity = require("../../src/server/progression/activity-achievements"),
-    lucky = require("../../src/server/events/lucky-week"), { EventManager } = require("../../src/server/events/event-manager");
+    lucky = require("../../src/server/events/lucky-week/lucky-week"), { EventManager } = require("../../src/server/events/event-manager");
   const events = new EventManager({ now: store.now }); store.events = events;
   events.apply("test", "start", { eventId: lucky.manifest.id, revision: events.data.revision, requestId: randomUUID() });
   const run = events.active(), ids = ["strong_love", "always_together", "loving", "valuable"];

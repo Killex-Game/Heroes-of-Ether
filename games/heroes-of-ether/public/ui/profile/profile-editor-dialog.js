@@ -61,7 +61,7 @@
           "personal-gender",
         );
         const icon = el("img");
-        icon.src = "assets/identity/gender-" + value + ".svg";
+        icon.src = "assets/profile/identity/gender-" + value + ".svg";
         icon.alt = "";
         icon.width = 64;
         icon.height = 64;

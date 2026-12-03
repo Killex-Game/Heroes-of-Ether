@@ -838,7 +838,7 @@
 .achievement-earned-banner {
   margin: 0 -24px; padding: 24px 42px 65px;
   border-radius: 19px 19px 0 0; border-bottom: 2px solid #cda95d;
-  background: linear-gradient(#10292e88, #152629cc), url('../../assets/banners/achievement.webp?art=20261123-interface-art') center 42% / cover;
+  background: linear-gradient(#10292e88, #152629cc), url('../../assets/achievements/banner.webp?art=20261123-interface-art') center 42% / cover;
   color: #ffedba;
 }
 .achievement-earned-banner h2 { margin: 0; font-size: 25px; line-height: 1.15; text-shadow: 0 2px 3px #000; }

@@ -21,7 +21,7 @@ async function build(sources) {
     records.push({ id: skin.id, source: path.basename(sources[i]), width: metadata.width, height: metadata.height,
       sourceSha256: crypto.createHash("sha256").update(input).digest("hex"), provenance: "Provided directly by the game owner for use as a personal gift avatar; original pixels preserved. No external asset downloaded.", outputs });
   }
-  fs.writeFileSync(path.join(root, "public/assets/skins/owner-gifts-v1/manifest.json"), JSON.stringify(records, null, 2) + "\n");
+  fs.writeFileSync(path.join(root, "design/avatars/owner-gifts.json"), JSON.stringify(records, null, 2) + "\n");
   console.log(JSON.stringify(records));
 }
 if (require.main === module) build(process.argv.slice(2)).catch(e => { console.error(e.message); process.exitCode = 1; });

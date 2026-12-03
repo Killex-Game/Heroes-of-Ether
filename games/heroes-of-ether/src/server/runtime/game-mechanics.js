@@ -1,6 +1,6 @@
 "use strict";
 const alchemy = require("../../../public/shared/alchemy-rules");
-const weapons = require("../events/joker-weapons");
+const weapons = require("../events/joker-and-magician/joker-weapons");
 const physics = require("../arena/physics-rules");
 const boosterRules = require("../boosters/arena-booster-rules");
 const {BOOSTERS} = require("../boosters/booster-catalog");

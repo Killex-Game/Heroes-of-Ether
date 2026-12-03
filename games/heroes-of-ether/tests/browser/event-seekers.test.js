@@ -8,7 +8,7 @@ const fs = require("node:fs"),
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
-  E = require("../../src/server/events/easter-hunt");
+  E = require("../../src/server/events/easter-hunt/easter-hunt");
 const out = path.resolve(__dirname, "../../../../artifacts/event-seekers-daily-20261028/browser");
 fs.mkdirSync(out, { recursive: true });
 (async () => {

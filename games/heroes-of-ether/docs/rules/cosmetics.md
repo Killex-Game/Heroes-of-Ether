@@ -202,7 +202,7 @@
       "boosterId": "easter_egg",
       "count": 3,
       "name": "Пасхальное яйцо",
-      "icon": "assets/events/easter-hunt/egg-sun.webp"
+      "icon": "assets/boosters/easter_egg/icon.webp"
     },
     "description": "Постоянная награда за все четыре коллекции Пасхальной охоты."
   },
@@ -251,7 +251,7 @@
       "boosterId": "hook",
       "name": "Крюк",
       "count": 3,
-      "icon": "assets/boosters/png/hook.png"
+      "icon": "assets/boosters/hook/icon.png"
     },
     "description": "Обычные правила Крюка, без увеличения силы и дальности."
   },
@@ -266,7 +266,7 @@
       "boosterId": "rocket",
       "name": "Ракета",
       "count": 3,
-      "icon": "assets/boosters/png/rocket.png"
+      "icon": "assets/boosters/rocket/icon.png"
     },
     "description": "Использует обычную Ракету, а не веер Боеголовок."
   },
@@ -305,7 +305,7 @@
       "boosterId": "poison",
       "name": "Яд",
       "count": 3,
-      "icon": "assets/boosters/png/poison.png"
+      "icon": "assets/boosters/poison/icon.png"
     },
     "description": "Обычный Яд, без усиления урона и без Мега яда."
   },
@@ -320,7 +320,7 @@
       "boosterId": "cake",
       "name": "Торт",
       "count": 3,
-      "icon": "assets/boosters/png/cake.png"
+      "icon": "assets/boosters/cake/icon.png"
     },
     "description": "Повторный Торт обновляет действие по текущим правилам, без накопления эффекта."
   },
@@ -335,7 +335,7 @@
       "boosterId": "sponge",
       "name": "Губка",
       "count": 3,
-      "icon": "assets/boosters/png/sponge.png"
+      "icon": "assets/boosters/sponge/icon.png"
     },
     "description": "Запускает обычное соединение частей, без телепортации в одну точку."
   },
@@ -350,7 +350,7 @@
       "boosterId": "fire",
       "name": "Огонь",
       "count": 3,
-      "icon": "assets/progression/webp/256/boosters/fire.webp"
+      "icon": "assets/boosters/fire/variants/progression/256.webp"
     },
     "description": "Сохраняет обычные правила Огня и защиты."
   },
@@ -409,7 +409,7 @@
       "boosterId": "harpoon",
       "name": "Гарпун",
       "count": 3,
-      "icon": "assets/boosters/png/harpoon.png"
+      "icon": "assets/boosters/harpoon/icon.png"
     },
     "description": "Сила и движение точно такие же, как у обычного Гарпуна."
   },
@@ -424,7 +424,7 @@
       "boosterId": "vortex",
       "name": "Вихрь",
       "count": 3,
-      "icon": "assets/progression/webp/256/boosters/whirlwind.webp"
+      "icon": "assets/boosters/vortex/variants/progression/256.webp"
     },
     "description": "Обычный срок действия, без сложения силы пересекающихся зон."
   },
@@ -451,7 +451,7 @@
       "boosterId": "freeze",
       "name": "Заморозка",
       "count": 3,
-      "icon": "assets/boosters/png/freeze.png"
+      "icon": "assets/boosters/freeze/icon.png"
     },
     "description": "Не добавляет второе замедление поверх существующего."
   },
@@ -478,7 +478,7 @@
       "boosterId": "ice_cream",
       "name": "Мороженое",
       "count": 3,
-      "icon": "assets/boosters/png/ice_cream.png"
+      "icon": "assets/boosters/ice_cream/icon.png"
     },
     "description": "Каждое применение даёт обычную прибавку массы."
   },
@@ -493,7 +493,7 @@
       "boosterId": "glove",
       "name": "Перчатка",
       "count": 3,
-      "icon": "assets/boosters/png/glove.png"
+      "icon": "assets/boosters/glove/icon.png"
     },
     "description": "Обычное отталкивание, без изменения силы."
   },

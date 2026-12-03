@@ -13,7 +13,7 @@ function reset(profile, events, at) {
   // The legacy gift-history repair must not restore discarded progress after
   // restart or a same-day marriage with the same person.
   state.marriageProgressVersion = 1;
-  const lucky = require("../events/lucky-week"), run = lucky.runAt(events, at);
+  const lucky = require("../events/lucky-week/lucky-week"), run = lucky.runAt(events, at);
   const eventState = run && profile.eventAchievements?.[run.id];
   if (eventState) {
     const definition = lucky.achievements.find(d => d.id === "lucky_marriage_games");

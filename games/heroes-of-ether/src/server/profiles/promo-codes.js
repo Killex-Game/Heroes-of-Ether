@@ -109,7 +109,7 @@ function redeem(store, token, input) {
       items: world.promoCodes.items.map(row => row.id === item.id ? { ...row, redeemed: add(row.redeemed, 1) } : row) };
     validateProfile(p);
     require("./league-appearance").validate(p);
-    require("../events/easter-hunt").validate(p);
+    require("../events/easter-hunt/easter-hunt").validate(p);
     require("../clans/clan-chest-rewards").validate(p);
   }, () => ({ profileIds: [], profileDraft: "owned" }));
   const claim = store.find(token).promoClaims?.find(c => c.code === code);

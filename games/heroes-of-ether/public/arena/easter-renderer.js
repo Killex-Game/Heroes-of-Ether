@@ -17,7 +17,7 @@
     return tile;
   }
   const sprites = window.KillexEaster.eggs.map((egg) => sprite(egg.image)),
-    thorn = sprite("/assets/arena/thorn-v2.webp");
+    thorn = sprite("/assets/world/objects/thorn.webp");
   window.KillexEasterRenderer = {
     draw(ctx, items) {
       for (const item of items) {

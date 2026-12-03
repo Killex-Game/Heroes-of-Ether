@@ -13,7 +13,7 @@
   function sphere() {
     if (!sphereImage && typeof Image !== "undefined") {
       sphereImage = new Image();
-      sphereImage.src = "assets/shields/sphere-static-v3.webp";
+      sphereImage.src = "assets/boosters/sphere/effects/sphere.webp";
     }
     return sphereImage;
   }
@@ -32,7 +32,7 @@
       this.images = new Map(
         ids.map((id) => {
           const img = new Image();
-          img.src = id === "ice_shield" ? "assets/shields/ice-rim.webp" : `assets/shields/${id}.png`;
+          img.src = id === "ice_shield" ? "assets/boosters/ice_shield/effects/rim.webp" : `assets/boosters/${id}/effects/rim.png`;
           return [id, img];
         }),
       );

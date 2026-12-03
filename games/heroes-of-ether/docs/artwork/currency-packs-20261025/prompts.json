@@ -4,10 +4,10 @@
   "styleReferences": [
     "public/assets/promotions/starter-v1.webp",
     "public/assets/menu-icons/64/currency_crystals.webp",
-    "public/assets/pets/levels-v1/zaya-0.webp",
-    "public/assets/pets/levels-v1/leva-0.webp",
-    "public/assets/pets/levels-v1/drakosha-0.webp",
-    "public/assets/pets/levels-v1/manya-0.webp"
+    "public/assets/characters/zaya/level-0.webp",
+    "public/assets/characters/leva/level-0.webp",
+    "public/assets/characters/drakosha/level-0.webp",
+    "public/assets/characters/manya/level-0.webp"
   ],
   "rights": {
     "source": "Generated with OpenAI imagegen for this project, no external asset imported",

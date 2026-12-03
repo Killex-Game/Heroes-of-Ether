@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const {ProfileStore}=require('../../src/server/profiles/profile-store');
-const alchemy=require('../../src/server/events/ether-alchemy');
+const alchemy=require('../../src/server/events/ether-alchemy/ether-alchemy');
 test('queue order, three effects, durable consumption, retries and new life',t=>{
  const filePath=require('node:path').join(require('../temp').temporary(t,'three-potions'),'profiles.json');
  const at=Date.UTC(2026,10,21,12);let store=new ProfileStore({filePath,now:()=>at});const user=store.open();

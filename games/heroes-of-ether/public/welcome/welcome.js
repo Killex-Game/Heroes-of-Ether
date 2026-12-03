@@ -19,7 +19,7 @@
 
     const encounter = element("div", "welcome-encounter");
     const spirit = element("img", "welcome-effi");
-    spirit.src = "/assets/guide/effi-v1.webp";
+    spirit.src = "/assets/characters/effi/guide.webp";
     spirit.alt = "";
     spirit.draggable = false;
     const panel = element("section", "welcome-panel");

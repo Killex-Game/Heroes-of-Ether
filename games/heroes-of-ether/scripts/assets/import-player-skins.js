@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const skins = require("../../public/assets/skins/manifest.json");
+const skins = require("../../design/avatars/original-portraits.json");
 
 function importArt(sourceDir, destination = path.join(__dirname, "../../design/imported-player-skins")) {
   const directory = path.resolve(sourceDir);

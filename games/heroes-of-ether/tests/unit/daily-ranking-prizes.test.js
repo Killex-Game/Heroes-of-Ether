@@ -289,7 +289,7 @@ test("Билеты определяются днём результата по �
     const events = new EventManager({ now: () => MIDNIGHT });
     events.data.runs.push({
       id: randomUUID(),
-      manifest: require("../../src/server/events/lucky-week").manifest,
+      manifest: require("../../src/server/events/lucky-week/lucky-week").manifest,
       startsAt,
       endsAt,
       ...(stoppedAt === undefined ? {} : { stoppedAt }),

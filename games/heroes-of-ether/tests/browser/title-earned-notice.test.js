@@ -9,7 +9,7 @@ const fs = require("node:fs"),
   { EventManager } = require("../../src/server/events/event-manager"),
   { createGameServer } = require("../../src/server/game-server"),
   T = require("../../src/server/progression/title-chest-rewards"),
-  E = require("../../src/server/events/easter-hunt"),
+  E = require("../../src/server/events/easter-hunt/easter-hunt"),
   lite = require("../../src/server/accounts/lite-account");
 const out = path.resolve("../artifacts/title-descriptions-notice-20261028/browser");
 fs.mkdirSync(out, { recursive: true });

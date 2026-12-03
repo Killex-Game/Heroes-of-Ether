@@ -1,0 +1,391 @@
+"use strict";
+const WebSocket=require("ws");
+const {ArenaInputBudget}=require("../../arena/input-budget");
+const {JokerBattle}=require("./joker-battle");
+const rewards=require("./joker-rewards");
+const {BoosterError}=require("../../boosters/booster-catalog");
+const loadout=require("./joker-loadout");
+const abilities=require("./joker-abilities");
+const rankings=require("../../rankings/event-leaderboards");
+const identity=require("../../../../public/shared/player-identity");
+const wire=require("../../../../public/shared/joker-wire");
+const mechanics=require("../../runtime/game-mechanics");
+const effectIcons = [...require("../../boosters/booster-catalog").BOOSTERS.values()]
+  .map(({id,name,icon}) => ({id,name,icon}));
+effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo/icon.svg"});
+function syncAppearance(actor,profile,store,now,runId){
+  actor.boostUntil=profile.joker?.runs?.[runId]?.boostUntil || 0;
+  const appearance=store.arenaAppearance?.(profile);
+  if (actor.sourceOutfit !== profile.outfit || actor.accessoryRevision !== store.data?.administration?.studioAccessories?.revision) {
+    actor.outfit=require("../../profiles/accessory-access").outfit(profile,store.accessoryCatalog?.());
+    actor.sourceOutfit=profile.outfit;
+    actor.accessoryRevision=store.data?.administration?.studioAccessories?.revision;
+  }
+  actor.giftModifiers=require("../../profiles/gift-effects").modifiers(profile,now);
+  const skinId=appearance?.skinId || profile.skinId || "moon-dragon";
+  if(actor.skinId!==skinId){actor.skinId=skinId;actor.portrait=identity.skinSource(skinId,128);}
+  actor.level=profile.level || 1;
+  actor.clanPrefix=store.data.clans?.[profile.clanId]?.prefix || "";
+  actor.title=profile.honors ? require("../../progression/title-chest-rewards").publicTitle(profile) : null;
+  actor.account = require("../../accounts/account-benefits").benefits(profile,now);
+  actor.vipUntil=profile.account?.vipUntil || 0;
+  actor.premiumUntil=profile.account?.premiumUntil || 0;
+}
+const keys=require("../../../../public/shared/quick-slot-rules").keys;
+class JokerEvent {
+  constructor(store,events,clock){
+    this.store=store;this.events=events;this.clock=clock;
+    this.refreshInputBudget=budget=>budget.refresh(this.clock());
+    this.openFights=new Set();this.formingRooms=new Set();this.waiting=new Map();this.rooms=new Set();this.positions=new Map();this.peers=new Map();
+    this.ws=new WebSocket.Server({noServer:true,maxPayload:4096,perMessageDeflate:false});
+    this.emotes=new (require("../../arena/emotes").ArenaEmotes)();
+    this.topCache=null;this.nextStep=0;this.blocked=()=>false;
+  }
+  run(){const r=this.events.active(this.clock());return r?.manifest.contentPack==="joker-v1"?r:null;}
+  occupied(id){return this.waiting.has(id)||this.positions.has(id);}
+  canEquip(id){
+    if(this.occupied(id)||!this.run())throw new BoosterError("Снарядиться можно в лобби события до начала поиска.",409);
+  }
+  equip(token,input,batch){
+    return this.store.transactProfile(token,input.requestId,JSON.stringify(["joker-slot",input.index,input.id]),p=>{
+      this.canEquip(p.id);loadout.equip(p,input.index,input.id,this.clock());
+    },undefined,undefined,batch);
+  }
+  nextRoom(runId,now){
+    for(const room of this.openFights){
+      if(room.runId===runId && !room.end && room.hp>0 && now<room.fightEndsAt && room.players.length<15)return room;
+    }
+    for(const room of this.formingRooms){
+      if(room.runId===runId && room.players.length<15)return room;
+    }
+    return null;
+  }
+  state(p){
+    const at=this.clock(),run=this.run(),wait=this.waiting.get(p.id),room=this.positions.get(p.id);
+    if(wait)wait.seen=at;
+    const queue=room || (run && this.nextRoom(run.id,at));
+    const standings=this.topCache;
+    if(run&&(!standings||standings.id!==run.id||standings.day!==rankings.dayAt(at)||standings.until<=at)){
+      const day=rankings.dayAt(at);
+      const rows=rankings.liveStandings(this.store,run,day).top.map(r=>({...r,name:this.store.byId(r.id)?.name || "Игрок"}));
+      this.topCache={id:run.id,day,until:at+5000,rows};
+    }
+    return {now:at,active:!!run,id:p.id,accessoryCatalogRevision:this.store.data.administration?.studioAccessories?.revision || 0,
+      uiTheme:this.store.arenaAppearance?.(p)?.appearance?.uiTheme || "default",runId:run?.id,queued:!!wait,count:queue?.players.length||0,joiningFight:!!queue && !queue.forming,
+      deadline:queue?.forming?queue.deadline:0,waitSeconds:mechanics.values(this.store.data).jokerWaitSeconds,
+      room:room?.id||null,rankingEndsAt:rankings.dayEnd(rankings.dayAt(at)),prizes:rankings.jokerPrizes,top:run?this.topCache.rows:[],loadout:loadout.view(p,at),...rewards.privateView(p,run?.id)};
+  }
+  join(p,token){
+    if(p.testBot)throw new BoosterError("Эта арена доступна только игрокам.",403);
+    const run=this.run(),at=this.clock();
+    if(!run)throw new BoosterError("Событие сейчас закрыто.",409);
+    if(this.occupied(p.id))return;
+    let room=this.nextRoom(run.id,at);
+    if(!room){
+      const settings=mechanics.values(this.store.data);
+      room=new JokerBattle([],at,Math.random,settings);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+settings.jokerWaitSeconds*1000;
+      room.queueNatural = (actor,amount,complete) => {
+        const token = room.tokens.get(actor.id);
+        const requestId = "joker-ether-" + actor.etherVisit + "-" + ((actor.etherSeq || 0) + 1);
+        const command = {owner:actor.id, prepare:batch => {
+          this.store.transactProfile(token,requestId,JSON.stringify(["joker-ether",room.id,amount]),
+            profile => require("../ether-alchemy/ether-alchemy").creditNatural(profile,amount), () => null,
+            require("../../profiles/profile-store").arenaCastDraft,batch);
+          return {finish:() => {actor.etherSeq=(actor.etherSeq||0)+1;complete(true);}};
+        }, fail:() => complete(false)};
+        if (this.actions) this.actions.use(command);
+        else try { command.prepare().finish(); } catch (error) { command.fail(error); }
+      };
+      this.rooms.add(room);this.formingRooms.add(room);
+    }
+    const actor=room.addPlayer({id:p.id,profileId:p.id,name:p.name,equipped:loadout.selected(p)});
+    syncAppearance(actor,p,this.store,at,room.runId);
+    if (room.players.length===15) {this.formingRooms.delete(room);this.openFights.delete(room);}
+    if (!room.forming) actor.protectedUntil=actor.guardUntil=at+4500;
+    actor.etherVisit=require("node:crypto").randomUUID();
+    abilities.start(actor,p,at);
+    require("../../arena/accessory-passives").start(room.physics,actor,at);
+    room.tokens.set(p.id,token);this.positions.set(p.id,room);
+    if (room.forming) this.waiting.set(p.id,{at,seen:at,runId:run.id});
+  }
+  leave(id){
+    this.waiting.delete(id);
+    const room=this.positions.get(id);
+    if(room && !room.end){
+      const player=room.players.find(p=>p.id===id);player.abandoned=true;room.physics.removePlayer(id);
+      this.positions.delete(id);room.tokens.delete(id);
+      room.players=room.players.filter(p=>p!==player);
+      if (!room.players.length) this.clean(room);
+      else if (room.forming) this.formingRooms.add(room);
+      else this.openFights.add(room);
+    }
+    const ws=this.peers.get(id);if(ws)ws.close(1000);
+  }
+  attach(req,socket,head,profile){
+    if(!profile || !this.occupied(profile.id) || this.blocked(profile.id)){
+      socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");return;
+    }
+    this.ws.handleUpgrade(req,socket,head,ws=>{
+      const id=profile.id,old=this.peers.get(id);if(old)old.close(1000);
+      const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
+      ws.motionJoker=protocols.includes("joker-frame-v4");
+      ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
+      ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
+      ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
+      this.metrics?.socket("joker",ws,req.socket);
+      this.peers.set(id,ws);let lastInput=-Infinity;
+      const joined=this.positions.get(id);
+      ws.send(JSON.stringify({effectIcons}));
+      if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
+      let chatPending=false;
+      ws.on("error",()=>ws.terminate());
+      const inputBudget=new ArenaInputBudget();
+      this.refreshInputBudget(inputBudget);
+      ws.on("message",(raw,isBinary)=>{
+        const room=this.positions.get(id),now=this.clock();
+        if(ws.readyState!==WebSocket.OPEN || !room || room.end || this.peers.get(id)!==ws)return;
+        if(isBinary || this.blocked(id)){ws.terminate();return;}
+        if(this.disabled?.())return;
+        this.refreshInputBudget(inputBudget);
+        let msg;
+        try{msg=JSON.parse(raw);}catch{if(!inputBudget.take())ws.terminate();return;}
+        const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
+          !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
+        if(!inputBudget.take(movement)){ws.terminate();return;}
+        if(msg?.type==="clientTiming"){if(raw.length<=900)this.metrics?.client("joker",ws,msg,now);return;}
+        if(msg?.type==="emote"){
+          const actor=room.players.find(p=>p.id===id);
+          if(actor && !this.disabled?.()&&!this.blocked(id))
+            this.emotes.send(room,actor,msg,now,(peer,packet)=>peer.send(packet),actor.premiumUntil>now);
+          return;
+        }
+        if(msg?.type==="chatSend"){
+          const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
+            !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
+          if(valid()&&!chatPending && this.sendChat){
+            chatPending=true;
+            this.sendChat(ws,id,room.id,msg,valid,packet=>{
+              let recipients=0;
+              for(const peerId of room.tokens.keys()){
+                const peer=this.peers.get(peerId);
+                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
+              }
+              return recipients;
+            }).finally(()=>{chatPending=false;});
+          }
+          return;
+        }
+        const actor=room.players.find(p=>p.id===id);
+        if(msg?.type==="stop"){
+          if(msg.room===room.id && actor.life===msg.life)room.physics.handleInput(id,{type:"stop",spawnSerial:actor.life},now);
+          return;
+        }
+        if(!msg||!Number.isFinite(msg.x)||!Number.isFinite(msg.y))return;
+        if(!msg.key && now-lastInput<40)return;
+        lastInput=now;room.aim(actor,msg.x,msg.y,now,msg.keepDirection===true&&!msg.key);
+        if(msg.key==="Space" || msg.key==="W"){
+          if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.())return;
+          const split=msg.key==="Space";
+          if (split ? room.split(actor,now,msg.sequence) : room.feed(actor,now,msg.sequence)) this.metrics?.action("joker",split?"split":"feed");
+          return;
+        }
+        if(msg.key)this.activate(room,actor,msg,ws);
+      });
+      ws.on("close",()=>{
+        if(joined)this.emotes.leave(joined,ws);
+        if(this.peers.get(id)!==ws)return;
+        this.peers.delete(id);const room=this.positions.get(id);
+        if(room)room.players.find(p=>p.id===id).offline=this.clock();
+      });
+      const room=this.positions.get(id);if(room)delete room.players.find(p=>p.id===id).offline;
+    });
+  }
+  tick(){
+    if(!this.rooms.size&&!this.waiting.size)return;
+    const at=this.clock();
+    const publish=at>=this.nextStep;
+    if(publish){
+      this.nextStep = at - this.nextStep >= 100 ? at + 100 : this.nextStep + 100;
+      const run=this.run();
+      for(const [id,w] of this.waiting)if(w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000)this.leave(id);
+    }
+    for(const room of this.rooms){
+      if(room.resumeAt>at)continue;
+      try {
+        if (publish) this.tickRoom(room,at);
+        else if (!room.end && !(room.retryAt>at) && !(room.forming && at>=room.deadline)) {
+          const previous = room.last;
+          room.step(at);
+          if (room.last > previous && !room.end) this.send(room,{now:room.last},true);
+        }
+      }
+      catch(error) {
+        // Do not replay a partially advanced step or stall neighbouring rooms.
+        room.last=at;room.resumeAt=at+1000;
+        if(!room.reportedAt || at-room.reportedAt>=30000){
+          room.reportedAt=at;
+          console.error("Joker room tick:",room.id,error.name,error.message);
+        }
+      }
+    }
+  }
+  tickRoom(room,at){
+    if(room.forming && room.players.length && (room.players.length>=15 || at>=room.deadline)){
+      room.step(Math.min(at,room.deadline));
+      for(const p of room.players){
+        this.waiting.delete(p.id);
+        if(!this.peers.has(p.id))p.offline=at;
+      }
+      this.formingRooms.delete(room);room.begin(at);
+      if (room.players.length<15) this.openFights.add(room);
+    }
+    for(const p of room.players){
+      if(p.bot||p.abandoned||room.end)continue;
+      if(!this.peers.has(p.id))p.offline??=at;
+      if(this.blocked(p.id)||!room.forming&&p.offline!=null&&at-p.offline>45000)this.leave(p.id);
+    }
+    if(!room.players.some(p=>!p.bot&&!p.abandoned)){this.clean(room);return;}
+    room.step(at);
+    if(room.end){
+      if(room.retryAt>at)return;
+      try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error("Joker reward settlement:",e.name);return;}
+      this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
+    }else{
+      this.send(room,{now:room.last},true);
+      for(const actor of room.players)if(!actor.bot&&!actor.abandoned)this.updateHud(room,actor,at);
+    }
+  }
+  updateHud(room,actor,now,force=false){
+    const ws=this.peers.get(actor.id);
+    if(ws?.readyState!==WebSocket.OPEN||ws.bufferedAmount>=65536||(!force&&ws.nextHud>now))return;
+    ws.nextHud=now+250;
+    const profile=this.store.find(room.tokens.get(actor.id));
+    if(profile)syncAppearance(actor,profile,this.store,now,room.runId);
+    const hud=JSON.stringify(abilities.hud(actor,profile,now,room.physics.boosters));
+    if(ws.hud!==hud||force){ws.hud=hud;ws.send('{"hud":'+hud+'}');}
+  }
+  activate(room,actor,msg,ws){
+    const token=room.tokens.get(actor.id),index=keys.indexOf(msg.key),special=index<0;
+    const notify=(error)=>{if(ws.readyState===WebSocket.OPEN)
+      ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));};
+    if(typeof msg.requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(msg.requestId)||msg.room!==room.id)return;
+    let applyCast;
+    const validate=()=>{
+      const now=this.clock(),p=this.store.find(token);
+      if(!p||this.disabled?.()||this.blocked(actor.id)||this.peers.get(actor.id)!==ws||
+          this.positions.get(actor.id)!==room||room.end||(!room.forming && now>=room.fightEndsAt)||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
+        throw new BoosterError("Этот бой или жизнь уже завершились.",409);
+      if(!special){
+        const item=loadout.equippedItem(p,actor.equipped,index,now);
+        if((actor.uses[item.id]||0)>=abilities.limit(p,now))throw new BoosterError("Запас слота на этот бой исчерпан.",409);
+        if(item.id!==msg.item)throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
+        applyCast=room.prepareUse(actor,item.id,now,msg.x,msg.y);
+        return item;
+      }
+      const slot=abilities.specialSlots(actor,now,room.physics.boosters).find(s=>s.key===msg.key);
+      if(!slot || slot.id!==msg.item || !slot.count || slot.readyAt>now)
+        throw new BoosterError("Способность сейчас недоступна.",409);
+      if(msg.key!=="T")applyCast=room.prepareUse(actor,slot.id,now,msg.x,msg.y,true);
+      return slot;
+    };
+    const signature=JSON.stringify(["joker-use",room.id,msg.life,msg.key,msg.item]);
+    if(msg.key==="T"){
+      try{
+        validate();
+        abilities.turbo.set(actor,{spawnSerial:actor.life,active:msg.active,sequence:msg.sequence},this.clock());
+        this.updateHud(room,actor,this.clock(),true);notify();
+      }catch(e){notify(e);}
+      return;
+    }
+    this.actions.use({owner:actor.id,prepare:batch=>{
+      let item;
+      const check=()=>{item=validate();};
+      const result=special
+        ? this.store.transactProfile(token,msg.requestId,signature,p=>{
+          check();require("../../progression/experience-progression").successfulBooster(p,undefined,this.clock());
+        },undefined,require("../../profiles/profile-store").arenaCastDraft,batch)
+        : this.store.consume(token,msg.item,msg.requestId,signature,check,true,batch);
+      return {valid:result.replay?undefined:()=>{try{check();return true;}catch{return false;}},finish:()=>{
+        const now=this.clock();
+        if(!result.replay){
+          applyCast();
+          this.metrics?.action("joker","booster");
+          if(special)abilities.useSpecial(actor,msg.key,item,now);
+        }
+        this.updateHud(room,actor,now,true);notify();
+      }};
+    },fail:notify});
+  }
+  send(room,payload,snapshot=Boolean(payload.battle)){
+    let out,view=payload.battle,packed,frame;
+    const previous=room.lastWireFrame;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket;
+
+    for(const id of room.tokens.keys()){
+      const ws=this.peers.get(id);
+      if(ws?.readyState!==WebSocket.OPEN || ws.bufferedAmount>=65536)continue;
+      if(snapshot){
+        view ||= room.view(payload.now);
+        if(ws.etherRoom!==room.id){ws.send(room.etherMap);ws.etherRoom=room.id;ws.roster=null;}
+        if(ws.compactJoker){
+          packed ||= wire.pack(view);
+          const continuous = previous && ws.lastWireToken === previous.token && ws.roster === previous.roster;
+          if(ws.roster!==packed.roster){
+            const keep = ws.sparseJoker && continuous;
+            ws.send((keep ? '{"keepWireState":true,"roster":' : '{"roster":')+packed.roster+'}');
+            ws.roster=packed.roster;
+          }
+          if(ws.deltaJoker){
+            if(!updates){
+              updates=wire.updates(packed.frame,previous?.keys);
+              next={token:Symbol(),roster:packed.roster,keys:updates.keys};
+            }
+            if(ws.motionJoker)next.motion ||= wire.motionBase(packed.frame);
+            if(continuous && (ws.sparseJoker || previous.roster===packed.roster)){
+              if (ws.sparseJoker) {
+                sparse ||= wire.sparseUpdate(updates.delta,previous.keys);
+                if(ws.motionJoker&&previous.motion){
+                  // All peers on this baseline receive the same UTF-8 text frame.
+                  motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
+                  ws.send(motionPacket, {binary:false});
+                }else{
+                  sparsePacket ||= Buffer.from(JSON.stringify({battleUpdate:sparse,now:payload.now}));
+                  ws.send(sparsePacket, {binary:false});
+                }
+              } else {
+                deltaPacket ||= Buffer.from(JSON.stringify({battleUpdate:updates.delta,now:payload.now}));
+                ws.send(deltaPacket, {binary:false});
+              }
+            }else{
+              fullPacket ||= Buffer.from(JSON.stringify({battleUpdate:updates.full,now:payload.now}));
+              ws.send(fullPacket, {binary:false});
+            }
+            ws.lastWireToken=next.token;
+            continue;
+          }
+          frame ||= JSON.stringify({battleFrame:packed.frame,now:payload.now});
+          ws.send(frame);continue;
+        }
+      }
+      out ||= JSON.stringify(snapshot?{battle:view,now:payload.now}:payload);
+      ws.send(out);
+    }
+    if(next)room.lastWireFrame=next;
+  }
+  clean(room){
+    for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}
+    this.formingRooms.delete(room);this.openFights.delete(room);this.rooms.delete(room);
+  }
+  settle(room){
+    const ranked=room.ranking(),token=room.tokens.get(ranked[0].id),ids=ranked.map(p=>p.id);
+    const started=performance.now();
+    const result=this.store.transactWorld(token,"joker-win-"+room.id,"joker-win:"+room.id,(_p,_world,participants)=>{
+      const byId=new Map(participants.map(p=>[p.id,p]));
+      const activeRunId=this.run()?.id || null;
+      ranked.forEach((p,i)=>rewards.payout(byId.get(p.id),room.runId,i+1,room,p.damage,p.fieldGems,activeRunId));
+    },()=>({profileIds:ids,clanIds:[],profileDraft:"owned"}));
+    if (!result?.replay) { this.metrics?.action("joker","reward",ids.length); this.metrics?.elapsed("joker","reward",performance.now()-started); }
+  }
+  close(){for(const ws of this.ws.clients)ws.terminate();this.ws.close();}
+}
+module.exports={JokerEvent};

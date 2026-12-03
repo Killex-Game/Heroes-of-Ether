@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"), assert=require("node:assert/strict");
-const {JokerBattle,SHOTS}=require("../../src/server/events/joker-battle");
-const {JokerEvent}=require("../../src/server/events/joker-event");
+const {JokerBattle,SHOTS}=require("../../src/server/events/joker-and-magician/joker-battle");
+const {JokerEvent}=require("../../src/server/events/joker-and-magician/joker-event");
 const {BOOSTERS}=require("../../src/server/boosters/booster-catalog");
 const {Arena}=require("../../src/server/arena/arena-simulation");
 const {EventLobbyViews}=require("../../src/server/runtime/event-lobby-views");

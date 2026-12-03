@@ -5,7 +5,7 @@ const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { recover } = require("../../src/server/profiles/profile-journal");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 
 test("old game progress loads, upgrades, survives WAL/checkpoint and cannot replay a completed game", async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "friday-order-balance-"));

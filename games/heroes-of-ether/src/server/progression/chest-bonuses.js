@@ -37,14 +37,14 @@ function preview(reward, p, config, at, manager, source) {
   const result = structuredClone(reward),
     extra = ticketBonus(p, config, at);
   if (extra) result.tickets = (result.tickets || 0) + extra;
-  const tokens = require("../events/black-friday").chestTokenBonus(p, manager, at, source);
+  const tokens = require("../events/black-friday/black-friday").chestTokenBonus(p, manager, at, source);
   if (tokens) result.fridayTokens = tokens;
   return result;
 }
 // Вызывать внутри ProfileStore.transact: билет и содержимое фиксируются одной записью.
 function opened(p, config, at, manager, source) {
   lite.grantTickets(p, ticketBonus(p, config, at));
-  require("../events/black-friday").rewardChest(p, manager, at, source);
+  require("../events/black-friday/black-friday").rewardChest(p, manager, at, source);
 }
 const greatnessMultiplier = (p, at) => accounts.benefits(p, at).greatnessMultiplier;
 module.exports = { multiplier, greatnessMultiplier, scale, ticketBonus, preview, opened };

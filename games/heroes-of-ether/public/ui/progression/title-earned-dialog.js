@@ -108,7 +108,7 @@
         };
         item(window.KillexProgressionArt.chest(next.id,256), next.chestName);
         item(window.KillexLeagueAppearance.source("title_"+next.id,"frame"), "Рамка титула");
-        item("assets/title-offers/v1/"+next.id+".webp", "Акция титула", "Скоро");
+        item("assets/shop/title-offers/"+next.id+".webp", "Акция титула", "Скоро");
         const set=window.KillexAccessories.titleSets.find(t=>t.id===next.id);
         if (set) for (const slot of ["hat","bow"]) {
           const accessory=window.KillexAccessories.item(next.id==="novice"?"novice_"+slot:"title_"+next.id+"_"+slot);
@@ -129,7 +129,7 @@
     const preview=el("dialog","title-share-dialog"), head=el("header","clan-heading"), title=el("h2","","Пост для VK"), x=el("button","booster-close","×");
     x.type="button"; x.setAttribute("aria-label","Закрыть предпросмотр"); x.onclick=()=>preview.close(); head.append(title,x);
     const picture=el("div","title-share-picture"), image=el("img"), text=el("p","title-share-copy");
-    image.src="assets/title-share/v1/"+dialog.dataset.titleId+".png";
+    image.src="assets/profile/titles/share/"+dialog.dataset.titleId+".png";
     image.alt="Мой новый титул - "+name.textContent+". Герои Эфира";
     image.width=image.height=768;
     picture.append(image);

@@ -3,7 +3,7 @@ const test=require("node:test"),assert=require("node:assert/strict"),{randomUUID
 const {ProfileStore}=require("../../src/server/profiles/profile-store"),history=require("../../src/server/profiles/transaction-history");
 const {difference,recover}=require("../../src/server/profiles/profile-journal"),{applyTransfer}=require("../../src/server/profiles/profile-transfer");
 const {xpForLevel}=require("../../src/server/progression/experience-progression"),{BOOSTERS}=require("../../src/server/boosters/booster-catalog");
-const pets=require("../../src/server/pets/pet-service"),alchemy=require("../../src/server/events/ether-alchemy");
+const pets=require("../../src/server/pets/pet-service"),alchemy=require("../../src/server/events/ether-alchemy/ether-alchemy");
 const roulette=require("../../src/server/roulette/roulette-service"),wheelRules=require("../../public/shared/roulette-rules");
 const at=Date.parse("2026-11-16T12:00:00Z");
 const freeze=x=>{if(x&&typeof x==="object"&&!Object.isFrozen(x)){Object.freeze(x);for(const v of Object.values(x))freeze(v);}return x;};

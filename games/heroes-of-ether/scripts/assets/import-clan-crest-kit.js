@@ -5,7 +5,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const root = path.resolve(__dirname, "../.."),
   source = path.join(root, "design/clan-crest-kit-v1"),
-  out = path.join(root, "public/assets/clan-crests");
+  out = path.join(root, "public/assets/clans/crests");
 const read = (name) => JSON.parse(fs.readFileSync(path.join(source, name), "utf8"));
 const frames = read("frames.json"),
   colors = read("palette.json"),

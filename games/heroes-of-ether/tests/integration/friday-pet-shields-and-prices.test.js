@@ -2,7 +2,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const fixture=require('../helpers/black-friday-fixture'),{temporary}=require('../temp');
-const B=require('../../src/server/events/black-friday'),book=require('../../src/server/events/black-friday-orders');
+const B=require('../../src/server/events/black-friday/black-friday'),book=require('../../src/server/events/black-friday/black-friday-orders');
 const pets=require('../../src/server/pets/arena-pets'),rules=require('../../public/shared/pet-rules');
 const {Arena}=require('../../src/server/arena/arena-simulation');
 const actions=require('../../src/server/arena/quest-actions');

@@ -9,7 +9,7 @@
     Object.freeze({ id: "astral", fill: "#171a40", outside: "#0c1533", border: "#a18dcc" }),
     Object.freeze({
       id: "meadow",
-      source: "assets/arena/meadow.webp?art=20261128-meadow",
+      source: "assets/world/arenas/meadow.webp?art=20261128-meadow",
       tileSize: 640,
       fill: "#728642",
       outside: "#3e4d2c",
@@ -17,7 +17,7 @@
     }),
     Object.freeze({
       id: "sandstone",
-      source: "assets/arena/sandstone.webp?art=20261123-interface-art",
+      source: "assets/world/arenas/sandstone.webp?art=20261123-interface-art",
       tileSize: 640,
       fill: "#d7b274",
       outside: "#806746",
@@ -25,7 +25,7 @@
     }),
     Object.freeze({
       id: "slate",
-      source: "assets/arena/slate.webp?art=20261123-interface-art",
+      source: "assets/world/arenas/slate.webp?art=20261123-interface-art",
       tileSize: 640,
       fill: "#657a89",
       outside: "#354752",
@@ -37,7 +37,7 @@
     Object.freeze({id:"joker-wheat",source:"assets/events/joker/wheat.webp",tileSize:720,fill:"#a47c43",outside:"#443428",border:"#bb9462",lazy:true}),
     Object.freeze({
       id: "easter-meadow",
-      source: "assets/arena/easter-meadow.webp?art=20261123-interface-art",
+      source: "assets/events/easter-hunt/world/meadow.webp?art=20261123-interface-art",
       tileSize: 640,
       fill: "#c06b29",
       outside: "#68401f",

@@ -7,7 +7,7 @@ const test = require("node:test"),
 const { temporary } = require("../temp"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager");
-const lucky = require("../../src/server/events/lucky-week"),
+const lucky = require("../../src/server/events/lucky-week/lucky-week"),
   roulette = require("../../src/server/roulette/roulette-service"),
   rules = require("../../public/shared/roulette-rules");
 function fixture(t) {

@@ -27,7 +27,7 @@ async function write(source, relative, size, format = "webp") {
     const source = path.join(original, job.id + ".png");
     fs.copyFileSync(job.source, source);
     if (/^[fs]\d\d_/.test(job.id))
-      await write(source, "assets/clan-crests/v2/" + job.id + ".webp", 512);
+      await write(source, "assets/clans/crests/v2/" + job.id + ".webp", 512);
     else if (job.id.startsWith("banner-"))
       await write(
         source,
@@ -35,7 +35,7 @@ async function write(source, relative, size, format = "webp") {
         1024,
       );
     else if (job.id === "warheads-v2")
-      await write(source, "assets/boosters/png/warheads.png", 512, "png");
+      await write(source, "assets/boosters/warheads/icon.png", 512, "png");
     else if (job.id.startsWith("gender-"))
       await write(source, "assets/identity/" + job.id + ".webp", 256);
     else if (job.id.startsWith("food-"))
@@ -45,7 +45,7 @@ async function write(source, relative, size, format = "webp") {
     const source = path.join(original, job.id + "-provided.png");
     fs.copyFileSync(job.source, source);
     if (job.id === "premium") await write(source, "assets/accounts/premium.png", 256, "png");
-    if (job.id === "rocket") await write(source, "assets/boosters/png/rocket.png", 256, "png");
+    if (job.id === "rocket") await write(source, "assets/boosters/rocket/icon.png", 256, "png");
   }
   console.log("Artwork installed with originals and replaced-asset backups.");
 })().catch((error) => {

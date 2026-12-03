@@ -100,7 +100,7 @@ test("daily projections do not schedule a second personal capture for unchanged 
   assert.deepEqual(comparable(fast.data), comparable(full.data));
 });
 test("Easter capture cache tracks legacy lots and collection rewards across profile changes", () => {
-  const cache=new SettlementCache(), easter=require("../../src/server/events/easter-hunt");
+  const cache=new SettlementCache(), easter=require("../../src/server/events/easter-hunt/easter-hunt");
   const tables=require("../../src/server/profiles/immutable-table-delta");
   let rows={a:{easter:{batches:[{expiresAt:AT+30}],runs:{}}},b:{}};
   const check=at=>assert.equal(cache.matchingProfiles("easter-capture",rows,easter.refreshDue).size>0,
@@ -335,7 +335,7 @@ test("clan captures match uncached settlement at expiry, level changes and previ
 
 test("incremental event recovery finds newly added pending rewards and consumes them exactly once", () => {
   const f=require("../helpers/black-friday-fixture")();
-  const lucky=require("../../src/server/events/lucky-week"), friday=require("../../src/server/events/black-friday");
+  const lucky=require("../../src/server/events/lucky-week/lucky-week"), friday=require("../../src/server/events/black-friday/black-friday");
   const tables=require("../../src/server/profiles/immutable-table-delta"), cache=new SettlementCache();
   let world=f.store.data;
   for(const service of [lucky,friday]) assert.equal(service.recoveryDue(world,f.manager,cache),false);

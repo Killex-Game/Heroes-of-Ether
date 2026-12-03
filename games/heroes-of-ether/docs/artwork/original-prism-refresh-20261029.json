@@ -14,7 +14,7 @@
   ],
   "assets": [
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/novice.webp",
+      "file": "public/assets/profile/titles/trophies/64/novice.webp",
       "before": "7669047184222c1f2269c51bb622552b4966cbe5b50805ae94caddb644f0c5fe",
       "after": "13c51ff1f3aaedadab5aea95fe56c03ba1f10ba4cd08b790ac809f75225a4865",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\trainee.webp",
@@ -34,7 +34,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/novice.webp",
+      "file": "public/assets/profile/titles/trophies/128/novice.webp",
       "before": "b39e9fc17b5527f4653bffc6406c1fb90fbd8e826ba74afdf5e3f66dafd42dc9",
       "after": "9e0161859d905090b7ee16aa6c6b298c88e29e53487443b8562e0ff6f9adf7ee",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\trainee.webp",
@@ -54,7 +54,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/novice.webp",
+      "file": "public/assets/profile/titles/trophies/256/novice.webp",
       "before": "c9d1959646678dde39706dd970f533cfcb82a13e33e00600941ef002cd50e860",
       "after": "c03533d2273dbc20ff5e62c0eee37f228fe18866511f501ef872e2b452a0fe00",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\trainee.webp",
@@ -74,7 +74,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/experienced.webp",
+      "file": "public/assets/profile/titles/trophies/64/experienced.webp",
       "before": "a2eb7a1f295947fe5076199b89dcf625b24b460703d76661b8d9ed6d9492f338",
       "after": "c3f27c40aa9c0fa08550b79c35757417d6cacae4a85f7fd244c3e4c541518218",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\iron.webp",
@@ -94,7 +94,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/experienced.webp",
+      "file": "public/assets/profile/titles/trophies/128/experienced.webp",
       "before": "d780506348f423af6d50ced2f49f425d201c51921ab29898ea3c8de9e203dff1",
       "after": "a64eab6e92d392f5496af226bf8ca7ec0e2e23f34b2092e0cfd95731576c6d46",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\iron.webp",
@@ -114,7 +114,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/experienced.webp",
+      "file": "public/assets/profile/titles/trophies/256/experienced.webp",
       "before": "ed91bc364020d47a874d09c2e132440c12509a50f4cd9e02c6c6f61de34c11d8",
       "after": "84c9890b887188ec73737b89a7bda7f892e8545d6984a2bf8e62ccf8274b4574",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\iron.webp",
@@ -134,7 +134,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/expert.webp",
+      "file": "public/assets/profile/titles/trophies/64/expert.webp",
       "before": "c2525f927b1bad83e23d1a202417ee6e8499802ea71f882fdbe8b98e0ad91369",
       "after": "596de2929d975de410f86d6b30fec8b1e89966b6088f78023763bfff9d07c674",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\bronze.webp",
@@ -154,7 +154,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/expert.webp",
+      "file": "public/assets/profile/titles/trophies/128/expert.webp",
       "before": "d4f2a086cf344d4198b836ddf35a722470444ad45eca186613b847bddbdbd621",
       "after": "f3aa6db9d5997052168be2ce80a75a9db0d7bfac9f10d664a5bb8934c8d2b4e1",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\bronze.webp",
@@ -174,7 +174,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/expert.webp",
+      "file": "public/assets/profile/titles/trophies/256/expert.webp",
       "before": "fa5ea4e3cfaccff38881adfb680ff680302ee17e982430b7f14bd8d1709b80b9",
       "after": "57a3c9f0087e80cf1622e09e9a9cfe1ff452aaabb30773777e6592b44b2d8e85",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\bronze.webp",
@@ -194,7 +194,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/sage.webp",
+      "file": "public/assets/profile/titles/trophies/64/sage.webp",
       "before": "74760b8c012065f7db6dde1660701402cf99dae053dbab6c6c097dc95252203f",
       "after": "556180c35c3af4abf8caadba73ec454df912cde5198b1994635351c7025c94b7",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\silver.webp",
@@ -214,7 +214,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/sage.webp",
+      "file": "public/assets/profile/titles/trophies/128/sage.webp",
       "before": "18d2d855caf43bb2ba373ed9ccf6eefcca599b9e7a40d5dea2acec32d8b4593e",
       "after": "de2191b89e769c5dd79eb4088eed1aff17a54bb08613bffde9c48ec24df11f6c",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\silver.webp",
@@ -234,7 +234,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/sage.webp",
+      "file": "public/assets/profile/titles/trophies/256/sage.webp",
       "before": "53305b17df61e836cb7f32e9553aeb1a4b290ae85fddb81d80617065b294a469",
       "after": "4e6fe49f2ea48704b36857d026d11aa68983ff4a674788264b053482bf34949f",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\silver.webp",
@@ -254,7 +254,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/master.webp",
+      "file": "public/assets/profile/titles/trophies/64/master.webp",
       "before": "4980df5555b5cddd1e8e0f5d909caf63e471de403df1df15df17094077deffc9",
       "after": "69222a47750f6a18c4bbd9309a581e41e179d05c1a55f8f8cac3b0ea8483f487",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\gold.webp",
@@ -274,7 +274,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/master.webp",
+      "file": "public/assets/profile/titles/trophies/128/master.webp",
       "before": "fb522ff8992f45d5b836ad07d661fc13bc881f73e528d3decf599eae3fd83ca9",
       "after": "315cf031dce28824a3a86a2424a55b98e58443cd2c37841dac3a04647e9fefb4",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\gold.webp",
@@ -294,7 +294,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/master.webp",
+      "file": "public/assets/profile/titles/trophies/256/master.webp",
       "before": "9d9a28710b7e3ae6468f1aae4e29d7c8c3bb425386082ebd3acbd2a47e048557",
       "after": "84d53f28b038bd8ce526eb83c932eff78b4dfbd85c18b976536775198761fa94",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\gold.webp",
@@ -314,7 +314,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/pro.webp",
+      "file": "public/assets/profile/titles/trophies/64/pro.webp",
       "before": "08358bc4e3ecda06fd8b6527e2df92ffd16b878f39a2092430f76c286f470a06",
       "after": "ae8052f181c8726da53d6e122e0a26252630363890d83e43d14fc6104ac77b22",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\platinum.webp",
@@ -334,7 +334,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/pro.webp",
+      "file": "public/assets/profile/titles/trophies/128/pro.webp",
       "before": "0616092d26084efaaa540f39bbe41c840e60140b6241b714bdbab15d09f21b7a",
       "after": "878898ec103bca783ec4cd1f2392796356ac5264b4ec164ac33bf27425cec66e",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\platinum.webp",
@@ -354,7 +354,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/pro.webp",
+      "file": "public/assets/profile/titles/trophies/256/pro.webp",
       "before": "4271fd35ac5ea48c066e7e94470f106d3dc4ae07d4f4297ac693591e887be6d9",
       "after": "5d5db8dd4a71b6d163b82e24253d9031a6835b56b15d652e9a1a49fd4f7a619b",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\platinum.webp",
@@ -374,7 +374,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/prince.webp",
+      "file": "public/assets/profile/titles/trophies/64/prince.webp",
       "before": "1f8a2e3f631ee8e95f231da778a3947f73fbcddc423af9e93ec93a91583da746",
       "after": "8223852388c60d3bfa183d799635e5f657de94c6ffa8b1575573aef5989a33c5",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\diamond.webp",
@@ -394,7 +394,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/prince.webp",
+      "file": "public/assets/profile/titles/trophies/128/prince.webp",
       "before": "f2ec8cab9a9f5cf0cd8d2e54d2ecfd549ee3873053b1e5409ed6eaa12cac6e9f",
       "after": "3fb328563b205b8e66d6d15729e1e74ca20daa90232fff0aaf3f1750bd74442d",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\diamond.webp",
@@ -414,7 +414,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/prince.webp",
+      "file": "public/assets/profile/titles/trophies/256/prince.webp",
       "before": "b587b629efe51fa4a43d67fa9388d266cead720db23e41fef275afde708b66a9",
       "after": "3c721df8c14500204683b55cbfb45201f5a1c519f5476df60b99786e78327b68",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\diamond.webp",
@@ -434,7 +434,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/king.webp",
+      "file": "public/assets/profile/titles/trophies/64/king.webp",
       "before": "0f1ecb9b417ebdc402c35363ecf7545c7011db6bf5671cdb4b90ada271f3b814",
       "after": "880559f4dd4dbfeaf8cd59ad909beadeebd677c27a11aa346fcc6e3737ed5577",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\master.webp",
@@ -454,7 +454,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/king.webp",
+      "file": "public/assets/profile/titles/trophies/128/king.webp",
       "before": "b50864fd484cd09d3c7e0318a86fdf4c388727fe597655a240848f896d142eb6",
       "after": "a23768ad113df63b938b6fcaa6929805f53504e4fe1816ffa3dc1d0038f804b2",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\master.webp",
@@ -474,7 +474,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/king.webp",
+      "file": "public/assets/profile/titles/trophies/256/king.webp",
       "before": "cdd35afac6be1464f35c96a56d3841cc41920315aa048c0e0cbac36f886b6d73",
       "after": "8df1ac446812baa68133c8cf3d6fc81a1c8fad9e837fa5453eb263043b70dede",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\master.webp",
@@ -494,7 +494,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/boss_of_bosses.webp",
+      "file": "public/assets/profile/titles/trophies/64/boss_of_bosses.webp",
       "before": "aad35d03454031e09d0e44357c2dfd8c6767ecbfaa4cf5d863adbad15f00a414",
       "after": "e29ca1af45dd05c2fd765e9f1ea5ea9436063d5b08344f2c6f28cf0e6bc836e0",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\king.webp",
@@ -514,7 +514,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/boss_of_bosses.webp",
+      "file": "public/assets/profile/titles/trophies/128/boss_of_bosses.webp",
       "before": "ce0e7d217f61da05d5b928f7e992e7551c1b8c6ba95bfedffa7001a7b8062146",
       "after": "3ca2993bb6144cd686fd3b536471d0d2eb6a8546e5480c209856313c7eaa28db",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\king.webp",
@@ -534,7 +534,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/boss_of_bosses.webp",
+      "file": "public/assets/profile/titles/trophies/256/boss_of_bosses.webp",
       "before": "6ff1e4a92d6875af9a7af3fab5d33e06128b2c4a794f28e1891f990f1e825a05",
       "after": "529976f5861fe4cf65ab5e84b62cda490bd557b7ae799b11ba0f77d316a52934",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\leagues\\king.webp",
@@ -554,7 +554,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/64/rank_trophies/emperor.webp",
+      "file": "public/assets/profile/titles/trophies/64/emperor.webp",
       "before": "9a016e56f9423f1b6086afaf555938ce470406c8632b4c46e92b6451d113bea5",
       "after": "2d55ed4d00830b4b72f191a604b08fd3bd298fc1b144beef776ca82978bac320",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\rewards-v2\\rank_trophies\\boss_of_bosses.webp",
@@ -574,7 +574,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/128/rank_trophies/emperor.webp",
+      "file": "public/assets/profile/titles/trophies/128/emperor.webp",
       "before": "9e7232c54a0bf8dec92371ef1e2573d9f9cdf552c26e8c27231f1487d8a6fd3d",
       "after": "723250a720bee4a76befac82a7caa9c2dfd0ddd4e37e1d39f7f496fbe5b9667e",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\rewards-v2\\rank_trophies\\boss_of_bosses.webp",
@@ -594,7 +594,7 @@
       "requiredAttribution": null
     },
     {
-      "file": "public/assets/progression/webp/256/rank_trophies/emperor.webp",
+      "file": "public/assets/profile/titles/trophies/256/emperor.webp",
       "before": "66e6f761be57439980f96e316faa28016695ab93861535d51c3363f242f9a77e",
       "after": "40dd24e5de067c99a5f7db32d5517ed5bb8038f7f8ab42088f303c47c3c91816",
       "source": "C:\\Users\\semen\\Documents\\ChatGPT\\Sferorumiya-Prism-Lab\\public\\visual-lab\\art\\rewards-v2\\rank_trophies\\boss_of_bosses.webp",

@@ -6,7 +6,7 @@ const test = require("node:test"),
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 test("shop HTTP authenticates, replays concurrent request once and rolls back write failure", async (t) => {
   const now = Date.UTC(2026, 10, 8, 12),
     profiles = new ProfileStore({ now: () => now }),

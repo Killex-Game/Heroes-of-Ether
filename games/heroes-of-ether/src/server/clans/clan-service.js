@@ -816,7 +816,7 @@ class ClanService {
           recipient.inventory[b.id] = count;
         }
         own.treasury -= amount;
-        require("../events/black-friday").activity(p, this.profiles.events, { purchasedBoosters: b.price.quantity }, this.profiles.now());
+        require("../events/black-friday/black-friday").activity(p, this.profiles.events, { purchasedBoosters: b.price.quantity }, this.profiles.now());
       } else if (action === "disband") {
         headOnly();
         for (const id of [...own.applications]) removeApplication(own, id, true);

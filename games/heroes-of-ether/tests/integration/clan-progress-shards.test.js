@@ -168,7 +168,7 @@ test('clan calculation replicas remain bounded across player churn and restore e
 });
 
 test('calculation lanes reuse event context, propagate stop/config changes, and preserve canonical rewards',async t=>{
- const f=fixture(t),{EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt');
+ const f=fixture(t),{EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt/easter-hunt');
  const events=new EventManager({now:()=>start});
  events.apply('fixture','start',{eventId:E.manifest.id,revision:events.data.revision,requestId:randomUUID()});
  f.store.events=events;f.serial.events=events;
@@ -197,7 +197,7 @@ test('calculation lanes reuse event context, propagate stop/config changes, and 
 });
 
 test('reused event context still expires at its exact time boundary',async t=>{
- const f=fixture(t),{EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt');
+ const f=fixture(t),{EventManager}=require('../../src/server/events/event-manager'),E=require('../../src/server/events/easter-hunt/easter-hunt');
  const events=new EventManager({now:()=>start});
  events.apply('fixture','start',{eventId:E.manifest.id,revision:events.data.revision,requestId:randomUUID()});
  const runId=events.active().id;

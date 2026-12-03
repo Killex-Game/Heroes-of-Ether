@@ -108,7 +108,7 @@ test("dated Joker edit cannot be delivered into the following run; it changes sp
   f.service.now = f.profiles.now = () => tick;
   const manager = f.profiles.events = new EventManager({now: () => tick});
   const call = (action, fields) => manager.apply("owner", action, {revision:manager.data.revision,requestId:randomUUID(),...fields});
-  const start = () => call("start", {eventId:require("../../src/server/events/joker-rewards").manifest.id});
+  const start = () => call("start", {eventId:require("../../src/server/events/joker-and-magician/joker-rewards").manifest.id});
   start();
   const first = manager.active().id, field = "joker." + first + ".gems";
   const cmd = f.cmd(field,20);

@@ -4,8 +4,8 @@ const fs = require("node:fs"), os = require("node:os"), path = require("node:pat
 const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
-const B = require("../../src/server/events/black-friday");
-const book = require("../../src/server/events/black-friday-orders");
+const B = require("../../src/server/events/black-friday/black-friday");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 
 test("legacy Friday stage migration persists without losing rewards, and repeated loading cannot regrant", async t => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "friday-stage-migration-"));

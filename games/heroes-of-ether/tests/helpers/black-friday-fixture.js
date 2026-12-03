@@ -1,7 +1,7 @@
 const { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { EventManager } = require("../../src/server/events/event-manager");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 module.exports = function fixture(options = {}) {
   let now = Date.UTC(2026, 10, 8, 12);
   const store = new ProfileStore({ ...options, now: () => now }),

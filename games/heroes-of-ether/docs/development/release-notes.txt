@@ -21,7 +21,7 @@ localStorage данного браузера. На другом устройст
 Газета реализована в public/ui/lobby/game-news.js. У статей показывается дата без
 времени; номер версии находится внизу статьи выпуска.
 
-Файлы карточек VK: public/assets/title-share/v1/*.png.
+Файлы карточек VK: public/assets/profile/titles/share/*.png.
 Это предоставленные владельцем оригиналы 768×768 без перерисовки и обрезки.
 Соответствие: novice, experienced, expert, sage, master, pro, prince, king, emperor,
 boss → Новичок, Опытный, Знаток, Мудрец, Мастер, Профи, Принц, Король, Император, Герой.

@@ -196,7 +196,7 @@ class EventManager {
     }
   }
   prepared() {
-    const installed = [require("./lucky-week").manifest, require("./easter-hunt").manifest, require("./black-friday").manifest, require("../../../public/shared/alchemy-rules").manifest, require("../../../config/event-manifests/joker-and-magician.json")];
+    const installed = [require("./lucky-week/lucky-week").manifest, require("./easter-hunt/easter-hunt").manifest, require("./black-friday/black-friday").manifest, require("../../../public/shared/alchemy-rules").manifest, require("../../../config/event-manifests/joker-and-magician.json")];
     return [
       ...installed.map(
         (manifest) =>

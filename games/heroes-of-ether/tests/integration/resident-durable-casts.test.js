@@ -212,7 +212,7 @@ test('resident lobby services retain the explicitly active event manager',async 
   const at=Math.floor(Date.now()/60000)*60000;
   const events=new EventManager({now:()=>at});
   events.apply('fixture','start',{requestId:randomUUID(),revision:events.data.revision,
-    eventId:require('../../src/server/events/black-friday').manifest.id});
+    eventId:require('../../src/server/events/black-friday/black-friday').manifest.id});
   f.store.events=events;
   const root=path.dirname(f.filePath);
   const services=await require('../../scripts/benchmarks/resident-room-processes/services.cjs').startServices(f.store,root,[lobby.token],f.casts.queue);

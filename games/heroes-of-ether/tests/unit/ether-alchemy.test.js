@@ -3,7 +3,7 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { EventManager } = require("../../src/server/events/event-manager");
-const A = require("../../src/server/events/ether-alchemy");
+const A = require("../../src/server/events/ether-alchemy/ether-alchemy");
 const { BOOSTERS, publicCatalog } = require("../../src/server/boosters/booster-catalog");
 const loadout = require("../../public/shared/quick-slot-rules");
 function fixture(options = {}) {

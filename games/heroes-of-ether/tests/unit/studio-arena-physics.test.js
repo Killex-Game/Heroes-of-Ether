@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {Arena, speedForMass, absorptionGain} = require("../../src/server/arena/arena-simulation");
-const {JokerBattle} = require("../../src/server/events/joker-battle");
+const {JokerBattle} = require("../../src/server/events/joker-and-magician/joker-battle");
 const {defaults} = require("../../src/server/runtime/game-mechanics");
 const {ArenaProgressShards} = require("../../src/server/profiles/arena-progress-shards");
 const {ProfileStore} = require("../../src/server/profiles/profile-store");

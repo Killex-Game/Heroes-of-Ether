@@ -60,7 +60,7 @@ async function until(fn, label) {
     await page.waitForFunction(() => !document.getElementById("playButton").disabled);
     await page.locator("#inventorySection").click();
     const cake = page.locator('[data-booster-id="cake"] img');
-    assert.equal(await cake.getAttribute("src"), "assets/boosters/png/cake.png");
+    assert.equal(await cake.getAttribute("src"), "assets/boosters/cake/icon.png");
     await cake.evaluate((img) => img.decode());
     assert.equal(await cake.evaluate((img) => img.naturalWidth), 1254);
     assert.match(

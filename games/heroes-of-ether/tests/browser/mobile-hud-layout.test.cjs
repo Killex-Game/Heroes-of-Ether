@@ -329,7 +329,7 @@ async function checkActions(page) {
         return { source: img.getAttribute("src"), w: r.width, h: r.height, objectFit: getComputedStyle(img).objectFit,
           scroll: dialog.scrollHeight - dialog.clientHeight, bottom: d.bottom, top: d.top };
       });
-      assert.equal(card.source, "assets/title-share/v1/" + id + ".png");
+      assert.equal(card.source, "assets/profile/titles/share/" + id + ".png");
       assert(Math.abs(card.w - card.h) < 1, "Square artwork preserved");
       assert.equal(card.objectFit, "contain");
       if (!(card.scroll <= 1 && card.bottom <= size.height && card.top >= 0)) {

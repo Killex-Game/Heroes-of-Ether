@@ -274,7 +274,7 @@
       this.turboButton.id = "turboButton";
       this.turboButton.hidden = true;
       const turboIcon = make("img", "turbo-symbol");
-      turboIcon.src = "assets/boosters/turbo-bolt-v1.svg?art=20261123-interface-art"; turboIcon.alt = "";
+      turboIcon.src = "assets/boosters/turbo/icon.svg?art=20261123-interface-art"; turboIcon.alt = "";
       turboIcon.width = turboIcon.height = 48;
       this.turboButton.append(
         turboIcon,
@@ -403,7 +403,7 @@
         coins: ["Монеты", "menu-icons/128/currency_coins.webp"],
         crystals: ["Кристаллы", "menu-icons/128/currency_crystals.webp"],
         bucks: ["Эфир", "menu-icons/128/currency_ether.webp"],
-        rare: ["Случайные редкие бустеры", "boosters/png/golden_shield.png"],
+        rare: ["Случайные редкие бустеры", "boosters/golden_shield/icon.png"],
         advanced: ["Случайные улучшенные бустеры"],
         vipHours: ["VIP", "accounts/vip.png"],
       };

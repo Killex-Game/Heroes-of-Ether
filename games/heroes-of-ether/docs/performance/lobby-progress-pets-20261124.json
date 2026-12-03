@@ -441,109 +441,109 @@
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-0.webp",
+          "file": "public/assets/characters/drakosha/level-0.webp",
           "bytes": 58990,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-1.webp",
+          "file": "public/assets/characters/drakosha/level-1.webp",
           "bytes": 59132,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-2.webp",
+          "file": "public/assets/characters/drakosha/level-2.webp",
           "bytes": 61826,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-3.webp",
+          "file": "public/assets/characters/drakosha/level-3.webp",
           "bytes": 59682,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-4.webp",
+          "file": "public/assets/characters/drakosha/level-4.webp",
           "bytes": 66850,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/drakosha-5.webp",
+          "file": "public/assets/characters/drakosha/level-5.webp",
           "bytes": 67002,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-0.webp",
+          "file": "public/assets/characters/leva/level-0.webp",
           "bytes": 46916,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-1.webp",
+          "file": "public/assets/characters/leva/level-1.webp",
           "bytes": 51902,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-2.webp",
+          "file": "public/assets/characters/leva/level-2.webp",
           "bytes": 55098,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-3.webp",
+          "file": "public/assets/characters/leva/level-3.webp",
           "bytes": 56544,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-4.webp",
+          "file": "public/assets/characters/leva/level-4.webp",
           "bytes": 55080,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/leva-5.webp",
+          "file": "public/assets/characters/leva/level-5.webp",
           "bytes": 60050,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-0.webp",
+          "file": "public/assets/characters/zaya/level-0.webp",
           "bytes": 43966,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-1.webp",
+          "file": "public/assets/characters/zaya/level-1.webp",
           "bytes": 42994,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-2.webp",
+          "file": "public/assets/characters/zaya/level-2.webp",
           "bytes": 42470,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-3.webp",
+          "file": "public/assets/characters/zaya/level-3.webp",
           "bytes": 44038,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-4.webp",
+          "file": "public/assets/characters/zaya/level-4.webp",
           "bytes": 50468,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3000",
-          "file": "public/assets/pets/levels-v1/zaya-5.webp",
+          "file": "public/assets/characters/zaya/level-5.webp",
           "bytes": 60602,
           "exact": true
         },
@@ -723,109 +723,109 @@
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-0.webp",
+          "file": "public/assets/characters/drakosha/level-0.webp",
           "bytes": 58990,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-1.webp",
+          "file": "public/assets/characters/drakosha/level-1.webp",
           "bytes": 59132,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-2.webp",
+          "file": "public/assets/characters/drakosha/level-2.webp",
           "bytes": 61826,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-3.webp",
+          "file": "public/assets/characters/drakosha/level-3.webp",
           "bytes": 59682,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-4.webp",
+          "file": "public/assets/characters/drakosha/level-4.webp",
           "bytes": 66850,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/drakosha-5.webp",
+          "file": "public/assets/characters/drakosha/level-5.webp",
           "bytes": 67002,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-0.webp",
+          "file": "public/assets/characters/leva/level-0.webp",
           "bytes": 46916,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-1.webp",
+          "file": "public/assets/characters/leva/level-1.webp",
           "bytes": 51902,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-2.webp",
+          "file": "public/assets/characters/leva/level-2.webp",
           "bytes": 55098,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-3.webp",
+          "file": "public/assets/characters/leva/level-3.webp",
           "bytes": 56544,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-4.webp",
+          "file": "public/assets/characters/leva/level-4.webp",
           "bytes": 55080,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/leva-5.webp",
+          "file": "public/assets/characters/leva/level-5.webp",
           "bytes": 60050,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-0.webp",
+          "file": "public/assets/characters/zaya/level-0.webp",
           "bytes": 43966,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-1.webp",
+          "file": "public/assets/characters/zaya/level-1.webp",
           "bytes": 42994,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-2.webp",
+          "file": "public/assets/characters/zaya/level-2.webp",
           "bytes": 42470,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-3.webp",
+          "file": "public/assets/characters/zaya/level-3.webp",
           "bytes": 44038,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-4.webp",
+          "file": "public/assets/characters/zaya/level-4.webp",
           "bytes": 50468,
           "exact": true
         },
         {
           "origin": "http://195.208.123.221",
-          "file": "public/assets/pets/levels-v1/zaya-5.webp",
+          "file": "public/assets/characters/zaya/level-5.webp",
           "bytes": 60602,
           "exact": true
         },
@@ -1013,109 +1013,109 @@
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-0.webp",
+          "file": "public/assets/characters/drakosha/level-0.webp",
           "bytes": 58990,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-1.webp",
+          "file": "public/assets/characters/drakosha/level-1.webp",
           "bytes": 59132,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-2.webp",
+          "file": "public/assets/characters/drakosha/level-2.webp",
           "bytes": 61826,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-3.webp",
+          "file": "public/assets/characters/drakosha/level-3.webp",
           "bytes": 59682,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-4.webp",
+          "file": "public/assets/characters/drakosha/level-4.webp",
           "bytes": 66850,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/drakosha-5.webp",
+          "file": "public/assets/characters/drakosha/level-5.webp",
           "bytes": 67002,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-0.webp",
+          "file": "public/assets/characters/leva/level-0.webp",
           "bytes": 46916,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-1.webp",
+          "file": "public/assets/characters/leva/level-1.webp",
           "bytes": 51902,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-2.webp",
+          "file": "public/assets/characters/leva/level-2.webp",
           "bytes": 55098,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-3.webp",
+          "file": "public/assets/characters/leva/level-3.webp",
           "bytes": 56544,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-4.webp",
+          "file": "public/assets/characters/leva/level-4.webp",
           "bytes": 55080,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/leva-5.webp",
+          "file": "public/assets/characters/leva/level-5.webp",
           "bytes": 60050,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-0.webp",
+          "file": "public/assets/characters/zaya/level-0.webp",
           "bytes": 43966,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-1.webp",
+          "file": "public/assets/characters/zaya/level-1.webp",
           "bytes": 42994,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-2.webp",
+          "file": "public/assets/characters/zaya/level-2.webp",
           "bytes": 42470,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-3.webp",
+          "file": "public/assets/characters/zaya/level-3.webp",
           "bytes": 44038,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-4.webp",
+          "file": "public/assets/characters/zaya/level-4.webp",
           "bytes": 50468,
           "exact": true
         },
         {
           "origin": "http://127.0.0.1:3104",
-          "file": "public/assets/pets/levels-v1/zaya-5.webp",
+          "file": "public/assets/characters/zaya/level-5.webp",
           "bytes": 60602,
           "exact": true
         },
@@ -1328,92 +1328,92 @@
         "sha256": "67c27c8562170626c402d62bc2601e92fcfdcda58c4c38364afdd077aabe0909"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-0.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-0.webp",
         "before": "b24584ddcc861a21c2b633706709c48f9ad81bfc0189ece6f39542894157ebc2",
         "sha256": "0686c6fde51eee4cbe4c958e9ba0873eb1d3c931e106c97813a860d2640b13a1"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-1.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-1.webp",
         "before": "fe02170ef396a4e347fe1de7b6f129c3fa4416e30ce2bc6ec924a36ebee00428",
         "sha256": "ef3611211589b197f595d3212657b2960a5a6612b574c5f9079785c275d2ac9a"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-2.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-2.webp",
         "before": "a34414a01c7a41ae098204b68c38dd3dedb1cfcfb247edb6dfc492982a645b8d",
         "sha256": "e624ea249325adc070ddf433af30bdbb4c1eac5537e699896d703b63f833bd6c"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-3.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-3.webp",
         "before": "3d6dc9d99d0b81e0ae2f3cff05e5a4fe0c13df09ba3adfb6c342e19b25a21b2c",
         "sha256": "a1fd6bbe3e6efef61341fc3a6f03698bc15f5518c456cb81b5ade8443ace28cc"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-4.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-4.webp",
         "before": "155f99c4c3a2b12b9778ef84ae37d6a57f55eb5bc46f4b830deff62cb5df5416",
         "sha256": "8bce6ca202e008393e274f57b8da35b87f7fe087f9a8a9b195fbb019207cc009"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/drakosha-5.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/drakosha/level-5.webp",
         "before": "6cac27354db49f7939e7ceacfb4a1415d85d5de2dd7d54c51b02d68247f1c333",
         "sha256": "22ddba8432a6f3aa930b5c87a5a1977cbeb000cefad4d8fff3837a27008471f4"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-0.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-0.webp",
         "before": "d1ccd20a72af6f79b29d858f74fa676f34810a761e2c0b28855ae1e8d524d767",
         "sha256": "e77f4286137784f8f5b3b45b3662863010c4b8c20400bd11c259e8c321011189"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-1.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-1.webp",
         "before": "022f555430a9f4db7f35024409d17482e3de7caf151e8f74c5417618dc981a32",
         "sha256": "d7f7c7a3a5b206258a3c80d82333bc2bfc3f1d8d69030b0d9a7de5766edee413"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-2.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-2.webp",
         "before": "febb5c9d6fd8292de9bd117b0a00c8c1cc079b1d490a5658442c27f0d6bc7178",
         "sha256": "1ab985c19cf8421c0557bb7dacb09b76a067c5f5fba8ef7b11d8b48b94839791"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-3.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-3.webp",
         "before": "1fdcfee8cfa4db9ceaa6f66d490e63ae8cdbfc5b9428546bbe80ac1ed2d53a9b",
         "sha256": "10d5e2cd94cbd2af4e2a47eaa4a3fd9937de44d5c46ba28512dd280330d7138d"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-4.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-4.webp",
         "before": "bfccb0860fe4a0784454a379895edd8f6bc8f4d00f84f39c2a60668294c8a0e5",
         "sha256": "466c78b7aa1827b7b18b80f6068f81512cd9bf9f4b0c62f2c4ee3656e42ede4b"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/leva-5.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/leva/level-5.webp",
         "before": "491939e09ecad30bae91f7c53fbc74e57c59bfd774c34f560518e66baa7fd117",
         "sha256": "8e73c32059e1215ba33d9d251d43512d23ba6f84755cd161449ef2737dfce9b2"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-0.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-0.webp",
         "before": "53ffbc7f14f94383c53debe78fe5590d5aa7d832790b25b3dc1cecd18c22c0a9",
         "sha256": "f73a3680054de825b221f188d006917491951da8e52e8be06415378f43e855d6"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-1.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-1.webp",
         "before": "193b515641c4e0df141f1905377f48f94688e66f5330832903e3c7b9ff4a9d2c",
         "sha256": "6b3070f55c88e9bc149981c8410e0765f704123448509fac5db3ddfd884cdded"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-2.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-2.webp",
         "before": "ec9ba435e1f255ab981f5e8b19f457d3f6ccaec36ab78902bf97148e0415ccb8",
         "sha256": "c1d0125960234d4cf798036c93a7d1217a89b75223adf34b66b89b92c0f2010d"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-3.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-3.webp",
         "before": "9d85e6bc80052759fdc534aed9f3b1cc93e68e916a1a6d838053c8d54ad907e7",
         "sha256": "852f2c4391e3b3b24def0cec4d9464f2ad4e9ecc2b4017fa38eb34af1d9504a5"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-4.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-4.webp",
         "before": "f8b6af474cde42557268e860981bbb053007cf0302a9f2ed30557dd307a6b936",
         "sha256": "d7dbe627f83e7dcef28b15f240915cb6d03415f41d201b15cd74d1c74ad34587"
       },
       {
-        "file": "games/heroes-of-ether/public/assets/pets/levels-v1/zaya-5.webp",
+        "file": "games/heroes-of-ether/public/assets/characters/zaya/level-5.webp",
         "before": "f57205f3e692d1a39d4d25f952ad098b7cc011bda5c84625b5130e39785fc805",
         "sha256": "175e0153e1f2ecfd91fbfc4a071eed88cd51c9f12acd9a1c45c0d17d7469eca1"
       },

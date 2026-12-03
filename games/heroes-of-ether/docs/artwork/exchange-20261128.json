@@ -1,8 +1,8 @@
 {
   "tool": "image_gen",
   "references": [
-    "public/assets/skins/starter-heroes-v1/512/ether-cartographer.webp",
-    "public/assets/skins/starter-heroes-v1/512/forest-spirit.webp",
+    "public/assets/profile/avatars/ether-cartographer/starter-512.webp",
+    "public/assets/profile/avatars/forest-spirit/starter-512.webp",
     "public/assets/boosters/event-specials/magician_card.webp",
     "public/assets/boosters/event-specials/ice_shield.webp"
   ],

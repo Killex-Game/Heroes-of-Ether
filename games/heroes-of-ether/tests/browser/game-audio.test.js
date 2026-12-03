@@ -80,8 +80,8 @@ const reports = [];
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
       await fixture.clearInitialDialogs(page);
-      for (const file of ["defeat-v1.wav", "merge-v1.wav", "mine-v1.wav"]) {
-        const response = await context.request.get(url + "/assets/audio/" + file);
+      for (const file of ["world/arenas/audio/defeat-v1.wav", "world/arenas/audio/merge-v1.wav", "boosters/mine/audio/mine-v1.wav"]) {
+        const response = await context.request.get(url + "/assets/" + file);
         assert.equal(response.status(), 200);
         assert.match(response.headers()["content-type"], /audio\/wav/);
         assert.equal((await response.body()).subarray(0, 4).toString(), "RIFF");

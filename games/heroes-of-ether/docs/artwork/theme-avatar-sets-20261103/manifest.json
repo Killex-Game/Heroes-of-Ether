@@ -7,27 +7,27 @@
     "outputs": [
       {
         "size": 64,
-        "path": "public/assets/skins/transparent-v2/64/visual-star-lion.webp",
+        "path": "public/assets/profile/avatars/visual-star-lion/portrait-64.webp",
         "bytes": 4192
       },
       {
         "size": 128,
-        "path": "public/assets/skins/transparent-v2/128/visual-star-lion.webp",
+        "path": "public/assets/profile/avatars/visual-star-lion/portrait-128.webp",
         "bytes": 12184
       },
       {
         "size": 256,
-        "path": "public/assets/skins/transparent-v2/256/visual-star-lion.webp",
+        "path": "public/assets/profile/avatars/visual-star-lion/portrait-256.webp",
         "bytes": 33840
       },
       {
         "size": 512,
-        "path": "public/assets/skins/transparent-v2/512/visual-star-lion.webp",
+        "path": "public/assets/profile/avatars/visual-star-lion/portrait-512.webp",
         "bytes": 97490
       },
       {
         "size": 1024,
-        "path": "public/assets/skins/transparent-v2/1024/visual-star-lion.webp",
+        "path": "public/assets/profile/avatars/visual-star-lion/portrait-1024.webp",
         "bytes": 332336
       }
     ]
@@ -40,27 +40,27 @@
     "outputs": [
       {
         "size": 64,
-        "path": "public/assets/skins/transparent-v2/64/prism-star-lion.webp",
+        "path": "public/assets/profile/avatars/prism-star-lion/portrait-64.webp",
         "bytes": 4276
       },
       {
         "size": 128,
-        "path": "public/assets/skins/transparent-v2/128/prism-star-lion.webp",
+        "path": "public/assets/profile/avatars/prism-star-lion/portrait-128.webp",
         "bytes": 11120
       },
       {
         "size": 256,
-        "path": "public/assets/skins/transparent-v2/256/prism-star-lion.webp",
+        "path": "public/assets/profile/avatars/prism-star-lion/portrait-256.webp",
         "bytes": 29374
       },
       {
         "size": 512,
-        "path": "public/assets/skins/transparent-v2/512/prism-star-lion.webp",
+        "path": "public/assets/profile/avatars/prism-star-lion/portrait-512.webp",
         "bytes": 79454
       },
       {
         "size": 1024,
-        "path": "public/assets/skins/transparent-v2/1024/prism-star-lion.webp",
+        "path": "public/assets/profile/avatars/prism-star-lion/portrait-1024.webp",
         "bytes": 261336
       }
     ]
@@ -73,27 +73,27 @@
     "outputs": [
       {
         "size": 64,
-        "path": "public/assets/skins/transparent-v2/64/glass-star-lion.webp",
+        "path": "public/assets/profile/avatars/glass-star-lion/portrait-64.webp",
         "bytes": 3894
       },
       {
         "size": 128,
-        "path": "public/assets/skins/transparent-v2/128/glass-star-lion.webp",
+        "path": "public/assets/profile/avatars/glass-star-lion/portrait-128.webp",
         "bytes": 10896
       },
       {
         "size": 256,
-        "path": "public/assets/skins/transparent-v2/256/glass-star-lion.webp",
+        "path": "public/assets/profile/avatars/glass-star-lion/portrait-256.webp",
         "bytes": 30120
       },
       {
         "size": 512,
-        "path": "public/assets/skins/transparent-v2/512/glass-star-lion.webp",
+        "path": "public/assets/profile/avatars/glass-star-lion/portrait-512.webp",
         "bytes": 84670
       },
       {
         "size": 1024,
-        "path": "public/assets/skins/transparent-v2/1024/glass-star-lion.webp",
+        "path": "public/assets/profile/avatars/glass-star-lion/portrait-1024.webp",
         "bytes": 321108
       }
     ]

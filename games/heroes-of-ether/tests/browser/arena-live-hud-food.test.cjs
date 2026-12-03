@@ -9,7 +9,7 @@ const { createGameServer } = require("../../src/server/game-server");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { EventManager } = require("../../src/server/events/event-manager");
 const { Arena } = require("../../src/server/arena/arena-simulation");
-const E = require("../../src/server/events/easter-hunt");
+const E = require("../../src/server/events/easter-hunt/easter-hunt");
 const out = path.resolve(__dirname, "../../../../artifacts/compact-camera-20261101/browser-live");
 fs.mkdirSync(out, { recursive: true });
 (async () => {

@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),path=requir
 const {randomUUID}=require('node:crypto'),{temporary}=require('../temp');
 const {ProfileStore}=require('../../src/server/profiles/profile-store');
 const {EventManager}=require('../../src/server/events/event-manager');
-const E=require('../../src/server/events/easter-hunt'),L=require('../../src/server/events/lucky-week');
+const E=require('../../src/server/events/easter-hunt/easter-hunt'),L=require('../../src/server/events/lucky-week/lucky-week');
 const {recover}=require('../../src/server/profiles/profile-journal');
 const accrual=require('../../src/server/arena/mass-accrual');
 function freeze(value){if(value&&typeof value==='object'&&!Object.isFrozen(value)){

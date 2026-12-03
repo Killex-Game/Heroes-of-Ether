@@ -8,7 +8,7 @@ const { once } = require("node:events"),
 const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
   { createGameServer } = require("../../src/server/game-server"),
-  E = require("../../src/server/events/easter-hunt"),
+  E = require("../../src/server/events/easter-hunt/easter-hunt"),
   rules = require("../../public/shared/easter-rules");
 const out =
   process.env.EASTER_OUTPUT || path.resolve("../artifacts/easter-four-cards-20261027/browser");

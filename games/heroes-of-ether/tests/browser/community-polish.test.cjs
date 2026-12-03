@@ -4,7 +4,7 @@ const {ProfileStore}=require('../../src/server/profiles/profile-store'),{createG
 const engine=process.argv[2]||'chromium',out=process.env.KILLEX_TEST_ARTIFACTS||path.resolve(__dirname,'../../../../artifacts/news-medals-admin-20261114/polish-'+engine);
 fs.mkdirSync(out,{recursive:true});
 const now=()=>Date.UTC(2026,10,14,9),store=new ProfileStore({now}),events=new EventManager({now});
-events.apply('test','start',{eventId:require('../../src/server/events/black-friday').manifest.id,revision:0,requestId:randomUUID()});
+events.apply('test','start',{eventId:require('../../src/server/events/black-friday/black-friday').manifest.id,revision:0,requestId:randomUUID()});
 store.events=events;
 store.data.gameNews={version:1,revision:1,items:[{id:'long-news',title:'Большая статья',body:('События нашего мира: путешествия, приключения и новые открытия.\n\n').repeat(70),date:'2026-11-15',category:'news',visible:true,createdAt:now(),updatedAt:now()},{id:'short-news',title:'Короткая заметка',body:'Добро пожаловать в Эфир!',date:'2026-11-14',category:'news',visible:true,createdAt:now(),updatedAt:now()}]};
 const auth=store.open(),p=store.find(auth.token);

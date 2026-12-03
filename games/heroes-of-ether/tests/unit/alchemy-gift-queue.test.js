@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
-const {ProfileStore}=require('../../src/server/profiles/profile-store'),{GameGrants}=require('../../src/server/admin/game-grants'),alchemy=require('../../src/server/events/ether-alchemy');
+const {ProfileStore}=require('../../src/server/profiles/profile-store'),{GameGrants}=require('../../src/server/admin/game-grants'),alchemy=require('../../src/server/events/ether-alchemy/ether-alchemy');
 test('all sixteen gifted potions equip and consume once after an exhausted queue; delivery and inventory survive reload',t=>{
  const at=Date.UTC(2026,10,26),file=require('node:path').join(require('../temp').temporary(t,'potion-gifts'),'profiles.json');
  let store=new ProfileStore({filePath:file,now:()=>at});const user=store.open(),owner=store.find(user.token);

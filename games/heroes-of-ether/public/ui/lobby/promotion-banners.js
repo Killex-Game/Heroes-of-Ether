@@ -14,15 +14,15 @@
     node.replaceChildren(small, heading, copy);
   };
   const permanent = [
-    {id:"vip", name:"VIP", image:"assets/banners/vip.png", caption:"Золотое сияние и больше наград"},
-    {id:"premium", name:"Premium", image:"assets/banners/premium.webp", caption:"Аметистовое сияние и особые привилегии"},
+    {id:"vip", name:"VIP", image:"assets/accounts/vip-banner.png", caption:"Золотое сияние и больше наград"},
+    {id:"premium", name:"Premium", image:"assets/accounts/premium-banner.webp", caption:"Аметистовое сияние и особые привилегии"},
   ];
   function makeSlide({id, name, image, caption, icon, rewards}) {
     const slide = document.createElement("div"),
       copy = document.createElement("div");
     slide.className = "promo-slide";
     slide.dataset.tier = id;
-    slide.classList.toggle("promo-merchant", image === "assets/promotions/merchant-banner.webp");
+    slide.classList.toggle("promo-merchant", image === "assets/shop/promotions/merchant-banner.webp");
     slide.style.backgroundImage = 'url("'+image+'")';
     copy.className = "promo-slide-copy";
     label(copy, "Игровые продукты", name, caption);
@@ -73,7 +73,7 @@
       key = newKey; started = at;
       period = offers.length || promos.length ? 12000 : 120000;
       entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.priceQuote(p,profile).label,
-        image:"assets/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
+        image:"assets/shop/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
       product.replaceChildren(...entries.map(makeSlide));
       current = null;
     }
@@ -114,7 +114,7 @@
       product.click();
     }
   };
-  events.style.backgroundImage = 'url("assets/banners/pets.webp?art=20261124-lobby-pets")';
+  events.style.backgroundImage = 'url("assets/characters/pets/shop-banner.webp?art=20261124-lobby-pets")';
   label(events, "Предложения", "Питомцы", "Выбери верного друга для арены");
   const offers = document.querySelector(".promo-offers");
   if (offers) {

@@ -17,7 +17,7 @@ const targets = [
     if (!fs.existsSync(original)) fs.copyFileSync(source, original);
     const meta = await sharp(original).metadata();
     if (!meta.hasAlpha) throw Error('Missing transparency');
-    const output = `assets/regalia/daily/canonical-star-v2/greatness-${place}.webp`;
+    const output = `assets/profile/regalia/daily/canonical-star-v2/greatness-${place}.webp`;
     fs.mkdirSync(path.dirname(path.join(root,'public',output)),{recursive:true});
     await sharp(original).resize(256,256,{fit:'contain'}).webp({quality:94,alphaQuality:100}).toFile(path.join(root,'public',output));
     assets.push({place, source, output, sha256:crypto.createHash('sha256').update(fs.readFileSync(original)).digest('hex')});

@@ -1,6 +1,6 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict');
-const fixture=require('../helpers/black-friday-fixture'),B=require('../../src/server/events/black-friday');
+const fixture=require('../helpers/black-friday-fixture'),B=require('../../src/server/events/black-friday/black-friday');
 function seed(f){f.p().blackFriday={runs:{[f.run.id]:{tokens:100000,completedOrders:0,days:{},purchases:{},finalAt:null}}};}
 test('Case consumes new stages of 1/3/5/10/15 committed openings, awards once without account multipliers',()=>{
  const f=fixture();seed(f);f.p().account={...require('../../src/server/accounts/account-benefits').fresh(),vipUntil:f.now()+86400000,premiumUntil:f.now()+86400000};

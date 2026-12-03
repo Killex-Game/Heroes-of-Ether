@@ -1,9 +1,9 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict"), { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 const treasury = require("../../src/server/progression/treasury-capacity");
-const book = require("../../src/server/events/black-friday-orders");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 const HOUR = 3600000;
 const couponInput = f => ({ productId: "event:manya-coupon", confirmed: true, eventId: f.run.id, requestId: randomUUID() });
 const coupon = f => f.store.confirmMockPurchase(f.user.token, couponInput(f));

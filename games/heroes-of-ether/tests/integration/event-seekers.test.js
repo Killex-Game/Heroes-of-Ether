@@ -7,7 +7,7 @@ const test = require("node:test"),
   { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
-  E = require("../../src/server/events/easter-hunt"),
+  E = require("../../src/server/events/easter-hunt/easter-hunt"),
   R = require("../../src/server/rankings/event-leaderboards");
 const START = Date.UTC(2026, 9, 28, 10),
   HOUR = 3600000;
@@ -110,7 +110,10 @@ test("actual pickups only, all four kinds, summaries survive event end and reset
     [3, 3, 3, 3],
   );
   assert.equal(new Set(items.map((i) => i.itemId)).size, 4);
-  assert.ok(items.every((i) => i.image.startsWith("assets/events/easter-hunt/")));
+  const images=items.map(i=>i.image.split("?")[0]);
+  const eggImages=["ruby","sky","leaf"].map(id=>"assets/events/easter-hunt/egg-"+id+".webp");
+  assert.deepEqual(new Set(images),new Set([...eggImages,"assets/boosters/easter_egg/icon.webp"]));
+  for(const image of images)assert.ok(fs.statSync(path.join(__dirname,"../../public",image)).isFile());
   f.progress("lifeStarted", { lifeId: "two" });
   f.progress("lifeEnded", { lifeId: "two", reason: "burned", durationSeconds: 0 });
   assert.deepEqual(f.p().progress.lastLife.eventItems, []);

@@ -1,6 +1,6 @@
 "use strict";
-const easter = require("./easter-hunt");
-const blackFriday = require("./black-friday");
+const easter = require("./easter-hunt/easter-hunt");
+const blackFriday = require("./black-friday/black-friday");
 const { BoosterError } = require("../boosters/booster-catalog");
 
 const events = [
@@ -13,7 +13,7 @@ const events = [
   { id: blackFriday.manifest.id, title: blackFriday.manifest.title,
     banner: "assets/events/black-friday/banner.webp", pictures: blackFriday.albumPictures },
   { id: "joker-and-magician", title: "Джокер и Фокусник", banner: "assets/events/joker/map-banner.webp",
-    pictures: p => require("./joker-rewards").albumPictures(p) },
+    pictures: p => require("./joker-and-magician/joker-rewards").albumPictures(p) },
 ];
 const rewardPerPicture = 50;
 

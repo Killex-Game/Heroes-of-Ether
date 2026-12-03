@@ -1,8 +1,8 @@
 "use strict";
 const { randomUUID } = require("node:crypto"),
   fixture = require("./black-friday-fixture"),
-  B = require("../../src/server/events/black-friday"),
-  F = require("../../src/server/events/black-friday-chests"),
+  B = require("../../src/server/events/black-friday/black-friday"),
+  F = require("../../src/server/events/black-friday/black-friday-chests"),
   Q = require("../../src/server/progression/personal-quests"),
   C = require("../../src/server/clans/clan-chest-rewards");
 module.exports = function tokenChests(options = {}) {

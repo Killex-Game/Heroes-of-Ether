@@ -585,16 +585,16 @@
     })])));
   // Единый актуальный каталог портретов для всех поверхностей.
   function transparentSkin(skin) {
-    const directory = skin.portraitPack || (skin.tier === "premium" ? "premium-v2" : "transparent-v2");
+    const variant = skin.portraitPack === "starter-heroes-v2" ? "starter-revised" : skin.portraitPack ? "starter" : skin.tier === "premium" ? "premium" : "portrait";
     const variants = Object.freeze(
       Object.fromEntries(
         [64, 128, 256, 512, 1024].map((size) => [
           size,
-          `assets/skins/${directory}/${size}/${skin.id}.webp?art=${skin.id === "vip-3" ? "20261128-prince-eyes" : skin.id === "premium-2" ? "20261123-selected-portraits" : skin.tier === "vip" ? "20261122-canon16" : ["vip-1", "vip-3"].includes(skin.id) ? "20261122c" : "20261122b"}`,
+          `assets/profile/avatars/${skin.id}/${variant}-${size}.webp?art=${skin.id === "vip-3" ? "20261128-prince-eyes" : skin.id === "premium-2" ? "20261123-selected-portraits" : skin.tier === "vip" ? "20261122-canon16" : ["vip-1", "vip-3"].includes(skin.id) ? "20261122c" : "20261122b"}`,
         ]),
       ),
     );
-    return Object.freeze({ ...skin, file: `${directory}/256/${skin.id}.webp`, variants, arena: variants[1024] });
+    return Object.freeze({ ...skin, file: `${skin.portraitPack || (skin.tier === "premium" ? "premium-v2" : "transparent-v2")}/256/${skin.id}.webp`, variants, arena: variants[1024] });
   }
   const skins = Object.freeze(
     [
@@ -646,7 +646,7 @@
           Object.fromEntries(
             [64, 128, 256, 512, 1024].map((size) => [
               size,
-              "assets/skins/collections-v1/" + size + "/" + m.id + ".webp?v=" + (["desert-cat", "grove-faun"].includes(m.id) ? "20261123-selected-portraits" : "20261122-canon16"),
+              "assets/profile/avatars/" + m.id + "/collection-" + size + ".webp?v=" + (["desert-cat", "grove-faun"].includes(m.id) ? "20261123-selected-portraits" : "20261122-canon16"),
             ]),
           ),
         );
@@ -659,7 +659,7 @@
     ["gift-winged-guardianess", "Крылатая хранительница"],
   ].map(([id, name]) => {
     const variants = Object.freeze(Object.fromEntries([64, 128, 256, 512, 1024]
-      .map(size => [size, `assets/skins/owner-gifts-v1/${size}/${id}.webp?art=${id === "gift-winged-guardian" ? "20261123-guardian-neck" : "20261123-interface-art"}`])));
+      .map(size => [size, `assets/profile/avatars/${id}/gift-${size}.webp?art=${id === "gift-winged-guardian" ? "20261123-guardian-neck" : "20261123-interface-art"}`])));
     return Object.freeze({ id, name, ownerGift: true, variants, arena: variants[1024] });
   }));
   const allSkins = Object.freeze([...skins, ...accountSkins, ...themeSkins, ...collectionSkins, ...ownerGiftSkins]);

@@ -12,8 +12,8 @@ async function main() {
   try {
     const page = await browser.newPage();
     for (const id of ids) {
-      const source = `public/assets/emotes/pets-v1/${id}.webp`;
-      const output = `public/assets/emotes/pets-motion-v2/${id}.png`;
+      const source = `public/assets/chat/emotes/pets-v1/${id}.webp`;
+      const output = `public/assets/chat/emotes/pets-motion-v2/${id}.png`;
       const original = fs.readFileSync(path.join(game, source));
       const encoded = await page.evaluate(async src => {
         const image = new Image(); image.src = src; await image.decode();

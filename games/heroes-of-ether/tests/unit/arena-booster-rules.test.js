@@ -5,7 +5,7 @@ const { Arena, radiusForMass } = require("../../src/server/arena/arena-simulatio
 const { BOOSTERS, publicCatalog } = require("../../src/server/boosters/booster-catalog");
 const { catalogFor, catalogUpdate, fields } = require("../../src/server/boosters/arena-booster-rules");
 const { validateCombination, defaults } = require("../../src/server/runtime/game-mechanics");
-const { JokerBattle } = require("../../src/server/events/joker-battle");
+const { JokerBattle } = require("../../src/server/events/joker-and-magician/joker-battle");
 const { rotation } = require("../../src/server/shop/studio-items");
 
 const overrides = {

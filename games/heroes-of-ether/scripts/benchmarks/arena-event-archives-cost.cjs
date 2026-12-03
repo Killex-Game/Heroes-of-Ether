@@ -6,7 +6,7 @@ crypto.randomInt=(min,max)=>{if(max===undefined){max=min;min=0;}randomSeed=(Math
 const file=require.resolve('../../src/server/profiles/profile-store'),old=new Module(file,module);
 old.filename=file;old.paths=Module._nodeModulePaths(path.dirname(file));old._compile(fs.readFileSync(process.env.BASELINE_STORE,'utf8'),file);
 const stores=[old.exports.ProfileStore,require(file).ProfileStore],{EventManager}=require('../../src/server/events/event-manager');
-const E=require('../../src/server/events/easter-hunt'),L=require('../../src/server/events/lucky-week');
+const E=require('../../src/server/events/easter-hunt/easter-hunt'),L=require('../../src/server/events/lucky-week/lucky-week');
 const at=Date.parse('2026-11-24T09:00:00Z'),seed=new stores[1]({now:()=>at}),events=new EventManager({now:()=>at});seed.events=events;
 events.apply('fixture','start',{eventId:E.manifest.id,revision:events.data.revision,requestId:crypto.randomUUID()});
 const users=Array.from({length:30},()=>seed.open()),run=E.runAt(events,at);

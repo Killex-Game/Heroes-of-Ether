@@ -1,8 +1,8 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
-const book = require("../../src/server/events/black-friday-orders");
-const B = require("../../src/server/events/black-friday");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
+const B = require("../../src/server/events/black-friday/black-friday");
 const fixture = require("../helpers/black-friday-fixture");
 
 function oneOrder(tier, template, progress = 0, legacy = false) {

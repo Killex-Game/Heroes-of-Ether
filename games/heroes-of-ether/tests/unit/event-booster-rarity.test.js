@@ -3,7 +3,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID
 const {BOOSTERS,publicCatalog,boosterRarity}=require('../../src/server/boosters/booster-catalog');
 const Q=require('../../src/server/progression/personal-quests');
 const {ProfileStore}=require('../../src/server/profiles/profile-store');
-const orders=require('../../src/server/events/black-friday-orders');
+const orders=require('../../src/server/events/black-friday/black-friday-orders');
 test('current and future event categories are rare; event acquisition remains restricted',()=>{
  assert.equal(boosterRarity({tier:'event',id:'future-event-item'}),'rare');
  const items=publicCatalog().items;

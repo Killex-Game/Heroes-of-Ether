@@ -7,7 +7,7 @@ const fs = require("node:fs"),
 const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { createGameServer } = require("../../src/server/game-server"),
   daily = require("../../src/server/rankings/daily-leaderboards"),
-  lucky = require("../../src/server/events/lucky-week");
+  lucky = require("../../src/server/events/lucky-week/lucky-week");
 const artifacts = path.resolve(__dirname, "../../../../artifacts/daily-top-notice-20261024/browser");
 fs.mkdirSync(artifacts, { recursive: true });
 let at = Date.parse("2026-10-21T20:59:00Z"),

@@ -157,70 +157,70 @@
     "id": "novice-offer",
     "prompt": "Single isolated inventory icon for a title celebration offer in original fantasy game Heroes of Ether: cheerful blue and yellow, small explorer canvas backpack with a compass. A beautiful tangible container, polished hand-painted cartoon fantasy style, round soft forms, warm dimensional lighting, concise readable silhouette, three-quarter front view, centered full object, rich but restrained detail. No characters, no coins outside, no texts, no numbers, no medal or achievement frame, transparent background.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-92c3cccf-4769-4088-9b54-d1ffeef1d300.png",
-    "dest": "public/assets/title-offers/v1/novice.webp",
+    "dest": "public/assets/shop/title-offers/novice.webp",
     "sha256": "1fb89c3a219b530c5cf7c0af4290a587ae4b1014cf3d7a06542b3e867db65f7b"
   },
   {
     "id": "experienced-offer",
     "prompt": "Single isolated inventory icon for a title celebration offer in original fantasy game Heroes of Ether: azure and silver, leather travel satchel with a compass clasp. A beautiful tangible container, polished hand-painted cartoon fantasy style, round soft forms, warm dimensional lighting, concise readable silhouette, three-quarter front view, centered full object, rich but restrained detail. No characters, no coins outside, no texts, no numbers, no medal or achievement frame, transparent background.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-bb6463d2-0573-43c1-9ef2-c60726be3dc8.png",
-    "dest": "public/assets/title-offers/v1/experienced.webp",
+    "dest": "public/assets/shop/title-offers/experienced.webp",
     "sha256": "d6071ce7f14f8e76a49c017fbc3e588e299f8dc3b87a53de823d98d2dcd1dffb"
   },
   {
     "id": "expert-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: sapphire blue and gold, elegant book-shaped gift case. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-dee7fb9b-f56c-484b-b142-b22e4a4a30a8.png",
-    "dest": "public/assets/title-offers/v1/expert.webp",
+    "dest": "public/assets/shop/title-offers/expert.webp",
     "sha256": "17b4149a5398bfc53580fde9f7d5fea1b6f57769a9def8f8f23c3f3f3f026be9"
   },
   {
     "id": "sage-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: teal and silver, rounded scroll case with a crescent clasp. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-4c97fef8-4197-409d-8810-b1a42ff22898.png",
-    "dest": "public/assets/title-offers/v1/sage.webp",
+    "dest": "public/assets/shop/title-offers/sage.webp",
     "sha256": "5e1aad28dd42aa337ae85159d66ae96661a940e209cbdee4a5557f86ae8a3b4f"
   },
   {
     "id": "master-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: burgundy and brass, master craftsman tool chest with elegant gold clasps. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-21bf7d6c-449e-4c66-8de0-7dd900eaaad9.png",
-    "dest": "public/assets/title-offers/v1/master.webp",
+    "dest": "public/assets/shop/title-offers/master.webp",
     "sha256": "142bff894ca5d6a8d55c82b0bd9e9e31cd047ec8509ed474bacfeed4ab314991"
   },
   {
     "id": "pro-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: emerald and gold, polished treasure casket with an emerald clasp. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-4781fb29-061f-4de9-949b-bf5b96c81737.png",
-    "dest": "public/assets/title-offers/v1/pro.webp",
+    "dest": "public/assets/shop/title-offers/pro.webp",
     "sha256": "1b3b2c5f454e0bd99e9ad2d7cb4f11e210fbc1fe2c1667ad62653211ec96a475"
   },
   {
     "id": "prince-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: ivory and sapphire gold, elegant rounded princely gift chest. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-172f0c4f-0cb3-48c4-998d-a1426eb0830d.png",
-    "dest": "public/assets/title-offers/v1/prince.webp",
+    "dest": "public/assets/shop/title-offers/prince.webp",
     "sha256": "d423e6aa546a81671a8cbd7b412a3969e7b150510b1a453d26495e2a0b7cc80e"
   },
   {
     "id": "king-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: ruby and royal blue gold, regal treasure chest with ruby clasps. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-06f8ed6b-0368-4e06-a795-69bcee5fb8dc.png",
-    "dest": "public/assets/title-offers/v1/king.webp",
+    "dest": "public/assets/shop/title-offers/king.webp",
     "sha256": "6fb05f7f973ea3d8609d863e083a65ae0dcac5fb4a6890b149809c52f59d89ab"
   },
   {
     "id": "emperor-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: crimson velvet and gold, imperial jewel case with black onyx lock. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-48aee847-df78-476b-aabc-2b54a6e7c2bb.png",
-    "dest": "public/assets/title-offers/v1/emperor.webp",
+    "dest": "public/assets/shop/title-offers/emperor.webp",
     "sha256": "a6f49821330adcbfe1ed31288e1d1c77fc14d9034bdff4988c1a9cc45c5b59be"
   },
   {
     "id": "boss-offer",
     "prompt": "One isolated reward offer icon for original fantasy game Heroes of Ether: champagne gold and azure, heroic crystal coffer with radiant amber star clasp. Tangible closed container in polished hand-painted cartoon fantasy style, softly rounded forms, bright readable silhouette, dimensional warm illumination, three-quarter front view, full object with transparent margin. No character, text, letters, numbers, coins outside, medal border or achievement badge.",
     "source": "C:\\Users\\semen\\.codex\\generated_images\\01a14abe-e850-7ca1-be9b-f32a856dbaba\\exec-c0b43ace-4910-495c-b91b-00f75366b93b.png",
-    "dest": "public/assets/title-offers/v1/boss.webp",
+    "dest": "public/assets/shop/title-offers/boss.webp",
     "sha256": "4cd921197c535821d6d8b526a6bc30cb31d6fec0a18e358a2ab0f4528f44c9f9"
   },
   {

@@ -3,8 +3,8 @@ const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
 const Q = require("../../src/server/progression/personal-quests");
-const B = require("../../src/server/events/black-friday");
-const book = require("../../src/server/events/black-friday-orders");
+const B = require("../../src/server/events/black-friday/black-friday");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 const { Arena } = require("../../src/server/arena/arena-simulation");
 const { ArenaHazards } = require("../../src/server/arena/arena-hazards");
 

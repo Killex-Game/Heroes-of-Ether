@@ -13,7 +13,7 @@
         "flight_speed": 100
       },
       "missing": [],
-      "icon": "assets/boosters/png/freeze.png"
+      "icon": "assets/boosters/freeze/icon.png"
     },
     {
       "id": "colorful_shield",
@@ -27,7 +27,7 @@
       "missing": [
         "Взаимодействие щита с уже действующими негативными эффектами."
       ],
-      "icon": "assets/boosters/png/colorful_shield.png"
+      "icon": "assets/boosters/colorful_shield/icon.png"
     },
     {
       "id": "hook",
@@ -41,7 +41,7 @@
         "pull_seconds": 1
       },
       "missing": [],
-      "icon": "assets/boosters/png/hook.png"
+      "icon": "assets/boosters/hook/icon.png"
     },
     {
       "id": "ice_cream",
@@ -52,7 +52,7 @@
         "mass_gain": 200
       },
       "missing": [],
-      "icon": "assets/boosters/png/ice_cream.png"
+      "icon": "assets/boosters/ice_cream/icon.png"
     },
     {
       "id": "candy",
@@ -63,7 +63,7 @@
         "mass_gain": 150
       },
       "missing": [],
-      "icon": "assets/boosters/png/candy.png"
+      "icon": "assets/boosters/candy/icon.png"
     },
     {
       "id": "rocket",
@@ -76,7 +76,7 @@
         "min_hit_mass": 20
       },
       "missing": [],
-      "icon": "assets/boosters/png/rocket.png"
+      "icon": "assets/boosters/rocket/icon.png"
     },
     {
       "id": "glove",
@@ -89,7 +89,7 @@
       "missing": [
         "Расстояние и скорость отталкивания."
       ],
-      "icon": "assets/boosters/png/glove.png"
+      "icon": "assets/boosters/glove/icon.png"
     },
     {
       "id": "web",
@@ -103,7 +103,7 @@
         "hits_in_flight": true
       },
       "missing": [],
-      "icon": "assets/boosters/png/web.png"
+      "icon": "assets/boosters/web/icon.png"
     },
     {
       "id": "sphere",
@@ -115,7 +115,7 @@
         "duration_seconds": 30
       },
       "missing": [],
-      "icon": "assets/boosters/png/sphere.png"
+      "icon": "assets/boosters/sphere/icon.png"
     },
     {
       "id": "poison",
@@ -132,7 +132,7 @@
         "max_distance": 200
       },
       "missing": [],
-      "icon": "assets/boosters/png/poison.png"
+      "icon": "assets/boosters/poison/icon.png"
     },
     {
       "id": "donut",
@@ -143,7 +143,7 @@
         "mass_gain": 500
       },
       "missing": [],
-      "icon": "assets/boosters/png/donut.png"
+      "icon": "assets/boosters/donut/icon.png"
     },
     {
       "id": "speed",
@@ -155,7 +155,7 @@
         "duration_seconds": 15
       },
       "missing": [],
-      "icon": "assets/boosters/png/speed.png"
+      "icon": "assets/boosters/speed/icon.png"
     },
     {
       "id": "mine",
@@ -170,7 +170,7 @@
         "hits_in_flight": true
       },
       "missing": [],
-      "icon": "assets/boosters/png/mine.png"
+      "icon": "assets/boosters/mine/icon.png"
     },
     {
       "id": "lock",
@@ -184,7 +184,7 @@
       "missing": [
         "Длительность запрета поглощения."
       ],
-      "icon": "assets/boosters/png/lock.png"
+      "icon": "assets/boosters/lock/icon.png"
     },
     {
       "id": "harpoon",
@@ -200,7 +200,7 @@
         "pull_seconds": 1
       },
       "missing": [],
-      "icon": "assets/boosters/png/harpoon.png"
+      "icon": "assets/boosters/harpoon/icon.png"
     },
     {
       "id": "axe",
@@ -214,7 +214,7 @@
         "max_distance": 400
       },
       "missing": [],
-      "icon": "assets/boosters/png/axe.png"
+      "icon": "assets/boosters/axe/icon.png"
     },
     {
       "id": "stone",
@@ -227,7 +227,7 @@
         "flight_can_trigger": true
       },
       "missing": [],
-      "icon": "assets/boosters/png/stone.png"
+      "icon": "assets/boosters/stone/icon.png"
     },
     {
       "id": "meat",
@@ -238,7 +238,7 @@
         "mass_gain": 700
       },
       "missing": [],
-      "icon": "assets/boosters/png/meat.png"
+      "icon": "assets/boosters/meat/icon.png"
     },
     {
       "id": "knuckles",
@@ -253,7 +253,7 @@
         "max_distance": 400
       },
       "missing": [],
-      "icon": "assets/boosters/png/knuckles.png"
+      "icon": "assets/boosters/knuckles/icon.png"
     },
     {
       "id": "golden_shield",
@@ -266,7 +266,7 @@
         "speed_increase_percent": 20
       },
       "missing": [],
-      "icon": "assets/boosters/png/golden_shield.png"
+      "icon": "assets/boosters/golden_shield/icon.png"
     },
     {
       "id": "mega_poison",
@@ -283,7 +283,7 @@
         "max_distance": 400
       },
       "missing": [],
-      "icon": "assets/boosters/png/mega_poison.png"
+      "icon": "assets/boosters/mega_poison/icon.png"
     },
     {
       "id": "sponge",
@@ -297,7 +297,7 @@
       "missing": [
         "Длительность и порядок соединения частей."
       ],
-      "icon": "assets/boosters/png/sponge.png"
+      "icon": "assets/boosters/sponge/icon.png"
     }
   ],
   "tiers": {

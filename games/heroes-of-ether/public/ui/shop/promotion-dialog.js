@@ -10,7 +10,7 @@
   const isClanBundle = offer => offer.weekendId === "promotion:weekend:23" && offer.rewards?.length === 7 &&
     Object.entries(window.KillexWeekendProducts.get("promotion:weekend:23").exactBoosters)
       .every(([id,amount])=>offer.exactBoosters?.[id]===amount);
-  const clanBundleIcon = "assets/boosters/bundles-v1/256/clan.webp?art=20261123-interface-art";
+  const clanBundleIcon = "assets/shop/booster-bundles/clan/256.webp?art=20261123-interface-art";
   function rewards(offer) {
     if (isClanBundle(offer)) return [{id:"clan",name:"Клановые бустеры*",icon:clanBundleIcon,
       note:"*По 200 штук каждого кланового бустера"}];
@@ -21,7 +21,7 @@
     }));
     for (const [id, label] of [["common","Обычные бустеры"],["advanced","Улучшенные бустеры"],["rare","Редкие бустеры"]]) {
       if (offer.boosters[id]) items.push({id, name:label, amount:offer.boosters[id],
-        icon:"assets/boosters/bundles-v1/256/"+id+".webp", note:"Случайный набор"});
+        icon:"assets/shop/booster-bundles/"+id+"/256.webp", note:"Случайный набор"});
     }
     if (offer.vipMs) items.push({id:"vip",name:"VIP",amount:offer.vipMs/86400000,
       unit:"дня",icon:"assets/accounts/vip.png?art=20261123-interface-art"});
@@ -145,9 +145,9 @@
         row.dataset.rewardId = item.id;
         const art = el("div", "promotion-reward-art"), image = el("img");
         image.src = window.KillexArtRevision.url(item.icon); image.alt = ""; image.width = image.height = 88;
-        if (item.icon.startsWith("assets/boosters/bundles-v1/256/"))
+        if (item.icon.startsWith("assets/shop/booster-bundles/"))
           image.srcset = (item.id === "clan" ? [256,512] : [128,256,512]).map((size,index) =>
-            item.icon.replace("/256/", "/"+size+"/")+" "+(2**index)+"x").join(", ");
+            item.icon.replace("/256.webp", "/"+size+".webp")+" "+(2**index)+"x").join(", ");
         art.append(image);
         row.append(art);
         if (Number.isFinite(item.amount)) row.append(el("strong", "promotion-amount", number(item.amount) + (item.unit ? " " + item.unit : "")));

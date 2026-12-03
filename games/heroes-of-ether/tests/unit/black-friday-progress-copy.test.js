@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
-const book = require("../../src/server/events/black-friday-orders");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 function freeze(value) {
   if (value && typeof value === "object" && !Object.isFrozen(value)) {
     Object.freeze(value);
@@ -74,7 +74,7 @@ test("economy progress uses an isolated counter without copying unrelated order 
 
 test("arena progress shares archived event data and preserves the previous published book", () => {
   const fixture = require("../helpers/black-friday-fixture");
-  const B = require("../../src/server/events/black-friday");
+  const B = require("../../src/server/events/black-friday/black-friday");
   const f = fixture();
   f.p().wallet.bucks = 100;
   f.act("exchange", "bucks");
@@ -115,6 +115,6 @@ test("arena level reward isolates frozen books and claims, with and without Many
     const earned = f.view().tokens;
     f.progress({ type: "lifeEnded", lifeId: "level-book-life", durationSeconds: 60, reason: "exit" });
     assert.equal(f.view().tokens, earned);
-    require("../../src/server/events/black-friday").validate(f.p());
+    require("../../src/server/events/black-friday/black-friday").validate(f.p());
   }
 });

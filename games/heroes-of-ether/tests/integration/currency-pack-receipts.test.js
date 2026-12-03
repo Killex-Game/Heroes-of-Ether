@@ -7,7 +7,7 @@ const fixture = require("../helpers/black-friday-fixture");
 const { temporary } = require("../temp");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { recover } = require("../../src/server/profiles/profile-journal");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 const transactions = require("../../src/server/profiles/transaction-history");
 const catalog = require("../../public/shared/virtual-product-catalog");
 const order = (id, extra = {}) => ({

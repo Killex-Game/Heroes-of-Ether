@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert/strict");
 const fixture = require("../helpers/black-friday-fixture");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 
 test("token purchases debit new prices, return exact booster draws, retry old receipts without granting again", () => {
   const f = fixture();
@@ -10,7 +10,7 @@ test("token purchases debit new prices, return exact booster draws, retry old re
   let first;
   // Advancing a purchase order must retain the newly drawn reward receipt.
   fixture.forceOrder(f.p().blackFriday.runs[f.run.id].days[B.day(f.now())],
-    require("../../src/server/events/black-friday-orders").templates.findIndex(t => t.metric === "purchasedBoosters"));
+    require("../../src/server/events/black-friday/black-friday-orders").templates.findIndex(t => t.metric === "purchasedBoosters"));
   for (const [id, count, price] of [["common",30,10],["advanced",25,15],["rare",20,20],["clan",15,25]]) {
     const input=f.input("buy",id), before=structuredClone(f.p()), random=n=> (count % n);
     const result=B.mutate(f.store,f.user.token,input,random);

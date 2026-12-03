@@ -1,7 +1,7 @@
 "use strict";
 // Private, bounded projection. Never build treasury, achievement or shop catalogues here.
 const quests = require("./personal-quests");
-const friday = require("../events/black-friday");
+const friday = require("../events/black-friday/black-friday");
 const definitions = new Map(quests.CATALOG.map(q => [q.id, q]));
 const value = { large: 3, medium: 2, small: 1 };
 function select(rows) {

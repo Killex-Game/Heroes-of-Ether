@@ -5,7 +5,7 @@ const { BOOSTERS, BoosterError } = require("../boosters/booster-catalog");
 const accounts = require("../accounts/account-benefits");
 const lite = require("../accounts/lite-account");
 const R = require("../../../public/shared/roulette-rules");
-const friday = require("../events/black-friday");
+const friday = require("../events/black-friday/black-friday");
 // Старые составы нужны для проверки сохранённых выигрышей и безопасного повтора запроса.
 // Новые колёса и новые списания всегда используют текущую версию правил.
 const legacyRules = {
@@ -388,7 +388,7 @@ function mutate(store, token, input, randomInt = crypto.randomInt) {
         else if (["coins", "crystals"].includes(reward.category))
           p.wallet[reward.category] = add(p.wallet[reward.category], reward.amount);
         else p.inventory[reward.boosterId] = add(p.inventory[reward.boosterId] || 0, reward.amount);
-        require("../events/lucky-week").spin(p, store.events, reward, at);
+        require("../events/lucky-week/lucky-week").spin(p, store.events, reward, at);
         friday.activity(p, store.events, { rouletteSpins: 1 }, at);
         spins.push({ offer: { ...offer, slots: offer.slots.map(archivedReward) }, index });
       }

@@ -32,7 +32,7 @@ ID boss соответствует файлу boss_of_bosses. Медали по�
 Он не импортируется в public. Исходные обзор и метаданные архива оставлены без изменений.
 
 18 октября добавлен отдельный Торт из sferorumiya_cake_warheads_v1.zip:
-public/assets/boosters/png/cake.png (1254×1254, оригинал без изменений).
+public/assets/boosters/cake/icon.png (1254×1254, оригинал без изменений).
 ZIP обрезан и не имеет центрального каталога. Первый файл cake.png извлечён
 по локальному заголовку с проверкой CRC32 и PNG IEND. Данные warheads.png
 оборваны (unexpected end of file); прежний SVG Боеголовок сохранён до получения

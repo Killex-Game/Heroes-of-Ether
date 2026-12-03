@@ -8,7 +8,7 @@ const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
   { Arena } = require("../../src/server/arena/arena-simulation"),
-  E = require("../../src/server/events/easter-hunt");
+  E = require("../../src/server/events/easter-hunt/easter-hunt");
 test("обмен всех повторов HTTP: серверный остаток, параллельный повтор, отказ записи и чужой запуск", async (t) => {
   const now = Date.UTC(2026, 9, 27, 12),
     profiles = new ProfileStore({ now: () => now }),

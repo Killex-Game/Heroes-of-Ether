@@ -1,8 +1,8 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
-const book = require("../../src/server/events/black-friday-orders");
+const book = require("../../src/server/events/black-friday/black-friday-orders");
 const fixture = require("../helpers/black-friday-fixture");
-const B = require("../../src/server/events/black-friday");
+const B = require("../../src/server/events/black-friday/black-friday");
 
 test("initial order inspection is deterministic after cache churn and never shares writable books", () => {
   const p = { id: "cached-orders" }, expected = book.daily(p, {}, 20770, 1000);

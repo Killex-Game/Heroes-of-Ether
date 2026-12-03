@@ -8,7 +8,7 @@ const fs = require("node:fs"),
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
-  E = require("../../src/server/events/easter-hunt");
+  E = require("../../src/server/events/easter-hunt/easter-hunt");
 const out =
   process.env.EASTER_OUTPUT ||
   path.resolve(__dirname, "../../../../artifacts/event-presentation-20261027/browser");

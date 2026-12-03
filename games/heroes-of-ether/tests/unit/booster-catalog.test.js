@@ -71,8 +71,7 @@ test("Подготовка не запускает таймер до успеш�
   assert.equal(a.boosterItemReadyAt.hook, 5500);
 });
 test("Карточки сохраняют правила каталога; действующие изображения доступны", () => {
-  const directory = path.join(__dirname, "../../public/assets/boosters");
-  const source = readCatalog(path.join(directory, "catalog.html"));
+  const source = readCatalog(path.join(__dirname, "../../design/references/booster-catalog.html"));
   // Исходный лист рисунков хранит старые подписи; утверждённый баланс живёт в JSON.
   const revisedEffects = {
     stone: "Вызывает головокружение на 5 секунд: движение становится спутанным, арена покачивается. После приземления действует и на владельца. Повтор продлевает головокружение.",
@@ -96,7 +95,7 @@ test("Карточки сохраняют правила каталога; де�
       assert.equal(BOOSTERS.get(item.id).durationMs, item.id === 'stone' ? 5000 : item.params.immobilize_seconds * 1000);
     }
     const iconPath = actual.icon.split("?")[0];
-    assert.equal(iconPath, `assets/boosters/png/${item.id}.png`);
+    assert.equal(iconPath, `assets/boosters/${item.id}/icon.png`);
     const png = fs.readFileSync(path.join(__dirname, "../../public", iconPath));
     assert.equal(png.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", item.id);
   }

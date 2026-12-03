@@ -61,7 +61,7 @@ function validate(data, keys, previousAdmin) {
     if (a?.studioAccessories !== previousAdmin?.studioAccessories)
       require("./studio-accessories").validate(a?.studioAccessories);
     if (a?.studioRecipes !== previousAdmin?.studioRecipes)
-      require("../events/alchemy-recipes").validate(a.studioRecipes);
+      require("../events/ether-alchemy/alchemy-recipes").validate(a.studioRecipes);
     if (
       !a ||
       a.version !== 1 ||

@@ -14,7 +14,7 @@ async function main() {
   await sharp(warheads)
     .resize(256, 256, { fit: "contain", background: "#00000000" })
     .png()
-    .toFile(path.join(root, "public/assets/boosters/png/warheads.png"));
+    .toFile(path.join(root, "public/assets/boosters/warheads/icon.png"));
   console.log("Боеголовки экспортированы.");
 }
 main().catch((e) => {

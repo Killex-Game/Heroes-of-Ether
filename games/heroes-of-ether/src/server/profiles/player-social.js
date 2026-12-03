@@ -323,8 +323,8 @@ function mutate(store, token, input, batch) {
         (h, index) => index < 20 || h.at + GIFT_SHOWCASE_MS > at,
       );
       require("../clans/daily-quests/service").gift(world, sender, at);
-      require("../events/black-friday").activity(sender, store.events, { giftsGiven: 1 }, at);
-      require("../events/black-friday").activity(target, store.events, { giftsReceived: 1 }, at);
+      require("../events/black-friday/black-friday").activity(sender, store.events, { giftsGiven: 1 }, at);
+      require("../events/black-friday/black-friday").activity(target, store.events, { giftsReceived: 1 }, at);
       if (sender.id !== target.id) {
         sender.activity.values.generous++;
         target.activity.values.needed++;

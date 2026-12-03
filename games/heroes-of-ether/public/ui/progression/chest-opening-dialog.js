@@ -10,7 +10,7 @@
   const number = (n) => n.toLocaleString("ru-RU");
   const dayForms = new Intl.PluralRules("ru");
   const special = {
-    secret: {chestName:"Секретный сундук", sourceName:"Обменник", theme:"secret", icon:"assets/exchange/portrait-v1/secret.webp?art=20261128-secret"},
+    secret: {chestName:"Секретный сундук", sourceName:"Обменник", theme:"secret", icon:"assets/shop/exchange/portrait-v1/secret.webp?art=20261128-secret"},
     joker: {chestName:"Сундук беглецов", sourceName:"Джокер и Фокусник", theme:"joker", icon:"assets/events/joker/chest.webp"}
   };
   class ChestUI {
@@ -398,7 +398,7 @@
         cell.firstElementChild.alt = "";
       }
       if (!r.slots && r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
-      if (r.scratchPacks) add("Скретч-набор", "assets/boosters/event-specials/magician_card.webp", r.scratchPacks);
+      if (r.scratchPacks) add("Скретч-набор", "assets/boosters/magician_card/icon.webp", r.scratchPacks);
       if (!r.slots && r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
       if (r.tickets) add("Билеты рулетки", "assets/roulette/ticket-v2.webp?art=20261123-interface-art", r.tickets);
       if (r.fridayTokens)

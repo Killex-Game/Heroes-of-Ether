@@ -56,7 +56,7 @@
           name: board.title + " - " + (index + 1) + " место",
           description:
             "За " + (index + 1) + " место в рейтинге «" + board.name + "» по итогам дня.",
-          image: "assets/regalia/daily/" +
+          image: "assets/profile/regalia/daily/" +
             (board.medal === "greatness" && index > 0 ? "canonical-star-v2/" : "") +
             (board.medalArt || board.medal) + "-" + (index + 1) + ".webp?art=20261123-interface-art",
           prize,

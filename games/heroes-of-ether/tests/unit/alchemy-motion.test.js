@@ -2,7 +2,7 @@
 const test = require("node:test"), assert = require("node:assert/strict"), fs = require("node:fs"), path = require("node:path"), vm = require("node:vm");
 function fixture() {
   const callbacks = new Map(), window = { KillexAlchemyRules: {} }, document = { hidden: false }; let serial = 0;
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../public/ui/progression/ether-alchemy.js"), "utf8"), {
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../public/ui/events/ether-alchemy/ether-alchemy.js"), "utf8"), {
     window, document, requestAnimationFrame(fn) { callbacks.set(++serial, fn); return serial; }, cancelAnimationFrame(id) { callbacks.delete(id); },
   });
   const ui = Object.create(window.KillexAlchemyUI.prototype);

@@ -1,7 +1,7 @@
 "use strict";
 const test=require("node:test"),assert=require("node:assert/strict");
-const {JokerEvent}=require("../../src/server/events/joker-event");
-const {JokerBattle}=require("../../src/server/events/joker-battle");
+const {JokerEvent}=require("../../src/server/events/joker-and-magician/joker-event");
+const {JokerBattle}=require("../../src/server/events/joker-and-magician/joker-battle");
 test("Joker allows ordinary controls and stops accepting input when a player becomes blocked", t => {
   const { EventEmitter } = require("node:events");
   const { ProfileStore } = require("../../src/server/profiles/profile-store");
@@ -88,14 +88,14 @@ test("Joker shares the arena skin and VIP or Premium name color on every part th
   }finally{service.close();}
 });
 test("T is visible for everyone and supplies the standard two minutes with VIP",()=>{
-  const abilities=require("../../src/server/events/joker-abilities");
+  const abilities=require("../../src/server/events/joker-and-magician/joker-abilities");
   for(const [account,unlocked,count] of [[{},false,0],[{premiumUntil:10000},false,0],[{vipUntil:10000},true,120]]){
     const p=new JokerBattle([{id:"p"}],1000).players[0];abilities.start(p,{id:"p",level:2,account},1000);
     const slot=abilities.specialSlots(p,1000).find(s=>s.key==="T");assert.equal(slot.unlocked,unlocked);assert.equal(slot.count,count);
   }
 });
 test("tamer gems use Moscow days and the same three award tiers as Easter",()=>{
-  const rankings=require("../../src/server/rankings/event-leaderboards"), rewards=require("../../src/server/events/joker-rewards");
+  const rankings=require("../../src/server/rankings/event-leaderboards"), rewards=require("../../src/server/events/joker-and-magician/joker-rewards");
   const at=Date.UTC(2026,10,30,20,59), day=rankings.dayAt(at),run={id:"r",startsAt:at-3600000,manifest:{contentPack:"joker-v1"}};
   const p={id:"p",joker:{runs:{r:{earned:11,wins:2,gems:0,boostUntil:0}},lastWin:{runId:"r",at:at-1,gems:5},packs:0}};
   assert.equal(rankings.leaders({profiles:{p}},run,day)[0].score,11);
@@ -136,7 +136,7 @@ test("3001 simultaneous entrants get isolated parties of fifteen and a room-loca
 });
 test("one payment persists until a destination is chosen and retries after opening return the same loot",()=>{
   const {ProfileStore}=require("../../src/server/profiles/profile-store");
-  const {mutate,privateView}=require("../../src/server/events/joker-rewards");
+  const {mutate,privateView}=require("../../src/server/events/joker-and-magician/joker-rewards");
   const {randomUUID}=require("node:crypto");
   const store=new ProfileStore({persist:false}),{token}=store.open(),at=Date.now();
   const act=(action,args={},requestId=randomUUID(),run="r")=>mutate(store,token,{action,requestId,...args},run,at);

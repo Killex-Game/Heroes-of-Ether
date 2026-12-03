@@ -18,7 +18,7 @@ const hash = (file) => crypto.createHash("sha256").update(fs.readFileSync(file))
       throw Error(item.id + ": expected square transparent original");
     const outputs = [];
     for (const size of [64, 128, 256, 512, 1024]) {
-      const relative = "assets/skins/premium-v2/" + size + "/" + item.id + ".webp";
+      const relative = "assets/profile/avatars/" + item.id + "/premium-" + size + ".webp";
       const destination = path.join(root, "public", relative);
       fs.mkdirSync(path.dirname(destination), { recursive: true });
       await sharp(source).resize(size, size).webp({ quality: 92, alphaQuality: 100, effort: 6 }).toFile(destination);

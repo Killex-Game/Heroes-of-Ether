@@ -144,7 +144,7 @@ write(
       ]),
     ) +
     "\nСкины подключаются через [player-identity.js](../public/shared/player-identity.js). " +
-    "Поле `original` в [manifest.json](../public/assets/skins/manifest.json) — имя исходника для импорта; рабочий файл назван по `id`.\n\n" +
+    "Поле `original` в [manifest.json](../design/avatars/original-portraits.json) — имя исходника для импорта; рабочий файл назван по `id`.\n\n" +
     "Иконки прогрессии выбирает [progression-asset-paths.js](../public/shared/progression-asset-paths.js). " +
     "Размеры 64/128/256 — подготовленные варианты одной иллюстрации.\n\n" +
     "Названия `f01_round` и `s01_crown` в гербах содержат стабильный ID элемента набора и его описание. " +

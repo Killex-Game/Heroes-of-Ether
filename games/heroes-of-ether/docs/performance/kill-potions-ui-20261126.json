@@ -155,17 +155,17 @@
       },
       {
         "target": "https://195.208.123.221",
-        "file": "public/assets/skins/negative-sets-v2/1024/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-1024.webp",
         "hash": "6643fe9175f8a648aee7f1e34987e5be142097d1061ce3b67607723b55a79700"
       },
       {
         "target": "https://195.208.123.221",
-        "file": "public/assets/skins/negative-sets-v2/128/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-128.webp",
         "hash": "a354e16d66a5bdb5e435d1c5dedbc4246e44e37fc23e02a6f11e27245177e397"
       },
       {
         "target": "https://195.208.123.221",
-        "file": "public/assets/skins/negative-sets-v2/512/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-512.webp",
         "hash": "b714947822224a8c62aad51be97d2febee97ec43fefada2ebe8941b664487793"
       },
       {
@@ -250,17 +250,17 @@
       },
       {
         "target": "http://127.0.0.1:3104",
-        "file": "public/assets/skins/negative-sets-v2/1024/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-1024.webp",
         "hash": "6643fe9175f8a648aee7f1e34987e5be142097d1061ce3b67607723b55a79700"
       },
       {
         "target": "http://127.0.0.1:3104",
-        "file": "public/assets/skins/negative-sets-v2/128/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-128.webp",
         "hash": "a354e16d66a5bdb5e435d1c5dedbc4246e44e37fc23e02a6f11e27245177e397"
       },
       {
         "target": "http://127.0.0.1:3104",
-        "file": "public/assets/skins/negative-sets-v2/512/curse-pig.webp",
+        "file": "public/assets/profile/avatars/curse-pig/curse-512.webp",
         "hash": "b714947822224a8c62aad51be97d2febee97ec43fefada2ebe8941b664487793"
       },
       {

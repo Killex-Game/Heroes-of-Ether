@@ -1617,7 +1617,7 @@
     const rose = player.effects?.some(effect => effect.id === "rose" && effect.remainingMs > elapsed);
     if (rose && !roseDoveImage) {
       roseDoveImage = new Image();
-      roseDoveImage.src = "assets/skins/event-specials/rose-dove.webp";
+      roseDoveImage.src = "assets/profile/avatars/rose-dove/portrait.webp";
     }
     const dove = rose && roseDoveImage?.complete && roseDoveImage.naturalWidth;
     const skin = dove ? roseDoveImage : arenaPortraits.get(player.skinId, radius * 2 * camera.scale * pixelRatio);

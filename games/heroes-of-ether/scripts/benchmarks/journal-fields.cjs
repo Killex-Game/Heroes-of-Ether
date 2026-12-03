@@ -24,7 +24,7 @@ if (event) {
   if (event !== 'black-friday') throw Error('Invalid journal replay event');
   const manager = new (require('../../src/server/events/event-manager').EventManager)({ now: () => at });
   manager.apply('fixture', 'start', { requestId: require('node:crypto').randomUUID(), revision: manager.data.revision,
-    eventId: require('../../src/server/events/black-friday').manifest.id });
+    eventId: require('../../src/server/events/black-friday/black-friday').manifest.id });
   store.events = manager;
 }
 const users = Array.from({ length: 35 }, () => store.open());

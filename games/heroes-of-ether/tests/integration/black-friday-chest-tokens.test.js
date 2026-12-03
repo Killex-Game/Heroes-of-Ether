@@ -2,10 +2,10 @@
 const test = require("node:test"), assert = require("node:assert/strict"),
   path = require("node:path"), { randomUUID } = require("node:crypto"),
   fixture = require("../helpers/token-chest-fixture"), { temporary } = require("../temp");
-const B = require("../../src/server/events/black-friday"),
+const B = require("../../src/server/events/black-friday/black-friday"),
   Q = require("../../src/server/progression/personal-quests"),
   T = require("../../src/server/progression/title-chest-rewards"),
-  E = require("../../src/server/events/easter-hunt"),
+  E = require("../../src/server/events/easter-hunt/easter-hunt"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager");
 const kinds = [["friday", null], ...["high", "medium", "low"].map(t => ["clan", t]),

@@ -4,7 +4,7 @@ const test = require("node:test"), assert = require("node:assert/strict"),
   fixture = require("../helpers/black-friday-fixture"), { temporary } = require("../temp"),
   R = require("../../src/server/roulette/roulette-service"),
   rules = require("../../public/shared/roulette-rules"),
-  B = require("../../src/server/events/black-friday"),
+  B = require("../../src/server/events/black-friday/black-friday"),
   { ProfileStore } = require("../../src/server/profiles/profile-store");
 const roll = max => n => n === 6000 ? 1835 : max ? n - 1 : 0;
 const act = (f, action, extra = {}, rng = roll(false)) => R.mutate(f.store, f.user.token,

@@ -700,7 +700,7 @@
         spouse.setAttribute("aria-label", "Открыть профиль " + marriage.partner.name);
         spouse.title = "Открыть профиль " + marriage.partner.name;
         spouse.append(avatar(marriage.partner));
-        rings.src = "assets/social/marriage-rings.webp?art=20261123-interface-art";
+        rings.src = "assets/profile/social/marriage-rings.webp?art=20261123-interface-art";
         rings.alt = "Обручальные кольца";
         pair.append(
           avatar(p),

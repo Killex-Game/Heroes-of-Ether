@@ -2,7 +2,7 @@
 const test=require("node:test"),assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
 const {ProfileStore}=require("../../src/server/profiles/profile-store");
 const {EventManager}=require("../../src/server/events/event-manager");
-const A=require("../../src/server/events/ether-alchemy"),ach=require("../../src/server/events/alchemy-achievements");
+const A=require("../../src/server/events/ether-alchemy/ether-alchemy"),ach=require("../../src/server/events/ether-alchemy/alchemy-achievements");
 const xp=require("../../src/server/progression/experience-progression");
 function fixture(options={}) {
  let at=Date.UTC(2026,10,25,12);

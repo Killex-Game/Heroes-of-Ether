@@ -402,637 +402,637 @@
       "bytes": 4180
     },
     {
-      "file": "public/assets/pets/levels-v2/manya-5.webp",
+      "file": "public/assets/characters/manya/level-5.webp",
       "before": null,
       "sha256": "6b2c6672d71816c8e1d4b2bdad31fbf8babeae0caf11edbe7bc0c8307903b657",
       "bytes": 60114
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/crystal-guardian/portrait-1024.webp",
       "before": null,
       "sha256": "90dbec2b91972d8b60e5de35a7680cd33c9f722767a6231422915924bb12fbcd",
       "bytes": 175558
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/forest-spirit.webp",
+      "file": "public/assets/profile/avatars/forest-spirit/portrait-1024.webp",
       "before": null,
       "sha256": "3d01ff8693f5eef43b24c65c1c9e706dcb07615b7bf92271cfd2cf6776f7c14a",
       "bytes": 194258
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/glass-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/glass-crystal-guardian/portrait-1024.webp",
       "before": null,
       "sha256": "b81b8f050a7e944385d922851ddcc22ad9f3b6bfe8a4e710a53678ba9f3f7f11",
       "bytes": 197368
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/glass-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/glass-forest-spirit/portrait-1024.webp",
       "before": null,
       "sha256": "c18a5c29649664c1a5173aa71ceb7e82556a03de1e4abd152a501ac50181cdd6",
       "bytes": 176062
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/glass-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/glass-moon-dragon/portrait-1024.webp",
       "before": null,
       "sha256": "8d78c7520a0ec26c4fe1820efb5225059e2bd4b2deca6689514f04384ecc89e1",
       "bytes": 189886
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/glass-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/glass-sun-phoenix/portrait-1024.webp",
       "before": null,
       "sha256": "d91d65ae11d0a754c203044b827101a2bcefe616c45452d97e18e28af3324f18",
       "bytes": 249146
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/moon-dragon.webp",
+      "file": "public/assets/profile/avatars/moon-dragon/portrait-1024.webp",
       "before": null,
       "sha256": "0672f2cae7ae8c099f7415e3bacfc5b1e22fea2d1b9d055b18e2889a1158a401",
       "bytes": 172666
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/prism-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/prism-crystal-guardian/portrait-1024.webp",
       "before": null,
       "sha256": "81d70c9149a2de162a78b0b6911b7e529b8a76f52c5a7263e2cecd54fe2b308a",
       "bytes": 174936
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/prism-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/prism-forest-spirit/portrait-1024.webp",
       "before": null,
       "sha256": "26c476956785724b7ff67d991c8cba0c103e542953f7c61926ee5fcaea98c2e2",
       "bytes": 216684
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/prism-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/prism-moon-dragon/portrait-1024.webp",
       "before": null,
       "sha256": "d3a7ee5bd42f0f1e107be6dbc50cb730f5739c3c9fd1612e3a17215383fef9b3",
       "bytes": 181602
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/prism-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/prism-sun-phoenix/portrait-1024.webp",
       "before": null,
       "sha256": "e759a419ef03e52335c5467ea1a93c624f01106662c8716294ef6092b7ac9866",
       "bytes": 152416
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/sun-phoenix/portrait-1024.webp",
       "before": null,
       "sha256": "40879881a6e3e0dd755aa90a444c5b949cba657fa3094da0688ea2e636d3754c",
       "bytes": 155652
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/vip-1.webp",
+      "file": "public/assets/profile/avatars/vip-1/portrait-1024.webp",
       "before": null,
       "sha256": "fa56e11dcc1109dad8181a2d1bd75ad7055ae8f64e41bdccd02cdc6223345b1d",
       "bytes": 202484
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/vip-2.webp",
+      "file": "public/assets/profile/avatars/vip-2/portrait-1024.webp",
       "before": null,
       "sha256": "d223911d16e86fc974524bfabf83b24f893da8fd5a330966b0e3d89f589fb4c1",
       "bytes": 221840
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/vip-3.webp",
+      "file": "public/assets/profile/avatars/vip-3/portrait-1024.webp",
       "before": null,
       "sha256": "6b1f408c729d80c1ebaddfcd4d96967a53d28d4da5f86c3301d712b39df49c93",
       "bytes": 216394
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/vip-4.webp",
+      "file": "public/assets/profile/avatars/vip-4/portrait-1024.webp",
       "before": null,
       "sha256": "8e49102ad690a8b1488dd658e0525a40b75411f9925d4cfcf78ee55244fbb09a",
       "bytes": 223360
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/vip-5.webp",
+      "file": "public/assets/profile/avatars/vip-5/portrait-1024.webp",
       "before": null,
       "sha256": "136ac83b741b0fae1e62ec25345d052abed1113b604a7cadee70f94bc02e8af0",
       "bytes": 229142
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/visual-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/visual-crystal-guardian/portrait-1024.webp",
       "before": null,
       "sha256": "575e1459d1f72c3ea2300012c61abfddf04cda8aa7cbcb70feff4b0b84a34320",
       "bytes": 245652
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/visual-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/visual-forest-spirit/portrait-1024.webp",
       "before": null,
       "sha256": "902126db2816a0aea73220f2e30993bf0f2e5622d9ea42512f94107473900345",
       "bytes": 290800
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/visual-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/visual-moon-dragon/portrait-1024.webp",
       "before": null,
       "sha256": "24e56f6d0e11992beaaa23083403a47ccef5714f8e598cb0365f3e0331b6a191",
       "bytes": 203834
     },
     {
-      "file": "public/assets/skins/transparent-v2/1024/visual-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/visual-sun-phoenix/portrait-1024.webp",
       "before": null,
       "sha256": "7b94c07ac80e6d086cf76944d543f8df9e0fa750e142afeedf37ba1180c2cf64",
       "bytes": 190454
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/crystal-guardian/portrait-128.webp",
       "before": null,
       "sha256": "5d5eb879b25a48aeae105f30ff326ccd2ed10b8dfaa82a9a36970e492fbe8784",
       "bytes": 10718
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/forest-spirit.webp",
+      "file": "public/assets/profile/avatars/forest-spirit/portrait-128.webp",
       "before": null,
       "sha256": "a7ac720dd9bb9c0a5a3db4ee4e22bf917e80d55cbdc9c7ea7e9447b407f1cf7e",
       "bytes": 9682
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/glass-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/glass-crystal-guardian/portrait-128.webp",
       "before": null,
       "sha256": "c3f9dd8123b8c577b622b568eaf366674eb5525337255cf94e429b511de0d92a",
       "bytes": 8404
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/glass-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/glass-forest-spirit/portrait-128.webp",
       "before": null,
       "sha256": "d910eedd5cf4d205e9d61397a5b292b90732cf51b72417e8019967323ed98620",
       "bytes": 8598
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/glass-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/glass-moon-dragon/portrait-128.webp",
       "before": null,
       "sha256": "8e4cbcfc03e339ed45c5e0bf4d6c323b06b9dc80709916e57e0e78d43d1ce945",
       "bytes": 8048
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/glass-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/glass-sun-phoenix/portrait-128.webp",
       "before": null,
       "sha256": "2714ea71c9e7ffc39cf3ee7730229c51f8b6415474f35db7b48d29e1a9e2e6fa",
       "bytes": 10886
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/moon-dragon.webp",
+      "file": "public/assets/profile/avatars/moon-dragon/portrait-128.webp",
       "before": null,
       "sha256": "a7910ac05a7e76865c3877409989e6cf3e73154778a5abfc71a1e4d611af2802",
       "bytes": 9352
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/prism-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/prism-crystal-guardian/portrait-128.webp",
       "before": null,
       "sha256": "765a69c7a05b5dae4f0406f96a9d14e088c3c141a41024f58b5f4cb370c4d290",
       "bytes": 10996
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/prism-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/prism-forest-spirit/portrait-128.webp",
       "before": null,
       "sha256": "fb67f522ac911c6a48b5a188e255c848a2bb28f58fbb1f78babb9c8c868d096e",
       "bytes": 10918
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/prism-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/prism-moon-dragon/portrait-128.webp",
       "before": null,
       "sha256": "2db0ae19f51fbd453a97e4ceaaa5abd4f0de857e2668fe1b17423bfddea1d4da",
       "bytes": 10272
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/prism-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/prism-sun-phoenix/portrait-128.webp",
       "before": null,
       "sha256": "54a3df0e993175d8edcbcbd8b9f3196f7912df5b2eeabda20d38717dcbdab53d",
       "bytes": 9810
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/sun-phoenix/portrait-128.webp",
       "before": null,
       "sha256": "1e5914acb57925b1676b05396b3b622cf34739980eb6c8bc3a714520a88cfd9b",
       "bytes": 8714
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/vip-1.webp",
+      "file": "public/assets/profile/avatars/vip-1/portrait-128.webp",
       "before": null,
       "sha256": "6d8d057a9fb642704f55f4aa9bb3da05c2dd3625a0cb2b6f7e7b02c2c819a655",
       "bytes": 8246
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/vip-2.webp",
+      "file": "public/assets/profile/avatars/vip-2/portrait-128.webp",
       "before": null,
       "sha256": "ca5d08bb379959af64d86506ae917de5bc85c1a9db2e6f9f51b1bae6b6fabf68",
       "bytes": 8072
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/vip-3.webp",
+      "file": "public/assets/profile/avatars/vip-3/portrait-128.webp",
       "before": null,
       "sha256": "b0a16326a66f4c93ea509d55c54e78dc107b5911653059b9415105d0e9bbf3bd",
       "bytes": 8620
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/vip-4.webp",
+      "file": "public/assets/profile/avatars/vip-4/portrait-128.webp",
       "before": null,
       "sha256": "8fc2b53e0b887d19c428647a1cbf0c5ded839ed58e4f14c71c4339b9d7148cef",
       "bytes": 8494
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/vip-5.webp",
+      "file": "public/assets/profile/avatars/vip-5/portrait-128.webp",
       "before": null,
       "sha256": "d94aba578ec9b506190795e22ddcf8d8a4093861f5e624ca39866ded25c88860",
       "bytes": 8734
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/visual-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/visual-crystal-guardian/portrait-128.webp",
       "before": null,
       "sha256": "bd6118303b1021d044c14255aec5368dc458d3a571ba8dc0bf28bb3620c7607b",
       "bytes": 10700
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/visual-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/visual-forest-spirit/portrait-128.webp",
       "before": null,
       "sha256": "5619509c02716b79a4eb83207146acfb6fec3ee746d7b36b86edb64c46cbe02a",
       "bytes": 11330
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/visual-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/visual-moon-dragon/portrait-128.webp",
       "before": null,
       "sha256": "01baeb2b8d367497e7a8f24c6923735bf3275a22b4a7209b3c3dcb5505144ac6",
       "bytes": 9670
     },
     {
-      "file": "public/assets/skins/transparent-v2/128/visual-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/visual-sun-phoenix/portrait-128.webp",
       "before": null,
       "sha256": "2014461a0421b645758125948e99636f8fb60068c79fb87816778ce96c235935",
       "bytes": 8636
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/crystal-guardian/portrait-256.webp",
       "before": null,
       "sha256": "b438271f8faa0c6ecdcc3418b6ee756369b47a011fa2252a4d0d01b35f883d30",
       "bytes": 27074
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/forest-spirit.webp",
+      "file": "public/assets/profile/avatars/forest-spirit/portrait-256.webp",
       "before": null,
       "sha256": "fc846caa8ed325b15098a636a3c2680c862911414e13969ba2b99fb048ddd123",
       "bytes": 26194
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/glass-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/glass-crystal-guardian/portrait-256.webp",
       "before": null,
       "sha256": "719630fda84225731190d530e86d4ef96efb4a3ea8a2185db273f050de45ad57",
       "bytes": 23374
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/glass-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/glass-forest-spirit/portrait-256.webp",
       "before": null,
       "sha256": "0ddb8922d26977efbc2c434fec0e3745c8d45e88cf65b9b43a05380b9ae1822e",
       "bytes": 23532
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/glass-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/glass-moon-dragon/portrait-256.webp",
       "before": null,
       "sha256": "ae5b468f0935c40866ecc7897eb89775bdc828b1e9ea55a2e887ffb606ab07a0",
       "bytes": 22294
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/glass-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/glass-sun-phoenix/portrait-256.webp",
       "before": null,
       "sha256": "195814b96c07e0820e378b8920967c1d7967b07c021a0c4be795f8bb0c165292",
       "bytes": 29474
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/moon-dragon.webp",
+      "file": "public/assets/profile/avatars/moon-dragon/portrait-256.webp",
       "before": null,
       "sha256": "eb918e9e2433fadcede6a261ee261e18c455bc0dd277bd68c14972374a509c02",
       "bytes": 25160
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/prism-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/prism-crystal-guardian/portrait-256.webp",
       "before": null,
       "sha256": "136ce02decb3c2ecb4ba01cd6193fe72f78d33b5ac166d99acfb1f7a8f815219",
       "bytes": 27226
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/prism-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/prism-forest-spirit/portrait-256.webp",
       "before": null,
       "sha256": "e6735d41180364956252954fb6454d1dd3c8806462e666058f8ab5b7467f9769",
       "bytes": 29180
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/prism-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/prism-moon-dragon/portrait-256.webp",
       "before": null,
       "sha256": "74135ec4544d694e82aa4d956a3e810bf6502d76cc7219aee714cd39ef4bdb3e",
       "bytes": 26230
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/prism-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/prism-sun-phoenix/portrait-256.webp",
       "before": null,
       "sha256": "cc6bd05862fa89742923e568aafd2767752729933505db02b9fdb18ecc94c4d0",
       "bytes": 24164
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/sun-phoenix/portrait-256.webp",
       "before": null,
       "sha256": "3c6fd11e6ea3d692e630572d9ad92188e1228b6ee579a91dee368ce41adc1350",
       "bytes": 22870
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/vip-1.webp",
+      "file": "public/assets/profile/avatars/vip-1/portrait-256.webp",
       "before": null,
       "sha256": "0321280021471ca2e3e3e5f4bd5a9ca7db1793003cffd0d916a79edb76293fd5",
       "bytes": 22612
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/vip-2.webp",
+      "file": "public/assets/profile/avatars/vip-2/portrait-256.webp",
       "before": null,
       "sha256": "3cd5fc901f81ae191cec4b472bb409aade6bda05d3674712dd1554b233dcca85",
       "bytes": 23408
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/vip-3.webp",
+      "file": "public/assets/profile/avatars/vip-3/portrait-256.webp",
       "before": null,
       "sha256": "6d7d5842a84e54cc10ca4c9ca12fcfac6c0dee2727de77d47ef61885b1543062",
       "bytes": 23650
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/vip-4.webp",
+      "file": "public/assets/profile/avatars/vip-4/portrait-256.webp",
       "before": null,
       "sha256": "b7b5680fe36f6bc501874aca0c658697a9456281ec9934598db1c40231411670",
       "bytes": 23778
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/vip-5.webp",
+      "file": "public/assets/profile/avatars/vip-5/portrait-256.webp",
       "before": null,
       "sha256": "cd76cc13096f79c9c70e2f387b1e88c7f5939a72b6f6e2f69c3b7df14f0d9e6c",
       "bytes": 24698
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/visual-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/visual-crystal-guardian/portrait-256.webp",
       "before": null,
       "sha256": "0d9a0d15a8847bbc5dc81f96666c0e201509334532aca7e02f61e4fba2f5e832",
       "bytes": 30388
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/visual-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/visual-forest-spirit/portrait-256.webp",
       "before": null,
       "sha256": "c5387997cc98fcf1e31eba527351a96c8a1d677b2c8100f069ab2870245cb4a2",
       "bytes": 32194
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/visual-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/visual-moon-dragon/portrait-256.webp",
       "before": null,
       "sha256": "df56a03cdf4815fc770311d6812270abd0840160a6eee7b2f4196ecef2d6ef9d",
       "bytes": 27042
     },
     {
-      "file": "public/assets/skins/transparent-v2/256/visual-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/visual-sun-phoenix/portrait-256.webp",
       "before": null,
       "sha256": "f306c1e58239caf7186c5c29ada1012c84676dd41628153e759cca336ab0325a",
       "bytes": 24822
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/crystal-guardian/portrait-512.webp",
       "before": null,
       "sha256": "2976a76b1043a239ec19c00694c8298b5d9db8941d0dd49dfc0f017da3139f1e",
       "bytes": 69190
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/forest-spirit.webp",
+      "file": "public/assets/profile/avatars/forest-spirit/portrait-512.webp",
       "before": null,
       "sha256": "2bf895dedfeb939a35754d3337398e3aa93ef4c8f08f146c0082cee58506e1bb",
       "bytes": 73524
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/glass-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/glass-crystal-guardian/portrait-512.webp",
       "before": null,
       "sha256": "a50fcfc43749d07a5e9e6799ed15c19aee6cbe4bccf367cb80237ca20bc79fb9",
       "bytes": 68084
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/glass-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/glass-forest-spirit/portrait-512.webp",
       "before": null,
       "sha256": "d1b608c47258048c060e9e9f3d2dc5d45312ba57e9074d11d956246966c45e7e",
       "bytes": 62982
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/glass-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/glass-moon-dragon/portrait-512.webp",
       "before": null,
       "sha256": "6b6b3662230065da84dea1b8b7a43bb2b072a3ab02f432aa99778641888fe892",
       "bytes": 64282
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/glass-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/glass-sun-phoenix/portrait-512.webp",
       "before": null,
       "sha256": "55e62a1b958971af252d5c08b8518bf2f10f85e6489729b519132c74ec02bf36",
       "bytes": 83132
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/moon-dragon.webp",
+      "file": "public/assets/profile/avatars/moon-dragon/portrait-512.webp",
       "before": null,
       "sha256": "d4beb66836a376212f2bc54b0d792cd76e91dbf07b3b7b5abaf79d58f1295e84",
       "bytes": 67464
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/prism-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/prism-crystal-guardian/portrait-512.webp",
       "before": null,
       "sha256": "b7208028e5bcd2be1aafdd9999072d2fc8eba8b6778dbe9d68ca534c1d2f4a87",
       "bytes": 68348
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/prism-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/prism-forest-spirit/portrait-512.webp",
       "before": null,
       "sha256": "78b13f3924ded732a96fee44ac264546649659a361a404139b0e04fcaba21fb0",
       "bytes": 79190
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/prism-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/prism-moon-dragon/portrait-512.webp",
       "before": null,
       "sha256": "d20c470976712c0a7184be8461c1f5c2e8a36edc30a55ed1d6a3c7315a3e32c2",
       "bytes": 68378
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/prism-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/prism-sun-phoenix/portrait-512.webp",
       "before": null,
       "sha256": "0959a0a529883fe397a7e591f23bb47503f2be2b75271ed6f81fe21032a5a0d8",
       "bytes": 60852
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/sun-phoenix/portrait-512.webp",
       "before": null,
       "sha256": "4ca54161fabef95eb10b9ee701f7c763e4da20039e846dc7e1fddddf4d893d16",
       "bytes": 61856
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/vip-1.webp",
+      "file": "public/assets/profile/avatars/vip-1/portrait-512.webp",
       "before": null,
       "sha256": "09bd228bd48fe1686b7fa982baf1d4b32ef20787e670f3305363a4e462167889",
       "bytes": 68046
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/vip-2.webp",
+      "file": "public/assets/profile/avatars/vip-2/portrait-512.webp",
       "before": null,
       "sha256": "e0bfe8f3c441d9154671adec05d88d9e89c6a0bb64f26da48df58e63594eb575",
       "bytes": 72950
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/vip-3.webp",
+      "file": "public/assets/profile/avatars/vip-3/portrait-512.webp",
       "before": null,
       "sha256": "4080f1f84c7ea6503585711f735e909b2df9646c942f06db29f49dfd247043e5",
       "bytes": 71688
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/vip-4.webp",
+      "file": "public/assets/profile/avatars/vip-4/portrait-512.webp",
       "before": null,
       "sha256": "cf774e34ed62ef9db3bbc85db8f74e172ec98570473f25097a767460a8660622",
       "bytes": 73834
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/vip-5.webp",
+      "file": "public/assets/profile/avatars/vip-5/portrait-512.webp",
       "before": null,
       "sha256": "521692eec19b355fdcb8216ddadfda1442fca83efbc9a17dd3e2d2b7d1b1e960",
       "bytes": 74974
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/visual-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/visual-crystal-guardian/portrait-512.webp",
       "before": null,
       "sha256": "2d5e1c2f11126c3e5eae1ed97d4cb16dbe23ec97d950063004e509730340b9db",
       "bytes": 86920
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/visual-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/visual-forest-spirit/portrait-512.webp",
       "before": null,
       "sha256": "70d2d1112f4bacb5c1523ffa43442caa016a655d08c9d3e4e2bb036be7c03083",
       "bytes": 97832
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/visual-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/visual-moon-dragon/portrait-512.webp",
       "before": null,
       "sha256": "6a7369c93d797f14ea41e29f1ade245fd75a31d31db74da3b711a74f46686f1f",
       "bytes": 76358
     },
     {
-      "file": "public/assets/skins/transparent-v2/512/visual-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/visual-sun-phoenix/portrait-512.webp",
       "before": null,
       "sha256": "2b56d4d34f698e3c909dca9d880041e0e73ac74a758a3f623142d67fa06f3e44",
       "bytes": 69204
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/crystal-guardian/portrait-64.webp",
       "before": null,
       "sha256": "79cdaa4842b3b31e5e441231f772e2305d50a452998e9f73d5a9d10ac15c4870",
       "bytes": 4026
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/forest-spirit.webp",
+      "file": "public/assets/profile/avatars/forest-spirit/portrait-64.webp",
       "before": null,
       "sha256": "27c054aeb441eb0f064606bdaf5bdd3cc5708c93760fea0c8aba3e2ad734a4a6",
       "bytes": 3850
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/glass-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/glass-crystal-guardian/portrait-64.webp",
       "before": null,
       "sha256": "e3a2967d127c4c8653b0154dfc74c23e4a6a0ea6656d8360e06c8e77e2573754",
       "bytes": 3382
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/glass-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/glass-forest-spirit/portrait-64.webp",
       "before": null,
       "sha256": "b137c3e377423d2fe59eac15d5e236b25f8430486d418ecdca4ef76c6a4d576c",
       "bytes": 3412
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/glass-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/glass-moon-dragon/portrait-64.webp",
       "before": null,
       "sha256": "4e8e7f9fe8a0f9de076a2a87a81655724557b163781b6f9ddefc4641aae19f79",
       "bytes": 3272
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/glass-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/glass-sun-phoenix/portrait-64.webp",
       "before": null,
       "sha256": "89b66ca1b320b7a4591b5dbe299ee45fef630415eee6646445512ffc799083eb",
       "bytes": 4032
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/moon-dragon.webp",
+      "file": "public/assets/profile/avatars/moon-dragon/portrait-64.webp",
       "before": null,
       "sha256": "f5598a530b0e470c5c6c3f043433600c7115fd785fa260a6a3c219765a103f96",
       "bytes": 3770
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/prism-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/prism-crystal-guardian/portrait-64.webp",
       "before": null,
       "sha256": "086837bb88d681c5fbc761d78377e18cd76176eb345108df71fdaf7ee9aac24b",
       "bytes": 4312
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/prism-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/prism-forest-spirit/portrait-64.webp",
       "before": null,
       "sha256": "b9a627b8ec3b5bda9494afa45f18a63b9a75f7829e5983c49a4dd9e068719ef5",
       "bytes": 4270
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/prism-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/prism-moon-dragon/portrait-64.webp",
       "before": null,
       "sha256": "c8cdab00d704fcd5396af5566f368b0bf73f1f1906c7b94df08e9e6d8d2a2335",
       "bytes": 4094
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/prism-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/prism-sun-phoenix/portrait-64.webp",
       "before": null,
       "sha256": "71c0d0b38821a2938526bf2a001b0c97a128b6361dad59fd33d3f403b18277a6",
       "bytes": 3920
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/sun-phoenix/portrait-64.webp",
       "before": null,
       "sha256": "69f4dfd71aeb9fe06ba8cd8a2df18696854461c35cdfdea3d85bacfc8f0ed23d",
       "bytes": 3434
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/vip-1.webp",
+      "file": "public/assets/profile/avatars/vip-1/portrait-64.webp",
       "before": null,
       "sha256": "9f667595655ea32933a2fdcaf696564b024044c2079dc7431e21a4ac8f20c18e",
       "bytes": 3350
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/vip-2.webp",
+      "file": "public/assets/profile/avatars/vip-2/portrait-64.webp",
       "before": null,
       "sha256": "99889e26aeb9086178953842cb56f89792913c761e4829e9efa6c131b845f46d",
       "bytes": 3234
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/vip-3.webp",
+      "file": "public/assets/profile/avatars/vip-3/portrait-64.webp",
       "before": null,
       "sha256": "d19f48023ab00229971982d5cae62dad40bdfa0542ba42e8dacfe1f30d369744",
       "bytes": 3368
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/vip-4.webp",
+      "file": "public/assets/profile/avatars/vip-4/portrait-64.webp",
       "before": null,
       "sha256": "72a261c3c6a9c777bf08e3a3712c17dbee7b0fe7e9181fa7d38ea350a00a9b74",
       "bytes": 3412
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/vip-5.webp",
+      "file": "public/assets/profile/avatars/vip-5/portrait-64.webp",
       "before": null,
       "sha256": "2219d1dc78a94cabfe8b5062bad06ea5c000a281ded10ef8b580d89404976feb",
       "bytes": 3422
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/visual-crystal-guardian.webp",
+      "file": "public/assets/profile/avatars/visual-crystal-guardian/portrait-64.webp",
       "before": null,
       "sha256": "c8fc06d93e884e11efd6af21373e2a2beb1cff2fac172041dcae3f2e2ddbdbfe",
       "bytes": 3892
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/visual-forest-spirit.webp",
+      "file": "public/assets/profile/avatars/visual-forest-spirit/portrait-64.webp",
       "before": null,
       "sha256": "5a9e690244950563bafa649e6ec664a8e148194b9f2231f34b35f936394b2aa2",
       "bytes": 4224
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/visual-moon-dragon.webp",
+      "file": "public/assets/profile/avatars/visual-moon-dragon/portrait-64.webp",
       "before": null,
       "sha256": "cbd2314bc84293cab4baa85501ba204462a857ae18fc6db014ee856b7fbb908b",
       "bytes": 3850
     },
     {
-      "file": "public/assets/skins/transparent-v2/64/visual-sun-phoenix.webp",
+      "file": "public/assets/profile/avatars/visual-sun-phoenix/portrait-64.webp",
       "before": null,
       "sha256": "d6ca4eb27f52049d0e0f25bcc82051d397bd4539960f37dbf8eaf263defcc930",
       "bytes": 3328

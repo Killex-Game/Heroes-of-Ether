@@ -49,7 +49,7 @@
         "id": "freeze",
         "name": "Заморозка",
         "amount": 3000,
-        "icon": "assets/boosters/png/freeze.png?art=20261123-interface-art"
+        "icon": "assets/boosters/freeze/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -64,21 +64,21 @@
         "id": "sphere",
         "name": "Сфера",
         "amount": 500,
-        "icon": "assets/boosters/png/sphere.png?art=20261123-interface-art"
+        "icon": "assets/boosters/sphere/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 500,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "colorful_shield",
         "name": "Красочный щит",
         "amount": 1000,
-        "icon": "assets/boosters/png/colorful_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/colorful_shield/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -93,21 +93,21 @@
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 500,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "hook",
         "name": "Крюк",
         "amount": 3000,
-        "icon": "assets/boosters/png/hook.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "speed",
         "name": "Ускорение",
         "amount": 500,
-        "icon": "assets/boosters/png/speed.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -122,14 +122,14 @@
         "id": "poison",
         "name": "Яд",
         "amount": 3000,
-        "icon": "assets/boosters/png/poison.png?art=20261123-interface-art"
+        "icon": "assets/boosters/poison/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "mega_poison",
         "name": "Мега яд",
         "amount": 1000,
-        "icon": "assets/boosters/png/mega_poison.png?art=20261123-interface-art"
+        "icon": "assets/boosters/mega_poison/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -144,21 +144,21 @@
         "id": "donut",
         "name": "Пончик",
         "amount": 500,
-        "icon": "assets/boosters/png/donut.png?art=20261123-interface-art"
+        "icon": "assets/boosters/donut/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "ice_cream",
         "name": "Мороженое",
         "amount": 1000,
-        "icon": "assets/boosters/png/ice_cream.png?art=20261123-interface-art"
+        "icon": "assets/boosters/ice_cream/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "candy",
         "name": "Конфета",
         "amount": 2000,
-        "icon": "assets/boosters/png/candy.png?art=20261123-interface-art"
+        "icon": "assets/boosters/candy/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -173,14 +173,14 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 2000,
-        "icon": "assets/boosters/png/hook.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "harpoon",
         "name": "Гарпун",
         "amount": 2000,
-        "icon": "assets/boosters/png/harpoon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/harpoon/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -195,7 +195,7 @@
         "id": "meat",
         "name": "Мясо",
         "amount": 500,
-        "icon": "assets/boosters/png/meat.png?art=20261123-interface-art"
+        "icon": "assets/boosters/meat/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "currency",
@@ -216,14 +216,14 @@
         "id": "axe",
         "name": "Секира",
         "amount": 1000,
-        "icon": "assets/boosters/png/axe.png?art=20261123-interface-art"
+        "icon": "assets/boosters/axe/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 500,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -245,21 +245,21 @@
         "id": "glove",
         "name": "Перчатка",
         "amount": 3000,
-        "icon": "assets/boosters/png/glove.png?art=20261123-interface-art"
+        "icon": "assets/boosters/glove/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "colorful_shield",
         "name": "Красочный щит",
         "amount": 3000,
-        "icon": "assets/boosters/png/colorful_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/colorful_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "stone",
         "name": "Камень",
         "amount": 500,
-        "icon": "assets/boosters/png/stone.png?art=20261123-interface-art"
+        "icon": "assets/boosters/stone/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -274,7 +274,7 @@
         "id": "stone",
         "name": "Камень",
         "amount": 1000,
-        "icon": "assets/boosters/png/stone.png?art=20261123-interface-art"
+        "icon": "assets/boosters/stone/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "currency",
@@ -288,7 +288,7 @@
         "id": "web",
         "name": "Паутина",
         "amount": 1000,
-        "icon": "assets/boosters/png/web.png?art=20261123-interface-art"
+        "icon": "assets/boosters/web/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -303,28 +303,28 @@
         "id": "mine",
         "name": "Мина",
         "amount": 500,
-        "icon": "assets/boosters/png/mine.png?art=20261123-interface-art"
+        "icon": "assets/boosters/mine/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "sponge",
         "name": "Губка",
         "amount": 500,
-        "icon": "assets/boosters/png/sponge.png?art=20261123-interface-art"
+        "icon": "assets/boosters/sponge/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 100,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "speed",
         "name": "Ускорение",
         "amount": 1000,
-        "icon": "assets/boosters/png/speed.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -390,21 +390,21 @@
         "id": "knuckles",
         "name": "Кастет",
         "amount": 100,
-        "icon": "assets/boosters/png/knuckles.png?art=20261123-interface-art"
+        "icon": "assets/boosters/knuckles/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "poison",
         "name": "Яд",
         "amount": 500,
-        "icon": "assets/boosters/png/poison.png?art=20261123-interface-art"
+        "icon": "assets/boosters/poison/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "lock",
         "name": "Замок",
         "amount": 200,
-        "icon": "assets/boosters/png/lock.png?art=20261123-interface-art"
+        "icon": "assets/boosters/lock/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -426,21 +426,21 @@
         "id": "mine",
         "name": "Мина",
         "amount": 200,
-        "icon": "assets/boosters/png/mine.png?art=20261123-interface-art"
+        "icon": "assets/boosters/mine/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "stone",
         "name": "Камень",
         "amount": 500,
-        "icon": "assets/boosters/png/stone.png?art=20261123-interface-art"
+        "icon": "assets/boosters/stone/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "knuckles",
         "name": "Кастет",
         "amount": 500,
-        "icon": "assets/boosters/png/knuckles.png?art=20261123-interface-art"
+        "icon": "assets/boosters/knuckles/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -462,7 +462,7 @@
         "id": "meat",
         "name": "Мясо",
         "amount": 3000,
-        "icon": "assets/boosters/png/meat.png?art=20261123-interface-art"
+        "icon": "assets/boosters/meat/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -477,21 +477,21 @@
         "id": "sponge",
         "name": "Губка",
         "amount": 2000,
-        "icon": "assets/boosters/png/sponge.png?art=20261123-interface-art"
+        "icon": "assets/boosters/sponge/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "colorful_shield",
         "name": "Красочный щит",
         "amount": 500,
-        "icon": "assets/boosters/png/colorful_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/colorful_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "speed",
         "name": "Ускорение",
         "amount": 300,
-        "icon": "assets/boosters/png/speed.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -513,7 +513,7 @@
         "id": "candy",
         "name": "Конфета",
         "amount": 3000,
-        "icon": "assets/boosters/png/candy.png?art=20261123-interface-art"
+        "icon": "assets/boosters/candy/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -535,21 +535,21 @@
         "id": "rocket",
         "name": "Ракета",
         "amount": 2000,
-        "icon": "assets/boosters/png/rocket.png?art=20261123-interface-art"
+        "icon": "assets/boosters/rocket/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "meat",
         "name": "Мясо",
         "amount": 1000,
-        "icon": "assets/boosters/png/meat.png?art=20261123-interface-art"
+        "icon": "assets/boosters/meat/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "donut",
         "name": "Пончик",
         "amount": 1000,
-        "icon": "assets/boosters/png/donut.png?art=20261123-interface-art"
+        "icon": "assets/boosters/donut/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -578,14 +578,14 @@
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 500,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "speed",
         "name": "Ускорение",
         "amount": 500,
-        "icon": "assets/boosters/png/speed.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -600,21 +600,21 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 500,
-        "icon": "assets/boosters/png/hook.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "rocket",
         "name": "Ракета",
         "amount": 700,
-        "icon": "assets/boosters/png/rocket.png?art=20261123-interface-art"
+        "icon": "assets/boosters/rocket/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "mine",
         "name": "Мина",
         "amount": 400,
-        "icon": "assets/boosters/png/mine.png?art=20261123-interface-art"
+        "icon": "assets/boosters/mine/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -643,14 +643,14 @@
         "id": "mega_poison",
         "name": "Мега яд",
         "amount": 1000,
-        "icon": "assets/boosters/png/mega_poison.png?art=20261123-interface-art"
+        "icon": "assets/boosters/mega_poison/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "lock",
         "name": "Замок",
         "amount": 500,
-        "icon": "assets/boosters/png/lock.png?art=20261123-interface-art"
+        "icon": "assets/boosters/lock/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -665,49 +665,49 @@
         "id": "fire",
         "name": "Огонь",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/fire.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/fire/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "cake",
         "name": "Торт",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/cake.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/cake/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "warheads",
         "name": "Боеголовки",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/warheads.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/warheads/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "vortex",
         "name": "Вихрь",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/vortex.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/vortex/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "awl",
         "name": "Шило",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/awl.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/awl/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "clan_shield",
         "name": "Клановый щит",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/clan_shield.webp?art=20261124-clan-art"
+        "icon": "assets/boosters/clan_shield/icons/256.webp?art=20261124-clan-art"
       },
       {
         "kind": "booster",
         "id": "fire_sword",
         "name": "Меч",
         "amount": 200,
-        "icon": "assets/boosters/clan-v2/256/sword.webp"
+        "icon": "assets/boosters/fire_sword/icons/256.webp"
       }
     ]
   },
@@ -722,21 +722,21 @@
         "id": "knuckles",
         "name": "Кастет",
         "amount": 500,
-        "icon": "assets/boosters/png/knuckles.png?art=20261123-interface-art"
+        "icon": "assets/boosters/knuckles/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "axe",
         "name": "Секира",
         "amount": 500,
-        "icon": "assets/boosters/png/axe.png?art=20261123-interface-art"
+        "icon": "assets/boosters/axe/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "rocket",
         "name": "Ракета",
         "amount": 1000,
-        "icon": "assets/boosters/png/rocket.png?art=20261123-interface-art"
+        "icon": "assets/boosters/rocket/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -751,14 +751,14 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 3000,
-        "icon": "assets/boosters/png/hook.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "knuckles",
         "name": "Кастет",
         "amount": 500,
-        "icon": "assets/boosters/png/knuckles.png?art=20261123-interface-art"
+        "icon": "assets/boosters/knuckles/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "currency",
@@ -772,14 +772,14 @@
         "id": "harpoon",
         "name": "Гарпун",
         "amount": 500,
-        "icon": "assets/boosters/png/harpoon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/harpoon/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "meat",
         "name": "Мясо",
         "amount": 500,
-        "icon": "assets/boosters/png/meat.png?art=20261123-interface-art"
+        "icon": "assets/boosters/meat/icon.png?art=20261123-interface-art"
       }
     ]
   },
@@ -815,14 +815,14 @@
         "id": "axe",
         "name": "Секира",
         "amount": 1000,
-        "icon": "assets/boosters/png/axe.png?art=20261123-interface-art"
+        "icon": "assets/boosters/axe/icon.png?art=20261123-interface-art"
       },
       {
         "kind": "booster",
         "id": "golden_shield",
         "name": "Золотой щит",
         "amount": 1000,
-        "icon": "assets/boosters/png/golden_shield.png?art=20261123-interface-art"
+        "icon": "assets/boosters/golden_shield/icon.png?art=20261123-interface-art"
       }
     ]
   }

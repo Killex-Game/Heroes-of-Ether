@@ -15,11 +15,13 @@ const common = [
 // Prefixes include newly added tests automatically, but a new pack cannot pass
 // the release check by silently running only the generic lifecycle tests.
 const packs = {
-  "core-v1": { prefixes: ["lite-", "roulette."], browser: ["event-manager", "lite-event-cycle"] },
-  "lucky-week-v1": { prefixes: ["lucky-"], browser: ["lucky-week", "lite-event-cycle"] },
-  "easter-hunt-v1": { prefixes: ["easter-"], browser: ["easter-hunt", "easter-collections-layout"] },
-  "black-friday-v1": { prefixes: ["black-friday", "friday-roulette"], browser: ["event-seekers", "events-page"] },
-  "ether-alchemy-v1": { prefixes: ["ether-alchemy", "arena-alchemy"], browser: ["ether-alchemy"] },
+  "core-v1": { prefixes: ["lite-", "roulette."], browser: ["event-manager.test.js", "lite-event-cycle.test.js"] },
+  "lucky-week-v1": { prefixes: ["lucky-"], browser: ["lucky-week.test.js", "lite-event-cycle.test.js"] },
+  "easter-hunt-v1": { prefixes: ["easter-"], browser: ["easter-hunt.test.js", "easter-collections-layout.test.js"] },
+  "black-friday-v1": { prefixes: ["black-friday", "friday-roulette"], browser: ["event-seekers.test.js", "events-page.test.js"] },
+  "ether-alchemy-v1": { prefixes: ["ether-alchemy", "arena-alchemy"], browser: ["ether-alchemy.test.js"] },
+  "joker-v1": { prefixes: ["joker-", "local-network-and-presence.test.js", "earned-gifts.test.js"],
+    browser: ["shop-currency-shortfall.test.cjs", "owner-studio-mechanics.test.cjs"] },
 };
 function selectChecks(packId = "all", installed = require("../../src/server/events/event-packs").packs) {
   const missing = Object.keys(installed).filter(id => !Object.hasOwn(packs, id));
@@ -36,7 +38,7 @@ function selectChecks(packId = "all", installed = require("../../src/server/even
         !matches.some(c => c.file.startsWith("tests/integration/")) && id !== "core-v1")
       throw Error("Missing unit/integration coverage for " + id);
     for (const c of matches) files.add(c.file);
-    for (const name of checks.browser) browser.add(`tests/browser/${name}.test.js`);
+    for (const name of checks.browser) browser.add(`tests/browser/${name}`);
   }
   for (const file of [...files, ...browser]) if (!fs.statSync(path.join(root, file)).isFile())
     throw Error("Missing verification file: " + file);

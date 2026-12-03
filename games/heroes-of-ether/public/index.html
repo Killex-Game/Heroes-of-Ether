@@ -74,10 +74,10 @@
     <link rel="stylesheet" href="styles/components/lobby-progress.css?v=20261128-lobby-effects" />
     <link rel="stylesheet" href="styles/components/pets.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/roulette.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/event-announcement.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/events-page.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/easter-hunt.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/event-album.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="ui/events/event-announcement.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="ui/events/events-page.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="ui/events/easter-hunt/easter-hunt.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="ui/events/event-album.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/daily-ranking-notice.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/title-earned-dialog.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/arena-picker.css?v=20261123-interface-art" />
@@ -95,8 +95,8 @@
     <link rel="stylesheet" href="styles/components/sky-lobby.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/avatar-placement.css?20261122-portrait-memory" />
     <link rel="stylesheet" href="styles/components/hall-of-fame.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/black-friday.css?v=20261130-joker-rooms" />
-    <link rel="stylesheet" href="styles/components/ether-alchemy.css?v=20261130-joker-rooms" />
+    <link rel="stylesheet" href="ui/events/black-friday/black-friday.css?v=20261130-joker-rooms" />
+    <link rel="stylesheet" href="ui/events/ether-alchemy/ether-alchemy.css?v=20261130-joker-rooms" />
     <link rel="stylesheet" href="styles/components/event-lobby.css?v=20261130-joker-rooms" />
   <link rel="stylesheet" href="styles/components/game-interactions.css?v=20261123-interface-art" />
 
@@ -113,7 +113,7 @@
     <link rel="stylesheet" href="/welcome/guide.css?v=20261128-beam-barter" />
     <script src="/welcome/guide-content.js?v=20261128-effi-entry"></script>
     <script src="/welcome/lobby-guide.js?v=20261128-currency-rose"></script>
-  <link rel="stylesheet" href="ui/progression/joker-transition.css?v=20261202-covered-lobby"></head>
+  <link rel="stylesheet" href="ui/events/joker-and-magician/joker-transition.css?v=20261202-covered-lobby"></head>
   <body data-screen="lobby">
     <script src="shared/gold-material.js?v=20261124-saturated-gold"></script>
     <dialog id="gameLoading" open aria-labelledby="gameLoadingTitle" aria-describedby="gameLoadingStatus">
@@ -123,9 +123,9 @@
         <h1 id="gameLoadingTitle">Герои <span>Эфира</span></h1>
         <div class="boot-heroes" aria-hidden="true">
           <div class="boot-orbit"></div>
-          <div class="boot-hero boot-hero-left" style="--boot-skin-scale:1.015;--boot-skin-x:0%;--boot-skin-y:3.04%"><img src="assets/skins/collections-v1/256/norse-freyja.webp?v=20261122-canon16" width="256" height="256" alt="" /></div>
-          <div class="boot-hero boot-hero-main" style="--boot-skin-scale:0.991;--boot-skin-x:0%;--boot-skin-y:2.31%"><img src="assets/skins/premium-v2/512/premium-2.webp?art=20261123-selected-portraits" width="512" height="512" alt="" fetchpriority="high" /></div>
-          <div class="boot-hero boot-hero-right" style="--boot-skin-scale:1.002;--boot-skin-x:0%;--boot-skin-y:2.75%"><img src="assets/skins/collections-v1/256/norse-loki.webp?v=20261122-canon16" width="256" height="256" alt="" /></div>
+          <div class="boot-hero boot-hero-left" style="--boot-skin-scale:1.015;--boot-skin-x:0%;--boot-skin-y:3.04%"><img src="assets/profile/avatars/norse-freyja/collection-256.webp?v=20261122-canon16" width="256" height="256" alt="" /></div>
+          <div class="boot-hero boot-hero-main" style="--boot-skin-scale:0.991;--boot-skin-x:0%;--boot-skin-y:2.31%"><img src="assets/profile/avatars/premium-2/premium-512.webp?art=20261123-selected-portraits" width="512" height="512" alt="" fetchpriority="high" /></div>
+          <div class="boot-hero boot-hero-right" style="--boot-skin-scale:1.002;--boot-skin-x:0%;--boot-skin-y:2.75%"><img src="assets/profile/avatars/norse-loki/collection-256.webp?v=20261122-canon16" width="256" height="256" alt="" /></div>
           <span class="boot-star">✦</span>
         </div>
         <p class="boot-tagline">Собирай силу, находи союзников, стань Героем</p>
@@ -201,7 +201,7 @@
                   aria-haspopup="dialog"
                   aria-controls="promotionsDialog"
                 >
-                  <span class="promotion-button-title"><img src="assets/promotions/starter-v1.webp?art=20261123-interface-art" alt="" /><strong>Акции</strong></span>
+                  <span class="promotion-button-title"><img src="assets/shop/promotions/starter-v1.webp?art=20261123-interface-art" alt="" /><strong>Акции</strong></span>
                 </button>
               </div>
               <div class="lobby-event-actions">
@@ -335,7 +335,7 @@
             <h2 class="mobile-menu-heading">Разделы</h2>
             <nav class="side-nav" aria-label="Разделы игрока">
               <button class="menu-tile sf-button sf-secondary" id="boosterExchangeButton" type="button" aria-haspopup="dialog" aria-controls="boosterExchangeDialog">
-                <img class="menu-icon" src="assets/exchange/barter-v2.webp" width="36" height="36" alt="" /><strong>Обменник</strong>
+                <img class="menu-icon" src="assets/shop/exchange/barter-v2.webp" width="36" height="36" alt="" /><strong>Обменник</strong>
               </button>
               <button class="menu-tile sf-button sf-secondary" id="promoCodeSection" type="button" aria-haspopup="dialog">
                 <img class="menu-icon" src="assets/menu-icons/avatar-style-v1/128/promo.webp?art=20261123-interface-art" width="36" height="36" alt="" /><strong>Промокод</strong>
@@ -613,18 +613,18 @@
     <script src="ui/progression/titles-catalog.js?v=20261125-stone-swirl"></script>
     <script src="ui/progression/achievement-dialog.js?v=20261123-interface-art"></script>
     <script src="shared/achievement-notifications.js?v=20261123-interface-art"></script>
-    <script src="ui/progression/event-announcement.js?v=20261128-alchemy-start"></script>
-    <script src="ui/progression/event-album.js?v=20261123-interface-art"></script>
-    <script src="ui/progression/black-friday.js?v=20261202-shop-shortfall"></script>
+    <script src="ui/events/event-announcement.js?v=20261128-alchemy-start"></script>
+    <script src="ui/events/event-album.js?v=20261123-interface-art"></script>
+    <script src="ui/events/black-friday/black-friday.js?v=20261202-shop-shortfall"></script>
     <script src="shared/alchemy-rules.js?v=20261201-generator"></script>
     <script src="shared/motion-preference.js?v=20261202-arena-paint"></script>
     <script src="arena/alchemy-art.js?v=20261202-arena-paint"></script>
     <script src="ui/progression/ether-generator.js?v=20261203-studio-mechanics"></script>
-    <script src="ui/progression/ether-alchemy.js?v=20261203-studio-recipes"></script>
-    <script src="ui/progression/joker-transition.js?v=20261202-shop-shortfall-r2"></script>
-    <script src="ui/progression/events-page.js?v=20261130-joker-parity"></script>
+    <script src="ui/events/ether-alchemy/ether-alchemy.js?v=20261203-studio-recipes"></script>
+    <script src="ui/events/joker-and-magician/joker-transition.js?v=20261202-shop-shortfall-r2"></script>
+    <script src="ui/events/events-page.js?v=20261130-joker-parity"></script>
     <script src="shared/easter-rules.js?v=20261123-interface-art"></script>
-    <script src="ui/progression/easter-hunt-page.js?v=20261202-shop-shortfall"></script>
+    <script src="ui/events/easter-hunt/easter-hunt-page.js?v=20261202-shop-shortfall"></script>
     <script src="arena/easter-renderer.js?v=20261123-interface-art"></script>
     <script src="ui/progression/experience-progress.js?v=20261128-treasury-gifts"></script>
     <script src="shared/clan-season-calendar.js?v=20261202-event-economy"></script>
