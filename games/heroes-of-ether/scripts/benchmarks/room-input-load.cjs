@@ -650,8 +650,10 @@ if (process.env.LOAD_CLIENT === "1") {
         usage = process.cpuUsage(cpu);
       const resourceUsage=resources.delta(resourceBefore);
       const cpuProfile=stopCpuProfile ? await stopCpuProfile() : null;
-      const samples = await askAll({ type: "stats" });
-      const lobby = lobbyDriver ? await ask({type:"stats"},lobbyDriver) : null;
+      const [samples, lobby] = await Promise.all([
+        askAll({ type: "stats" }),
+        lobbyDriver ? ask({type:"drain"}, lobbyDriver) : null,
+      ]);
       const network = samples.length === 1 ? samples[0] : {
         connections: samples.reduce((sum, sample) => sum + sample.connections, 0),
         drivers: samples.map(sample => sample.driver),

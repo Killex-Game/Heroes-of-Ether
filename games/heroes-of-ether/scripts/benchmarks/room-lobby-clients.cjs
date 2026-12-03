@@ -16,9 +16,19 @@ let base,
   stats;
 const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [] });
 reset();
-function scheduleIdle(c, pathname, interval, delay = interval) {
+const activeVisits = new Set();
+function scheduleVisit(work, delay) {
   const timer = setTimeout(async () => {
-    timers.delete(timer); if (!enabled) return;
+    timers.delete(timer);
+    if (!enabled) return;
+    const visit = work();
+    activeVisits.add(visit);
+    try { await visit; } finally { activeVisits.delete(visit); }
+  }, delay);
+  timers.add(timer);
+}
+function scheduleIdle(c, pathname, interval, delay = interval) {
+  scheduleVisit(async () => {
     const measured = stats, start = performance.now(); measured.requests++;
     try {
       const response = await fetch(base + pathname, { headers: { Cookie: "sferorumiya_session=" + c.token,
@@ -29,14 +39,9 @@ function scheduleIdle(c, pathname, interval, delay = interval) {
     finally { measured.latencies.push(performance.now() - start); }
     if (enabled && interval) scheduleIdle(c, pathname, interval);
   }, delay);
-  timers.add(timer);
 }
 function schedule(c, delay) {
-  const timer = setTimeout(() => {
-    timers.delete(timer);
-    run(c);
-  }, delay);
-  timers.add(timer);
+  scheduleVisit(() => run(c), delay);
 }
 function action(c) {
   const step = c.step++;
@@ -135,7 +140,7 @@ async function run(c) {
   }
   if (enabled) schedule(c, Number(process.env.LOAD_LOBBY_INTERVAL || 5000));
 }
-process.on("message", (m) => {
+process.on("message", async (m) => {
   let result;
   if (m.type === "setup") {
     base = m.base;
@@ -168,12 +173,18 @@ process.on("message", (m) => {
         ),
       );
     }
-  } else if (m.type === "stats") {
+  } else if (m.type === "stats" || m.type === "drain") {
+    if (m.type === "drain") {
+      enabled = false;
+      timers.forEach(clearTimeout);
+      timers.clear();
+      await Promise.all(activeVisits);
+    }
     const sorted = [...stats.latencies].sort((a, b) => a - b);
     result = {
       clients: clients.length,
       mode: idleLobby ? "visible-idle-lobby" : "active-lobby-actions",
-      ipMode: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? "distinct-synthetic-proxy-addresses" : "single-generator-address",
+      ipMode: idleLobby && process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? "distinct-synthetic-proxy-addresses" : "single-generator-address",
       ...stats,
       pending: stats.requests - stats.latencies.length,
       latencies: undefined,
