@@ -318,6 +318,8 @@
         if (this.loadedProfileId) headers["X-Killex-Profile"] = this.loadedProfileId;
         if (this.catalog && this.catalogVersion) headers["X-Killex-Catalog"] = this.catalogVersion;
         const data = await fetchJson("/api/profile", { cache: "no-store", headers });
+        const refreshCatalog = !!data.catalog || this.loadedProfileId !== data.profile.id ||
+          this.pendingCatalogUpdates.length > 0;
         // An automatic retry must not create another guest if the browser
         // rejected the session cookie. This ID is not an authentication token.
         this.loadedProfileId = data.profile.id;
@@ -331,15 +333,12 @@
           this.catalog?.mechanicsRevision !== catalog?.mechanicsRevision;
         this.catalog = catalog;
         this.catalogVersion = data.catalogVersion;
-        document.dispatchEvent(
-          new CustomEvent("killex:catalog", {
-            detail: {
-              profileId: data.profile.id,
-              catalog,
-            },
-          }),
-        );
-        this.game.catalogChanged?.(this.catalog);
+        if (refreshCatalog) {
+          document.dispatchEvent(new CustomEvent("killex:catalog", {
+            detail: { profileId: data.profile.id, catalog },
+          }));
+          this.game.catalogChanged?.(catalog);
+        }
         const arenaChanged = this.serverInArena !== (data.inArena === true);
         this.serverInArena = data.inArena === true;
         this.slots = this.slots.map((id) => (this.item(id)?.ready ? id : null));
