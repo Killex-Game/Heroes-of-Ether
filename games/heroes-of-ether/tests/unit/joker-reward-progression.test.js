@@ -10,6 +10,35 @@ const { chestPool, chestBonuses, rollChest, rollCard, mutate, privateView } = re
 const achievements = require("../../src/server/events/joker-and-magician/joker-achievements");
 const { leaders, dayAt } = require("../../src/server/rankings/event-leaderboards");
 const active = id => ({active:()=>({id,manifest:{contentPack:"joker-v1"}})});
+test("room rewards survive a failed write and replay after a restart", async t => {
+  const now = Date.now(), runId = "recovery-run";
+  const filePath = require("node:path").join(require("../temp").temporary(t,"joker-reward"),"profiles.json");
+  const options = {filePath, journal:true, incrementalSettlement:true, now:() => now};
+  const store = new ProfileStore(options);
+  const players = [store.open(),store.open()];
+  const ids = players.map(p => p.profile.id), tokens = new Map(players.map((p,i) => [ids[i],p.token]));
+  const room = {id:"recovery-room", runId, runStartsAt:now-300000, end:now, timedOut:true, tokens,
+    ranking:() => ids.map((id,i) => ({id,damage:i ? 0 : 100,fieldGems:2}))};
+  const service = new JokerEvent(store, active(runId), () => now);
+  try {
+    const failure = t.mock.method(store.journal, "commit", () => { throw Error("simulated disk failure"); });
+    assert.throws(() => service.settle(room), /disk failure/);
+    failure.mock.restore();
+    for (const p of players) assert.equal(store.find(p.token).joker?.lastResult, undefined);
+    service.settle(room);
+  } finally { service.close(); await store.close(); }
+  const restored = new ProfileStore(options);
+  const retry = new JokerEvent(restored, active(runId), () => now);
+  try {
+    retry.settle(room);
+    for (const [i,p] of players.entries()) {
+      const joker = restored.find(p.token).joker;
+      assert.equal(joker.packs, 1);
+      assert.equal(joker.runs[runId].gems, i ? 0 : 10);
+      assert.equal(joker.runs[runId].wins, 0);
+    }
+  } finally { retry.close(); await restored.close(); }
+});
 const flat = reward => ({...reward.items, ...Object.fromEntries(["coins","crystals","greatness","scratchPacks","vipMs"].filter(k => k in reward).map(k => [k,reward[k]]))});
 
 test("every eligible scratch booster uses its tier's inclusive bounds", () => {
