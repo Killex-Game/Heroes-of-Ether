@@ -50,8 +50,12 @@ function decode(uri, type) {
 function importKit(file = path.join(root, "design/ui_catalog.html")) {
   const { kit, files } = readKit(file);
   const destination = path.join(root, "public/assets/ui");
+  function illustrationPath(relative) {
+    const crest = /^art\/clan_(astral|grove)\.png$/.exec(relative);
+    return crest ? "../clans/crests/default/" + crest[1] + ".png" : relative;
+  }
   for (const entry of files) {
-    const target = path.join(destination, entry.path);
+    const target = path.join(destination, illustrationPath(entry.path));
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, entry.data);
   }
@@ -59,7 +63,7 @@ function importKit(file = path.join(root, "design/ui_catalog.html")) {
     name: kit.name,
     version: kit.version,
     assets: kit.assets.map(({ data, png, ...asset }) => asset),
-    illustrations: kit.illustrations,
+    illustrations: kit.illustrations.map((item) => ({ ...item, png: illustrationPath(item.png) })),
   };
   fs.writeFileSync(
     path.join(destination, "manifest.json"),

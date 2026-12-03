@@ -2416,14 +2416,14 @@
     {
       "id": "clan_astral",
       "title": "Лунный герб - пример",
-      "png": "art/clan_astral.png",
+      "png": "../clans/crests/default/astral.png",
       "type": "painted_raster",
       "transparent": true
     },
     {
       "id": "clan_grove",
       "title": "Лесной герб - пример",
-      "png": "art/clan_grove.png",
+      "png": "../clans/crests/default/grove.png",
       "type": "painted_raster",
       "transparent": true
     }

@@ -166,7 +166,7 @@
       : null;
   }
   function defaultSource(legacy = "astral") {
-    return "assets/ui/art/clan_" + (legacy === "grove" ? "grove" : "astral") + ".png";
+    return "assets/clans/crests/default/" + (legacy === "grove" ? "grove" : "astral") + ".png";
   }
   return {
     DEFAULT,

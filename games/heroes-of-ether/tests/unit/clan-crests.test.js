@@ -131,7 +131,10 @@ test("Конструктор: 21 форма, 32 цвета, 24 золотых с
   ])
     assert.throws(() => kit.normalize(bad));
   assert.equal(kit.normalize(null), null);
-  assert.match(kit.defaultSource("grove"), /clan_grove/);
+  for(const name of ["grove","astral"]) {
+    assert.equal(kit.defaultSource(name), "assets/clans/crests/default/"+name+".png");
+    assert(require("node:fs").statSync(path.resolve(__dirname,"../../public",kit.defaultSource(name))).isFile());
+  }
   for (const [old, replacement] of Object.entries({
     f04_broad: "f03_heater",
     f06_diamond: "f07_octagon",
