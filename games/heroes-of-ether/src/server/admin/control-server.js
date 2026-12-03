@@ -5,7 +5,7 @@ const {BoosterError}=require('../boosters/booster-catalog');
 const {serveStatic}=require('../http/static-file-server');
 const hash=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
 const json=(res,status,value)=>{res.writeHead(status,{'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(value));};
-function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirectory,now=Date.now}){
+function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirectory,now=Date.now,historyQuery}){
   publicDir=path.resolve(publicDir);
   const outbox=new ContentOutbox({file:path.join(directory,'editor-outbox.json'),access,now});
   const verifier=new transport.Verifier(key,now),media=new(require('./news-media').NewsMedia)(mediaDirectory);
@@ -14,6 +14,7 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
   let gameReady=false,lastCheck=0,lastError=null,flushing=null,closed=false,lastAudit;
   const monitoring=new(require('./control-monitoring').ControlMonitoring)({directory,dataDir:path.dirname(mediaDirectory),now});
   const monitorRoutes=require('./control-monitoring').routes;
+  const history=new(require('./performance-history').PerformanceHistory)({now,query:historyQuery});
   const sockets=new Set();let priming=null;
   function exportAudit(){const rows=access.security.audit();if(rows!==lastAudit){atomic(path.join(directory,'security-audit.json'),rows);lastAudit=rows;}}
   function actor(req){access.guardTransport(req);access.authorize(req);return access.principal(req);}
@@ -29,6 +30,15 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
   }
   const systemReq=(url,method='GET')=>({url,method,headers:{host:new URL(gameUrl).host,...(method==='POST'?{origin:gameUrl,'content-type':'application/json'}:{})}});
   const editorActor={id:access.ownerId,role:'owner',login:'owner',name:'Killex'};
+  const metricsFile=process.env.KILLEX_METRICS_SNAPSHOT;
+  const metricsExport=metricsFile ? new (require('./monitoring-export').MonitoringExport)({
+    file:metricsFile, databaseFile:path.join(path.dirname(mediaDirectory),'postgresql-status.json'), now,
+    performance:async()=>{
+      const req=systemReq('/api/admin/performance?collector=1');
+      const result=await transport.request(gameUrl,req.url,{headers:headers(req,editorActor),timeout:1500,maxBytes:65536});
+      return result.status===200 ? JSON.parse(result.body.toString()) : null;
+    }
+  }) : null;
   async function snapshot(){
     const result=await game(systemReq('/api/admin/control/snapshot'),editorActor,undefined,{editor:true});
     if(result.status!==200)throw new BoosterError('Редакция ждёт запуска игрового сервера.',503);
@@ -99,6 +109,12 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(result.headers['set-cookie'])res.setHeader('Set-Cookie',result.headers['set-cookie']);res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(result.body);
       }
       const who=actor(req);access.allowRoute(req,url.pathname);
+      if(url.pathname==='/api/admin/metrics-history'){
+        if(req.method!=='GET')return json(res,405,{error:'Метод недоступен.'});
+        const view=await history.get(url.searchParams);
+        actor(req);access.allowRoute(req,url.pathname);
+        return json(res,200,view);
+      }
       if(url.pathname==='/api/admin/feedback'){
         if(req.method==='GET')return json(res,200,url.searchParams.has('number')?feedback.detail(url.searchParams.get('number')):feedback.list(Object.fromEntries(url.searchParams)));
         if(req.method==='POST'){
@@ -159,8 +175,9 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
   });
   server.on('connection',socket=>{sockets.add(socket);socket.on('close',()=>sockets.delete(socket));});
   server.on('listening',()=>prime());
+  if(metricsExport)server.once('listening',()=>metricsExport.start());
   server.on('upgrade',(req,socket,head)=>require('./control-proxy').upgrade(req,socket,head,gameUrl));
   const timer=setInterval(()=>{if(!closed){if(outbox.state?.commands.length)flush();else if(!outbox.state)prime();}},5000);timer.unref();
-  return{server,outbox,feedback,status,flush,close:async()=>{closed=true;clearInterval(timer);await Promise.allSettled([flushing,priming]);server.closeIdleConnections();await new Promise(r=>{const stop=setTimeout(()=>{for(const socket of sockets)socket.destroy();},1000);server.close(()=>{clearTimeout(stop);r();});});await feedback.close();await monitoring.close();}};
+  return{server,outbox,feedback,status,flush,close:async()=>{closed=true;clearInterval(timer);await Promise.allSettled([flushing,priming,metricsExport?.close()]);server.closeIdleConnections();await new Promise(r=>{const stop=setTimeout(()=>{for(const socket of sockets)socket.destroy();},1000);server.close(()=>{clearTimeout(stop);r();});});await feedback.close();await monitoring.close();}};
 }
 module.exports={createControlServer};

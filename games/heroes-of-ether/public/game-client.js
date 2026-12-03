@@ -97,7 +97,7 @@
     lifeClock = null;
   let leaveRequestedSerial = null,
     leaveTimer = null;
-  let socket = null;
+  let socket = null, browserSample = null, lostArenaConnection = false;
   let closingSocket = null;
   let connectTimer = null;
   let inputTimer = null;
@@ -472,6 +472,7 @@
     }
     resetInput(true);
     phase = "disconnected";
+    lostArenaConnection = true;
     clearLeaveConfirmation();
     clearTimeout(connectTimer);
     connectTimer = null;
@@ -732,6 +733,8 @@
       return;
     }
     socket = attempt;
+    browserSample = window.KillexArenaSample?.start(attempt,lostArenaConnection);
+    lostArenaConnection = false;
     connectTimer = setTimeout(() => {
       if (socket === attempt && phase === "connecting") {
         showConnectionLost(
@@ -802,6 +805,7 @@
       } else if (message.type === "state") {
         message = wireDecoder.decode(message);
         acceptState(message);
+        if (phase === "arena") browserSample?.state();
         if (Number.isSafeInteger(message.stateSequence)) {
           // Let the browser paint before requesting another snapshot. The
           // fallback also keeps hidden tabs connected when rAF is suspended.
@@ -1719,6 +1723,7 @@
     ctx.translate(-width / 2, -height / 2);
   }
   function frame(now) {
+    if (phase === "arena") browserSample?.raf(now);
     if (phase !== "arena") {
       camera.rotation = camera.dizzyRemaining = 0;
       document.body.removeAttribute("data-stone-chaos");

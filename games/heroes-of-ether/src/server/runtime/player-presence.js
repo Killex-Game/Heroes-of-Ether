@@ -23,10 +23,16 @@ class PlayerPresence {
     const entry=this.seen.get(id);
     return entry && this.now()-entry.at < this.ttl ? entry.location : null;
   }
-  counts(arenaIds, isHuman = () => true) {
-    const arena = new Set([...arenaIds].filter(isHuman)), lobby = new Set(), at = this.now();
-    for (const [id, entry] of this.seen) if (at - entry.at < this.ttl && !arena.has(id) && isHuman(id)) lobby.add(id);
-    return { arena:arena.size, lobby:lobby.size, total:arena.size+lobby.size };
+  counts(arenaIds, isHuman = () => true, eventArena) {
+    const ordinary = arenaIds instanceof Map || arenaIds instanceof Set ? arenaIds : new Set(arenaIds);
+    const at = this.now();
+    let arena = 0, lobby = 0;
+    for (const id of ordinary.keys()) if (isHuman(id)) arena++;
+    if (eventArena) for (const id of eventArena.keys()) if (!ordinary.has(id) && isHuman(id)) arena++;
+    for (const [id, entry] of this.seen) {
+      if (at - entry.at < this.ttl && !ordinary.has(id) && !eventArena?.has(id) && isHuman(id)) lobby++;
+    }
+    return { arena, lobby, total: arena + lobby };
   }
 }
 module.exports = { PlayerPresence };

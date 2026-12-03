@@ -132,6 +132,7 @@ class JokerEvent {
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
       ws.compactJoker=ws.deltaJoker || protocols.includes("joker-frame-v1");
+      this.metrics?.socket("joker",ws,req.socket);
       this.peers.set(id,ws);let lastInput=-Infinity;
       const joined=this.positions.get(id);
       ws.send(JSON.stringify({effectIcons}));
@@ -151,6 +152,7 @@ class JokerEvent {
         const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
           !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
         if(!inputBudget.take(movement)){ws.terminate();return;}
+        if(msg?.type==="clientTiming"){if(raw.length<=900)this.metrics?.client("joker",ws,msg,now);return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
           if(actor && !this.disabled?.()&&!this.blocked(id))
@@ -163,10 +165,12 @@ class JokerEvent {
           if(valid()&&!chatPending && this.sendChat){
             chatPending=true;
             this.sendChat(ws,id,room.id,msg,valid,packet=>{
+              let recipients=0;
               for(const peerId of room.tokens.keys()){
                 const peer=this.peers.get(peerId);
-                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536)peer.send(packet);
+                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
               }
+              return recipients;
             }).finally(()=>{chatPending=false;});
           }
           return;
@@ -181,7 +185,8 @@ class JokerEvent {
         lastInput=now;room.aim(actor,msg.x,msg.y,now,msg.keepDirection===true&&!msg.key);
         if(msg.key==="Space" || msg.key==="W"){
           if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.())return;
-          if(msg.key==="Space")room.split(actor,now,msg.sequence);else room.feed(actor,now,msg.sequence);
+          const split=msg.key==="Space";
+          if (split ? room.split(actor,now,msg.sequence) : room.feed(actor,now,msg.sequence)) this.metrics?.action("joker",split?"split":"feed");
           return;
         }
         if(msg.key)this.activate(room,actor,msg,ws);
@@ -304,6 +309,7 @@ class JokerEvent {
         const now=this.clock();
         if(!result.replay){
           applyCast();
+          this.metrics?.action("joker","booster");
           if(special)abilities.useSpecial(actor,msg.key,item,now);
         }
         this.updateHud(room,actor,now,true);notify();
@@ -372,11 +378,13 @@ class JokerEvent {
   }
   settle(room){
     const ranked=room.ranking(),token=room.tokens.get(ranked[0].id),ids=ranked.map(p=>p.id);
-    this.store.transactWorld(token,"joker-win-"+room.id,"joker-win:"+room.id,(_p,_world,participants)=>{
+    const started=performance.now();
+    const result=this.store.transactWorld(token,"joker-win-"+room.id,"joker-win:"+room.id,(_p,_world,participants)=>{
       const byId=new Map(participants.map(p=>[p.id,p]));
       const activeRunId=this.run()?.id || null;
       ranked.forEach((p,i)=>rewards.payout(byId.get(p.id),room.runId,i+1,room,p.damage,p.fieldGems,activeRunId));
     },()=>({profileIds:ids,clanIds:[],profileDraft:"owned"}));
+    if (!result?.replay) { this.metrics?.action("joker","reward",ids.length); this.metrics?.elapsed("joker","reward",performance.now()-started); }
   }
   close(){for(const ws of this.ws.clients)ws.terminate();this.ws.close();}
 }

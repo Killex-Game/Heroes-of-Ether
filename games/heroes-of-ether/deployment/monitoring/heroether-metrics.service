@@ -1,0 +1,27 @@
+[Unit]
+Description=Heroes of Ether private metrics exporter
+After=systemd-tmpfiles-setup.service
+
+[Service]
+Type=simple
+User=heroether-metrics
+Group=heroether-metrics
+ExecStart=/usr/local/bin/node /srv/heroether-test/monitoring/prometheus-exporter.cjs
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_UNIX
+InaccessiblePaths=-/srv/heroether-test/play
+MemoryMax=128M
+CPUQuota=10%
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

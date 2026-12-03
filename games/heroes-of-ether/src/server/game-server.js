@@ -150,8 +150,9 @@ function createGameServer({
   });
   const inPlayerArena = id => profileConnections.has(id) || joker.occupied(id);
   const onlineCounts = () => presence.counts(
-    [...profileConnections.keys(), ...joker.positions.keys()],
+    profileConnections,
     id => { const player = profiles.byId(id); return !!player && !player.testBot; },
+    joker.positions,
   );
   profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" :
     profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" : null;
@@ -262,12 +263,19 @@ function createGameServer({
   });
   const rooms = arenaRooms.rooms;
   let tickSequence = 0;
+  const scenarios = new (require("./runtime/scenario-metrics").ScenarioMetrics)();
+  joker.metrics = scenarios;
   const performanceMonitor = new (require("./runtime/performance-monitor").PerformanceMonitor)({ observeLoop: autoTick });
-  function performanceStatus() {
+  function performanceStatus(collector = false) {
     let activePlayers = 0, parts = 0;
-    for (const room of rooms.values()) for (const p of room.arena.players.values())
+    const scenarioSnapshot = collector ? scenarios.snapshot(rooms.values(), joker.rooms) : null;
+    if (scenarioSnapshot) {
+      activePlayers = scenarioSnapshot.ordinary.players + scenarioSnapshot.joker.players;
+      parts = scenarioSnapshot.ordinary.parts + scenarioSnapshot.joker.parts;
+    }
+    else for (const room of rooms.values()) for (const p of room.arena.players.values())
       if (!p.dead && !p.isRemnant) { activePlayers++; parts += p.parts?.length || 1; }
-    for (const room of joker.rooms) for (const player of room.physics.players.values()) {
+    if (!scenarioSnapshot) for (const room of joker.rooms) for (const player of room.physics.players.values()) {
       if (!player.dead && !player.abandoned) { activePlayers++; parts += player.parts?.length || 1; }
     }
     const memory = process.memoryUsage();
@@ -280,6 +288,7 @@ function createGameServer({
       persistence: { arenaBatches: arenaBatches.length, queuedActions: boosterQueue.waiting.length,
         paused: arenaProgressPaused(), staging: !!boosterQueue.staging,
         walRevision: profiles.journal?.revision ?? null, pendingWalBytes: profiles.journal?.pendingBytes ?? 0, maxWalBytes: profiles.journal?.maxPendingBytes ?? null },
+      ...(collector ? { scenarios: scenarioSnapshot, database: databaseMonitor() } : {}),
       stateWorkers: { ...stateWorkers.stats } };
   }
   // A blocked server turn can deliver several seconds of legitimate input in
@@ -344,7 +353,13 @@ function createGameServer({
   let maintenanceFreezeAt=null,maintenanceDrain=null,maintenanceRetry=null,maintenanceClosure=false;
   let arenaTestingFreezeAt=null,arenaTestingFreezeWallAt=null,arenaTestingDrain=null,arenaTestingRetry=null,arenaTestingClosure=false;
   const arenaClosedError=()=>Object.assign(new BoosterError(arenaTesting.status().message,503),{code:'ARENA_TEMPORARILY_CLOSED'});
-  let serviceObserver=null;
+  let serviceObserver=null, databaseExportTimer=null, adminObservesDatabase=false;
+  function observeDatabaseForExport(){
+    if (!databaseExportTimer) databaseMetrics(true);
+    if (databaseExportTimer) databaseExportTimer.refresh();
+    else { databaseExportTimer=setTimeout(()=>{databaseExportTimer=null;databaseMetrics(adminObservesDatabase);},30000); databaseExportTimer.unref(); }
+  }
+  function observeDatabaseForAdmin(value){adminObservesDatabase=value;return databaseMetrics(value||!!databaseExportTimer);}
   function observation(){
     const database=databaseMonitor(),faults=[];
     if(profiles.journal?.fault)faults.push('LOCAL_JOURNAL_FAILED');
@@ -765,7 +780,9 @@ function createGameServer({
             }
           }
           if (adminUrl.pathname === "/api/admin/performance" && req.method === "GET")
-            return reply(200, performanceStatus());
+            { const collector=adminUrl.searchParams.get("collector")==="1";
+              if(collector)observeDatabaseForExport();
+              return reply(200, performanceStatus(collector)); }
           if (adminUrl.pathname === '/api/admin/overview-calendar' && req.method === 'GET') {
             const state=events.view(), entry=run=>run?{startsAt:run.startsAt,endsAt:run.endsAt,manifest:{title:run.manifest.title,description:run.manifest.description}}:null;
             return reply(200,{serverNow:state.serverNow,active:entry(state.active),scheduled:entry(state.scheduled)});
@@ -1053,6 +1070,7 @@ function createGameServer({
           );
         }
         if (apiUrl.pathname === "/api/clans/chat" && ["GET", "POST"].includes(req.method)) {
+          const chatStarted = performance.now();
           const input = req.method === "POST" ? await playableBody(req) : null;
           requireRunning();
           // Проверяем членство после чтения тела, чтобы выход/исключение из клана
@@ -1063,10 +1081,21 @@ function createGameServer({
             profile,
             input?.clanId || apiUrl.searchParams.get("clanId"),
           );
+          if (req.method === "POST") {
+            const result = await chat.send(profile, clan, clan.id, input, "arena-1", () => {
+              requireRunning();
+              const current = profiles.find(sessionToken(req));
+              return { profile: current, clan: chat.member(profiles, current, clan.id) };
+            });
+            if (!result.duplicate) {
+              scenarios.action("lobby", "chat");
+              scenarios.elapsed("lobby", "chat", performance.now() - chatStarted);
+            }
+            return reply(200, {clanId: clan.id, ...result});
+          }
           return reply(
             200,
-            req.method === "GET"
-              ? {
+                {
                   clanId: clan.id,
                   chatModeration: chat.moderation.status(profile),
                   ...chat.history(clan.id, apiUrl.searchParams.get("after") || "", "arena-1",
@@ -1075,14 +1104,6 @@ function createGameServer({
                     after: apiUrl.searchParams.get("historyAfter") || "",
                     before: apiUrl.searchParams.get("historyBefore") || "",
                     genderOf: (id) => profiles.byId(id)?.personal?.gender,
-                  }),
-                }
-              : {
-                  clanId: clan.id,
-                  ...await chat.send(profile, clan, clan.id, input, "arena-1", () => {
-                    requireRunning();
-                    const current = profiles.find(sessionToken(req));
-                    return { profile: current, clan: chat.member(profiles, current, clan.id) };
                   }),
                 },
           );
@@ -1199,7 +1220,7 @@ function createGameServer({
             token = sessionToken(req);
           const arenaGift = req.url === "/api/social/action" &&
             ["gift", "gift-anonymous"].includes(body.action);
-          requireLobby(token, { allowArena: arenaGift });
+          const actor = requireLobby(token, { allowArena: arenaGift });
           if (req.url === "/api/profile/lobby-guide/finish")
             return reply(200, profiles.finishLobbyGuide(token, body.requestId));
           if (req.url === '/api/profile/game-gifts/read') return reply(200, require('./admin/game-grants').acknowledge(profiles,token,body));
@@ -1270,11 +1291,19 @@ function createGameServer({
             catch (error) { console.error('Не удалось обработать сигнал покупок Kill:', error.message); }
           }
           if (arenaGift) {
+            const source = joker.occupied(actor.id) ? "joker" : profileConnections.has(actor.id) ? "ordinary" : "lobby";
+            const started = performance.now();
             const result = await durableLobbyAction(token, batch => profiles.socialAction(token, body, batch),
               { allowArena: true, target: body.targetId, gift: true });
+            if (!result.replay) {
+              scenarios.action(source, "gift");
+              scenarios.elapsed(source, "gift", performance.now() - started);
+            }
             observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt, req);
             return reply(200, result);
           }
+          const measuredAction = req.url === "/api/clans/action" && body.action === "deposit" ? "treasury" : null;
+          const measuredAt = measuredAction ? performance.now() : 0;
           const clanWorldBefore = req.url === "/api/clans/action" ? profiles.data : null;
           const result =
             req.url === "/api/roulette/action"
@@ -1310,6 +1339,7 @@ function createGameServer({
                                       : clans.mutate(token, body);
           observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
           if (req.url === "/api/clans/action") syncIdentities(clanWorldBefore, body.action === "create");
+          if (measuredAction && !result.replay) { scenarios.action("lobby", measuredAction); scenarios.elapsed("lobby", measuredAction, performance.now()-measuredAt); }
           return reply(200, result);
         }
         if (req.url === "/api/shop/buy" && req.method === "POST") {
@@ -1444,6 +1474,7 @@ function createGameServer({
       ...chat.history(null, "", roomId)}));
   }
   async function sendArenaChat(ws, profileId, roomId, message, valid, broadcast) {
+    const start = performance.now();
     try {
       if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
         throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
@@ -1458,11 +1489,13 @@ function createGameServer({
         return { profile: current, clan: profiles.data.clans[current.clanId] || null };
       });
       if (!result.duplicate) {
+        const mode = ws.arena ? "ordinary" : "joker";
         const packet = JSON.stringify({
           type: "chatMessage",
           message: result.message,
         });
-        broadcast(packet);
+        const recipients = broadcast(packet);
+        scenarios.chat(mode, recipients, performance.now() - start);
       }
       safeSend(
         ws,
@@ -1497,6 +1530,7 @@ function createGameServer({
     ws.send(data, { binary: false }, (error) => {
       if (error) ws.terminate();
     });
+    return true;
   }
   wss.on("connection", (ws, req) => {
     if (closing || maintenance.active || arenaTesting.active) {
@@ -1506,6 +1540,7 @@ function createGameServer({
       else if (arenaTesting.active) safeSend(ws,JSON.stringify({type:'arenaClosed',...arenaTesting.status()}));
       ws.close(arenaTesting.active ? 1013 : 1012,'Arena temporarily closed');return;
     }
+    scenarios.socket("ordinary", ws, req.socket);
     require("./arena/socket-frames").coalesceServerFrames(ws);
     const room = rooms.get(req.arenaRoomId);
     const { arena, bots } = room;
@@ -1606,6 +1641,7 @@ function createGameServer({
         return;
       }
       if (message?.type === "stateAck") return;
+      if (message?.type === "clientTiming") { if (raw.length <= 900) scenarios.client("ordinary", ws, message, rateNow()); return; }
       if (profile) {
         const evidence = inspectArenaInput(message);
         if (evidence) {
@@ -1636,8 +1672,10 @@ function createGameServer({
         await sendArenaChat(ws, profile?.id, room.id, message,
           () => !closing && !removed && !maintenance.active && !arenaTesting.active,
           packet => {
+            let recipients = 0;
             for (const peer of wss.clients)
-              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId) safeSend(peer, packet);
+              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
+            return recipients;
           });
         return;
       }
@@ -1835,6 +1873,7 @@ function createGameServer({
           if (arenaProgressPaused() || (pendingProgress && !commitProgress()))
             throw new BoosterError("Сервер сохраняет прогресс. Повтори позже.", 503);
           const { event, ...result } = accessoryAbilities.use(arena, p, message, t);
+          if (!result.replay) scenarios.action("ordinary", "booster");
           safeSend(
             ws,
             JSON.stringify({
@@ -1867,6 +1906,7 @@ function createGameServer({
             throw new BoosterError("Сервер сохраняет прогресс. Повтори позже.", 503);
           if (!profile) throw new BoosterError("Нужен профиль.", 401);
           const result = arenaPets.use(arena, p, message, t);
+          if (!result.replay) scenarios.action("ordinary", "booster");
           safeSend(
             ws,
             JSON.stringify({
@@ -1992,6 +2032,7 @@ function createGameServer({
                 p.quickSlots = [...(result.profile.quickSlots || [])];
                 if (!result.replay) {
                   const event = apply();
+                  scenarios.action("ordinary", "booster");
                   if (event) pendingInputEvents.push({ ...event, arenaId: ws.arenaId });
                 }
                 safeSend(
@@ -2050,7 +2091,7 @@ function createGameServer({
         // Inputs mutate the authoritative arena immediately. Publish their
         // result on the next 50 ms simulation tick, not once per key press to
         // every player. Even unsuccessful Space presses used to flood states.
-        arena.handleInput(p.id, message, t);
+        if (arena.handleInput(p.id, message, t)) scenarios.action("ordinary", message.type);
         return;
       }
       if (message?.type === "rename") {
@@ -2544,10 +2585,11 @@ function createGameServer({
     return arenaTestingDrain;
   }
   arenaTesting.refreshState();
-  if(monitorDirectory)serviceObserver=new (require('./runtime/service-observer').ServiceObserver)({directory:monitorDirectory,source:observation,onFailure:faults=>maintenance.setFailure(faults),onMetrics:databaseMetrics,now:wallNow});
+  if(monitorDirectory)serviceObserver=new (require('./runtime/service-observer').ServiceObserver)({directory:monitorDirectory,source:observation,onFailure:faults=>maintenance.setFailure(faults),onMetrics:observeDatabaseForAdmin,now:wallNow});
   function close() {
     if (closePromise) return closePromise;
     closing = true;
+    clearTimeout(databaseExportTimer);
     maintenance.onChange?.(maintenance.status(true));
     maintenance.close();
     arenaTesting.close();

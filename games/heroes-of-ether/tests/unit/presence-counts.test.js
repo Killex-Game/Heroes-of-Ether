@@ -16,3 +16,11 @@ test("event lobby refreshes count once, yield to an arena and expire after the l
  p.touch("p");assert.equal(p.location("p"),"lobby");
  now+=60000;assert.equal(p.location("p"),null);assert.equal(p.counts([]).total,0);
 });
+
+test("collector reads both native room indexes and counts overlapping membership once",()=>{
+ const p=new PlayerPresence({now:()=>10});
+ for(const id of ["here","overlap","bot","guest"])p.touch(id);
+ const ordinary=new Map([["player",{}],["overlap",{}],["bot",{}]]);
+ const joker=new Map([["other",{}],["overlap",{}],["bot",{}],["guest",{}]]);
+ assert.deepEqual(p.counts(ordinary,id=>id!=="bot",joker),{arena:4,lobby:1,total:5});
+});
