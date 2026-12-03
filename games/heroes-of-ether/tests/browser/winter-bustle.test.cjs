@@ -60,7 +60,22 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         return route.continue();
       });
     }
+    await context.addInitScript(() => {
+      const drawn = new WeakSet(), draw = CanvasRenderingContext2D.prototype.drawImage;
+      window.winterRimDrewArt = canvas => drawn.has(canvas);
+      CanvasRenderingContext2D.prototype.drawImage = function(image, ...args) {
+        if (this.canvas.classList.contains("winter-edges") && /\/(sprig-|drift\d)/.test(image.src || "")) drawn.add(this.canvas);
+        return draw.call(this, image, ...args);
+      };
+    });
     const page = await context.newPage();
+    const expectLightsOnly = async host => {
+      const rim = host.locator(":scope > .winter-edges");
+      await rim.waitFor();
+      assert(await rim.evaluate(canvas => canvas.width > 0 && canvas.height > 0 &&
+        !!canvas.getContext("2d").getImageData(0,0,canvas.width,canvas.height).data.some(v => v) &&
+        !window.winterRimDrewArt(canvas)), "Paint lights without snow or fir");
+    };
     page.setDefaultTimeout(15000);
     const errors = [],
       missing = [],
@@ -118,10 +133,12 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const statuses = page.locator("#accountDialog[open]");
     await statuses.locator(":scope > canvas.winter-edges").waitFor();
     assert(await statuses.locator(".account-plan").count() >= 2);
+    assert(await statuses.locator(".account-plan").evaluateAll(cards =>
+      cards.every(card => getComputedStyle(card, "::after").backgroundImage === "none")));
     await statuses.getByRole("button", {name:"Закрыть статусы"}).click();
     await page.locator("#petsSection").click();
     const pets = page.locator("#petsDialog[open]");
-    await pets.locator(":scope > canvas.winter-edges").waitFor();
+    await expectLightsOnly(pets);
     await pets.locator('[data-pet="manya"].pet-choice').click();
     assert.equal(await pets.locator(".pet-choice").count(), 4);
     for (const selector of [".pets-heading", ".pet-choice", ".pet-care", ".pet-details"]) {
@@ -129,18 +146,36 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       assert(await panel.evaluate(el => {
         const edge = getComputedStyle(el, "::after");
         return edge.pointerEvents === "none" && edge.borderImageSource.includes("svg") &&
-          edge.backgroundImage.includes("sprig-") && edge.backgroundImage.includes("drift");
+          edge.backgroundImage === "none";
       }), selector);
     }
     await pets.getByRole("button", {name:"Развитие", exact:true}).click();
     await pets.getByRole("button", {name:"Способности", exact:true}).click();
     await pets.locator("[data-action=food]").click();
     const food = page.locator("dialog.pet-confirm[open]");
-    await food.locator(":scope > .winter-edges").waitFor();
+    await expectLightsOnly(food);
     await food.getByRole("button", {name:"Отмена"}).click();
     await food.waitFor({state:"hidden"});
     await pets.getByRole("button", {name:"В лобби", exact:true}).click();
     await pets.waitFor({state:"hidden"});
+    await page.locator("#hallOfFameSection").click();
+    const hall = page.locator("#hallOfFameDialog[open]");
+    await expectLightsOnly(hall);
+    for (const [name, id] of [["Правила","hallRulesDialog"], ["Все герои","hallHeroesDialog"]]) {
+      await hall.getByRole("button", {name, exact:true}).click();
+      const sheet = page.locator("#" + id + "[open]");
+      await expectLightsOnly(sheet);
+      await sheet.locator(".booster-close").click();
+    }
+    await hall.getByRole("button", {name:"В лобби", exact:true}).click();
+    await page.locator("#eventsSection").click();
+    const calendar = page.locator("#eventsDialog[open]");
+    await expectLightsOnly(calendar);
+    for (const [index, art] of [[2, "drift2"], [3, "drift0"], [4, "sprig-baubles"]]) {
+      assert(await calendar.locator('[data-event-index="' + index + '"]').evaluate((card, name) =>
+        getComputedStyle(card, "::after").backgroundImage.includes(name), art));
+    }
+    await calendar.getByRole("button", {name:"В лобби", exact:true}).click();
     // Wait for the decorated profile and XP rims before sampling the visible labels.
     await page.evaluate(() => Promise.all(["gift-medium", "cane-medium", "berries-short"].map(async sprig => {
       const image = new Image();
@@ -247,6 +282,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
+    await expectLightsOnly(frame.locator("#lobby"));
+    assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
     await frame.locator("#winterFir").evaluate((image) => image.decode());
     await page.locator(".winter-entry[open]").waitFor({state:"hidden"});
     assert.deepEqual(wrongArt, [], "Winter must never load Joker artwork");
