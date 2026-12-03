@@ -66,7 +66,7 @@ async function connectParty(base, participants) {
       if(typeof wire.sparseUpdate==="function")protocols.push("joker-frame-v3");
       const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
       sockets.push(ws);
-      const player={ws,id:auth.id,room:state.room,index:-1,sequence:0,times:[],acknowledged:0,pending:new Set()};
+      const player={ws,id:auth.id,room:state.room,index:-1,sequence:0,times:[],acknowledged:0,pending:new Map()};
       people.push(player);
       ws.on("error",()=>errors++);
       ws.on("message", bytes=>{
@@ -83,7 +83,10 @@ async function connectParty(base, participants) {
           accepted++;player.acknowledged++;
           audit(msg.used,"joker:rocket",{room:player.room});
         }
-        if(msg.type==="chatResult" && msg.ok)chatAccepted++;
+        if(msg.type==="chatResult" && msg.ok){
+          chatAccepted++;
+          audit(msg.requestId,"joker:chat",{room:player.room});
+        }
         if(msg.roster){player.index=msg.roster.findIndex(p=>p.id===player.id);if(!msg.keepWireState)player.wireState=null;}
         if(msg.battleUpdate){
           player.wireState=wire.readUpdate(msg.battleUpdate,player.wireState);
@@ -114,11 +117,11 @@ async function connectParty(base, participants) {
         const packet={room:p.room,life:p.life,x:p.target.x+Math.cos(beat/12+i)*500,y:p.target.y+Math.sin(beat/12+i)*500};
         if((beat+i)%53===0)Object.assign(packet,{key:"A",item:"rocket",requestId:randomUUID()});
         else if((beat+i)%71===0)Object.assign(packet,{key:"Space",sequence:++p.sequence});
-        if (packet.requestId) { p.pending.add(packet.requestId); requestsSent++; }
+        if (packet.requestId) { p.pending.set(packet.requestId,{type:"joker:rocket",at:performance.now()}); requestsSent++; }
         p.ws.send(JSON.stringify(packet));
         if ((beat+i*9)%250===0) {
           const requestId = randomUUID();
-          p.pending.add(requestId);
+          p.pending.set(requestId,{type:"joker:chat",at:performance.now()});
           requestsSent++;
           p.ws.send(JSON.stringify({type:"chatSend",text:"Атакуем босса "+beat,requestId}));
         }
@@ -134,7 +137,12 @@ async function connectParty(base, participants) {
       const startedAt = performance.now();
       while (pending() && performance.now() - startedAt < 10000)
         await new Promise(resolve => setTimeout(resolve, 20));
-      return { requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending() };
+      return { requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending(),
+        ...(process.env.LOAD_ACK_DIR && {unconfirmed:people.flatMap(player=>
+          Array.from(player.pending, ([id, action])=>({profileId:player.id,id,type:action.type,
+            socketClosed:player.ws.readyState===WebSocket.CLOSED,
+            msBeforeFinish:player.finishedAt===undefined?null:Math.round(player.finishedAt-action.at)})))}),
+      };
     }
     return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];frames=accepted=errors=chatAccepted=maxParts=receivedBytes=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
       sample(){const sorted=gaps.sort((a,b)=>a-b);

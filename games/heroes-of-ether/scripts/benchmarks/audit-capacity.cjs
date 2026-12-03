@@ -5,7 +5,7 @@ const {createHash} = require("node:crypto");
 const { recover } = require("../../src/server/profiles/profile-journal");
 const receipts = require("../../src/server/profiles/operation-receipts");
 const history = require("../../src/server/profiles/transaction-history");
-function audit(directory, { unconfirmed = [] } = {}) {
+function audit(directory, { unconfirmed } = {}) {
   const output = path.resolve(directory);
   const runs = fs.readdirSync(output).filter(n => /^(local|database)-\d+-\d+$/.test(n));
   let summary, resident;
@@ -20,8 +20,19 @@ function audit(directory, { unconfirmed = [] } = {}) {
     summary = JSON.parse(fs.readFileSync(path.join(output, runs[0], "summary.json")));
     assert.equal(summary.code, 0, "The load process did not close normally");
   }
+  if (unconfirmed === undefined) {
+    const last = summary.rows?.at(-1);
+    unconfirmed = [
+      ...(last?.lobbyDrain || []).flatMap(driver => driver.unconfirmed || []),
+      ...(last?.jokerDrain?.unconfirmed || []),
+    ];
+  }
   const world = recover(path.join(summary.evidence, "data/profiles.json")).data;
   const chat = recover(path.join(summary.evidence, "data/clan-chat.json")).data;
+  function chatReceipt(profileId, requestId) {
+    const key = createHash("sha256").update(JSON.stringify([profileId, requestId])).digest("hex");
+    return chat.messageReceipts?.[key];
+  }
   const profiles = Object.values(world.profiles);
   assert(profiles.length > 0 && profiles.every(p => p.testFixture === "database-capacity-20261110"), "Synthetic world marker missing");
   const byId = new Map(profiles.map(p => [p.id, p]));
@@ -35,9 +46,8 @@ function audit(directory, { unconfirmed = [] } = {}) {
     for (const line of fs.readFileSync(path.join(output, "acks", file), "utf8").split("\n").filter(Boolean)) {
       const ack = JSON.parse(line), p = world.profiles[ack.key];
       assert(p, "ACK owner missing"); assert(!seen.has(ack.id), "Duplicate successful ACK"); seen.add(ack.id);
-      if (ack.type === "lobby:chat") {
-        const key = createHash("sha256").update(JSON.stringify([p.id,ack.id])).digest("hex");
-        assert(chat.messageReceipts?.[key], "Chat ACK absent from recovered chat WAL");
+      if (ack.type === "lobby:chat" || ack.type === "joker:chat") {
+        assert(chatReceipt(p.id, ack.id), "Chat ACK absent from recovered chat WAL");
       } else assert.notEqual(receipts.read(p, ack.id), receipts.MISSING, "ACK absent from recovered WAL");
       types[ack.type] = (types[ack.type] || 0) + 1;
       alchemy?.observe(ack, p);
@@ -99,13 +109,17 @@ function audit(directory, { unconfirmed = [] } = {}) {
   if (unconfirmed.length) {
     const counts = { confirmedDuringClose: 0, committedWithoutReply: 0, noReceipt: 0 };
     const pendingIds = new Set();
-    for (const { profileId, id } of unconfirmed) {
+    for (const { profileId, id, type } of unconfirmed) {
       const profile = byId.get(profileId);
       assert(profile && id && !pendingIds.has(id), "Invalid unconfirmed action");
       pendingIds.add(id);
       if (seen.has(id)) counts.confirmedDuringClose++;
-      else if (receipts.read(profile, id) === receipts.MISSING) counts.noReceipt++;
-      else counts.committedWithoutReply++;
+      else {
+        const committed = type === "joker:chat" ? Boolean(chatReceipt(profileId, id))
+          : receipts.read(profile, id) !== receipts.MISSING;
+        if (committed) counts.committedWithoutReply++;
+        else counts.noReceipt++;
+      }
     }
     report.unconfirmed = counts;
   }
