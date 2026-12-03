@@ -51,6 +51,7 @@
   const hostLoader = child && winter && typeof host?.frameReady === "function";
   const signalKey = "killex.joker.view-change";
   let layer, frame, loading, blocker, opener, entering = false, leaving = false, leaseTimer, busyTimer, frameTimer;
+  let lastLeaseAt = -Infinity;
   const active = () => !!(entering || layer?.open || blocker?.open);
   function changed() {
     document.dispatchEvent(new Event("killex:event-view"));
@@ -60,10 +61,12 @@
     try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch {}
   }
   async function lease(action, keepalive = false) {
+    const startedAt = performance.now();
     const res = await fetch(lobbyEndpoint(), {method:"POST", headers:{"Content-Type":"application/json"},
       body:JSON.stringify({action,view}), keepalive, signal:AbortSignal.timeout(8000)});
     const data = await res.json();
     if (!res.ok) throw Object.assign(new Error(data.error || "Не удалось открыть событие."), {code:data.code});
+    if (action === "enter") lastLeaseAt = startedAt;
   }
   function show() {
     if (!loading) {
@@ -142,8 +145,11 @@
     if (opener?.isConnected) opener.focus({preventScroll:true});
   }
   let renewing = false;
-  async function renew() {
+  async function renew(force = false) {
     if (renewing || leaving || !layer?.open) return;
+    // Two normal 15 s ticks between renewals; retry on the next tick after a failure.
+    // The lobby presence expires at 60 s, the one-tab lease at 90 s.
+    if (!force && performance.now() - lastLeaseAt < 24000) return;
     renewing = true;
     try { await lease("enter"); }
     catch (e) {
@@ -235,8 +241,8 @@
   }
   addEventListener("storage",e=>{if(e.key===signalKey)checkBusy();});
   addEventListener("pagehide",()=>{ if (frame) { clearInterval(leaseTimer); lease("leave",true).catch(()=>{}); } });
-  addEventListener("pageshow",e=>{ if (e.persisted && frame) { clearInterval(leaseTimer); leaseTimer=setInterval(renew,15000); renew(); } else if(e.persisted)checkBusy(); });
-  document.addEventListener("visibilitychange",()=>{if (!document.hidden) frame ? renew() : checkBusy();});
+  addEventListener("pageshow",e=>{ if (e.persisted && frame) { clearInterval(leaseTimer); leaseTimer=setInterval(renew,15000); renew(true); } else if(e.persisted)checkBusy(); });
+  document.addEventListener("visibilitychange",()=>{if (!document.hidden) frame ? renew(true) : checkBusy();});
   document.addEventListener("killex:boot-ready",()=>{
     const url=new URL(location.href);
     const winterEntry=url.searchParams.get("event")==="winter";
