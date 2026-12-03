@@ -129,7 +129,7 @@ async function setup(t, stateWorkerCount = 0) {
   async function connect(protocol = STATE_PROTOCOL) {
     const auth = app.profiles.open(),
       messages = [];
-    const ws = new WebSocket(url, protocol ? [protocol] : [], {
+    const ws = new WebSocket(url, Array.isArray(protocol) ? protocol : protocol ? [protocol] : [], {
       headers: { Cookie: `sferorumiya_session=${auth.token}` },
     });
     ws.on("message", (raw) => messages.push(JSON.parse(raw)));
@@ -147,6 +147,15 @@ async function setup(t, stateWorkerCount = 0) {
     },
   };
 }
+
+test("arena selects compact player references only when offered and falls back on an older server", async t => {
+  const { app, connect } = await setup(t);
+  const offers = [wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.PROTOCOL];
+  assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_REF_PROTOCOL);
+  assert.equal((await connect([wire.PLAYER_SCHEMA_PROTOCOL, wire.PROTOCOL])).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
+  app.wss.options.handleProtocols = undefined;
+  assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
+});
 
 test("room snapshots include owners' HUDs and switch back to full rows for a legacy peer", async (t) => {
   const { app, connect } = await setup(t);

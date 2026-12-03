@@ -85,8 +85,12 @@ function run(protocol,frameCount=frames){
  return {protocol,rooms,players:rooms*30,frames:frameCount,packets,bytes,decodedHash:hash.digest('hex'),encode:stats(encodeTimes),decode:stats(decodeTimes)};
 }
 const order=process.env.REPLAY_ORDER||'BAAB';if(!/^[AB]{2,8}$/.test(order)||!order.includes('A')||!order.includes('B'))throw Error('Invalid order');
-run(wire.PROTOCOL,10);run(wire.PLAYER_SCHEMA_PROTOCOL,10);
-const results=[...order].map(v=>{const result=run(v==='A'?wire.PLAYER_SCHEMA_PROTOCOL:wire.PROTOCOL);process.stderr.write(JSON.stringify({done:v,...result})+'\n');return result;});
+const candidate = process.env.REPLAY_CANDIDATE_PROTOCOL || wire.PLAYER_SCHEMA_PROTOCOL;
+const baseline = process.env.REPLAY_BASELINE_PROTOCOL || wire.PROTOCOL;
+const supported = [wire.PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL];
+if (baseline === candidate || !supported.includes(baseline) || !supported.includes(candidate)) throw Error('Invalid replay protocols');
+run(baseline,10);run(candidate,10);
+const results=[...order].map(v=>{const result=run(v==='A'?candidate:baseline);process.stderr.write(JSON.stringify({done:v,...result})+'\n');return result;});
 for(const r of results){assert.equal(r.decodedHash,results[0].decodedHash);assert.equal(r.packets,results[0].packets);}
-const a=results.find(r=>r.protocol===wire.PLAYER_SCHEMA_PROTOCOL),b=results.find(r=>r.protocol===wire.PROTOCOL);
+const a=results.find(r=>r.protocol===candidate),b=results.find(r=>r.protocol===baseline);
 console.log(JSON.stringify({scope:'Encoding/decoding replay, not whole-game capacity or browser FPS',exactDecodedStates:true,byteReduction:1-a.bytes/b.bytes,results},null,2));
