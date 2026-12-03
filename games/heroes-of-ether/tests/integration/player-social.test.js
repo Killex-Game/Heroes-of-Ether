@@ -195,6 +195,10 @@ function earnEventGifts({ store, a }) {
     p.blackFriday = { runs: { "completed-legacy-friday": {
       tokens: 150, completedOrders: 15, days, purchases: {}, finalAt: at - 1,
     } } };
+    const joker = require("../../src/server/events/joker-and-magician/joker-rewards");
+    for (let win = 1; win <= 100; win++) {
+      joker.payout(p, "completed-joker", 1, {id: "fight-" + win, end: at, runStartsAt: at - 1}, 10);
+    }
   });
   events.apply("test", "stop", { runId, revision: events.data.revision, requestId: randomUUID() });
 }

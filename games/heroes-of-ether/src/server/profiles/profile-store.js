@@ -1813,7 +1813,7 @@ class ProfileStore {
       },
     );
   }
-  transactWorld(token, requestId, signature, change, participantIds, batch) {
+  transactWorld(token, requestId, signature, change, participantIds, batch, { includeProfile = true } = {}) {
     if (!batch) this.refreshCompetition();
     const world = batch?.next || this.data;
     const current = this.find(token, world);
@@ -1824,7 +1824,7 @@ class ProfileStore {
     if (recorded !== operationReceipts.MISSING) {
       if (recorded !== signature)
         throw new BoosterError("Этот номер уже использован для другой операции.", 409);
-      return batch ? { replay: true } : { profile: this.view(current), replay: true };
+      return batch || !includeProfile ? { replay: true } : { profile: this.view(current), replay: true };
     }
     // Resolve a write set after refreshCompetition, against the committed
     // world that this transaction will actually use. Unrelated profiles and
@@ -1889,7 +1889,7 @@ class ProfileStore {
       if (next.clans[id] && world.clans[id])
         next.clans[id] = shareArenaData(world.clans[id], next.clans[id]);
     const clans = require("../clans/clan-service");
-    if (writeSet?.gift && next.clans === world.clans && entries.every(([key, p]) =>
+    if (writeSet?.stableClanMembership && next.clans === world.clans && entries.every(([key, p]) =>
       p.id === world.profiles[key].id && p.clanId === world.profiles[key].clanId)) {
       for (const [, p] of entries) clans.validateMemberProfile(p);
     } else {
@@ -1904,7 +1904,7 @@ class ProfileStore {
       return { replay: false };
     }
     this.save(next);
-    return { profile: this.view(this.find(token)), replay: false };
+    return includeProfile ? { profile: this.view(this.find(token)), replay: false } : { replay: false };
   }
   // Only the audited game commands call this entry point.
   transactProfile(token, requestId, signature, change, project, makeDraft = lobbyDraft, batch) {

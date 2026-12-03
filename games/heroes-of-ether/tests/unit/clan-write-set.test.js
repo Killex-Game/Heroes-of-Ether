@@ -11,6 +11,27 @@ function freeze(value) {
   }
   return value;
 }
+test("a profile-only reward validates its recipients and rejects changed clan membership", () => {
+  const store = new ProfileStore({ now: () => at });
+  const user = store.open(), partner = store.open();
+  const participants = () => ({
+    profileIds: [user.profile.id, partner.profile.id],
+    profileDraft: "owned",
+    stableClanMembership: true,
+  });
+  const previous = store.data;
+  for (const edit of [p => { p.skinId = "missing-skin"; }, p => { p.clanId = randomUUID(); }]) {
+    const change = (_owner, _world, rows) => {
+      rows[0].wallet.coins++;
+      edit(rows.find(p => p.id === partner.profile.id));
+    };
+    assert.throws(() => store.transactWorld(user.token, randomUUID(), "test-reward", change, participants));
+    assert.strictEqual(store.data, previous);
+    assert.equal(store.find(partner.token).clanId, null);
+    assert.equal(store.find(user.token).wallet.coins, user.profile.wallet.coins);
+  }
+});
+
 function fixture() {
   const store = new ProfileStore({ now: () => at, incrementalSettlement: true });
   const people = Array.from({ length: 7 }, () => store.open());

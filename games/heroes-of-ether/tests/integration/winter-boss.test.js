@@ -152,12 +152,14 @@ test("durable winter settlement pays only its own run and survives failed writes
   assert.equal(actor.fieldGems,3);
   room.end=at+1000;
   actor.damage=50;
+  const publicViews = t.mock.method(profiles, "view");
   const save=profiles.save;
   profiles.save=()=>{throw Error("simulated write failure");};
   assert.throws(()=>service.settle(room),/write failure/);
   assert.equal(profiles.find(user.token).winterBustle.runs[run.id].snowTokens,0);
   profiles.save=save;
   service.settle(room);service.settle(room);
+  assert.equal(publicViews.mock.callCount(), 0);
   const paid=profiles.find(user.token);
   assert.equal(paid.winterBustle.runs[run.id].snowTokens,33);
   assert.equal(paid.inventory.nut,30);assert.equal(paid.inventory.snowball,30);
