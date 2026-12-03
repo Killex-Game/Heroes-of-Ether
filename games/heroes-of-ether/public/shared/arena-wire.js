@@ -13,6 +13,7 @@
   const PLAYER_SCHEMA_PROTOCOL = platform.stateProtocol(10);
   const FOOD_MOTION_PROTOCOL = platform.stateProtocol(11);
   const PLAYER_REF_PROTOCOL = platform.stateProtocol(12);
+  const EFFECT_TIMER_PROTOCOL = platform.stateProtocol(13);
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -29,13 +30,36 @@
     "meat", "donut", "candy", "fire", "fire_sword", "harpoon", "glove", "knuckles",
     "rocket", "warheads", "hook", "axe", "mine", "sponge", "ice_cream", "easter_egg", "awl"]);
   const effectCodes = new Map(effectIds.map((id, i) => [id, i]));
+  function isTimedEffect(row) {
+    return row && !Array.isArray(row) && typeof row.id === "string" && Number.isFinite(row.remainingMs) &&
+      Object.keys(row).length === 2 && Object.hasOwn(row, "id") && Object.hasOwn(row, "remainingMs");
+  }
+  // Only use one elapsed time when it reconstructs every timer exactly.
+  function effectTimerDelta(current, previous) {
+    if (!Array.isArray(current) || !Array.isArray(previous) || !current.length || current.length !== previous.length) return;
+    let elapsed;
+    for (let i = 0; i < current.length; i++) {
+      const next = current[i], prior = previous[i];
+      if (!isTimedEffect(next) || !isTimedEffect(prior) || next.id !== prior.id) return;
+      if (i === 0) elapsed = prior.remainingMs - next.remainingMs;
+      if (!Number.isFinite(elapsed) || prior.remainingMs - elapsed !== next.remainingMs) return;
+    }
+    return elapsed;
+  }
   function packEffects(rows) {
     if (!Array.isArray(rows) || rows.some(Array.isArray)) return [0, rows];
     return [1, rows.map(row => row && !Array.isArray(row) && Object.keys(row).length === 2 &&
       typeof row.id === "string" && Number.isFinite(row.remainingMs)
       ? [effectCodes.get(row.id) ?? row.id, row.remainingMs] : row)];
   }
-  function unpackEffects(value) {
+  function unpackEffects(value, previous) {
+    if (Number.isFinite(value)) {
+      if (!Array.isArray(previous) || !previous.length) throw Error("Missing effect timer baseline");
+      return previous.map(row => {
+        if (!isTimedEffect(row) || !Number.isFinite(row.remainingMs - value)) throw Error("Invalid effect timer baseline");
+        return { id: row.id, remainingMs: row.remainingMs - value };
+      });
+    }
     if (!Array.isArray(value) || value.length !== 2 || ![0, 1].includes(value[0])) throw Error("Invalid effect schema");
     if (value[0] === 0) return value[1];
     const rows = value[1];
@@ -54,7 +78,7 @@
       throw Error("Invalid player reference");
     return previousIds[value];
   }
-  function unpackPlayerChange(row, previousIds) {
+  function unpackPlayerChange(row, previousIds, previousPlayers, decodeEffects = true) {
     if (!Array.isArray(row)) return row;
     const id = resolvePlayerId(row[0], previousIds), mask = row[1];
     if (typeof id !== "string" || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** playerKeys.length)
@@ -64,12 +88,17 @@
     for (let i = 0; i < playerKeys.length; i++) if (mask & (1 << i)) {
       if (cursor >= row.length) throw Error("Incomplete player schema");
       const key = playerKeys[i], value = row[cursor++];
-      fields[key] = key === "effects" || key === "instantEffects" ? unpackEffects(value) : value;
+      fields[key] = decodeEffects && (key === "effects" || key === "instantEffects")
+        ? unpackEffects(value, typeof value === "number" ? previousPlayers?.get(id)?.[key] : undefined) : value;
     }
     const extra = cursor < row.length ? row[cursor++] : null;
     if (cursor !== row.length || extra !== null && (typeof extra !== "object" || Array.isArray(extra) ||
       Object.keys(extra).some(key => key === "id" || playerKeys.includes(key)))) throw Error("Invalid player extensions");
     return { ...extra, id, ...fields };
+  }
+  // Movement-only consumers and wire diagnostics need no effect history.
+  function playerWireFields(row, previousIds) {
+    return unpackPlayerChange(row, previousIds, null, false);
   }
   const foodKeys = ["value", "radius", "color", "artValue", "ejected", "birth"];
   function packFoodMetadata(meta) {
@@ -385,7 +414,7 @@
         this.sortedPlayerIds = null;
       }
       for (const row of packet.playersDelta.upsert) {
-        const change = unpackPlayerChange(row, previousIds);
+        const change = unpackPlayerChange(row, previousIds, this.players);
         const prior = this.players.get(change.id);
         if (!prior) this.sortedPlayerIds = null;
         const value = { ...prior, ...change };
@@ -448,5 +477,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

@@ -558,9 +558,10 @@ function encodeView(source, view, privateHud = false) {
 }
 
 const playerSchemaFields = new Set(wire.playerKeys);
-function playerDelta(player, previous, motion = false, schema = false) {
+function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
-  const cache = schema ? player.schemaDeltas : motion === 2 ? player.formationDeltas : motion ? player.motionDeltas : player.deltas;
+  const cache = effectTimers ? (player.timerDeltas ??= new HistoryCache())
+    : schema ? player.schemaDeltas : motion === 2 ? player.formationDeltas : motion ? player.motionDeltas : player.deltas;
   if (cache.has(history)) return cache.get(history);
   const changed = [];
   const fields = schema ? new Map() : null;
@@ -584,9 +585,17 @@ function playerDelta(player, previous, motion = false, schema = false) {
       const delta = wire.partDelta(player.parts, previous?.parts);
       if (delta.ids || delta.rows.length) add("parts", JSON.stringify(delta));
     } else if (schema && (key === "effects" || key === "instantEffects")) {
+      const elapsed = effectTimers && previous ? wire.effectTimerDelta(player.value[key], previous.value[key]) : undefined;
+      const compact = elapsed === undefined ? null : String(elapsed);
+      // Even the shortest complete timer list, [1,[[0,0]]], takes 11 bytes.
+      if (compact !== null && compact.length < 11) {
+        add(key, compact);
+        continue;
+      }
       const effects = player.schemaEffects ??= new Map();
       if (!effects.has(key)) effects.set(key, JSON.stringify(wire.packEffects(player.value[key])));
-      add(key, effects.get(key));
+      const full = effects.get(key);
+      add(key, compact !== null && compact.length < full.length ? compact : full);
     } else add(key, value);
   }
   const unset = previous
@@ -665,13 +674,13 @@ function ordinalsFor(players) {
   }
   return ordinals;
 }
-function playersDelta(rows, next, previous, motion, schema, useRefs) {
+function playersDelta(rows, next, previous, motion, schema, useRefs, effectTimers) {
   const updates = [], removed = [];
   const ordinals = useRefs && previous.size ? ordinalsFor(previous) : null;
   let referenced = false;
   for (const row of rows) {
     const prior = previous.get(row.id);
-    const delta = playerDelta(row, prior, motion, schema);
+    const delta = playerDelta(row, prior, motion, schema, effectTimers);
     if (!delta) continue;
     if (!schema) updates.push(delta);
     else if (ordinals && prior) {
@@ -686,17 +695,18 @@ function playersDelta(rows, next, previous, motion, schema, useRefs) {
 }
 
 const deltaSections = new WeakMap();
-function sectionFor(key, rows, previous, motion, schema = false, useRefs = false) {
+function sectionFor(key, rows, previous, motion, schema = false, useRefs = false, effectTimers = false) {
   let section = deltaSections.get(rows);
   if (!section) {
     section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
     deltaSections.set(rows, section);
   }
-  const cache = useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
+  const cache = effectTimers ? (section.timerDeltas ??= new HistoryCache())
+    : useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
   let bytes = cache.get(previous);
   if (!bytes) {
     const encode = key === "players" ? playersDelta : entityDelta;
-    bytes = Buffer.from(',"' + key + 'Delta":' + encode(rows, section.next, previous, motion, schema, useRefs));
+    bytes = Buffer.from(',"' + key + 'Delta":' + encode(rows, section.next, previous, motion, schema, useRefs, effectTimers));
     cache.set(previous, bytes);
   }
   return { next: section.next, bytes };
@@ -710,7 +720,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.playerRefs = ws.protocol === wire.PLAYER_REF_PROTOCOL;
+    this.effectTimers = ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
+    this.playerRefs = this.effectTimers || ws.protocol === wire.PLAYER_REF_PROTOCOL;
     this.relativeFood = this.playerRefs || ws.protocol === wire.FOOD_MOTION_PROTOCOL;
     this.playerSchema = this.relativeFood || ws.protocol === wire.PLAYER_SCHEMA_PROTOCOL;
     this.schema = this.playerSchema || ws.protocol === wire.SCHEMA_PROTOCOL;
@@ -825,7 +836,7 @@ class ArenaStateStream {
       const format = Number(this.compact) | (Number(this.entityDeltas) << 1) |
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
-        (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9);
+        (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -846,7 +857,7 @@ class ArenaStateStream {
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
       const pieces = [Buffer.from(common + "," + foodWire)];
       if (this.compact) {
-        const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema, this.playerRefs);
+        const section = sectionFor("players", encoded.players, this.players, this.formation ? 2 : this.motion, this.playerSchema, this.playerRefs, this.effectTimers);
         pieces.push(section.bytes);
         this.players = section.next;
       }

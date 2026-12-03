@@ -17,8 +17,29 @@ for(const engine of ["chromium","firefox","webkit"]){
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));await page.goto(url);await page.waitForFunction(()=>!window.KillexBoot?.active&&!document.querySelector("#playButton").disabled);
   const close=page.getByRole("button",{name:"Закрыть новости",exact:true});if(await close.isVisible())await close.click();
   await page.locator("#playButton").click();await page.waitForFunction(()=>document.body.dataset.screen==="arena"&&window.__wire.states>=30);
+  await page.evaluate(() => {
+    const { Decoder, playerKeys } = window.KillexArenaWire;
+    const decode = Decoder.prototype.decode, bit = playerKeys.indexOf("effects");
+    window.__wire.timerPackets = 0;
+    Decoder.prototype.decode = function(packet) {
+      const result = decode.call(this, packet);
+      for (const row of packet.playersDelta?.upsert || []) {
+        if (!Array.isArray(row) || !(row[1] & 1 << bit)) continue;
+        const preceding = row[1] & ((1 << bit) - 1);
+        const elapsed = row[2 + preceding.toString(2).replace(/0/g, "").length];
+        if (typeof elapsed !== "number") continue;
+        const speed = result.players.some(p => p.effects?.some(e => e.id === "speed" && e.remainingMs > 0));
+        if (speed) window.__wire.timerPackets++;
+      }
+      return result;
+    };
+  });
+  const actor = [...app.rooms.values()].flatMap(room => [...room.arena.players.values()]).find(player => player.profileId === p.id);
+  assert(actor, "The client joined an arena with its own profile");
+  actor.effects.speed = performance.now() + 30000;
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").PLAYER_REF_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  await page.waitForFunction(() => window.__wire.timerPackets >= 3);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").EFFECT_TIMER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
  }
  }finally{await browser?.close();await app.close();}

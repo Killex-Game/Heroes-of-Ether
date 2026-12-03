@@ -20,7 +20,7 @@ class InputState {
     const ids = packet.playersDelta.refs ? [...this.players.keys()].sort() : null;
     for (const ref of packet.playersDelta.removed) this.players.delete(ids ? wire.resolvePlayerId(ref, ids) : ref);
     for (const row of packet.playersDelta.upsert) {
-      const change = wire.unpackPlayerChange(row, ids);
+      const change = wire.playerWireFields(row, ids);
       this.players.set(change.id, project(change, this.players.get(change.id)));
     }
     if (Object.hasOwn(packet, 'selfDelta')) {

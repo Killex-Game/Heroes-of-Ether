@@ -715,6 +715,7 @@
       attempt = new WebSocket(`${scheme}//${location.host}${reservation.wsPath}`, [
         window.KillexArenaWire.PLAYER_SCHEMA_PROTOCOL,
         // Older servers select the first offer, which must remain v10.
+        ...(window.KillexArenaWire.EFFECT_TIMER_PROTOCOL ? [window.KillexArenaWire.EFFECT_TIMER_PROTOCOL] : []),
         ...(window.KillexArenaWire.PLAYER_REF_PROTOCOL ? [window.KillexArenaWire.PLAYER_REF_PROTOCOL] : []),
         window.KillexArenaWire.PROTOCOL,
         window.KillexArenaWire.PRIVATE_STATE_PROTOCOL,

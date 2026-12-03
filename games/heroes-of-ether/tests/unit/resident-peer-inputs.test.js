@@ -22,9 +22,9 @@ test('headless movement consumes compact rows and resolves references before app
   const {InputState}=require('../../scripts/benchmarks/resident-room-processes/input-state.cjs');
   const client=new InputState();
   const update=(removed,upsert,flags={})=>client.decode({playersDelta:{...flags,removed,upsert}});
-  update([],[['z',3,1,2],['a',3,3,4]]);
+  update([],[['z',67,1,2,[1,[[0,900]]]],['a',3,3,4]]);
   assert.deepEqual([...client.players.keys()],['z','a']);
-  update([0],[[1,1,7],['b',3,10,12]],{refs:1});
+  update([0],[[1,65,7,50],['b',3,10,12]],{refs:1});
   assert.deepEqual([...client.players.values()],[{id:'z',x:7,y:2},{id:'b',x:10,y:12}]);
   update([1],[[0,2,18]],{refs:1});
   assert.deepEqual([...client.players.values()],[{id:'b',x:10,y:18}]);

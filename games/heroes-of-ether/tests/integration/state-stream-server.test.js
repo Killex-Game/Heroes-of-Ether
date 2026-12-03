@@ -14,7 +14,7 @@ const wire = require("../../public/shared/arena-wire");
 const { randomUUID } = require("node:crypto");
 
 for (const stateWorkerCount of [0, 2])
-for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL])
+for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL])
 test(`Arena profile patches preserve inventory receipts, live XP, replay safety and full exit profile (${stateWorkerCount} state workers, ${protocol})`, async (t) => {
   const { app, connect, advance } = await setup(t, stateWorkerCount);
   const c = await connect(protocol);
@@ -151,9 +151,12 @@ async function setup(t, stateWorkerCount = 0) {
 test("arena selects compact player references only when offered and falls back on an older server", async t => {
   const { app, connect } = await setup(t);
   const offers = [wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.PROTOCOL];
+  const timerOffers = [wire.PLAYER_SCHEMA_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.PROTOCOL];
+  assert.equal((await connect(timerOffers)).ws.protocol, wire.EFFECT_TIMER_PROTOCOL);
   assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_REF_PROTOCOL);
   assert.equal((await connect([wire.PLAYER_SCHEMA_PROTOCOL, wire.PROTOCOL])).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
   app.wss.options.handleProtocols = undefined;
+  assert.equal((await connect(timerOffers)).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
   assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
 });
 

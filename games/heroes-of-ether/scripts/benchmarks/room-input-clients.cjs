@@ -107,7 +107,8 @@ process.on("message", async (m) => {
           // actual packets and ACKs them, but does not render/decode 35 entire worlds
           // on the same two CPU cores as the server under test.
           let previousIds;
-          if (c.ws.protocol === wire.PLAYER_REF_PROTOCOL && v.playersDelta) {
+          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
+          if ((usesTimers || c.ws.protocol === wire.PLAYER_REF_PROTOCOL) && v.playersDelta) {
             if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
             if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
             for (const ref of v.playersDelta.removed) {
@@ -121,7 +122,7 @@ process.on("message", async (m) => {
           }
           const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
             (Array.isArray(p) ? wire.resolvePlayerId(p[0], previousIds) : p.id) === c.playerId);
-          const previousSerial = c.serial, me = wire.unpackPlayerChange(ownRow, previousIds);
+          const previousSerial = c.serial, me = wire.playerWireFields(ownRow, previousIds);
           if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
           if (me?.x !== undefined) c.x = me.x;
           if (me?.y !== undefined) c.y = me.y;
@@ -132,8 +133,9 @@ process.on("message", async (m) => {
             for (const [key, value] of Object.entries(v))
               c.fieldBytes[key] = (c.fieldBytes[key] || 0) + Buffer.byteLength(JSON.stringify(value));
             if (c === clients[0]) for (const p of v.playersDelta?.upsert || [])
-              for (const [key, value] of Object.entries(wire.unpackPlayerChange(p, previousIds))) {
-                const label = "samplePlayer:" + key;
+              for (const [key, value] of Object.entries(usesTimers ? wire.playerWireFields(p, previousIds) : wire.unpackPlayerChange(p, previousIds))) {
+                const encodedTimer = usesTimers && (key === "effects" || key === "instantEffects");
+                const label = (encodedTimer ? "samplePlayerWire:" : "samplePlayer:") + key;
                 c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
               }
           }
