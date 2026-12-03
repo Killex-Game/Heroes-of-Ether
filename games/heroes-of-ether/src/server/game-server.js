@@ -411,7 +411,7 @@ function createGameServer({
       );
     return profile;
   }
-  function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck } = {}) {
+  function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck, includeProfile = true } = {}) {
     const profile = requireLobby(token, { allowArena });
     const check = () => {
       if (maintenance.active)
@@ -442,7 +442,7 @@ function createGameServer({
               }
             },
             finish() {
-              resolve({ ...result, profile: profiles.view(profiles.find(token)) });
+              resolve(includeProfile ? { ...result, profile: profiles.view(profiles.find(token)) } : result);
             },
           };
         },
@@ -965,12 +965,12 @@ function createGameServer({
             }
             else if (input.action === "leave") event.leave(profile.id);
             else if (input.action === "equip") {
-              await durableLobbyAction(token, batch => event.equip(token, input, batch), { check: () => event.canEquip(profile.id) });
+              await durableLobbyAction(token, batch => event.equip(token, input, batch), { check: () => event.canEquip(profile.id), includeProfile:false });
             }
             else if (event===winter) {
               const command={...input,runId:input.runId ?? event.run()?.id};
               await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,command,event.run(),wallNow(),batch),
-                {check:()=>eventViews.check(profile.id,eventView)});
+                {check:()=>eventViews.check(profile.id,eventView), includeProfile:false});
             }
             else {
               if (joker.positions.has(profile.id)) throw new BoosterError("Действие доступно после боя.",409);
@@ -978,7 +978,7 @@ function createGameServer({
               if (["boost","buyChest"].includes(input.action) && runId!==input.runId)
                 throw new BoosterError("Обнови окно события.",409);
               const result=await durableLobbyAction(token, batch => require("./events/joker-and-magician/joker-rewards").mutate(
-                profiles,token,input,joker.run()?.id,wallNow(),batch));
+                profiles,token,input,joker.run()?.id,wallNow(),batch), {includeProfile:false});
               chestReceipt=result?.lastChest;
             }
           }
