@@ -11,6 +11,38 @@ const {BossEvent} = require("../../src/server/events/joker-and-magician/joker-ev
 const {Arena,radiusForMass} = require("../../src/server/arena/arena-simulation");
 const winter = require("../../src/server/events/winter-bustle/winter-bustle");
 const manifest = require("../../config/event-manifests/winter-bustle.json");
+const {temporary} = require("../temp");
+
+test("a durable workshop command and its retry return event state without building the full lobby profile", async t => {
+  const filePath = require("node:path").join(temporary(t, "winter-http-replay"), "profiles.json");
+  const at = Date.UTC(2026, 11, 3, 11), options = {filePath, journal:true, now:() => at};
+  const profiles = new ProfileStore(options);
+  const app = createGameServer({profiles, autoTick:false, now:options.now, wallNow:options.now});
+  const session = profiles.open();
+  profiles.transactProfile(session.token, randomUUID(), "seed-coins", p => { p.wallet.coins = 100; });
+  app.events.apply("test", "start", {eventId:manifest.id, requestId:randomUUID(), revision:app.events.data.revision});
+  const run = app.events.active();
+  const input = {action:"craft", toy:"gift", runId:run.id, requestId:randomUUID()};
+  const view = t.mock.method(profiles, "view");
+  try {
+    app.httpServer.listen(0, "127.0.0.1");
+    await once(app.httpServer, "listening");
+    const endpoint = "http://127.0.0.1:" + app.httpServer.address().port + "/api/winter-bustle";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await fetch(endpoint, {method:"POST",
+        headers:{"Content-Type":"application/json", Cookie:sessionCookie + "=" + session.token},
+        body:JSON.stringify(input)});
+      assert.equal(response.status, 200);
+      assert.equal((await response.json()).active, true);
+    }
+    assert.equal(view.mock.callCount(), 0);
+  } finally {
+    await app.close();
+  }
+  const restored = new ProfileStore(options).find(session.token);
+  assert.equal(restored.wallet.coins, 50);
+  assert.equal(restored.winterBustle.runs[run.id].toys.gift, 1);
+});
 
 function nextFrame(ws) {
   return new Promise(resolve => {
