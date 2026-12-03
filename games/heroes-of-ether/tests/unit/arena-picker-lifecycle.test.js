@@ -41,8 +41,8 @@ function reservationFixture() {
   let nextId = 0;
   f.context.window.KillexRequestIds = { create: () => 'join-' + ++nextId };
   f.picker.preferred = () => null;
-  f.refuse = (index, status) => f.requests[index].resolve({
-    ok: false, status, json: async () => ({ error: 'Отказ' }),
+  f.refuse = (index, status, retryAfter = null) => f.requests[index].resolve({
+    ok: false, status, headers: {get: () => retryAfter}, json: async () => ({ error: 'Отказ' }),
   });
   return f;
 }
@@ -55,6 +55,59 @@ test('a first admission rate limit leaves no seat to cancel', async () => {
   assert.equal(f.picker.pending, null);
   assert.equal(f.requests.length, 1);
   assert.equal(f.timers.size, 0);
+});
+
+test('a brief admission delay retries the same seat once and stops on another refusal', async () => {
+  for (const granted of [true,false]) {
+    const f=reservationFixture(), entering=f.picker.reserve();
+    f.refuse(0,429,'1');
+    await new Promise(resolve => setImmediate(resolve));
+    const [timer]=f.timers.values();
+    assert(timer.ms>=1000 && timer.ms<1500);
+    assert.equal(f.requests.length,1);
+    timer.fn();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(f.requests.map(r=>JSON.parse(r.options.body)),[
+      {requestId:'join-1',preferredArenaId:null},{requestId:'join-1',preferredArenaId:null}]);
+    if (granted) {
+      f.reply(1);await entering;f.picker.joined();
+    } else {
+      f.refuse(1,429,'1');await assert.rejects(entering,{status:429});
+    }
+    assert.equal(f.timers.size,0);
+    assert.equal(f.requests.length,2);
+    assert.equal(f.picker.pending,null);
+  }
+});
+
+test('cancel and hiding during admission backoff do not request or cancel a seat', async () => {
+  for (const hide of [true,false]) {
+    const f=reservationFixture(), entering=f.picker.reserve();
+    f.refuse(0,429,'2');
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(f.timers.size,1);
+    if (hide) {f.context.document.hidden=true;f.picker.syncVisibility();}
+    else f.picker.cancelPending();
+    await assert.rejects(entering,{status:429});
+    assert.equal(f.timers.size,0);
+    assert.equal(f.requests.length,1);
+    assert.equal(f.picker.pending,null);
+  }
+});
+
+test('a long admission delay is displayed immediately and an ambiguous retry still releases its seat', async () => {
+  const long=reservationFixture(), refused=long.picker.reserve();
+  long.refuse(0,429,'60');await assert.rejects(refused,{status:429});
+  assert.equal(long.requests.length,1);
+  assert.equal(long.timers.size,0);
+  const f=reservationFixture(), entering=f.picker.reserve();
+  f.refuse(0,429,'1');await new Promise(resolve=>setImmediate(resolve));
+  [...f.timers.values()][0].fn();await new Promise(resolve=>setImmediate(resolve));
+  f.requests[1].reject(Error('Lost reply'));await new Promise(resolve=>setImmediate(resolve));
+  f.refuse(2,429,'1');await assert.rejects(entering,{status:429});
+  assert.equal(f.requests[3].url,'/api/arena-reservations/cancel');
+  assert(f.requests.every(req=>JSON.parse(req.options.body).requestId==='join-1'));
+  f.reply(3);
 });
 
 test('a rate limit after a lost reply still cancels the original request ID', async () => {
