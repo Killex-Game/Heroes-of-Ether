@@ -21,7 +21,9 @@ function build(destination) {
   }
   const operations = enumerate('scripts/deployment').filter(file => /\.cjs$/.test(file) &&
     !/\/(?:build-production|production-code|finalize-production)\.cjs$/.test(file));
-  const files = [...new Set([...tracked, ...enumerate('src'), ...operations])].sort();
+  const files = [...new Set([...tracked, ...enumerate('src'), ...operations, 'scripts/monitoring/service-watch.cjs'])]
+    .filter(file => !/^config\/[^/]+\.(?:example|draft)\.json$/.test(file))
+    .sort();
   const manifest = { version: 1, sourceCommit: cp.execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root }).toString().trim(), files: [], commentsRemoved: 0, dependencies: 'npm ci --omit=dev; retain license notices', config: 'Runtime configuration and data are supplied separately' };
   fs.mkdirSync(target, { recursive: true });
   for (const relative of files) {
