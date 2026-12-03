@@ -87,7 +87,7 @@ function run(protocol,frameCount=frames){
 const order=process.env.REPLAY_ORDER||'BAAB';if(!/^[AB]{2,8}$/.test(order)||!order.includes('A')||!order.includes('B'))throw Error('Invalid order');
 const candidate = process.env.REPLAY_CANDIDATE_PROTOCOL || wire.PLAYER_SCHEMA_PROTOCOL;
 const baseline = process.env.REPLAY_BASELINE_PROTOCOL || wire.PROTOCOL;
-const supported = [wire.PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL];
+const supported = [wire.PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL, wire.SPARSE_FRAME_PROTOCOL];
 if (baseline === candidate || !supported.includes(baseline) || !supported.includes(candidate)) throw Error('Invalid replay protocols');
 run(baseline,10);run(candidate,10);
 const results=[...order].map(v=>{const result=run(v==='A'?candidate:baseline);process.stderr.write(JSON.stringify({done:v,...result})+'\n');return result;});

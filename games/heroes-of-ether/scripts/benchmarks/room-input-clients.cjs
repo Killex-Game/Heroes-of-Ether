@@ -107,7 +107,7 @@ process.on("message", async (m) => {
           // actual packets and ACKs them, but does not render/decode 35 entire worlds
           // on the same two CPU cores as the server under test.
           let previousIds;
-          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
+          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL || c.ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
           if ((usesTimers || c.ws.protocol === wire.PLAYER_REF_PROTOCOL) && v.playersDelta) {
             if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
             if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
@@ -139,11 +139,12 @@ process.on("message", async (m) => {
                 c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
               }
           }
-          gapContext.record(c, at, previousSerial, v.stateSequence);
+          const stateSequence = v.q ?? v.stateSequence;
+          gapContext.record(c, at, previousSerial, stateSequence);
           if (c.last !== null) c.gaps.push(at - c.last);
           c.last = at;
-          if (v.stateSequence)
-            setTimeout(() => send(c, { type: "stateAck", sequence: v.stateSequence }), 60);
+          if (stateSequence)
+            setTimeout(() => send(c, { type: "stateAck", sequence: stateSequence }), 60);
         }),
       );
       await once(c.ws, "open");

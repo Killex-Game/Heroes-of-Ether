@@ -206,6 +206,35 @@ const state = (tick, players, ether = []) => ({
   visualEvents: [],
 });
 
+test("sparse frames preserve cached shots, hazards, food and reliable presentation changes across a stall", () => {
+  const before = client(wire.PROJECTILE_AREA_PROTOCOL);
+  const after = client(wire.SPARSE_FRAME_PROTOCOL);
+  const food = [{ id: "e1", x: 20, y: 30, value: 2 }];
+  const shot = { id: "shot", x: 12, y: 30, radius: 5 };
+  const thorn = { id: "thorn", x: 10, y: 15, radius: 3 };
+  const hero = { id: "hero", x: 10, y: 20, mass: 50, radius: 30 };
+  for (let tick = 1; tick <= 12; tick++) {
+    const frame = state(tick, [hero], tick < 8 ? food : []);
+    frame.projectiles = tick < 6 ? [shot] : [];
+    frame.hazards = tick < 10 ? [thorn] : [];
+    if (tick === 3) frame.audioEvents = [{ type: "split", id: "audio", playerId: "hero" }];
+    for (const peer of [before, after]) {
+      peer.ws.bufferedAmount = tick === 3 ? 100000 : 0;
+      peer.stream.publish(frame);
+      peer.stream.acknowledge(peer.stream.sequence);
+    }
+    assert.deepEqual(after.packets.at(-1), before.packets.at(-1));
+    if (tick === 2) {
+      const packet = JSON.parse(after.buffers.at(-1));
+      for (const key of ["projectilesDelta", "hazardsDelta", "foodDelta", "visualEvents", "events", "audioEvents"])
+        assert(!Object.hasOwn(packet, key), key);
+      assert.equal(packet.q, 2);
+    }
+  }
+  assert(after.packets.some(p => p.audioEvents.some(e => e.id === "audio")));
+  assert(after.buffers.reduce((n, b) => n + b.length, 0) < before.buffers.reduce((n, b) => n + b.length, 0));
+});
+
 test("gift avatar extensions switch and expire through v8 and v10 deltas without changing equipped skin", () => {
   for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL]) {
     const c=client(protocol);let tick=0;

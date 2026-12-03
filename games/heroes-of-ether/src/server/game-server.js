@@ -36,7 +36,7 @@ const loadout = require("../../public/shared/quick-slot-rules"),
   accounts = require("./accounts/account-benefits");
 
 const { sessionCookie } = require("../../public/shared/platform-contract");
-const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, LIFE_PROFILE_PROTOCOL } = require("../../public/shared/arena-wire");
+const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, LIFE_PROFILE_PROTOCOL } = require("../../public/shared/arena-wire");
 function sessionToken(req) {
   return (req.headers.cookie || "")
     .split(";")
@@ -1420,6 +1420,7 @@ function createGameServer({
   const wss = new WebSocket.Server({
     noServer: true,
     handleProtocols(protocols) {
+      if (protocols.has(SPARSE_FRAME_PROTOCOL)) return SPARSE_FRAME_PROTOCOL;
       if (protocols.has(PROJECTILE_AREA_PROTOCOL)) return PROJECTILE_AREA_PROTOCOL;
       if (protocols.has(ENTITY_ORDER_PROTOCOL)) return ENTITY_ORDER_PROTOCOL;
       if (protocols.has(GROUPED_MOTION_PROTOCOL)) return GROUPED_MOTION_PROTOCOL;

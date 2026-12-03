@@ -755,6 +755,10 @@ function playersDelta(rows, next, previous, motion, schema, useRefs, effectTimer
   return prefix + JSON.stringify(removed) + ',"upsert":[' + updates.join(",") + "]}";
 }
 
+const emptyDeltaJson = '{"removed":[],"upsert":[]}';
+const emptyFoodWire = '"foodDelta":' + emptyDeltaJson;
+const emptyEntitySections = new Map(["projectiles", "hazards"].map(key =>
+  [key, Buffer.from(',"' + key + 'Delta":' + emptyDeltaJson)]));
 const deltaSections = new WeakMap();
 function sectionFor(key, rows, previous, motion, schema = false, useRefs = false, effectTimers = false) {
   let section = deltaSections.get(rows);
@@ -770,7 +774,8 @@ function sectionFor(key, rows, previous, motion, schema = false, useRefs = false
   let bytes = cache.get(previous);
   if (!bytes) {
     const encode = key === "players" ? playersDelta : entityDelta;
-    bytes = Buffer.from(',"' + key + 'Delta":' + encode(rows, section.next, previous, motion, schema, useRefs, effectTimers));
+    const delta = encode(rows, section.next, previous, motion, schema, useRefs, effectTimers);
+    bytes = (delta === emptyDeltaJson && emptyEntitySections.get(key)) || Buffer.from(',"' + key + 'Delta":' + delta);
     cache.set(previous, bytes);
   }
   return { next: section.next, bytes };
@@ -784,7 +789,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.projectileAreas = ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
+    this.sparseFrame = ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
+    this.projectileAreas = this.sparseFrame || ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
     this.entityOrder = this.projectileAreas || ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
     this.groupedMotion = this.entityOrder || ws.protocol === wire.GROUPED_MOTION_PROTOCOL;
     this.effectTimers = this.groupedMotion || ws.protocol === wire.EFFECT_TIMER_PROTOCOL;
@@ -904,7 +910,7 @@ class ArenaStateStream {
         (Number(this.presentationOnly) << 2) | (Number(this.motion) << 3) | (Number(this.privateHud) << 4) |
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
-        (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13);
+        (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13) | (Number(this.sparseFrame) << 14);
       cacheKey = format + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
@@ -923,7 +929,7 @@ class ArenaStateStream {
       const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema, this.relativeFood);
       this.inFlight = ++this.sequence;
       const common = this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
-      const pieces = [Buffer.from(common + "," + foodWire)];
+      const pieces = [Buffer.from(this.sparseFrame && foodWire === emptyFoodWire ? common : common + "," + foodWire)];
       if (this.compact) {
         const motion = this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;
         const section = sectionFor("players", encoded.players, this.players, motion, this.playerSchema, this.playerRefs, this.effectTimers);
@@ -942,7 +948,11 @@ class ArenaStateStream {
       }
       if (ranks[0]) tail.push('"leaderboard":' + ranks[0].json);
       if (ranks[1]) tail.push('"clanLeaderboard":' + ranks[1].json);
-      pieces.push(payload.prefix, Buffer.from(tail.join(",")));
+      if (this.sparseFrame) {
+        payload.sparsePrefix ??= Buffer.from(payload.filter(batch => batch.rows.length)
+          .map(batch => "," + batch.wire).join("") + ',"q":');
+      }
+      pieces.push(this.sparseFrame ? payload.sparsePrefix : payload.prefix, Buffer.from(tail.join(",")));
       if (this.entityDeltas) {
         for (const [key, rows] of [
           ["projectiles", encoded.shots],
@@ -952,7 +962,7 @@ class ArenaStateStream {
             : this.entityOrder ? RANGED_ENTITY_ORDER : this.motion;
           const delta = sectionFor(key, rows, this[key], motion);
           this[key] = delta.next;
-          pieces.push(delta.bytes);
+          if (!this.sparseFrame || delta.bytes !== emptyEntitySections.get(key)) pieces.push(delta.bytes);
         }
       }
       pieces.push(closeObject);

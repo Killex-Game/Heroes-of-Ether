@@ -14,7 +14,7 @@ const wire = require("../../public/shared/arena-wire");
 const { randomUUID } = require("node:crypto");
 
 for (const stateWorkerCount of [0, 2])
-for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL])
+for (const protocol of [wire.PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL, wire.ENTITY_ORDER_PROTOCOL, wire.PROJECTILE_AREA_PROTOCOL, wire.SPARSE_FRAME_PROTOCOL])
 test(`Arena profile patches preserve inventory receipts, live XP, replay safety and full exit profile (${stateWorkerCount} state workers, ${protocol})`, async (t) => {
   const { app, connect, advance } = await setup(t, stateWorkerCount);
   const c = await connect(protocol);
@@ -156,6 +156,7 @@ test("arena selects compact player references only when offered and falls back o
   const orderOffers = [...groupOffers, wire.ENTITY_ORDER_PROTOCOL];
   assert.equal((await connect(orderOffers)).ws.protocol, wire.ENTITY_ORDER_PROTOCOL);
   assert.equal((await connect([...orderOffers, wire.PROJECTILE_AREA_PROTOCOL])).ws.protocol, wire.PROJECTILE_AREA_PROTOCOL);
+  assert.equal((await connect([wire.PROJECTILE_AREA_PROTOCOL, wire.SPARSE_FRAME_PROTOCOL])).ws.protocol, wire.SPARSE_FRAME_PROTOCOL);
   assert.equal((await connect(groupOffers)).ws.protocol, wire.GROUPED_MOTION_PROTOCOL);
   assert.equal((await connect(timerOffers)).ws.protocol, wire.EFFECT_TIMER_PROTOCOL);
   assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_REF_PROTOCOL);
