@@ -7,7 +7,7 @@ const { Combat } = require("../../../src/server/arena/projectile-combat");
 const { BoosterEffects } = require("../../../src/server/boosters/booster-effects");
 const { ArenaHazards } = require("../../../src/server/arena/arena-hazards");
 const { AlchemyField } = require("../../../src/server/arena/alchemy-field");
-const arenaExcluded = new Set(["random", "backgroundRandom", "players", "combat", "boosterEffects", "hazards", "alchemyField"]);
+const arenaExcluded = new Set(["random", "backgroundRandom", "players", "departureModels", "combat", "boosterEffects", "hazards", "alchemyField"]);
 const data = (object, excluded) => Object.fromEntries(Object.entries(object)
   .filter(([key, value]) => !excluded.has(key) && typeof value !== "function"));
 const contextExcluded = new Set(["arena", "hitBounds", "shots"]);
@@ -42,7 +42,11 @@ function install(arena, state) {
   }
   Object.assign(arena, state.arena);
   arena.players.clear();
-  for (const [id, p] of state.players) arena.players.set(id, p);
+  arena.departureModels.clear();
+  for (const [id, p] of state.players) {
+    arena.players.set(id, p);
+    if (p.isRemnant) arena.departureModels.set(id, p);
+  }
   Object.assign(arena.combat, state.combat);
   arena.combat.hitBounds = null;
   for (const shot of arena.combat.shots) {
@@ -69,6 +73,7 @@ function restore(state, random) {
   arena.random = random;
   arena.backgroundRandom = () => { throw Error("Background selection outside step boundary"); };
   arena.players = new Map();
+  arena.departureModels = new Map();
   arena.combat = new Combat(arena);
   arena.boosterEffects = new BoosterEffects(arena);
   return install(arena, state);

@@ -1601,7 +1601,7 @@ function createGameServer({
       if (p.massAccrual) p.massAccrual.giftXp = p.giftModifiers.xp;
       arenaPets.start(p, profiles.byId(profile.id), now(), profiles.now());
       p.profileId = profile.id;
-      profileConnections.set(profile.id, ws);
+      arenaRooms.attachSocket(profile.id, ws);
       Object.assign(p, profiles.identity(profile));
       accessoryAbilities.start(p, profiles.byId(profile.id), profiles.accessoryCatalog());
       require("./arena/accessory-passives").start(arena, p, now());
@@ -2180,7 +2180,7 @@ function createGameServer({
         arena.leaveRemnant(p, now());
       arena.removePlayer(p.id);
       progress.push(...bots.clearIfIdle(departedAt));
-      if (profileConnections.get(profile?.id) === ws) profileConnections.delete(profile.id);
+      if (profile) arenaRooms.detachSocket(profile.id, ws);
       if (progress.length) {
         if (profiles.journal && !closing && !pendingProgress) {
           arenaBatches.push({ id: `${runId}:leave:${p.id}`, at: departureWallAt, progress, events: [] });
@@ -2570,7 +2570,7 @@ function createGameServer({
         ws.close(1012,'Game temporarily closed');
       }
       for(const room of rooms.values())for(const p of room.arena.players.values())if(p.isRemnant)room.arena.removePlayer(p.id);
-      arenaRooms.directory.clearPlayers();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();eventViews.views.clear();
+      arenaRooms.clearSessions();presence.seen.clear();eventViews.views.clear();
       maintenance.release();
     })().catch(error=>{
       console.error('Завершение сеансов отложено до сохранения прогресса:',error.message);

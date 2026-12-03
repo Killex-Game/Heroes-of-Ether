@@ -170,6 +170,9 @@ class Arena {
     this.spatialIndex = spatialIndex;
     this.etherCount = etherCount;
     this.players = new Map();
+    // The admission directory needs only the models that still occupy seats
+    // after departure. Values are the same objects that combat can absorb.
+    this.departureModels = new Map();
     this.combat = new (require("./projectile-combat").Combat)(this);
     this.boosters = BOOSTERS;
     this.boosterEffects = new (require("../boosters/booster-effects").BoosterEffects)(this);
@@ -316,10 +319,12 @@ class Arena {
       lastMoveAt: now,
     };
     this.resetPlayer(p, now);
+    this.departureModels.delete(id);
     this.players.set(id, p);
     return p;
   }
   removePlayer(id) {
+    this.departureModels.delete(id);
     this.players.delete(id);
   }
   leaveRemnant(p, now) {
@@ -345,6 +350,7 @@ class Arena {
     remnant.turbo.active = false;
     p.departureRemnantId = remnant.id;
     this.players.set(remnant.id, remnant);
+    this.departureModels.set(remnant.id, remnant);
     return remnant;
   }
   bodies(p) {

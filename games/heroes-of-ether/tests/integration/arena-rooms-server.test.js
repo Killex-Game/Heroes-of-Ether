@@ -229,12 +229,14 @@ test("Повторный вход в ту же комнату создаёт о�
   const active = room.players.get(current.welcome.id);
   const remnants = [...room.players.values()].filter((p) => p.isRemnant);
   assert.equal(remnants.length, 2);
+  assert.ok(remnants.every(p => room.departureModels.get(p.id) === p));
   const listed = (await env.api(a, "/api/arenas")).body.arenas[0];
   assert.equal(listed.name, "Альфа");
   assert.equal(listed.playing, 3);
   assert.equal(new Set([active.id, ...remnants.map((p) => p.id)]).size, 3);
   assert.ok(remnants.every((p) => !p.profileId && p.departedProfileId === a.profile.id));
   env.advance(13001);
+  assert.equal((await env.api(a, "/api/arenas")).body.arenas[0].playing, 2);
   env.app.tick();
   assert.equal((await env.api(a, "/api/arenas")).body.arenas[0].playing, 2);
   assert.equal(active.dead, false);
@@ -242,7 +244,29 @@ test("Повторный вход в ту же комнату создаёт о�
   env.advance(1000);
   env.app.tick();
   assert.equal((await env.api(a, "/api/arenas")).body.arenas[0].playing, 1);
+  assert.equal(room.departureModels.size, 0);
   assert.equal(env.profiles.find(a.token).progress.session.id, active.lifeId);
+});
+
+test("Незавершённое подключение освобождает бронь, старый сокет не освобождает место нового", async (t) => {
+  const env = await setup(t), user = env.player();
+  const rooms = env.app.arenaRooms, id = user.profile.id;
+  const abandoned = (await env.reserve(user, "arena-1")).body;
+  assert.equal(rooms.claim(id, abandoned.arenaId, abandoned.ticket), true);
+  rooms.refresh();
+  assert.equal(rooms.directory.players.get(id).state, "lobby");
+  const first = await env.join(user, "arena-1");
+  const oldSocket = rooms.connections.get(id);
+  for (let i = 0; i < 3; i++) rooms.refresh();
+  assert.equal(rooms.directory.players.get(id).state, "playing");
+  first.ws.close();
+  await once(first.ws, "close");
+  await until(() => !rooms.connections.has(id));
+  await env.join(user, "arena-2");
+  rooms.detachSocket(id, oldSocket);
+  rooms.refresh();
+  assert.equal(rooms.directory.players.get(id).arenaId, "arena-2");
+  assert.equal(rooms.directory.players.get(id).state, "playing");
 });
 
 test("Оставшаяся модель учитывается в 30 местах, но не занимает дополнительное место профиля в лобби", async (t) => {

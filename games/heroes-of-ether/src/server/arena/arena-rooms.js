@@ -11,6 +11,7 @@ class ArenaRooms {
     this.now = now;
     this.gameNow = gameNow;
     this.connections = connections;
+    this.awaitingSocket = new Set();
     this.createRoom = createRoom;
     this.holdRemnants = holdRemnants;
     this.profileFor = profileFor;
@@ -37,12 +38,15 @@ class ArenaRooms {
     this.directory.remnants.clear();
     if (this.holdRemnants)
       for (const room of this.rooms.values())
-        for (const p of room.arena.players.values())
+        for (const p of (room.arena.departureModels ?? room.arena.players).values())
           if (p.isRemnant && !p.dead && p.removeAt > this.gameNow())
             this.directory.remnants.set(p.id, room.id);
-    for (const [player, id] of this.directory.playing) {
-      if (this.connections.has(id)) continue;
-      this.directory.toLobby(player);
+    // A claimed ticket can lose its socket before the connection callback.
+    // Registered sockets release their seat from their own close handler.
+    for (const id of this.awaitingSocket) {
+      if (!this.connections.has(id) && this.directory.players.get(id)?.state === "playing")
+        this.directory.leaveArena(id);
+      this.awaitingSocket.delete(id);
     }
     this.directory.sweep();
     this.directory.expand();
@@ -167,9 +171,28 @@ class ArenaRooms {
       this.directory.toLobby(player);
       return false;
     }
-    return this.directory.confirm(id, ticket, room?.workerLease, this.group(id)).ok;
+    const confirmed = this.directory.confirm(id, ticket, room?.workerLease, this.group(id)).ok;
+    if (confirmed) this.awaitingSocket.add(id);
+    return confirmed;
+  }
+  attachSocket(id, ws) {
+    this.connections.set(id, ws);
+    this.awaitingSocket.delete(id);
+  }
+  detachSocket(id, ws) {
+    if (this.connections.get(id) !== ws) return;
+    this.connections.delete(id);
+    if (this.directory.players.get(id)?.state === "playing") this.release(id);
+  }
+  clearSessions() {
+    this.awaitingSocket.clear();
+    this.directory.clearPlayers();
+    this.directory.remnants.clear();
+    this.requests.clear();
+    this.lastRequestAt = this.unorderedThrough = -Infinity;
   }
   release(id) {
+    this.awaitingSocket.delete(id);
     this.directory.leaveArena(id);
   }
 }

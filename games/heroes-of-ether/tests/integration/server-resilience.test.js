@@ -206,6 +206,9 @@ test("Остановка: повтор безопасен, итог активн
   for (time = 50; time <= 30000; time += 50) app.tick();
   time = 30000;
   app.tick();
+  // One fully observed 30-second payout at 1000 mass earns two XP.
+  const earnedBeforeClose = profiles.find(opened.token).progress.session.xp;
+  assert.equal(earnedBeforeClose, 2);
   time = 65000;
   const first = app.close();
   assert.equal(first, app.close());
@@ -215,7 +218,7 @@ test("Остановка: повтор безопасен, итог активн
   const saved = new ProfileStore({ filePath }).find(opened.token);
   assert.equal(saved.progress.session, null);
   assert.equal(saved.progress.lastLife.durationSeconds, 65);
-  assert.equal(saved.progress.lastLife.earnedXp, 1);
+  assert.equal(saved.progress.lastLife.earnedXp, earnedBeforeClose);
 });
 
 test("Тело POST, завершённое после начала остановки, не меняет профиль", async (t) => {
