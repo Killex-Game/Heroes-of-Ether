@@ -27,7 +27,7 @@ const quantiles = [
   ["tick_interval", "tick_interval_seconds"],
   ["loop", "event_loop_delay_seconds"],
 ];
-const modes = ["ordinary", "joker", "lobby"];
+const modes = ["ordinary", "joker", "winter", "lobby"];
 const actions = ["split", "feed", "booster", "chat", "gift", "treasury", "reward", "join"];
 
 function valid(value) {
