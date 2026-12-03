@@ -186,6 +186,46 @@ test("dense ether map is transmitted once per socket and a small availability ma
 });
 
 
+test("new and legacy boss clients receive the same ordered ether map once per visit", () => {
+  const wire = require("../../public/shared/joker-wire");
+  const [modern, legacy] = [true, false].map(packedEtherMap => ({
+    packedEtherMap, readyState: 1, bufferedAmount: 0, maps: [],
+    send(packet) {
+      const message = JSON.parse(packet);
+      if (message.etherLayout) this.maps.push(wire.unpackEtherMap(message.etherLayout));
+      if (message.etherMap) this.maps.push(message.etherMap);
+    },
+  }));
+  const host = {peers: new Map([["p0", modern], ["p1", legacy]])};
+  for (let visit = 1; visit <= 2; visit++) {
+    const battle = make(2);
+    const expected = battle.food.map(({x, y, radius, value, color}) => ({x, y, radius, value, color}));
+    battle.tokens = new Map([["p0", "t0"]]);
+    const send = () => JokerEvent.prototype.send.call(host, battle, {now:1000}, true);
+    send();
+    assert.equal(battle.legacyEtherMap, null);
+    battle.tokens.set("p1", "t1");
+    send();
+    send();
+    assert.equal(modern.maps.length, visit);
+    assert.equal(legacy.maps.length, visit);
+    assert.deepEqual(modern.maps.at(-1), expected);
+    assert.deepEqual(legacy.maps.at(-1), expected);
+    assert(Buffer.byteLength(battle.packedEtherMap) < Buffer.byteLength(battle.etherMap) / 5);
+  }
+});
+
+test("new boss clients can also receive ether coordinates outside the packed range", () => {
+  class ExtendedBattle extends JokerBattle {
+    naturalPickup(i) { return {...super.naturalPickup(i), x: i ? 65536 : 0.25}; }
+  }
+  const room = new ExtendedBattle([], 1000);
+  assert.equal(room.packedEtherMap, null);
+  const map = JSON.parse(room.etherMap).etherMap;
+  assert.equal(map[0].x, 0.25);
+  assert.equal(map[1].x, 65536);
+});
+
 test("large stalls resume with at most six physics substeps and wall-clock deadlines",()=>{
  const b=make();let steps=0;b.advance=()=>{steps++};const now=b.last+30000;b.step(now);
  assert(steps>0&&steps<=6);assert.equal(b.last,now);

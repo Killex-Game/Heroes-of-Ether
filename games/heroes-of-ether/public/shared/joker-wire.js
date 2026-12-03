@@ -6,6 +6,19 @@
   "use strict";
   const position=n=>Math.round(n*10)/10;
   const rosterEditProtocol = "joker-roster-edit-v1";
+  const etherMapProtocol = "boss-ether-map-v1";
+  function unpackEtherMap({styles, points}) {
+    const bytes = atob(points);
+    if (bytes.length % 5 !== 0) throw new Error("Incomplete boss ether map");
+    const orbs = [];
+    for (let i = 0; i < bytes.length; i += 5) {
+      const x = bytes.charCodeAt(i) | (bytes.charCodeAt(i + 1) << 8);
+      const y = bytes.charCodeAt(i + 2) | (bytes.charCodeAt(i + 3) << 8);
+      const [radius, value, color] = styles[bytes.charCodeAt(i + 4)];
+      orbs.push({x, y, radius, value, color});
+    }
+    return orbs;
+  }
   // Offsets count UTF-16 code units on both ends of the WebSocket.
   function rosterEdit(before, after) {
     const limit = Math.min(before.length, after.length);
@@ -191,5 +204,5 @@
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
   return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,
-    rosterEditProtocol,rosterEdit,applyRosterEdit};
+    rosterEditProtocol,rosterEdit,applyRosterEdit,etherMapProtocol,unpackEtherMap};
 });

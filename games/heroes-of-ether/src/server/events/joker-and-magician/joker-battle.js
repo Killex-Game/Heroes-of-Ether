@@ -10,6 +10,7 @@ const { ETHER_TYPES, ETHER_COLORS, canAbsorb, absorptionGain, RULES } = require(
 const ETHER_COLS = 20, ETHER_ROWS = 20, ETHER_COUNT = ETHER_COLS * ETHER_ROWS;
 const {catalogFor} = require("../../boosters/arena-booster-rules");
 const { BOOSTERS, BoosterError } = require("../../boosters/booster-catalog");
+const wire = require("../../../../public/shared/joker-wire");
 const SHOTS = require("./joker-weapons");
 const abilities = require("./joker-abilities");
 const NEGATIVES = Object.freeze(["freeze", "poison", "stone", "web", "lock"]);
@@ -40,6 +41,25 @@ function newActor(person,index,{x,y},mass) {
     radius:radius(mass),mainPartId:person.id+"-main",mergeAt:0,mergeVersion:0,splitSequence:0,feedSequence:0,feedReadyAt:0,
     effects:{},itemReady:{},uses:{},nextContact:0,botChoice:index,abandoned:false,life:1,spawnSerial:1};
 }
+// Each ordinal also identifies a bit in etherMask. Preserve the order and exact coordinates.
+function packEtherMap(food) {
+  const styles = [], points = Buffer.allocUnsafe(food.length * 5);
+  for (let i = 0; i < food.length; i++) {
+    const {x, y, radius, value, color} = food[i];
+    if (!Number.isInteger(x) || x < 0 || x > 65535 || !Number.isInteger(y) || y < 0 || y > 65535)
+      return null;
+    let index = styles.findIndex(style => style[0] === radius && style[1] === value && style[2] === color);
+    if (index === -1) {
+      index = styles.length;
+      if (index > 255) return null;
+      styles.push([radius, value, color]);
+    }
+    points.writeUInt16LE(x, i * 5);
+    points.writeUInt16LE(y, i * 5 + 2);
+    points[i * 5 + 4] = index;
+  }
+  return JSON.stringify({etherLayout: {styles, points: points.toString("base64")}});
+}
 class JokerBattle {
   constructor(people,start,rng=Math.random,mechanics=defaults) {
     this.startMass=mechanics.jokerStartMass;
@@ -59,7 +79,16 @@ class JokerBattle {
     this.elixirs=Array.from({length:ELIXIR.count},(_,i)=>this.pickup(i,ELIXIR.count));
     this.food=Array.from({length:ETHER_COUNT},(_,i)=>this.naturalPickup(i));
     this.ruby=this.spawnRuby();
-    this.etherMap=JSON.stringify({etherMap:this.food.map(({x,y,radius,value,color})=>({x,y,radius,value,color}))});
+    this.packedEtherMap = packEtherMap(this.food);
+    this.legacyEtherMap = this.packedEtherMap ? null : JSON.stringify({
+      etherMap: this.food.map(({x,y,radius,value,color}) => ({x,y,radius,value,color})),
+    });
+  }
+  get etherMap() {
+    // Keep the larger representation only in rooms visited by a legacy client.
+    return this.legacyEtherMap ??= JSON.stringify({
+      etherMap: wire.unpackEtherMap(JSON.parse(this.packedEtherMap).etherLayout),
+    });
   }
   pickup(i,count) {
     const cols=count===ELIXIR.count?4:8,rows=Math.ceil(count/cols);
