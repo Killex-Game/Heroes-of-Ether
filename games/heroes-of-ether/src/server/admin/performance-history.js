@@ -8,11 +8,14 @@ const RANGES = new Map([
   ["7d", [604800, 1800]], ["14d", [1209600, 3600]],
 ]);
 const serverMetrics = [
+  ["online", "killex_players_online", 1],
   ["tick", "killex_tick_work_seconds", 1000, 'quantile="0.95"'],
+  ["gap", "killex_tick_interval_seconds", 1000, 'quantile="0.95"'],
   ["loop", "killex_event_loop_delay_seconds", 1000, 'quantile="0.99"'],
   ["network", "killex_network_transmit_bytes_total", 8e-6, "", true],
   ["cpu", "killex_game_cpu_seconds_total", 100, "", true],
   ["memory", "killex_game_resident_bytes", 1 / 1048576],
+  ["gc", "killex_gc_pause_seconds_bucket", 1000, "", "histogram"],
   ["queue", "killex_booster_queue_actions", 1],
   ["saving", "killex_save_pending_bytes", 1 / 1048576],
   ["database", "killex_database_check_age_seconds", 1],
@@ -21,8 +24,8 @@ const views = new Set(["server","ordinary","joker","lobby"]);
 function metricsFor(view) {
   if (view === "server") return serverMetrics;
   const arena = `arena="${view}"`;
-  const actions = view === "lobby" ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
-  const timeKinds = view === "lobby" ? ["chat","gift","treasury"] : ["state","raf","first","reconnect"];
+  const actions = view === "lobby" ? ["gift","treasury"] : ["split","feed","booster","chat","join"];
+  const timeKinds = view === "lobby" ? ["gift","treasury"] : ["state","raf","first","reconnect","chat"];
   if (view === "joker") { actions.push("reward"); timeKinds.push("reward"); }
   return [
     ...(view === "lobby" ? [] : [

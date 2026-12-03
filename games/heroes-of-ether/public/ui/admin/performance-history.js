@@ -1,11 +1,14 @@
 "use strict";
 (() => {
   const serverCharts = [
+    ["online", "Общий онлайн", "игроков", "Наибольшее число участников по данным игры"],
     ["tick", "Время игрового такта", "мс", "Наибольшее из минутных значений p95 за интервал"],
+    ["gap", "Интервал игровых тактов", "мс", "Наибольшее из минутных значений p95 за интервал"],
     ["loop", "Задержка цикла Node.js", "мс", "Наибольшее значение p99 за интервал"],
     ["network", "Исходящий трафик VPS", "Мбит/с", "Средняя скорость внешнего интерфейса"],
     ["cpu", "Процессор игры", "%", "100% соответствуют одному логическому ядру"],
     ["memory", "Память игры", "МиБ", "Пиковый объём резидентной памяти процесса"],
+    ["gc", "Паузы сборщика мусора", "мс", "p95 времени сборки мусора в процессе игры"],
     ["queue", "Очередь бустеров", "действий", "Наибольшее число ожидающих действий"],
     ["saving", "Ожидают сохранения", "МиБ", "Пиковый объём данных в очереди записи"],
     ["database", "Давность проверки базы", "с", "Время с последней подтверждённой проверки PostgreSQL"],
@@ -23,8 +26,8 @@
   function chartsFor(view) {
     if (view === "server") return serverCharts;
     const lobby = view === "lobby";
-    const actions = lobby ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
-    const durations = lobby ? ["chat","gift","treasury"] : ["state","raf","first","reconnect"];
+    const actions = lobby ? ["gift","treasury"] : ["split","feed","booster","chat","join"];
+    const durations = lobby ? ["gift","treasury"] : ["state","raf","first","reconnect","chat"];
     if (view === "joker") { actions.push("reward"); durations.push("reward"); }
     return [
       ...(lobby ? [] : roomCharts),

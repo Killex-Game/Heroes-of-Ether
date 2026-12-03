@@ -59,7 +59,7 @@ async function run() {
     await page.goto(base+"/admin.html#overview");
     await page.locator("#metricHistoryStatus").filter({hasText:"такты дольше 50 мс"}).waitFor();
     assert.equal(await page.locator("#metricHistoryGraphs article").count(),1);
-    assert.equal(await page.locator("#metricHistoryGraphs summary").textContent(),"Без измерений (7)");
+    assert.equal(await page.locator("#metricHistoryGraphs summary").textContent(),"Без измерений (10)");
     const plot = page.locator("#metricHistoryGraphs svg path");
     assert.equal(((await plot.getAttribute("d")).match(/M/g)||[]).length,2,"gap not joined");
     await page.locator("#metricHistoryView").selectOption("joker");
