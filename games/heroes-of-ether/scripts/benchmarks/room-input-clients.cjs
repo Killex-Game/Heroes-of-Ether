@@ -11,6 +11,7 @@ const wire = require("../../public/shared/arena-wire");
 const gapContext = require("./state-gap-context.cjs");
 const clients = [];
 const realistic = process.env.LOAD_REALISTIC === "1";
+const voluntaryExitMs = Number(process.env.LOAD_LOBBY_EXIT_MS);
 // Optional bounded samples for offline wire-format comparisons. Synthetic
 // load profiles only; never attached to the public game or every live packet.
 let wireSamples = [], nextWireSample = 0;
@@ -61,94 +62,117 @@ process.on("message", async (m) => {
       };
       reset(c);
       clients.push(c);
-      c.ws = new WebSocket(
-        m.url,
-        [process.env.LOAD_PROTOCOL || wire.PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
-        {
-          headers: { Cookie: "sferorumiya_session=" + m.token },
-        },
-      );
-      c.ws.on("error", () => {});
-      const welcome = new Promise((resolve) =>
-        c.ws.on("message", (raw) => {
-          const v = JSON.parse(raw),
-            at = performance.now();
-          if (v.type === "welcome") {
-            c.playerId = v.id;
-            resolve({ playerId: v.id });
+      let acceptWelcome;
+      function receiveFrame(raw, v) {
+        const at = performance.now();
+        if (v.type === "welcome") {
+          c.playerId = v.id;
+          if (c.lobby && voluntaryExitMs) c.nextExit = at + voluntaryExitMs + c.indexInRoom * 37;
+          acceptWelcome?.({ playerId: v.id });
+        }
+        if (v.type === "lifeEnded" && v.result?.id) {
+          c.lastLifeEndAt = at;
+          if (c.lobby) void c.lobby.finishLife(v);
+          else if (process.env.LOAD_REJOIN === "1") send(c, { type: "continueLife", lifeId: v.result.id });
+        }
+        if (v.type === "leaveResult" && !v.ok && c.nextExit === Infinity)
+          c.nextExit = at + 8000;
+        if (v.type === "boosterResult") {
+          const request = c.requests.get(v.requestId);
+          const type = request?.type || "unknown";
+          if(type===c.potion){c.potionPending=false;if(v.ok)c.potionLife=c.serial;else c.potionReadyAt=at+2000;}
+          if (request) c.actionLatency.push(at - request.at);
+          c.requests.delete(v.requestId);
+          if (v.ok) {
+            c.audit(v.requestId, "booster:" + type);
+            if (request) c.successLatency.push(at - request.at);
+            c.used++;
+            c.usedByType[type] = (c.usedByType[type] || 0) + 1;
+          } else c.failures[v.message] = (c.failures[v.message] || 0) + 1;
+        }
+        if (v.type !== "state") return;
+        if (process.env.LOAD_CAPTURE_WIRE && c === clients[0] && at >= nextWireSample && wireSamples.length < 5) {
+          wireSamples.push(raw.toString());
+          nextWireSample = at + 5000;
+        }
+        if (c === clients[0] && process.env.LOAD_CAPACITY !== "1")
+          c.packetSizes = Object.fromEntries(
+            Object.entries(v).map(([k, value]) => [k, Buffer.byteLength(JSON.stringify(value))]),
+          );
+        // The 35 renderers normally run on 35 other machines. This driver parses
+        // actual packets and ACKs them, but does not render/decode 35 entire worlds
+        // on the same two CPU cores as the server under test.
+        let previousIds;
+        const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL || c.ws.protocol === wire.SPARSE_FRAME_PROTOCOL || c.ws.protocol === wire.ROOM_HEADER_PROTOCOL;
+        if ((usesTimers || c.ws.protocol === wire.PLAYER_REF_PROTOCOL) && v.playersDelta) {
+          if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
+          if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
+          for (const ref of v.playersDelta.removed) {
+            c.visibleIds.delete(wire.resolvePlayerId(ref, previousIds));
+            c.sortedIds = null;
           }
-          if (v.type === "lifeEnded" && v.result?.id) {
-            c.lastLifeEndAt = at;
-            if (process.env.LOAD_REJOIN === "1") send(c, { type: "continueLife", lifeId: v.result.id });
+          for (const row of v.playersDelta.upsert) if (typeof row[0] === "string") {
+            c.visibleIds.add(row[0]);
+            c.sortedIds = null;
           }
-          if (v.type === "boosterResult") {
-            const request = c.requests.get(v.requestId);
-            const type = request?.type || "unknown";
-            if(type===c.potion){c.potionPending=false;if(v.ok)c.potionLife=c.serial;else c.potionReadyAt=at+2000;}
-            if (request) c.actionLatency.push(at - request.at);
-            c.requests.delete(v.requestId);
-            if (v.ok) {
-              c.audit(v.requestId, "booster:" + type);
-              if (request) c.successLatency.push(at - request.at);
-              c.used++;
-              c.usedByType[type] = (c.usedByType[type] || 0) + 1;
-            } else c.failures[v.message] = (c.failures[v.message] || 0) + 1;
-          }
-          if (v.type !== "state") return;
-          if (process.env.LOAD_CAPTURE_WIRE && c === clients[0] && at >= nextWireSample && wireSamples.length < 5) {
-            wireSamples.push(raw.toString());
-            nextWireSample = at + 5000;
-          }
-          if (c === clients[0] && process.env.LOAD_CAPACITY !== "1")
-            c.packetSizes = Object.fromEntries(
-              Object.entries(v).map(([k, value]) => [k, Buffer.byteLength(JSON.stringify(value))]),
-            );
-          // The 35 renderers normally run on 35 other machines. This driver parses
-          // actual packets and ACKs them, but does not render/decode 35 entire worlds
-          // on the same two CPU cores as the server under test.
-          let previousIds;
-          const usesTimers = c.ws.protocol === wire.EFFECT_TIMER_PROTOCOL || c.ws.protocol === wire.GROUPED_MOTION_PROTOCOL || c.ws.protocol === wire.ENTITY_ORDER_PROTOCOL || c.ws.protocol === wire.PROJECTILE_AREA_PROTOCOL || c.ws.protocol === wire.SPARSE_FRAME_PROTOCOL || c.ws.protocol === wire.ROOM_HEADER_PROTOCOL;
-          if ((usesTimers || c.ws.protocol === wire.PLAYER_REF_PROTOCOL) && v.playersDelta) {
-            if (!c.visibleIds || v.stateReset) { c.visibleIds = new Set(); c.sortedIds = null; }
-            if (v.playersDelta.refs) previousIds = c.sortedIds ??= [...c.visibleIds].sort();
-            for (const ref of v.playersDelta.removed) {
-              c.visibleIds.delete(wire.resolvePlayerId(ref, previousIds));
-              c.sortedIds = null;
+        }
+        const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
+          (Array.isArray(p) ? wire.resolvePlayerId(p[0], previousIds) : p.id) === c.playerId);
+        const previousSerial = c.serial, me = wire.playerWireFields(ownRow, previousIds);
+        if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
+        if (me?.x !== undefined) c.x = me.x;
+        if (me?.y !== undefined) c.y = me.y;
+        c.packets++;
+        c.bytes += raw.length;
+        c.maxPacket = Math.max(c.maxPacket, raw.length);
+        if (process.env.LOAD_WIRE_DIAG === "1") {
+          for (const [key, value] of Object.entries(v))
+            c.fieldBytes[key] = (c.fieldBytes[key] || 0) + Buffer.byteLength(JSON.stringify(value));
+          if (c === clients[0]) for (const p of v.playersDelta?.upsert || [])
+            for (const [key, value] of Object.entries(usesTimers ? wire.playerWireFields(p, previousIds) : wire.unpackPlayerChange(p, previousIds))) {
+              const encodedTimer = usesTimers && (key === "effects" || key === "instantEffects");
+              const label = (encodedTimer ? "samplePlayerWire:" : "samplePlayer:") + key;
+              c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
             }
-            for (const row of v.playersDelta.upsert) if (typeof row[0] === "string") {
-              c.visibleIds.add(row[0]);
-              c.sortedIds = null;
-            }
-          }
-          const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
-            (Array.isArray(p) ? wire.resolvePlayerId(p[0], previousIds) : p.id) === c.playerId);
-          const previousSerial = c.serial, me = wire.playerWireFields(ownRow, previousIds);
-          if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
-          if (me?.x !== undefined) c.x = me.x;
-          if (me?.y !== undefined) c.y = me.y;
-          c.packets++;
-          c.bytes += raw.length;
-          c.maxPacket = Math.max(c.maxPacket, raw.length);
-          if (process.env.LOAD_WIRE_DIAG === "1") {
-            for (const [key, value] of Object.entries(v))
-              c.fieldBytes[key] = (c.fieldBytes[key] || 0) + Buffer.byteLength(JSON.stringify(value));
-            if (c === clients[0]) for (const p of v.playersDelta?.upsert || [])
-              for (const [key, value] of Object.entries(usesTimers ? wire.playerWireFields(p, previousIds) : wire.unpackPlayerChange(p, previousIds))) {
-                const encodedTimer = usesTimers && (key === "effects" || key === "instantEffects");
-                const label = (encodedTimer ? "samplePlayerWire:" : "samplePlayer:") + key;
-                c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
-              }
-          }
-          const stateSequence = v.q ?? v.stateSequence;
-          gapContext.record(c, at, previousSerial, stateSequence);
-          if (c.last !== null) c.gaps.push(at - c.last);
-          c.last = at;
-          if (stateSequence)
-            setTimeout(() => send(c, { type: "stateAck", sequence: stateSequence }), 60);
-        }),
-      );
-      await once(c.ws, "open");
-      result = await welcome;
+        }
+        const stateSequence = v.q ?? v.stateSequence;
+        gapContext.record(c, at, previousSerial, stateSequence);
+        if (c.last !== null) c.gaps.push(at - c.last);
+        c.last = at;
+        if (stateSequence) {
+          const source = c.ws;
+          setTimeout(() => {
+            if (c.ws === source) send(c, { type: "stateAck", sequence: stateSequence });
+          }, 60);
+        }
+      }
+      if (process.env.LOAD_REJOIN === "lobby") {
+        c.lobby = require("./arena-lobby-session.cjs").lobbySession(c, m, receiveFrame);
+        result = await c.lobby.enter();
+      } else {
+        const welcome = new Promise(resolve => { acceptWelcome = resolve; });
+        c.ws = new WebSocket(m.url,
+          [process.env.LOAD_PROTOCOL || wire.PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
+          { headers: { Cookie: "sferorumiya_session=" + m.token } });
+        c.ws.on("error", () => {});
+        c.ws.on("message", raw => receiveFrame(raw, JSON.parse(raw)));
+        await once(c.ws, "open");
+        result = await welcome;
+      }
+    } else if (m.type === "drainReturns") {
+      clearInterval(timer);
+      const begin = performance.now();
+      function outstanding(c) {
+        return c.requests.size || (!c.lobby.metrics.errors && (c.lobby.transitioning() || c.nextExit === Infinity));
+      }
+      while (clients.some(outstanding) && performance.now() - begin < 10000)
+        await new Promise(resolve => setTimeout(resolve, 25));
+      result = {
+        elapsedMs: performance.now() - begin,
+        pendingClients: clients.filter(outstanding).length,
+        actionPending: clients.reduce((sum, c) => sum + c.requests.size, 0),
+        sessions: clients.map(c => ({...c.lobby.metrics})),
+      };
     } else if (m.type === "phase") {
       phase = m.name;
       clients.forEach(reset);
@@ -161,6 +185,13 @@ process.on("message", async (m) => {
       timer = setInterval(() => {
         beat++;
         for (const [i, c] of clients.entries()) {
+          if (c.lobby && (c.lobby.transitioning() || c.ws.readyState !== WebSocket.OPEN)) continue;
+          if (c.nextExit && performance.now() >= c.nextExit && !c.requests.size && Number.isInteger(c.serial)) {
+            send(c, { type: "leaveLife" });
+            c.nextExit = Infinity;
+            continue;
+          }
+          if (c.nextExit === Infinity) continue;
           const index = c.indexInRoom,
             x = 250 + (index % 7) * 480 + Math.cos(beat / 20 + index) * 160,
             y = 200 + Math.floor(index / 7) * 440 + Math.sin(beat / 20 + index) * 160;
@@ -208,6 +239,7 @@ process.on("message", async (m) => {
       const elapsed = performance.now() - start;
       const cpu = process.cpuUsage(driverCpu);
       result = {
+        ...(process.env.LOAD_REJOIN === "lobby" ? { lobbySessions: clients.map(c => ({...c.lobby.metrics})) } : {}),
         driver: { clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },
         connections: clients.filter((c) => c.ws.readyState === 1).length,
@@ -255,6 +287,6 @@ process.on("message", async (m) => {
 });
 process.on("disconnect", () => {
   clearInterval(timer);
-  clients.forEach((c) => c.ws.terminate());
+  clients.forEach(c => c.ws?.terminate());
   process.exit();
 });

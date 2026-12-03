@@ -12,6 +12,10 @@ const { fork } = require("node:child_process");
 if (process.env.LOAD_CLIENT === "1") {
   require("./room-input-clients.cjs");
 } else {
+  if (process.env.LOAD_LOBBY_EXIT_MS !== undefined &&
+      (process.env.LOAD_REJOIN !== "lobby" || !Number.isSafeInteger(Number(process.env.LOAD_LOBBY_EXIT_MS)) ||
+        Number(process.env.LOAD_LOBBY_EXIT_MS) < 1000))
+    throw Error("LOAD_LOBBY_EXIT_MS requires lobby re-entry and an interval of at least 1000 ms.");
   const { createGameServer } = require("../../src/server/game-server");
   const { ProfileStore } = require("../../src/server/profiles/profile-store");
   let queueTiming = {};
@@ -95,7 +99,8 @@ if (process.env.LOAD_CLIENT === "1") {
   const { freshProgress } = require("../../src/server/progression/experience-progression");
   const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
   const roomCount = Number(process.env.LOAD_ROOMS || 1),
-    perRoom = Number(process.env.LOAD_PLAYERS || require('../../config/arena-rooms.json').arenaCapacity),
+    seatsPerRoom = Number(process.env.LOAD_PLAYERS || require('../../config/arena-rooms.json').arenaCapacity),
+    perRoom = Number(process.env.LOAD_ACTIVE_PER_ROOM ?? seatsPerRoom),
     count = perRoom * roomCount,
     duration = Number(process.env.LOAD_PHASE_MS || 8000);
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
@@ -105,13 +110,17 @@ if (process.env.LOAD_CLIENT === "1") {
   const perRoomDriver = coordinated || process.env.LOAD_DRIVER_PER_ROOM === "1";
   // The stock synthetic fixture has sixteen clans and one active AI per clan.
   const withBots = process.env.LOAD_AI_MIX === "1";
+  if (process.env.LOAD_ACTIVE_PER_ROOM !== undefined &&
+      (!coordinated || process.env.LOAD_REJOIN !== "lobby" || withBots ||
+        !Number.isInteger(perRoom) || perRoom < 1 || perRoom > seatsPerRoom))
+    throw Error("Choose 1 to room capacity active clients in the isolated lobby re-entry benchmark.");
   if (withBots && (roomCount !== 1 || coordinated)) throw Error("Use one room for the AI/client mix");
   const clientCount = withBots ? perRoom - 16 : count;
   const lobbyCount = Number(process.env.LOAD_LOBBY || 0);
   const lobbyLimit = process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
   if (!Number.isInteger(lobbyCount) || lobbyCount < 0 || lobbyCount > lobbyLimit)
     throw Error("Too many synthetic lobby players for this scenario");
-  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(perRoom))
+  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(seatsPerRoom))
     throw Error("Use the capacity ladder for more than three rooms; supported room sizes are 30 and legacy 35");
   const stock = Number(process.env.LOAD_STOCK || 100);
   if (!Number.isInteger(stock) || stock < 1 || stock > 100000) throw Error("Invalid synthetic stock");
@@ -210,6 +219,7 @@ if (process.env.LOAD_CLIENT === "1") {
   const mixedMass = process.env.LOAD_MIXED_MASS !== "0";
   const masses = [20, 50, 150, 1000, 4000, 15000, 25000, 40000, 75000, 120000];
   const seededMasses = new Set();
+  const returningProfileIds = new Set();
   const arena = new Arena({ random, etherCount: naturalFood }),
     clients = [],
     rows = [];
@@ -278,10 +288,10 @@ if (process.env.LOAD_CLIENT === "1") {
             // Fixed advanced-room topology for the all-booster capacity run.
             // Level-bracket admission is covered separately by integration tests.
             levelGroups: false,
-            arenaCapacity: perRoom,
+            arenaCapacity: seatsPerRoom,
             minimumArenas: roomCount,
             maximumArenas: roomCount,
-            maximumArenaPlayers: count,
+            maximumArenaPlayers: seatsPerRoom * roomCount,
             lobbyReserve: count,
             spareSeatsBeforeExpansion: 0,
           },
@@ -524,13 +534,12 @@ if (process.env.LOAD_CLIENT === "1") {
       }
       const roomId = "arena-" + (Math.floor(i / perRoom) + 1),
         reservation =
-          roomCount > 1 || coordinated
+            process.env.LOAD_REJOIN !== "lobby" && (roomCount > 1 || coordinated)
             ? app.arenaRooms.reserve(p.id, {
                 requestId: randomUUID(),
                 preferredArenaId: roomId,
               })
-            : null,
-        simulation = app.rooms.get(roomId).arena;
+            : null;
       const connected = await ask({
         type: "connect",
         url: url + (reservation?.wsPath || ""),
@@ -538,9 +547,11 @@ if (process.env.LOAD_CLIENT === "1") {
         roomId,
         indexInRoom: i % perRoom,
         token: auth.token,
+        profileId: p.id,
         boosters: p.quickSlots,
         potion: p.alchemy?.equipped ? "alchemy_"+p.alchemy.equipped : null,
       }, perRoomDriver ? drivers[Math.floor(i / perRoom)] : drivers[0]);
+      const simulation = app.rooms.get(connected.roomId || roomId).arena;
       const c = { p: simulation.players.get(connected.playerId) };
       const receiptHistory = Number(process.env.LOAD_RECEIPT_HISTORY || 0);
       if (!Number.isInteger(receiptHistory) || receiptHistory < 0 || receiptHistory > 5000)
@@ -549,7 +560,8 @@ if (process.env.LOAD_CLIENT === "1") {
         draft.quests.session.seen = Object.fromEntries(
           Array.from({length:receiptHistory}, (_,n)=>["synthetic-victim:"+n,true]));
       });
-      clients.push(c);
+      if (process.env.LOAD_REJOIN === "lobby") returningProfileIds.add(p.id);
+      else clients.push(c);
       const slot = i % perRoom;
       const desiredMass = mixedMass ? (slot === 34 ? 480000 : masses[slot % masses.length]) : 4000;
       const mass = Math.min(desiredMass, massLimitForLevel(p.level) * simulation.maxParts);
@@ -607,9 +619,8 @@ if (process.env.LOAD_CLIENT === "1") {
       for(const entry of list.getEntries())if(gcSamples.length<32768)gcSamples.push(entry.duration);
     }):null;
     gcObserver?.observe({entryTypes:['gc']});
-    for (const name of (process.env.LOAD_PHASES || "move,split,feed,boosters,combined").split(
-      ",",
-    )) {
+    const phases = (process.env.LOAD_PHASES || "move,split,feed,boosters,combined").split(",");
+    for (const [phaseIndex, name] of phases.entries()) {
       if (coordinated) {
         const release = once(process, "message");
         process.send({ type: "ready", phase: name });
@@ -676,6 +687,7 @@ if (process.env.LOAD_CLIENT === "1") {
       const network = samples.length === 1 ? samples[0] : {
         connections: samples.reduce((sum, sample) => sum + sample.connections, 0),
         drivers: samples.map(sample => sample.driver),
+        ...(process.env.LOAD_REJOIN === "lobby" ? { lobbySessions: samples.flatMap(sample => sample.lobbySessions) } : {}),
         updatesPerClient: samples.reduce((sum, sample) => sum + sample.updatesPerClient, 0) / samples.length,
         clientGapP99Max: Math.max(...samples.map(sample => sample.clientGaps.p99)),
         clientGapMax: Math.max(...samples.map(sample => sample.clientGaps.max)),
@@ -736,11 +748,15 @@ if (process.env.LOAD_CLIENT === "1") {
           end: q(arenas.flatMap(a => [...a.players.values()].filter(p => !p.dead && !p.isRemnant).map(p => p.mass))),
         },
         players: clientCount,
+        ...(process.env.LOAD_REJOIN === "lobby" ? { roomCapacity: seatsPerRoom, initialPlayersPerRoom: perRoom } : {}),
         receiptHistory: Number(process.env.LOAD_RECEIPT_HISTORY || 0),
         ...(lobby ? {lobby} : {}),
         ...(withBots ? { liveBots: [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length, botUses } : {}),
         roomCount,
-        alive: clients.filter((c) => !c.p.dead).length,
+        alive: process.env.LOAD_REJOIN === "lobby"
+          ? new Set(arenas.flatMap(a => [...a.players.values()]
+            .filter(p => !p.dead && !p.isRemnant && returningProfileIds.has(p.profileId)).map(p => p.profileId))).size
+          : clients.filter(c => !c.p.dead).length,
         parts: arenas.reduce(
           (n, a) => n + [...a.players.values()].reduce((s, p) => s + a.bodies(p).length, 0),
           0,
@@ -772,6 +788,8 @@ if (process.env.LOAD_CLIENT === "1") {
         effects: applied,
         ...network,
       };
+      if (process.env.LOAD_REJOIN === "lobby" && phaseIndex === phases.length - 1)
+        row.lobbyDrain = await askAll({ type: "drainReturns" });
       rows.push(row);
       console.log(JSON.stringify(row));
       if (coordinated) process.send({ type: "sample", row });
