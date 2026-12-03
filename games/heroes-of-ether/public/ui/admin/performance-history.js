@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const charts = [
+  const serverCharts = [
     ["tick", "Время игрового такта", "мс", "Наибольшее из минутных значений p95 за интервал"],
     ["loop", "Задержка цикла Node.js", "мс", "Наибольшее значение p99 за интервал"],
     ["network", "Исходящий трафик VPS", "Мбит/с", "Средняя скорость внешнего интерфейса"],
@@ -10,6 +10,29 @@
     ["saving", "Ожидают сохранения", "МиБ", "Пиковый объём данных в очереди записи"],
     ["database", "Давность проверки базы", "с", "Время с последней подтверждённой проверки PostgreSQL"],
   ];
+  const roomCharts = [
+    ["players","Игроки","игроков","Пиковое число участников"], ["rooms","Комнаты","комнат","Открытые комнаты"],
+    ["parts","Части игроков","частей","Пиковое число частей"], ["projectiles","Снаряды","снарядов","Одновременно на поле"],
+    ["written","Исходящий поток комнаты","Мбит/с","Байты, записанные в соединения этого вида арен"],
+    ["buffered","Буфер отправки","КиБ","Байты, ожидающие отправки из соединений"],
+  ];
+  const actionNames = {split:"Деления",feed:"Выбросы массы",booster:"Применения бустеров",chat:"Сообщения чата",
+    join:"Входы в бой",gift:"Подарки",treasury:"Взносы в казну",reward:"Выдачи боевых наград"};
+  const timings = {state:"Интервал сетевых кадров",raf:"Интервал отрисовки",first:"Вход до первого кадра",
+    reconnect:"Переподключение до кадра",chat:"Обработка сообщения",gift:"Отправка подарка",treasury:"Запись взноса",reward:"Начисление награды"};
+  function chartsFor(view) {
+    if (view === "server") return serverCharts;
+    const lobby = view === "lobby";
+    const actions = lobby ? ["chat","gift","treasury"] : ["split","feed","booster","chat","join"];
+    const durations = lobby ? ["chat","gift","treasury"] : ["state","raf","first","reconnect"];
+    if (view === "joker") { actions.push("reward"); durations.push("reward"); }
+    return [
+      ...(lobby ? [] : roomCharts),
+      ...actions.map(key => [key,actionNames[key],"/мин","Среднее число действий в минуту"]),
+      ...durations.map(key => [key+"Ms",timings[key],"мс",["state","raf","first","reconnect"].includes(key)
+        ? "p95 по выборке игроков с активной вкладкой" : "p95 времени серверной операции"]),
+    ];
+  }
   const number = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 2 });
   const alarms = { exporter:"нет связи с источником", stale:"устарел игровой замер", tick:"такты дольше 50 мс",
     bandwidth:"канал близок к пределу", database:"проблема с сохранением в PostgreSQL" };
@@ -33,10 +56,6 @@
     const [key, title, unit, caption] = spec, points = data.series[key] || [];
     const card = element("article", undefined, "monitor-chart");
     card.append(element("h3", title));
-    if (!points.length) {
-      card.append(element("p", "За выбранный период измерений нет."));
-      return card;
-    }
     const maximum = Math.max(...points.map(point => point[1])), last = points.at(-1);
     const reading = element("strong", number.format(last[1]) + " " + unit, "metric-history-reading");
     card.append(reading, element("small", "Последняя точка " + time(last[0], true) + " / максимум " + number.format(maximum) + " " + unit));
@@ -66,7 +85,8 @@
       this.status = document.getElementById("metricHistoryStatus");
       this.graphs = document.getElementById("metricHistoryGraphs");
       this.range = document.getElementById("metricHistoryRange");
-      this.range.onchange = () => { this.graphs.replaceChildren(); this.restart(); };
+      this.group = document.getElementById("metricHistoryView");
+      this.group.onchange = this.range.onchange = () => { this.graphs.replaceChildren(); this.restart(); };
       document.addEventListener("visibilitychange", () => this.restart());
     }
     view(visible) {
@@ -91,7 +111,7 @@
     }
     async load(run) {
       try {
-        const data = await this.api("metrics-history?range=" + this.range.value);
+        const data = await this.api("metrics-history?range=" + this.range.value + "&view=" + this.group.value);
         if (this.run !== run) return;
         const { checked, sampleAt, scraping, game } = data.status, at = data.at / 1000;
         const scrapingNow = scraping === 1 && Math.abs(at - checked) < 60;
@@ -104,7 +124,19 @@
           this.status.dataset.health = "critical";
           this.status.textContent += ". Активные предупреждения: " + active.join(", ");
         }
-        this.graphs.replaceChildren(...charts.map(spec => draw(spec, data)));
+        const specs = chartsFor(this.group.value);
+        const available = specs.filter(([key]) => data.series[key]?.length);
+        const missing = specs.filter(([key]) => !data.series[key]?.length);
+        const nodes = available.map(spec => draw(spec,data));
+        if (!available.length) nodes.push(element("p","За выбранный период измерений нет.","muted"));
+        else if (missing.length) {
+          const fold = element("details",undefined,"history-missing");
+          fold.open = this.graphs.querySelector("details")?.open || false;
+          fold.append(element("summary","Без измерений (" + missing.length + ")"),
+            element("p",missing.map(item => item[1]).join(", "),"muted"));
+          nodes.push(fold);
+        }
+        this.graphs.replaceChildren(...nodes);
       } catch (error) {
         if (this.run !== run) return;
         this.status.dataset.health = "warning";

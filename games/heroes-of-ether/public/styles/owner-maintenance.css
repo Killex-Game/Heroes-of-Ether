@@ -27,6 +27,8 @@
 .metric-history-reading{display:block;font-size:1.2rem;margin-bottom:4px}
 .metric-history-line{stroke:#55bfff;fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
 .metric-history-point{fill:#81d2ff}
+.history-missing{grid-column:1/-1;color:#b6bbd3}
+.history-missing summary{cursor:pointer}
 .metric-history-axis{display:flex;justify-content:space-between;gap:12px;color:#a9b1ce;font-size:11px}
 .service-log-entry{padding:16px 0;border-bottom:1px solid #ffffff20}.service-log-entry time{display:block;color:#b5bad1;margin-top:8px}.service-log-entry p{margin:8px 0}.service-log-entry small{color:#b5bad1}
 @media(max-width:900px){.monitor-graphs{grid-template-columns:1fr}.monitor-chart{padding:12px}.owner-monitoring .section-title{flex-wrap:wrap}.audit .section-title{flex-wrap:wrap}}

@@ -27,7 +27,7 @@ async function run() {
       if (delayed) { started(); await delayed; }
       if (unavailable) throw Error("Collector offline");
       if (endpoint.endsWith("query_range")) return {
-        resultType:"matrix",result:[{metric:{panel:"tick"},values:[[input.start+input.step,"10"],[input.end,"68.7"]]}],
+        resultType:"matrix",result:[{metric:{panel:input.query.includes("killex_actions_total") ? "chat" : "tick"},values:[[input.start+input.step,"10"],[input.end,"68.7"]]}],
       };
       const t = Math.floor(Date.now()/1000);
       return { resultType:"vector", result:[
@@ -58,9 +58,12 @@ async function run() {
     assert.ok(login.ok());
     await page.goto(base+"/admin.html#overview");
     await page.locator("#metricHistoryStatus").filter({hasText:"такты дольше 50 мс"}).waitFor();
-    assert.equal(await page.locator("#metricHistoryGraphs article").count(),8);
+    assert.equal(await page.locator("#metricHistoryGraphs article").count(),1);
+    assert.equal(await page.locator("#metricHistoryGraphs summary").textContent(),"Без измерений (7)");
     const plot = page.locator("#metricHistoryGraphs svg path");
     assert.equal(((await plot.getAttribute("d")).match(/M/g)||[]).length,2,"gap not joined");
+    await page.locator("#metricHistoryView").selectOption("joker");
+    await page.locator("#metricHistoryGraphs h3").filter({hasText:"Сообщения чата"}).waitFor();
     await page.locator("#metricHistoryRange").selectOption("7d");
     await page.locator("#metricHistoryGraphs svg").waitFor();
     await page.setViewportSize({width:390,height:844});

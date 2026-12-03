@@ -24,10 +24,16 @@ test("overview accepts known periods and restricts the size and contents of the 
   assert.deepEqual(first.status, {scraping:1});
   assert.equal(requests[0][1].end-requests[0][1].start,3600);
   assert.doesNotMatch(JSON.stringify(first), /hidden|secret/);
-  for (const invalid of ["range=1w","range=6h&query=one","range=6h&range=14d"])
+  for (const invalid of ["range=1w","range=6h&query=one","range=6h&range=14d","view=custom","view=server&view=joker"])
     await assert.rejects(history.get(params(invalid)), {status:400});
   for (const range of ["6h","24h","7d","14d"])
     assert.ok((await history.get(params("range="+range))).step >= 60);
+  for (const view of ["joker","ordinary","lobby"]) {
+    const index = requests.length;
+    await history.get(params("view=" + view));
+    assert.ok(requests[index][1].query.includes('arena="' + view + '"'));
+    assert.match(requests[index][1].query,/histogram_quantile\(0\.95/);
+  }
 });
 
 test("dashboard retrieves new samples after cache expiry and surfaces a real gap on source failure", async () => {
