@@ -25,6 +25,8 @@ async function runScenario(browser, url, sockets, session, scenario) {
   const track = socket => connections.push(socket);
   sockets.on("connection", track);
   session.room = "first";
+  session.conditional = scenario === "lost-connection";
+  session.shortPolls = 0;
   try {
     page.on("pageerror", error => errors.push(error.message));
     // Hold only the periodic lobby refresh. A successful result should allow
@@ -52,6 +54,7 @@ async function runScenario(browser, url, sockets, session, scenario) {
       const recovered = nextConnection();
       await frame.evaluate(() => window.triggerLobbyPoll());
       await recovered;
+      assert(session.shortPolls > 0, "Reconnection also works after a clock-only response");
     } else {
       session.room = null;
       first.send(JSON.stringify({ finished: true }));
@@ -104,6 +107,15 @@ async function main() {
           if (JSON.parse(body).action === "join") session.room = "second";
         }
         res.setHeader("Content-Type", "application/json");
+        if (session.conditional && req.method === "GET") {
+          const tag = "fixture-" + session.room;
+          res.setHeader("X-Killex-Event-State", tag);
+          if (req.headers["x-killex-event-state"] === tag) {
+            session.shortPolls++;
+            res.end(JSON.stringify({ unchanged: true, now: Date.now() }));
+            return;
+          }
+        }
         res.end(JSON.stringify({ ...state, room: session.room, queued: false, now: Date.now() }));
       } else if (pathname.startsWith("/api/")) {
         res.setHeader("Content-Type", "application/json");

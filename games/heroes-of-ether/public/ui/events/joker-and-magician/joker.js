@@ -6,7 +6,7 @@
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
   const winter=new URLSearchParams(location.search).get("event")==="winter";
   const eventKey=winter?"winter-bustle":"joker", bossName=winter?"Злая белка":"Джокер";
-  let firstState;
+  let firstState, lastPoll;
   if (winter) {
     try { [firstState] = await Promise.all([api(), JokerTransition.prepareWinter()]); }
     catch(e){JokerTransition.failed(()=>location.reload(),e.message);return;}
@@ -100,8 +100,24 @@
     if(!dlg.open)dlg.showModal();
   }
   async function api(body){
-    const res=await fetch("/api/"+eventKey,{cache:"no-store",headers:{"X-Killex-Event-View":JokerTransition.view,...(body?{"Content-Type":"application/json"}:{})},...(!body?{signal:AbortSignal.timeout(15000)}:{}),...(body?{method:"POST",body:JSON.stringify(body)}:{})});
-    const data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
+    const prior = lastPoll;
+    const headers = {"X-Killex-Event-View": JokerTransition.view};
+    if (body) headers["Content-Type"] = "application/json";
+    else headers["X-Killex-Event-State"] = prior?.tag || "v1";
+    const res = await fetch("/api/"+eventKey, {cache:"no-store", headers,
+      ...(body ? {method:"POST",body:JSON.stringify(body)} : {signal:AbortSignal.timeout(15000)})});
+    let data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
+    if (!body) {
+      const tag = res.headers.get("X-Killex-Event-State");
+      if (data.unchanged === true) {
+        if (!prior || tag !== prior.tag || !Number.isFinite(data.now)) {
+          lastPoll = null;
+          throw Error("Не удалось обновить состояние события.");
+        }
+        data = {...prior.state, now: data.now};
+      }
+      lastPoll = tag ? {tag, state:data} : null;
+    }
     if(data.accessoryCatalogRevision)await window.KillexAccessories?.refresh(data.accessoryCatalogRevision);
     return data;
   }
