@@ -24,6 +24,7 @@ function recordReturn(timings) {
   }
 }
 const realistic = process.env.LOAD_REALISTIC === "1";
+const roomChat = process.env.LOAD_ROOM_CHAT === "1";
 const voluntaryExitMs = Number(process.env.LOAD_LOBBY_EXIT_MS);
 // Optional bounded samples for offline wire-format comparisons. Synthetic
 // load profiles only; never attached to the public game or every live packet.
@@ -76,6 +77,7 @@ process.on("message", async (m) => {
         boosters: m.boosters,
         potion:m.potion,potionPending:false,potionReadyAt:0,
         requests: new Map(),
+        chat: { requested: 0, acknowledged: 0, received: 0, wrongRoom: 0, refused: 0 },
         profileId: m.profileId,
         roomId: m.roomId,
         indexInRoom: m.indexInRoom ?? clients.length,
@@ -85,6 +87,27 @@ process.on("message", async (m) => {
       let acceptWelcome;
       function receiveFrame(raw, v) {
         const at = performance.now();
+        if (roomChat && v.type === "chatMessage") {
+          const match = /^Сигнал (arena-\d+) /.exec(v.message?.text);
+          if (match) {
+            c.chat.received++;
+            if (match[1] !== c.roomId) c.chat.wrongRoom++;
+          }
+          return;
+        }
+        if (roomChat && v.type === "chatResult") {
+          const request = c.requests.get(v.requestId);
+          if (!request || request.type !== "arena:chat") throw Error("Unexpected arena chat reply");
+          c.requests.delete(v.requestId);
+          if (!v.ok) c.chat.refused++;
+          else {
+            if (v.message?.text !== request.text || v.message.author?.id !== c.profileId)
+              throw Error("Different chat message acknowledged");
+            c.chat.acknowledged++;
+            c.audit(v.requestId, "arena:chat", {messageId:v.message.id});
+          }
+          return;
+        }
         if (v.type === "welcome") {
           c.playerId = v.id;
           if (c.lobby && voluntaryExitMs) {
@@ -200,12 +223,13 @@ process.on("message", async (m) => {
         actionPending: clients.reduce((sum, c) => sum + c.requests.size, 0),
         ...(process.env.LOAD_ACK_DIR && {
           unconfirmed: clients.flatMap(c => Array.from(c.requests, ([id, request]) => ({
-            profileId: c.profileId, id, type: "booster:" + request.type,
+            profileId: c.profileId, id, type: request.type === "arena:chat" ? request.type : "booster:" + request.type,
             socketClosed: request.connectionId !== c.playerId || c.ws.readyState !== WebSocket.OPEN,
             msBeforeLifeResult: request.resultAt === undefined ? null : Math.round(request.resultAt - request.at),
             ageMs: Math.round(performance.now() - request.at),
           }))),
         }),
+        ...(roomChat && { roomChat: clients.map(c => c.chat) }),
         sessions: clients.map(c => ({...c.lobby.metrics})),
         returnTimingMs: Object.fromEntries(Array.from(returnTimings, ([stage, hist]) => [stage, {
           count: hist.count, p50: hist.percentile(50) / 1000, p95: hist.percentile(95) / 1000,
@@ -231,6 +255,13 @@ process.on("message", async (m) => {
             continue;
           }
           if (c.nextExit === Infinity) continue;
+          if (roomChat && c.ws.readyState === WebSocket.OPEN && beat % 240 === (i * 17 + 3) % 240) {
+            const id = randomUUID();
+            const text = "Сигнал " + c.roomId + " " + String(beat);
+            c.requests.set(id, {type:"arena:chat", at:performance.now(), connectionId:c.playerId, text});
+            c.chat.requested++;
+            send(c, {type:"chatSend", requestId:id, text});
+          }
           const index = c.indexInRoom,
             x = 250 + (index % 7) * 480 + Math.cos(beat / 20 + index) * 160,
             y = 200 + Math.floor(index / 7) * 440 + Math.sin(beat / 20 + index) * 160;

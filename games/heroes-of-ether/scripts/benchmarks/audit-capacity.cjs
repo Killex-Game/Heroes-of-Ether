@@ -47,8 +47,10 @@ function audit(directory, { unconfirmed, bossSettlements } = {}) {
     for (const line of fs.readFileSync(path.join(output, "acks", file), "utf8").split("\n").filter(Boolean)) {
       const ack = JSON.parse(line), p = world.profiles[ack.key];
       assert(p, "ACK owner missing"); assert(!seen.has(ack.id), "Duplicate successful ACK"); seen.add(ack.id);
-      if (ack.type === "lobby:chat" || ack.type === "joker:chat") {
-        assert(chatReceipt(p.id, ack.id), "Chat ACK absent from recovered chat WAL");
+      if (["lobby:chat", "joker:chat", "arena:chat"].includes(ack.type)) {
+        const receipt = chatReceipt(p.id, ack.id);
+        assert(receipt, "Chat ACK absent from recovered chat WAL");
+        if (ack.type === "arena:chat") assert.equal(receipt.id, ack.messageId);
       } else assert.notEqual(receipts.read(p, ack.id), receipts.MISSING, "ACK absent from recovered WAL");
       types[ack.type] = (types[ack.type] || 0) + 1;
       alchemy?.observe(ack, p);
@@ -117,7 +119,7 @@ function audit(directory, { unconfirmed, bossSettlements } = {}) {
       pendingIds.add(id);
       if (seen.has(id)) counts.confirmedDuringClose++;
       else {
-        const committed = type === "joker:chat" ? Boolean(chatReceipt(profileId, id))
+        const committed = type === "joker:chat" || type === "arena:chat" ? Boolean(chatReceipt(profileId, id))
           : receipts.read(profile, id) !== receipts.MISSING;
         if (committed) counts.committedWithoutReply++;
         else counts.noReceipt++;
