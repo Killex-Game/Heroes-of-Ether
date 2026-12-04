@@ -1,6 +1,16 @@
 /* Public release manifest. */
 'use strict';
 window.KillexRelease=Object.freeze({
+  "date": "2026-12-05",
+  "id": "alfa-test-0.0.52",
+  "version": "Alfa-test 0.0.52",
+  "changes": [
+    "У Ракеты и Боеголовок новые рисунки. Одна ракета и залп из пяти лучше различимы в магазине, инвентаре и в бою.",
+    "На обычной арене и у боссов ускорена отрисовка природного эфира, когда он остаётся на месте."
+  ]
+});
+window.KillexReleaseArchive=Object.freeze([
+{
   "date": "2026-11-26",
   "id": "alfa-test-0.0.51",
   "version": "Alfa-test 0.0.51",
@@ -10,8 +20,7 @@ window.KillexRelease=Object.freeze({
     "В мини-профиле заблокированного игрока внизу поверх аватара отображается плашка «Заблокирован».",
     "Индикатор ежедневного бонуса отображается только у валютных кнопок."
   ]
-});
-window.KillexReleaseArchive=Object.freeze([
+},
 {
   "date": "2026-11-26",
   "id": "alfa-test-0.0.50",
