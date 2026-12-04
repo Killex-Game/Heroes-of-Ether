@@ -29,7 +29,9 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
   try {
     const connecting = nextConnection();
     await page.goto(url + (winter ? "/?event=winter" : "/"));
-    const [first] = await connecting;
+    const [first, upgrade] = await connecting;
+    const { finishReceiptProtocol } = require("../../public/shared/joker-wire");
+    assert(upgrade.headers["sec-websocket-protocol"].split(/,\s*/).includes(finishReceiptProtocol));
     const frame = page.frames().find(frame => frame.url().includes("/joker.html"));
     const showBattle = ws => ws.send(JSON.stringify({ battle, now: Date.now() }));
     showBattle(first);
@@ -45,7 +47,14 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
     await frame.locator(".chat-send").click();
     assert.equal((await incoming).text, text);
     session.room = null;
-    first.send(JSON.stringify({ finished: true }));
+    const finishSeen = (async () => {
+      for await (const [raw] of on(first, "message", { signal: AbortSignal.timeout(5000) })) {
+        const packet = JSON.parse(raw);
+        if (packet.type === "bossFinishSeen") return packet.room;
+      }
+    })();
+    first.send(JSON.stringify({ finished: true, confirmRoom: "first" }));
+    assert.equal(await finishSeen, "first");
     await frame.locator("#lobby").waitFor({ state: "visible" });
     const closed = once(first, "close");
     first.close();
