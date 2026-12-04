@@ -363,14 +363,6 @@ body[data-winter="true"] #play {
   font: 650 14px/1.2 system-ui;
   color: #355040;
 }
-.winter-kit #equipment {
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 3px;
-}
-.winter-kit #equipment .booster-slot {
-  width: clamp(25px, 2.25vw, 42px);
-}
 .winter-kit #play {
   margin-top: 10px;
   min-width: min(140px, 100%);
@@ -676,9 +668,6 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   #winterBossSheet .winter-kit {
     width: 100%;
     text-align: center;
-  }
-  #winterBossSheet .winter-kit #equipment .booster-slot {
-    width: 36px;
   }
 }
 

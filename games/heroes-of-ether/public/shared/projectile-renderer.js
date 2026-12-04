@@ -39,12 +39,15 @@
     "poison",
     "mega_poison",
   ]);
+  // Rocket artwork has wide transparent margins; the snowball fills its entire tile.
+  const flightScale = { rocket: 1.5, warheads: 1.5, snowball: 0.68 };
   function appearance(shot, scale, reducedMotion = false) {
     const landed = shot.landed === true;
     const maxSize = landed ? 48 : 38;
     const size = shot.held
       ? shot.imageSize || shot.length / 1.1
-      : clamp(maxSize * scale, landed ? 30 : 22, maxSize) / scale;
+      : clamp(maxSize * scale, landed ? 30 : 22, maxSize) / scale *
+        (landed ? 1 : flightScale[shot.boosterId] || 1);
     const rotation =
       spinning.has(shot.boosterId) && !landed && !reducedMotion
         ? ((shot.spinMs || 0) * Math.PI * 2) / 3600

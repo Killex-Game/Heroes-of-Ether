@@ -294,7 +294,6 @@ class BossEvent {
         throw new BoosterError("Этот бой или жизнь уже завершились.",409);
       if(!special){
         const item=loadout.equippedItem(p,actor.equipped,index,now);
-        if((actor.uses[item.id]||0)>=abilities.limit(p,now))throw new BoosterError("Запас слота на этот бой исчерпан.",409);
         if(item.id!==msg.item)throw new BoosterError("Сейчас этот бустер применить нельзя.",409);
         applyCast=room.prepareUse(actor,item.id,now,msg.x,msg.y);
         return item;

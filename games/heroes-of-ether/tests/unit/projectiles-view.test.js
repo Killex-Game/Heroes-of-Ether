@@ -219,7 +219,10 @@ test("Миниатюры читаемы при отдалении, направ�
   for (const scale of [0.25, 0.5, 1, 2]) {
     const flight = appearance(shot({ heading: 0 }), scale),
       land = appearance(shot({ heading: 0, landed: true }), scale);
-    assert.ok(flight.size * scale >= 22 && flight.size * scale <= 38);
+    const base = appearance(shot({ boosterId: "hook" }), scale).size;
+    assert.equal(flight.size, base * 1.5);
+    assert.equal(appearance(shot({ boosterId: "warheads" }), scale).size, flight.size);
+    assert.equal(appearance(shot({ boosterId: "snowball" }), scale).size, base * 0.68);
     assert.equal(land.size * scale, Math.max(30, Math.min(48, 48 * scale)));
     assert.equal(flight.rotation, Math.PI / 4);
     assert.equal(appearance(shot({ boosterId: "poison", heading: Math.PI }), scale).rotation, 0);

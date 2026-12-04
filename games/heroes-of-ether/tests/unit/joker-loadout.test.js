@@ -78,6 +78,51 @@ test("inventory debit, action and record are idempotent across retries; specials
   } finally {ev.close();}
 });
 
+for (const eventKey of ["joker", "winter"]) {
+  test(eventKey + " equipment spends the entire inventory, including the last item exactly once", t => {
+    let now = Date.UTC(2026, 1, 1);
+    const store = new ProfileStore({persist: false, now: () => now});
+    t.after(() => store.close());
+    const {token} = store.open(), profile = store.find(token);
+    const formerLimit = require("../../src/server/arena/arena-simulation").boosterLimitForLevel(profile.level);
+    const stock = formerLimit + 2;
+    profile.inventory.rocket = stock;
+    profile.quickSlots = ["rocket"];
+    const manifest = require("../../config/event-manifests/" + (eventKey === "winter" ? "winter-bustle" : "joker-and-magician") + ".json");
+    const run = {id:"test-run", startsAt:now, endsAt:now + 3600000, manifest};
+    const events = {active: () => run, data: {runs:[run], revision:0}};
+    const rules = eventKey === "winter" ? {...require("../../src/server/events/winter-bustle/winter-bustle"), key:"winter"} : undefined;
+    const event = new JokerEvent(store, events, () => now, rules);
+    t.after(() => event.close());
+    event.actions = new ArenaBoosterQueue(store);
+    const packets = [];
+    const ws = {readyState:1, bufferedAmount:0, send:raw => packets.push(JSON.parse(raw)), close(){}};
+    event.join(profile, token);
+    const room = event.positions.get(profile.id), player = room.players[0];
+    room.begin(now);
+    event.peers.set(player.id, ws);
+    const hud = () => abilities.hud(player,store.find(token),now).find(s => s.key === "A").count;
+    const command = () => ({key:"A", item:"rocket", room:room.id, life:player.life, requestId:randomUUID(), x:0, y:0});
+    assert.equal(hud(), stock);
+    let last;
+    for (let remaining = stock; remaining > 0; remaining--) {
+      now += 1000;
+      last = command();
+      event.activate(room, player, last, ws);
+      assert.equal(packets.at(-1).error, null);
+      assert.equal(hud(), remaining - 1);
+      assert.equal(store.find(token).inventory.rocket || 0, remaining - 1);
+    }
+    event.activate(room, player, last, ws);
+    assert.equal(packets.at(-1).error, null);
+    now += 1000;
+    event.activate(room, player, command(), ws);
+    assert(packets.at(-1).error);
+    assert.equal(hud(), 0);
+    assert.equal(player.uses.rocket, stock);
+  });
+}
+
 test("every event weapon applies its configured boss damage or control under its own trigger",()=>{
   const expected={"rocket":500,"snowball":500,"axe":2000,"fire":4500,"warheads":500,"freeze":0,"stone":0,"web":0,"lock":0,"hook":0,"harpoon":0,"glove":0,"mine":1500,"knuckles":3500,"fire_sword":2250,"poison":1000,"mega_poison":1500,"laser":12,"vortex":0,"ice_shield":0,"awl":50,"magician_card":500,"pet_fire":4500,"pet_claw":50,"pet_glove":1750};
   assert.deepEqual(Object.fromEntries(Object.entries(SHOTS).map(([id,s])=>[id,s.damage])),expected);

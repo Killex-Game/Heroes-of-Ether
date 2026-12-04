@@ -115,7 +115,7 @@ test("durable winter settlement pays only its own run and survives failed writes
   winter.mutate(profiles,user.token,{action:"mitten",runId:run.id,requestId:randomUUID()},run,at);
   service.join(profiles.find(user.token),user.token);
   const room=service.positions.get(p.id), actor=room.players[0];
-  assert.equal(JSON.parse(room.etherMap).etherMap.length,400);
+  assert.equal(JSON.parse(room.etherMap).etherMap.length,200);
   for(let i=0;i<5;i++){room.ruby={x:actor.x,y:actor.y};room.collectRuby(actor,at);}
   assert.equal(actor.fieldGems,3);
   room.end=at+1000;

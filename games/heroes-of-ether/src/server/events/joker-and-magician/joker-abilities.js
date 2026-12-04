@@ -4,7 +4,6 @@ const rules = require("../../../../public/shared/pet-rules");
 const accessories = require("../../arena/accessory-abilities");
 const turbo = require("../../arena/turbo-ability");
 const { benefits } = require("../../accounts/account-benefits");
-const { boosterLimitForLevel } = require("../../arena/arena-simulation");
 const { BOOSTERS } = require("../../boosters/booster-catalog");
 const loadout = require("./joker-loadout");
 
@@ -15,9 +14,6 @@ function start(p, profile, now) {
   turbo.reset(p, now);
   pets.start(p, profile, now, now);
   accessories.start(p, profile);
-}
-function limit(profile, now) {
-  return boosterLimitForLevel(profile.level) + benefits(profile, now).slotBonus;
 }
 function specialSlots(p, now, catalog = BOOSTERS) {
   const result = [], pet = p.pet;
@@ -39,12 +35,12 @@ function specialSlots(p, now, catalog = BOOSTERS) {
   return result;
 }
 function hud(p,profile,now,catalog=BOOSTERS) {
-  const account=benefits(profile,now), max=boosterLimitForLevel(profile.level)+account.slotBonus;
+  const account=benefits(profile,now);
   const special=specialSlots(p,now,catalog);
   const list=loadout.equippedSlots(profile,account,p.equipped).map((slot,i)=>{
     const definition=loadout.catalog.get(slot.id);
     const item=definition && loadout.describe(definition,profile);
-    return {...slot,...item,count:Math.min(item?.count||0,Math.max(0,max-(p.uses[slot.id]||0))),
+    return {...slot,...item,count:item?.count || 0,
       cooldownMs: catalog.get(slot.id)?.cooldownMs || 0, readyAt:p.itemReady[slot.id]||0,index:i};
   });
   return [...special.filter(s=>s.key!=="T"),...list,...special.filter(s=>s.key==="T")];
@@ -68,4 +64,4 @@ function itemFor(id, catalog = BOOSTERS) {
   const kind = id.slice(4);
   return {...pet, ...pets.projectile(kind, undefined, catalog)};
 }
-module.exports = { start, limit, hud, specialSlots, useSpecial, itemFor, pets, turbo };
+module.exports = { start, hud, specialSlots, useSpecial, itemFor, pets, turbo };

@@ -655,6 +655,10 @@ body[data-screen="lobby"] #settingsButton:hover,
   left: 19.6%;
   top: 17%;
 }
+/* Apply the same smaller snowball silhouette in loadout and item previews. */
+img[src*="events/winter-bustle/snowball.webp"] {
+  scale: 0.68;
+}
 .booster-slot-count {
   background: none;
   color: var(--sf-ink);

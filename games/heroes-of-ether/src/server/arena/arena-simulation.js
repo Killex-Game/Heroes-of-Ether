@@ -857,7 +857,7 @@ class Arena {
       if (p.effects[id] > now && BOOSTERS.get(id)?.kind === kind) return true;
     return false;
   }
-  prepareBooster(id, message, now, { accessory = false } = {}) {
+  prepareBooster(id, message, now, { accessory = false, limitInventoryUses = true } = {}) {
     const p = this.players.get(id);
     let booster = this.boosters.get(message.boosterId);
     if (!p || p.dead || p.isRemnant)
@@ -888,7 +888,7 @@ class Arena {
       };
     }
     if (
-      !accessory &&
+      limitInventoryUses && !accessory &&
       (p.boosterUses[booster.id] || 0) >=
         boosterLimitForLevel(p.level) + (p.account?.slotBonus || 0)
     )

@@ -43,7 +43,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     for (const [id,item] of BOOSTERS) if (item.ready) hero.inventory[id] = 1400;
     hero.inventory.hook = 100;
     hero.inventory.snowball = 10;
-    hero.quickSlots = ["snowball"];
+    hero.inventory.rocket = 741001;
+    hero.quickSlots = ["snowball", "rocket", "fire", "glove", "web", "cake"];
     Object.assign(workshop.enter(hero, run).toys, { ball: 10, snowman: 10, gift: 10 });
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
     // A sparse checkout can read pre-existing art from the developer's full checkout.
@@ -386,6 +387,18 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(progress.toys.gift, 0);
     assert.equal(progress.toys.snowman, 1);
     if (compact) await frame.locator(".winter-boss .winter-portal").click();
+    const inventorySlots = frame.locator("#equipment");
+    await inventorySlots.getByText("741001", {exact:true}).waitFor();
+    const fits = await inventorySlots.evaluate(row => {
+      const panel = row.closest(".winter-card-body"), bounds = panel.getBoundingClientRect();
+      return [...row.querySelectorAll(".booster-slot-count")].every(label => {
+        const text = label.getBoundingClientRect(), slot = label.parentElement.getBoundingClientRect();
+        const art = label.parentElement.querySelector("img").getBoundingClientRect();
+        return text.left >= slot.left && text.right <= slot.right && text.top >= art.bottom - 1 &&
+          slot.left >= bounds.left - 1 && slot.right <= bounds.right + 1;
+      });
+    });
+    assert(fits, "counts must fit below their own icons at " + width);
     await frame.locator("#winterMitten").click();
     await frame.locator("#actions").getByText("Купить").click();
     await frame.locator("#winterMitten:disabled").waitFor();
@@ -409,7 +422,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(sockets.includes("/ws/winter-bustle"));
     const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
     const map = await (await arenaFrame.waitForFunction(() => window.decodedWinterEtherMap)).jsonValue();
-    assert.equal(map.length, 400);
+    assert.equal(map.length, 200);
     assert(map.every(orb => Number.isInteger(orb.x) && Number.isInteger(orb.y) &&
       orb.radius > 0 && orb.value > 0 && /^#[0-9a-f]{6}$/i.test(orb.color)));
     await frame.locator("#arena").evaluate((_, id) => {

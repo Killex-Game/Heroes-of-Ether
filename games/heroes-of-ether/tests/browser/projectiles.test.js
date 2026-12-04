@@ -268,7 +268,11 @@ async function observe(page) {
     assert.ok(
       frame.paths
         .filter((p) => p.url !== BOOSTERS.get("fire_sword").icon)
-        .every((p) => p.size >= 22 && p.size <= 48),
+        .every((p) => {
+          if (p.url === BOOSTERS.get("rocket").icon) return p.size >= 33 && p.size <= 57;
+          if (p.url === BOOSTERS.get("snowball").icon) return p.size >= 14.95 && p.size <= 26;
+          return p.size >= 22 && p.size <= 48;
+        }),
     );
     for (const id of [
       "cake",

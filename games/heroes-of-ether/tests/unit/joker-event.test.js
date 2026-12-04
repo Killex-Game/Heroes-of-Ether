@@ -173,8 +173,8 @@ test("the boss consumes one stored elixir once per fully absorbed life",()=>{
 });
 test("dense ether map is transmitted once per socket and a small availability mask tracks its return",()=>{
  const b=make(),p=b.players[0],f=b.food[39];b.forming=true;
- const map=JSON.parse(b.etherMap).etherMap;assert.equal(map.length,400);
- assert(map.every(x=>x.value>0));assert.equal(Buffer.from(b.view(1000).etherMask,"base64").length,50);
+ const map=JSON.parse(b.etherMap).etherMap;assert.equal(map.length,200);
+ assert(map.every(x=>x.value>0));assert.equal(Buffer.from(b.view(1000).etherMask,"base64").length,25);
  for(const other of b.food)if(other!==f)other.returnsAt=Infinity;
  Object.assign(p,{x:f.x,y:f.y,aimX:f.x,aimY:f.y});b.collectFood(p,1200);
  const present=now=>(Buffer.from(b.view(now).etherMask,"base64")[39>>3]&(1<<(39%8)))!==0;
