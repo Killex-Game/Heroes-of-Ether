@@ -26,10 +26,10 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261204-winter-rims"),
-      load("script","ui/events/winter-bustle/decor.js?v=20261204-winter-rims")];
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-winter-tops"),
+      load("script","ui/events/winter-bustle/decor.js?v=20261205-winter-tops")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261204-workshop"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261204-workshop"));
+      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-tops"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
@@ -134,6 +134,7 @@
     clearInterval(leaseTimer);
     clearTimeout(frameTimer);
     const owned = !!frame;
+    if (frame) closeWinterTops(frame.contentWindow);
     frame?.remove(); frame = null;
     if (owned) {
       try { await lease("leave",true); } catch {}
@@ -208,8 +209,19 @@
     try { return window.KillexDonationUI?.offerIfShort({bucks:balance}, "bucks", price) || false; }
     finally { openingCurrencyShop = false; }
   }
-  function allowsPurchaseDialog(dialog) {
+  let openingWinterTops = false;
+  function openWinterTops(source) {
+    if (!winter || !layer?.open || frame?.contentWindow !== source) return;
+    openingWinterTops = true;
+    try { document.dispatchEvent(new CustomEvent("killex:open-event-top", {detail:{winter:true}})); }
+    finally { openingWinterTops = false; }
+  }
+  function closeWinterTops(source) {
+    if (winter && frame?.contentWindow === source) document.getElementById("topsDialog")?.close();
+  }
+  function allowsLobbyDialog(dialog) {
     if (!layer?.open) return false;
+    if (dialog.id === "topsDialog") return openingWinterTops;
     if (dialog.id === "donationDialog") return openingCurrencyShop;
     return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
       !!document.getElementById("donationDialog")?.open;
@@ -222,7 +234,7 @@
       clearTimeout(frameTimer);
       failed(()=>{show();retry();},error);
     },
-    leave,block,checkBusy,offerEtherTopUp,allowsPurchaseDialog,
+    leave,block,checkBusy,offerEtherTopUp,allowsLobbyDialog,openWinterTops,closeWinterTops,
     currencyShopView:()=>layer?.open && document.getElementById("donationDialog")?.open ? view : null,
     get active(){return active();}, get view(){return host ? host.view : view;},
     ownsFrame:win=>!!frame && frame.contentWindow===win};

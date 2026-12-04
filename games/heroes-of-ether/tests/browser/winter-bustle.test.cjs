@@ -449,16 +449,24 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       .evaluate(slot => getComputedStyle(slot).backgroundImage);
     assert.match(slotImage, /\/assets\/ui\/svg\/surfaces\/item_slot_/);
     assert(!slotImage.includes("/ui/assets/"));
-    const fits = await inventorySlots.evaluate(row => {
-      const panel = row.closest(".winter-card-body"), bounds = panel.getBoundingClientRect();
-      return [...row.querySelectorAll(".booster-slot-count")].every(label => {
-        const text = label.getBoundingClientRect(), slot = label.parentElement.getBoundingClientRect();
-        const art = label.parentElement.querySelector("img").getBoundingClientRect();
-        return text.left >= slot.left && text.right <= slot.right && text.top >= art.bottom - 1 &&
-          slot.left >= bounds.left - 1 && slot.right <= bounds.right + 1;
-      });
-    });
-    assert(fits, "counts must fit below their own icons at " + width);
+    const slotGeometry = await inventorySlots.evaluate(row =>
+      [...row.querySelectorAll(".booster-slot")].map(button => {
+        const box = button.getBoundingClientRect(), key = button.querySelector(".booster-slot-key").getBoundingClientRect();
+        const count = button.querySelector(".booster-slot-count")?.getBoundingClientRect();
+        const top = box.top + button.clientTop, left = box.left + button.clientLeft;
+        const right = left + button.clientWidth, bottom = top + button.clientHeight;
+        return { key: button.dataset.key, square: Math.abs(box.width - box.height) <= 1,
+          keyInside: key.left >= left && key.bottom <= bottom &&
+            Math.abs(right - key.right - button.clientWidth * .10) <= 1 &&
+            Math.abs(key.top - top - button.clientHeight * .08) <= 1,
+          stockInside: !count || (count.left >= left && count.top >= top &&
+            Math.abs(right - count.right - button.clientWidth * .10) <= 1 &&
+            Math.abs(bottom - count.bottom - button.clientHeight * .09) <= 1),
+        };
+      })
+    );
+    assert(slotGeometry.every(slot => slot.square && slot.keyInside && slot.stockInside),
+      "Inventory shortcuts and stock must fit in their square slots at " + width + ": " + JSON.stringify(slotGeometry));
     await frame.locator("#winterMitten").click();
     await frame.locator("#actions").getByText("Купить").click();
     await frame.locator("#winterMitten:disabled").waitFor();

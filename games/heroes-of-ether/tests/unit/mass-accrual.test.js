@@ -102,7 +102,7 @@ test('Room population excludes bots, dead players and remnants, counts split hum
 });
 test('Gift, potion and accessory XP effects still apply to natural awards',()=>{
   const f=fixture(true,true,10000);f.actor.giftModifiers={xp:.5};f.p.wardrobeState.legacyNovice=true;f.p.outfit={hat:'novice_hat'};
-  f.run(0,30000);assert.equal(f.p.progress.session.xp,33);assert.equal(f.p.progress.session.kills,3);
+  f.run(0,30000);assert.equal(f.p.progress.session.xp,31);assert.equal(f.p.progress.session.kills,3);
 });
 
 test('v6 doubles mass XP and retains population kills; persisted v4 and v5 keep their value',()=>{

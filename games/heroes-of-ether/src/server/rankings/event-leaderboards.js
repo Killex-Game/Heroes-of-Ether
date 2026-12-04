@@ -1,6 +1,7 @@
 "use strict";
 const { copyProfile } = require("../profiles/owned-profile-draft");
 const { PlayerRankingIndex, rank } = require("./player-ranking-index");
+const { publicRankingIdentity } = require("./player-ranking-identity");
 
 const lite = require("../accounts/lite-account");
 const history = require("../profiles/transaction-history");
@@ -10,7 +11,7 @@ const DAY = 86400000,
   MSK = 10800000;
 const dayAt = (at) => Math.floor((at + MSK) / DAY);
 const dayEnd = (day) => (day + 1) * DAY - MSK;
-const resultKey = (runId, day) => `${runId}:${day}`;
+const resultKey = (runId, day, boardId) => boardId ? `${runId}:${boardId}:${day}` : `${runId}:${day}`;
 const definitions = {
   "black-friday-v1": {
     title:"Топ исполнителей", unit:"жетонов",
@@ -69,13 +70,25 @@ definitions["joker-v1"] = {
   days:(p,id,run)=>Object.keys(jokerDays(p,id,run.startsAt)).map(Number),
   prizes:definitions["easter-hunt-v1"].prizes,
 };
+const winterPack = "winter-bustle-v1";
+const winterBoards = [
+  {id:"craft", title:"Топ мастеров", metric:"craft", unit:"игрушек"},
+  {id:"arena", title:"Топ арены", metric:"tokens", unit:"жетонов"},
+].map(({metric,...board}) => ({
+  ...board, prizes:definitions["joker-v1"].prizes,
+  score:(p,id,day) => p.winterBustle?.runs?.[id]?.daily?.[day]?.[metric] || 0,
+}));
+function boardsFor(run) {
+  const pack = run.manifest.contentPack;
+  return pack === winterPack ? winterBoards : [definitions[pack]];
+}
 const finish = (run) => Math.min(run.endsAt, run.stoppedAt ?? run.endsAt);
 const runs = (manager) =>
   (manager?.data.runs || []).filter(
-    (r) => Object.hasOwn(definitions, r.manifest.contentPack) && finish(r) > r.startsAt,
+    (r) => (r.manifest.contentPack === winterPack || Object.hasOwn(definitions, r.manifest.contentPack)) &&
+      finish(r) > r.startsAt,
   );
-function leaders(data, run, day) {
-  const definition = definitions[run.manifest.contentPack];
+function leaders(data, run, day, definition = boardsFor(run)[0]) {
   return Object.values(data.profiles)
     .filter((p) => !p.testBot)
     .map((p) => ({ id: p.id, score: definition.score(p, run.id, day, run) }))
@@ -84,19 +97,19 @@ function leaders(data, run, day) {
     .map((r, index) => ({ ...r, rank: index + 1 }));
 }
 const liveIndexes = new WeakMap();
-function liveStandings(store, run, day, viewer) {
+function liveStandings(store, run, day, viewer, definition = boardsFor(run)[0]) {
   let index = liveIndexes.get(store);
   if (!index) {
     index = new PlayerRankingIndex(2);
     liveIndexes.set(store, index);
   }
-  const pack = run.manifest.contentPack, definition = definitions[pack];
+  const pack = run.manifest.contentPack;
   const project = (profile, key) => {
     if (profile.testBot) return null;
     const score = definition.score(profile, run.id, day, run);
     return score > 0 ? { key, id: profile.id, score, secondary: 0 } : null;
   };
-  const board = JSON.stringify([pack, run.id, run.startsAt, day]);
+  const board = JSON.stringify([pack, run.id, run.startsAt, day, definition.id]);
   const rows = index.read(board, store.data.profiles, project, !!store.journal);
   const currentViewer = viewer && (store.byId?.(viewer.id) || viewer);
   const place = currentViewer ? rank(rows, project(currentViewer)) : 0;
@@ -108,15 +121,33 @@ function liveStandings(store, run, day, viewer) {
   };
 }
 function due(data, manager, at) {
-  if (!manager || !runs(manager).length) return false;
+  const eligible = runs(manager);
+  if (!eligible.length) return false;
+  // The first successful save starts winter accounting. An unopened winter
+  // board has no dated scores to pay and needs no write during a rejected action.
+  if (data.winterDailyRankingStartedAt === undefined && eligible.every(r => r.manifest.contentPack === winterPack)) return false;
   if (data.eventDailyRankingStartedAt === undefined) return true;
   if (data.luckyRankingStartedAt === undefined) return true;
   if (data.luckyDailyRankingStartedAt === undefined) return true;
-  return pendingPeriods(data, manager, at).length > 0;
+  return pendingPeriods(data, eligible, at).length > 0;
 }
-function pendingPeriods(data, manager, at) {
-  return runs(manager)
+function pendingPeriods(data, eligible, at) {
+  return eligible
     .flatMap((run) => {
+      if (run.manifest.contentPack === winterPack) {
+        const periods = [], start = Math.max(run.startsAt, data.winterDailyRankingStartedAt);
+        const last = Math.min(dayAt(finish(run) - 1), dayAt(at) - 1);
+        // Empty boards also close at midnight. Their receipts avoid an all-player
+        // scan on every subsequent tick, and distinguish a late battle payout.
+        for (let day = dayAt(start); day <= last; day++) {
+          for (const definition of winterBoards) {
+            const key = resultKey(run.id, day, definition.id);
+            if (!data.eventDailyRankingResults?.[key])
+              periods.push({run, definition, day, endsAt:dayEnd(day), field:"eventDailyRankingResults", key});
+          }
+        }
+        return periods;
+      }
       const definition = definitions[run.manifest.contentPack];
       if (definition.period === "event") {
         const endsAt = finish(run);
@@ -165,10 +196,10 @@ function add(a, b) {
     throw Error("Превышен предел награды событийного топа.");
   return a + b;
 }
-function startLuckyDaily(data, manager, at) {
+function startLuckyDaily(data, eligible, at) {
   if (data.luckyDailyRankingStartedAt !== undefined) return data;
   const day = dayAt(at), start = dayEnd(day) - DAY,
-    active = runs(manager).filter(r => r.manifest.contentPack === "lucky-week-v1" &&
+    active = eligible.filter(r => r.manifest.contentPack === "lucky-week-v1" &&
       r.startsAt <= at && at < finish(r));
   const profiles = { ...data.profiles };
   for (const [key, original] of Object.entries(profiles)) {
@@ -191,18 +222,22 @@ function startLuckyDaily(data, manager, at) {
 }
 // Results, account balances and the settlement marker are committed by one ProfileStore.save.
 function settle(data, manager, at) {
-  if (!manager || !runs(manager).length) return data;
+  const eligible = runs(manager);
+  if (!eligible.length) return data;
   if (data.eventDailyRankingStartedAt === undefined)
     data = { ...data, eventDailyRankingStartedAt: at };
   // Do not retroactively award archived events when installing the new top.
   if (data.luckyRankingStartedAt === undefined)
     data = { ...data, luckyRankingStartedAt: at };
-  data = startLuckyDaily(data, manager, at);
-  for (const { run, day, endsAt, field, key: receiptKey } of pendingPeriods(data, manager, at)) {
-    const definition = definitions[run.manifest.contentPack],
-      entries = leaders(data, run, day);
-    const profiles = { ...data.profiles },
-      keys = new Map(Object.entries(profiles).map(([key, p]) => [p.id, key]));
+  data = startLuckyDaily(data, eligible, at);
+  if (data.winterDailyRankingStartedAt === undefined && eligible.some(r => r.manifest.contentPack === winterPack))
+    data = { ...data, winterDailyRankingStartedAt: at };
+  for (const period of pendingPeriods(data, eligible, at)) {
+    const { run, day, endsAt, field, key: receiptKey } = period;
+    const definition = period.definition || definitions[run.manifest.contentPack];
+    const entries = leaders(data, run, day, definition);
+    const profiles = entries.length ? { ...data.profiles } : data.profiles,
+      keys = entries.length && new Map(Object.entries(profiles).map(([key, p]) => [p.id, key]));
     for (const entry of entries) {
       const prize = definition.prizes.find((p) => entry.rank >= p.from && entry.rank <= p.to);
       if (!prize) continue;
@@ -222,6 +257,7 @@ function settle(data, manager, at) {
         detail: definition.unit === "билетов"
           ? `Использовано билетов: ${entry.score}. Величие: +${prize.greatness}. Эфир: +${prize.bucks}`
           : definition.unit === "зелий" ? `Сварено зелий: ${entry.score}. Билеты рулетки: +${prize.tickets}`
+          : definition.id === "craft" ? `Создано игрушек: ${entry.score}. Билеты рулетки: +${prize.tickets}`
           : `Получено ${definition.unit}: ${entry.score}. Билеты рулетки: +${prize.tickets}`,
       });
       p.revision = add(p.revision, 1);
@@ -241,6 +277,7 @@ function settle(data, manager, at) {
         ...data[field],
         [receiptKey]: {
           title: definition.title,
+          ...(definition.id && { boardId:definition.id }),
           ...(day === undefined ? {} : { day }),
           runId: run.id,
           endsAt,
@@ -259,34 +296,50 @@ function dateLabel(day) {
     month: "2-digit",
   });
 }
-function view(store, profile, page = 1) {
-  const at = store.now(),
-    run = runs(store.events).findLast(
-      (r) =>
-        r.startsAt <= at &&
-        at < finish(r) &&
-        (definitions[r.manifest.contentPack].period === "event" ||
-          dayEnd(dayAt(finish(r) - 1)) > (store.data.eventDailyRankingStartedAt ?? at)),
-    );
-  if (!run) return null;
+function publicStanding({id,score,rank,reward}) {
+  const entry = {id,score,rank};
+  if (reward) {
+    entry.reward = {};
+    for (const currency of ["coins","crystals","bucks","tickets","greatness"])
+      if (Object.hasOwn(reward,currency)) entry.reward[currency] = reward[currency];
+  }
+  return entry;
+}
+function view(store, profile, page = 1, boardKey) {
+  const at = store.now(), choices = new Map();
+  let selected;
+  for (const run of runs(store.events)) {
+    if (run.startsAt > at || at >= finish(run)) continue;
+    const pack = run.manifest.contentPack, boards = boardsFor(run);
+    if (boards[0].period !== "event" && dayEnd(dayAt(finish(run)-1)) <= (store.data.eventDailyRankingStartedAt ?? at)) continue;
+    for (const definition of boards) {
+      const id = definition.id || pack;
+      choices.set(id, {id, run, definition});
+    }
+    selected = choices.get(boards[0].id || pack);
+  }
+  if (!selected) return null;
+  const {id:boardId, run, definition} = choices.get(boardKey) || selected;
   const day = Math.min(dayAt(at), dayAt(finish(run) - 1));
-  const definition = definitions[run.manifest.contentPack],
-    wholeEvent = definition.period === "event",
+  const wholeEvent = definition.period === "event",
     result = wholeEvent ? store.data.eventRankingResults?.[run.id]
-      : store.data.eventDailyRankingResults?.[resultKey(run.id, day)];
+      : store.data.eventDailyRankingResults?.[resultKey(run.id, day, definition.id)];
   const { top, total, mine } = result ? {
     total: result.entries.length,
     top: result.entries.slice(0, 100),
     mine: result.entries.find(entry => entry.id === profile.id) || null,
-  } : liveStandings(store, run, day, profile);
+  } : liveStandings(store, run, day, profile, definition);
   const pages = Math.max(1, Math.ceil(top.length / 10)),
     current = Math.max(1, Math.min(pages, Number.isInteger(Number(page)) ? Number(page) : 1));
   const identity = (entry) => {
-    const p = store.byId(entry.id);
-    return { ...entry, ...(p ? store.identity(p) : { name: "Игрок" }) };
+    const row = publicStanding(entry), p = store.byId(entry.id);
+    if (!p) return {...row, name:"Игрок"};
+    return {...row, ...publicRankingIdentity(store,p,at)};
   };
   return {
     runId: run.id,
+    boardId,
+    boards: Array.from(choices.values(), choice => ({id:choice.id, title:choice.definition.title})),
     title: definition.title,
     unit: definition.unit,
     period: wholeEvent ? "event" : "day",
@@ -298,11 +351,13 @@ function view(store, profile, page = 1) {
     page: current,
     pages,
     total,
-    mine,
+    mine: mine && publicStanding(mine),
     rows: top.slice((current - 1) * 10, current * 10).map(identity),
   };
 }
 function validate(data) {
+  if (data.winterDailyRankingStartedAt !== undefined && !integer(data.winterDailyRankingStartedAt))
+    throw Error("Повреждён срок начала зимних топов.");
   if (data.eventRankingStartedAt !== undefined && !integer(data.eventRankingStartedAt))
     throw Error("Повреждён срок начала событийных топов.");
   if (data.eventDailyRankingStartedAt !== undefined && !integer(data.eventDailyRankingStartedAt))
@@ -322,11 +377,13 @@ function validate(data) {
       throw Error("Повреждены итоги событийных топов.");
     for (const [id, result] of Object.entries(results)) {
       if (
-        !(daily ? /^[a-zA-Z0-9_-]{1,80}:\d{1,8}$/ : /^[a-zA-Z0-9_-]{1,80}$/).test(id) ||
+        !(daily ? /^[a-zA-Z0-9_-]{1,80}:(?:(?:craft|arena):)?\d{1,8}$/ : /^[a-zA-Z0-9_-]{1,80}$/).test(id) ||
         !result ||
         (daily &&
           (!integer(result.day) ||
-            resultKey(result.runId, result.day) !== id ||
+            typeof result.runId !== "string" || !/^[a-zA-Z0-9_-]{1,80}$/.test(result.runId) ||
+            (result.boardId !== undefined && !winterBoards.some(board => board.id === result.boardId)) ||
+            resultKey(result.runId, result.day, result.boardId) !== id ||
             result.endsAt !== dayEnd(result.day))) ||
         typeof result.title !== "string" ||
         !integer(result.endsAt) ||

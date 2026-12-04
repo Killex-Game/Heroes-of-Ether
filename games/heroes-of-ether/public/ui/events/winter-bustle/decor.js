@@ -77,7 +77,7 @@
   const defaultSprigs = [["top", "baubles", "medium", 0.36], ["bottom", "bottom", "short", 0.78]];
   const windowFrame = { sprigs: defaultSprigs, assets: snow.concat(["sprig-baubles-medium", "sprig-bottom-short"]) };
   const lightsOnly = { sprigs: [], assets: [], withSnow: false };
-  const lightsOnlyWindows = "#eventsDialog, #petsDialog, .pet-confirm, #hallOfFameDialog, .hall-detail-dialog";
+  const lightsOnlyWindows = "#eventsDialog, #petsDialog, .pet-confirm, #hallOfFameDialog, .hall-detail-dialog, .winter-lobby-tops";
   function* frameHosts() {
     const treeLobby = document.body.dataset.winter === "true" && !document.getElementById("lobby")?.hidden;
     for (const frame of decorations) {

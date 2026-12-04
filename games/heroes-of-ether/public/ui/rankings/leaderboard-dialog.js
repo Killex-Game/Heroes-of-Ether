@@ -42,12 +42,18 @@
       this.content = el("div", "tops-content");
       this.dialog.append(heading, this.nav, this.content);
       document.body.append(this.dialog);
+      this.dialog.addEventListener("close", () => {
+        if (this.dialog.open || !this.winterLobby) return;
+        clearTimeout(this.winterRefresh);
+        this.owner.invalidate?.();
+      });
+      document.addEventListener("visibilitychange", () => this.scheduleWinterRefresh());
       document
         .getElementById("rankingsButton")
         .addEventListener("click", () => this.open("players"));
-      document.addEventListener("killex:open-event-top", () => {
+      document.addEventListener("killex:open-event-top", ({ detail }) => {
         this.playerPage = 1;
-        this.open("event");
+        this.open("event", false, detail?.winter === true, detail?.board);
       });
     }
     query() {
@@ -57,15 +63,28 @@
         players: this.section === "records" ? this.recordOrder : this.playerOrder,
         playerPage: this.playerPage,
         playerSearch: this.playerSearch,
+        ...(this.section === "event" && this.eventBoard ? { eventBoard: this.eventBoard } : {}),
         clans: this.clanOrder,
       });
     }
-    async open(section = "players", loaded = false) {
+    scheduleWinterRefresh() {
+      clearTimeout(this.winterRefresh);
+      if (this.winterLobby && this.dialog.open && !document.hidden)
+        this.winterRefresh = setTimeout(async () => {
+          if (!this.winterLobby || !this.dialog.open || document.hidden) return;
+          await this.owner.load();
+          this.scheduleWinterRefresh();
+        }, 30000);
+    }
+    async open(section = "players", loaded = false, winterLobby = false, board = "") {
       if (!this.owner.game.isLobby()) return;
       this.titleIcon.src = document.querySelector("#rankingsButton .menu-icon").src;
-      const fresh = !this.dialog.open;
+      const fresh = !this.dialog.open || this.winterLobby !== winterLobby;
       const visit = this.visit = (this.visit || 0) + 1;
       if (fresh) {
+        this.winterLobby = winterLobby;
+        this.dialog.classList.toggle("winter-lobby-tops", winterLobby);
+        this.eventBoard = winterLobby ? "craft" : board;
         this.playerOrder = this.clanOrder = "greatness";
         this.recordOrder = "maxMass";
         this.playerPage = this.page = 1;
@@ -73,18 +92,21 @@
         this.owner.invalidate?.();
         this.content.replaceChildren(); this.nav.replaceChildren();
       }
+      if (board) this.eventBoard = board;
       this.section = section;
       window.KillexWindows.open(this.dialog);
-      if (!fresh) this.render();
+      if (!this.dialog.open) return;
+      this.scheduleWinterRefresh();
+      if (!fresh && !this.winterLobby && !board) this.render();
       if (loaded && !fresh) return;
       this.opening = true;
       this.lock();
       const retry = () => {
         if (this.dialog.open && visit === this.visit && !this.content.querySelector(".ranking-board"))
-          this.content.replaceChildren(button("Попробовать снова", () => this.open(section), "sf-button"));
+          this.content.replaceChildren(button("Попробовать снова", () => this.open(section, false, winterLobby, board), "sf-button"));
       };
       try {
-        await this.owner.game.beforeOpen();
+        if (!this.winterLobby) await this.owner.game.beforeOpen();
         if (!this.dialog.open || visit !== this.visit) return;
         if (!(await this.owner.load())) retry();
       } catch {
@@ -168,27 +190,38 @@
       dialog.addEventListener("close", () => dialog.remove(), { once: true });
       window.KillexWindows.open(dialog);
     }
-    render() {
+    render(data = this.owner.getData()) {
       if (!this.dialog.open) return;
-      const data = this.owner.getData();
-      if (!data?.playerLeaders || data.page !== this.page ||
+      if (!this.winterLobby && (!data?.playerLeaders || data.page !== this.page ||
         data.playerOrder !== (this.section === "records" ? this.recordOrder : this.playerOrder) ||
         (data.playerSearch || "") !== this.playerSearch ||
-        (this.section !== "event" && data.playerPage !== this.playerPage)) return;
-      this.page = data.page;
+        (this.section !== "event" && data.playerPage !== this.playerPage))) return;
+      if (!this.winterLobby) this.page = data.page;
       this.playerPage = this.section === "event" ? data.eventRanking?.page || 1 : data.playerPage;
+      const event = data.eventRanking;
+      const boards = event?.boards || [{ id: event?.boardId || "", title: event?.title || "Топ событий" }];
+      if (this.winterLobby && !boards.some(board => board.id === "craft" || board.id === "arena")) {
+        this.nav.replaceChildren();
+        this.content.replaceChildren(el("p", "clan-muted", "Зимние топы закрыты."));
+        return;
+      }
+      if (this.section === "event") this.eventBoard = event?.boardId || "";
       if (this.section === "event" && !data.eventRanking) this.section = "players";
       this.nav.replaceChildren();
-      for (const [id, label] of [
+      for (const [id, label, boardId] of [
         ["players", "Топ игроков"],
         ["clans", "Топ кланов"],
         ["records", "Рекорды"],
-        ["event", data.eventRanking?.title || "Топ событий"],
+        ...boards.map(board => ["event", board.title, board.id]),
       ]) {
+        if (this.winterLobby && boardId !== "craft" && boardId !== "arena") continue;
+        const selected = this.section === id && (id !== "event" || boardId === (event?.boardId || ""));
         const control = button(label, () => {
-          if (this.section === id) return;
-          const reload = this.section === "records" || id === "records" || this.playerPage !== 1;
+          if (this.section === id && (id !== "event" || this.eventBoard === boardId)) return;
+          const changeBoard = id === "event" && (this.section === "event" || boardId !== (event?.boardId || ""));
+          const reload = changeBoard || this.section === "records" || id === "records" || this.playerPage !== 1;
           this.section = id;
+          if (id === "event") this.eventBoard = boardId;
           this.playerPage = 1;
           if (reload) {
             this.playerSearch = "";
@@ -201,7 +234,7 @@
           ? "assets/menu/rankings/players.webp"
           : `assets/menu/classic/64/${{ clans: "clan", event: "events", records: "achievements" }[id]}.webp`;
         control.prepend(icon);
-        control.setAttribute("aria-pressed", String(this.section === id));
+        control.setAttribute("aria-pressed", String(selected));
         control.dataset.busy = "true";
         control.dataset.unavailable = String(id === "event" && !data.eventRanking);
         if (id === "event" && !data.eventRanking)
@@ -431,17 +464,32 @@
       const friday = board.unit === "жетонов";
       const alchemy = board.unit === "зелий";
       const joker = board.unit === "камней";
+      const winter = {
+        craft: {
+          rule: "В зачёт идут игрушки, созданные сегодня в мастерской, в том числе переданные ёлке.",
+          empty: "Сегодня ещё никто не создал игрушку.",
+          score: "Создано игрушек",
+          page: "топа мастеров",
+        },
+        arena: {
+          rule: "В зачёт идут снежные жетоны, полученные сегодня на арене, в том числе уже потраченные.",
+          empty: "Сегодня ещё никто не получил снежные жетоны на арене.",
+          score: "Получено жетонов",
+          page: "топа арены",
+        },
+      }[board.boardId];
       const deadline = new Date(board.endsAt).toLocaleString("ru-RU", {
         day: "2-digit",
         month: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
+        ...(winter ? { timeZone: "Europe/Moscow" } : {}),
       });
       panel.append(
         el(
           "p",
           "event-ranking-intro",
-          board.settled
+          winter ? `${winter.rule} Итоги ${deadline} МСК.${board.settled ? " Призы начислены." : ""}` : board.settled
             ? `Итоги ${deadline}. Призы начислены.`
             : joker ? `Камни за победы над Джокером и за место по урону. Итоги ${deadline}.`
             : alchemy ? `Итоги ${deadline}. Считаются зелья, сваренные за день.`
@@ -484,11 +532,13 @@
       panel.append(prizeList);
       const rows = el("div", "ranking-table ranking-players-table");
       for (const player of board.rows) {
-        const row = el("button", "clan-ranking-player leaderboard-row");
+        const row = el(this.winterLobby ? "div" : "button", "clan-ranking-player leaderboard-row");
         row.dataset.place = player.rank;
-        row.type = "button";
         row.dataset.playerId = player.id;
-        row.onclick = () => window.KillexPlayerProfile.open(player.id);
+        if (!this.winterLobby) {
+          row.type = "button";
+          row.onclick = () => window.KillexPlayerProfile.open(player.id);
+        }
         row.classList.toggle("clan-ranking-self", player.id === data.profile.id);
         const name = el("span", "clan-rank-name", window.KillexIdentity.label(player));
         name.classList.toggle("name-premium", !!player.account?.premium);
@@ -506,7 +556,7 @@
           el(
             "p",
             "",
-            joker ? "Победи Джокера и заработай первые камни." : alchemy ? "Свари зелье, чтобы попасть в Топ алхимиков." : lucky
+            winter ? winter.empty : joker ? "Победи Джокера и заработай первые камни." : alchemy ? "Свари зелье, чтобы попасть в Топ алхимиков." : lucky
               ? "Используй билет в рулетке и открой Топ счастливчиков."
               : friday
                 ? "Получи жетоны в Лавке Мани и открой Топ исполнителей."
@@ -519,7 +569,7 @@
         this.pager(
           board.page,
           board.pages,
-          lucky ? "счастливчиков" : friday ? "исполнителей" : "искателей",
+          winter ? winter.page : lucky ? "счастливчиков" : friday ? "исполнителей" : "искателей",
           (page) => {
             this.playerPage = page;
           },
@@ -527,7 +577,8 @@
         el(
           "p",
           "clan-my-rank",
-          own
+          winter ? (own ? `Твоё место: ${number(own.rank)}. ${winter.score}: ${number(own.score)}`
+            : `${winter.score}: 0`) : own
             ? `Твоё место: ${own.rank}. ${lucky ? "Использовано билетов" : "Собрано"}: ${number(own.score)}`
             : lucky
               ? "Ты пока не использовал билеты сегодня."

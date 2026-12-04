@@ -62,7 +62,7 @@
   const availableQueue = profile => equipped(profile?.alchemy).filter(id =>
     (profile?.inventory?.[potionMap.get(id)?.boosterId] || 0) > 0);
   const activeIds = active => active?.ids || (active?.id ? [active.id] : []);
-  function combine(ids, factor = 1) {
+  function combine(ids, factor = 1, durationFactor = factor) {
     const result = {};
     for (const id of new Set(ids)) for (const [key, value] of Object.entries(potionMap.get(id)?.modifiers || {})) {
       result[key] = ["pulseMs", "ingredientEvery"].includes(key)
@@ -70,7 +70,8 @@
     }
     if (factor > 1) {
       for (const key of Object.keys(result))
-        if (!["pulseMs", "ingredientEvery"].includes(key)) result[key] *= factor;
+        if (key === "positiveDuration" || key === "negativeDuration") result[key] *= durationFactor;
+        else if (!["pulseMs", "ingredientEvery"].includes(key)) result[key] *= factor;
       if (result.pulseMs) result.pulseFactor = 2 * factor;
       if (result.ingredientEvery) result.ingredientExtra = factor;
     }

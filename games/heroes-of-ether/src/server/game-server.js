@@ -958,13 +958,13 @@ function createGameServer({
           if (req.method !== "POST") return reply(405,{error:"Нужен POST-запрос."});
           const input = await playableBody(req);
           if (input.action === "leave") {
-            eventViews.leave(profile.id,input.view);
+            eventViews.leave(profile.id,input.view,event.rules.key);
             if (!eventViews.current(profile.id) && !inPlayerArena(profile.id)) presence.touch(profile.id);
           } else if (input.action === "enter") {
             if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
             const current=occupiedBoss(profile.id);
             if (current && current!==event) throw new BoosterError("Сначала выйди из другой арены.",409);
-            eventViews.enter(profile.id,input.view);
+            eventViews.enter(profile.id,input.view,event.rules.key);
             presence.touch(profile.id,event.rules.key+"-lobby");
           } else throw new BoosterError("Неизвестное действие.",400);
           return reply(200,{ok:true});
@@ -1219,8 +1219,19 @@ function createGameServer({
         }
         if (apiUrl.pathname === "/api/clans" && req.method === "GET") {
           const token = sessionToken(req);
-          requireLobby(token);
           const q = apiUrl.searchParams;
+          if (q.get("scope") === "winterTops") {
+            const profile = requireLobby(token, { allowBoss: winter.waiting.has(visitor?.id) ? winter : null });
+            eventViews.check(profile.id, eventView);
+            if (!eventView || eventView !== eventViews.current(profile.id, winter.rules.key))
+              throw new BoosterError("Открой зимнее лобби снова.", 409);
+            profiles.refreshCompetition();
+            const board = require("./rankings/event-leaderboards").view(profiles, profile,
+              q.get("playerPage") || 1, q.get("eventBoard") === "arena" ? "arena" : "craft");
+            return reply(200, { profile: { id: profile.id },
+              eventRanking: ["arena", "craft"].includes(board?.boardId) ? board : null });
+          }
+          requireLobby(token);
           return reply(
             200,
             clans.state(
@@ -1233,6 +1244,7 @@ function createGameServer({
               q.get("clans") || "greatness",
               ["clan", "rankings"].includes(q.get("scope")) ? q.get("scope") : "all",
               q.get("playerSearch") || "",
+              q.get("eventBoard") || "",
             ),
           );
         }

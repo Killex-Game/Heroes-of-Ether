@@ -89,3 +89,22 @@ test("only the owning tab can renew or release its event view; a lost tab eventu
   now=60000;views.enter("p",first);now=149999;assert.equal(views.current("p"),first);
   now++;views.enter("p",second);views.leave("p",first);assert.equal(views.current("p"),second);
 });
+test("event lobby ownership tracks the event across renewals, exit and expiry", () => {
+  let now = 0;
+  const views = new EventLobbyViews(() => now), view = "a".repeat(32);
+  views.enter("p", view, "joker");
+  assert.equal(views.current("p", "winter"), null);
+  assert.equal(views.current("p"), view);
+  assert.throws(() => views.enter("p", view, "winter"), { code: "EVENT_LOBBY_BUSY" });
+  views.leave("p", view, "winter");
+  views.leave("p", null, "winter");
+  assert.equal(views.current("p", "joker"), view);
+  views.leave("p", view, "joker");
+  views.enter("p", view, "winter");
+  now += 60000;
+  views.enter("p", view, "winter");
+  now += 89999;
+  assert.equal(views.current("p", "winter"), view);
+  now++;
+  assert.equal(views.current("p", "winter"), null);
+});

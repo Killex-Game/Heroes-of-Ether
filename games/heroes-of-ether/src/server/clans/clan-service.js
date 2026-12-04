@@ -212,6 +212,8 @@ function validateWorld(data, { allowRetiredSkins = false } = {}) {
     if (p.clanId !== null && !data.clans[p.clanId]?.members.includes(p.id)) broken();
 }
 const { PlayerRankingIndex, rank: playerRank } = require("../rankings/player-ranking-index");
+const { publicRankingIdentity } = require("../rankings/player-ranking-identity");
+const { publicTitle } = require("../progression/title-chest-rewards");
 class ClanService {
   constructor(profiles) {
     this.profiles = profiles;
@@ -440,6 +442,7 @@ class ClanService {
     clanOrder = "greatness",
     scope = "all",
     playerSearch = "",
+    eventBoard = "",
   ) {
     this.profiles.refreshCompetition();
     const profile = this.profiles.find(token);
@@ -515,6 +518,7 @@ class ClanService {
         this.profiles,
         profile,
         playerPage,
+        eventBoard,
       ),
       dailyResetAt: daily.nextReset(at),
       dailyPrizeTickets: daily.eventDay(this.profiles.events, daily.dayAt(at)),
@@ -522,12 +526,16 @@ class ClanService {
       playerLeaders: (needle ? matchingRanks.slice((currentPlayerPage - 1) * 10, currentPlayerPage * 10)
         : Array.from({ length: Math.min(10, Math.max(0, eligible.length - (currentPlayerPage - 1) * 10)) },
           (_, i) => (currentPlayerPage - 1) * 10 + i))
-        .map((rank) => ({
-          ...this.player(table[eligible[rank].key]),
-          dailyScore: metric ? eligible[rank].score : undefined,
-          recordScore: record ? eligible[rank].score : undefined,
-          rank: rank + 1,
-        })),
+        .map((rank) => {
+          const row = eligible[rank], p = table[row.key];
+          return {
+            id:p.id, ...publicRankingIdentity(this.profiles,p,at),
+            title:publicTitle(p), greatness:p.greatness, totalXp:p.progress.xp,
+            dailyScore: metric ? row.score : undefined,
+            recordScore: record ? row.score : undefined,
+            rank: rank + 1,
+          };
+        }),
     };
   }
   mutate(token, input) {

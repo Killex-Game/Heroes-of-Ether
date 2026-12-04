@@ -101,3 +101,21 @@
     padding: 6px;
   }
 }
+
+/* The title art has transparent space above the lid. Center the painted chest in its own row. */
+#boosterDialog[data-mode="chests"][data-chest-category="treasury"] .title-treasury-chest > img {
+  aspect-ratio: 1;
+  height: auto;
+  transform: scale(var(--chest-scale, 1)) translateY(var(--chest-offset, 0%));
+  pointer-events: none;
+}
+.title-treasury-chest[data-chest-id="novice"] { --chest-scale: 1.41; --chest-offset: -17.5%; }
+.title-treasury-chest[data-chest-id="experienced"] { --chest-scale: 1.30; --chest-offset: -16.8%; }
+.title-treasury-chest[data-chest-id="expert"] { --chest-scale: 1.32; --chest-offset: -15.6%; }
+.title-treasury-chest[data-chest-id="sage"] { --chest-scale: 1.24; --chest-offset: -14.8%; }
+.title-treasury-chest[data-chest-id="master"] { --chest-scale: 1.28; --chest-offset: -14.1%; }
+.title-treasury-chest[data-chest-id="pro"] { --chest-scale: 1.12; --chest-offset: -12.9%; }
+.title-treasury-chest[data-chest-id="prince"] { --chest-scale: 1.10; --chest-offset: -12.1%; }
+.title-treasury-chest[data-chest-id="king"] { --chest-scale: 1.12; --chest-offset: -10.9%; }
+.title-treasury-chest[data-chest-id="emperor"] { --chest-scale: 1.04; --chest-offset: -10.2%; }
+.title-treasury-chest[data-chest-id="boss"] { --chest-offset: -9.4%; }

@@ -38,7 +38,7 @@ test("all title E stocks are per life, share the item cooldown, and cannot be fo
 });
 test("title speed is not clipped to the small conditional bonus cap; positive and negative effects apply once", () => {
   const { arena, p } = setup("title_boss_hat", "title_boss_bow");
-  assert.equal(passives.speed(p, 1000), .65);
+  assert.equal(passives.speed(p, 1000), .5);
   const before = p.mass;
   arena.prepareBooster(p.id, { boosterId: "meat", spawnSerial: p.spawnSerial }, 1000)();
   assert.equal(p.mass - before, 1155);
@@ -62,18 +62,31 @@ test("spawn mass is granted once and periodic mass uses observed live time, with
   for (let at = 120050; at <= 180000; at += 50) passives.tick(king.arena, king.p, at);
   assert.equal(king.p.mass, 770);
 });
-test("royal hats double potion strength and duration bonuses without doubling pulse frequency", () => {
-  const { p } = setup("title_king_hat");
+for (const [hat, duration] of [["title_king_hat", 1], ["title_emperor_hat", 2], ["title_boss_hat", 2]]) {
+test(hat + " applies its potion potency and duration separately", () => {
+  const { p } = setup(hat);
   p.potion = { ids: ["strength", "swiftness", "longevity"], id: "strength", readyAt: 0 };
   assert.equal(alchemy.modifiers(p).speed, .16);
-  assert.equal(alchemy.modifiers(p).positiveDuration, .5);
+  assert.equal(alchemy.modifiers(p).positiveDuration, .25 * duration);
   const cast = alchemy.prepare(p, BOOSTERS.get("speed"), 1000);
   assert.equal(cast.booster.multiplier, 3);
-  assert.equal(cast.booster.durationMs, 90000);
+  assert.equal(cast.booster.durationMs, 60000 * (1 + .25 * duration));
   alchemy.commit(p, cast, 1000); assert.equal(p.potion.readyAt, 11000);
   p.potion = { id: "gatherer" };
   assert.equal(alchemy.modifiers(p).ingredientExtra, 2);
   assert.equal(alchemy.modifiers(p).ingredientEvery, 3);
+});
+}
+
+test("switching hats refreshes potion potency and duration independently", () => {
+  const { p } = setup("title_king_hat");
+  p.potion = { id: "longevity", ids: ["swiftness", "longevity"] };
+  assert.equal(alchemy.modifiers(p).positiveDuration, .25);
+  p.outfit.hat = "title_emperor_hat";
+  assert.equal(alchemy.modifiers(p).positiveDuration, .5);
+  p.outfit.hat = null;
+  assert.equal(alchemy.modifiers(p).positiveDuration, .25);
+  assert.equal(alchemy.modifiers(p).speed, .08);
 });
 
 test("professional hat grants XP for final opponents only, once despite fragments and retries", () => {

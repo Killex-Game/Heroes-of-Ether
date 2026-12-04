@@ -25,6 +25,13 @@ function add(object, key, amount) {
   if (!integer(value)) fail("Достигнут предел баланса.");
   object[key] = value;
 }
+function recordDaily(state, metric, quantity, at) {
+  if (!quantity) return;
+  const day = require("../../rankings/event-leaderboards").dayAt(at);
+  state.daily ||= {};
+  const scores = state.daily[day] ||= {};
+  add(scores, metric, quantity);
+}
 function greatnessFloor(p) {
   return TITLES[(p.honors?.claimed || 0)-1]?.threshold || 0;
 }
@@ -74,6 +81,7 @@ function craft(p,run,toyId,selection=[],at=Date.now()) {
   }
   add(s.toys,toyId,quantity);
   achievements.record(p,s,{...changes,craft:quantity,["make_"+toyId]:quantity});
+  recordDaily(s,"craft",quantity,at);
 }
 function upgrade(p,run,target,at=Date.now()) {
   const s = enter(p,run);
@@ -129,6 +137,18 @@ function validate(p) {
       !integer(s.mittenUntil) || !object(s.toys) || !object(s.stats) ||
       Object.entries(s.toys).some(([key,n])=>!catalog.recipes.some(r=>r.id===key) || !integer(n)) ||
       Object.entries(s.stats).some(([key,n])=>!achievements.definitions.some(d=>d.key===key) || !integer(n))) bad();
+    if (s.daily !== undefined) {
+      if (!object(s.daily)) bad();
+      const totals = {craft:0,tokens:0};
+      for (const [day,scores] of Object.entries(s.daily)) {
+        if (!/^(0|[1-9]\d{0,7})$/.test(day) || !object(scores)) bad();
+        for (const [metric,n] of Object.entries(scores)) {
+          if (!Object.hasOwn(totals,metric) || !integer(n) || !n) bad();
+          totals[metric] += n;
+          if (!integer(totals[metric]) || (metric === "craft" && totals.craft > (s.stats.craft || 0))) bad();
+        }
+      }
+    }
   }
   const seen = new Set();
   for (const c of w.chests) {
@@ -144,4 +164,4 @@ function validate(p) {
     seen.add(c.id);
   }
 }
-module.exports = {runAt,view,enter,add,craft,upgrade,gift,albumPictures,validate};
+module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,albumPictures,validate};

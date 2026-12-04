@@ -52,7 +52,7 @@
     },
     open(dialog) {
       if(window.KillexMaintenance?.blocked || (window.JokerTransition?.active &&
-          !window.JokerTransition.allowsPurchaseDialog(dialog)))return false;
+          !window.JokerTransition.allowsLobbyDialog(dialog)))return false;
       if (window.KillexBoot?.active) {
         window.KillexBoot.defer(dialog, () => {
           if (dialog.isConnected) window.KillexWindows.open(dialog);

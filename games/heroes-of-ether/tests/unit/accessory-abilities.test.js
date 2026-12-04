@@ -7,7 +7,7 @@ const A = require("../../src/server/arena/accessory-abilities"),
   catalog = require("../../public/shared/accessory-catalog");
 test("каждый аксессуар имеет работающий бонус или способность; новые ускорения соблюдают предел", () => {
   const passives = require("../../src/server/arena/accessory-passives");
-  const supported = new Set(["xp", "massXp", "killXp", "food", "foodRadius", "decayReduction", "lightSpeed", "feedSpeed", "shieldSpeed", "petTime", "freezeReduction", "speed", "positive", "negativeReduction", "attack", "completeKillXp", "spawnMass", "minuteMass", "potionFactor", "halfMinuteMass", "generatorFactor", "fireBlock", "boosterCritical", "shieldResistance"]);
+  const supported = new Set(["xp", "massXp", "killXp", "food", "foodRadius", "decayReduction", "lightSpeed", "feedSpeed", "shieldSpeed", "petTime", "freezeReduction", "speed", "positive", "negativeReduction", "attack", "completeKillXp", "spawnMass", "minuteMass", "potionFactor", "potionStrengthFactor", "halfMinuteMass", "generatorFactor", "fireBlock", "boosterCritical", "shieldResistance"]);
   for (const item of catalog.items) {
     assert.ok(["star_pilot", "velvet_trick"].includes(item.id) || item.ability || Object.values(item.bonus).some(n => n > 0), item.id);
     for (const [stat, value] of Object.entries(item.bonus)) { assert.ok(supported.has(stat), stat); assert.ok(Number.isFinite(value) && value > 0); }

@@ -125,7 +125,7 @@ test("Бабочка не усиливает массовые бустеры, Т
   assert.equal(event.gain, 8);
   assert.equal(p.mass, 179);
 });
-test("Шапка: 3 × 1,1 округляется до 3 за поглощение, каждая минута округляется отдельно, лимит сохраняется", () => {
+test("Шапка: 3 × 1,05 округляется до 3 за поглощение, каждая минута округляется отдельно, лимит сохраняется", () => {
   const store = new ProfileStore(),
     a = store.open();
   store.find(a.token).wardrobeState.legacyNovice=true;
@@ -142,9 +142,9 @@ test("Шапка: 3 × 1,1 округляется до 3 за поглощени
     { type: "survivalMinute", mass: 5000, minutes: 1 },
     { type: "survivalMinute", mass: 500, minutes: 4 },
   ]);
-  assert.equal(store.find(a.token).progress.session.xp, 18); // 3 + 11 + 1×4
+  assert.equal(store.find(a.token).progress.session.xp, 17); // 3 + 10 + 1×4
   apply([{ type: "absorbed", victimProfileId: "victim", gain: 8 }], 5001);
-  assert.equal(store.find(a.token).progress.session.xp, 18);
+  assert.equal(store.find(a.token).progress.session.xp, 17);
   apply([{ type: "survivalMinute", mass: 75000, minutes: 100 }]);
   assert.equal(store.find(a.token).progress.session.xp, 500);
   apply([{ type: "lifeEnded", lifeId: "first", durationSeconds: 60, reason: "left" }]);
@@ -245,5 +245,5 @@ test("HTTP: экипировка серверная, обе части видн�
   for (now = 5050; now <= 35000; now += 50) app.tick();
   now = 65000;
   app.tick();
-  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 11);
+  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 10);
 });

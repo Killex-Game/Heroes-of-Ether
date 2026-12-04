@@ -36,8 +36,11 @@ test("event lobby and exact personal rank follow edits, key rotation, days and l
 test("settled event views retain the exact prize recorded for the player", () => {
   const p=profile(22,999);
   const recorded={id:p.id,score:2,rank:1,reward:{tickets:4}};
-  const store={data:{profiles:{p},eventDailyRankingResults:{"dec:0":{entries:[recorded]}}},
-    events:{data:{runs:[run]}},now:()=>1000,byId:()=>p,identity:()=>({name:p.name})};
+  p.level=6;
+  const visible={skinId:"moon-dragon",appearance:{avatarFrame:"default"},account:{vip:true,premium:false}};
+  const store={data:{profiles:{p},clans:{},eventDailyRankingResults:{"dec:0":{entries:[recorded]}}},
+    events:{data:{runs:[run]}},now:()=>1000,byId:()=>p,arenaAppearance:()=>visible};
   const shown=boards.view(store,p);
-  assert.deepEqual(shown.mine,recorded);assert.deepEqual(shown.rows,[{...recorded,name:p.name}]);
+  assert.deepEqual(shown.mine,recorded);
+  assert.deepEqual(shown.rows,[{...recorded,name:p.name,level:6,online:false,clanPrefix:"",...visible}]);
 });

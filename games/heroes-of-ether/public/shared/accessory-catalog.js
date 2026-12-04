@@ -18,16 +18,16 @@
     forest_moth: { negativeReduction: 20 }, amber_drop: { boosterCritical: 10 },
     cherry_sweet: { foodRadius: 30 }, forge_spark: { shieldResistance: 10 },
     silk_peony: { positive: 20 }, royal_swallow: { xp: 30, negativeReduction: 10 },
-    title_experienced_hat: { foodRadius: 15 }, title_experienced_bow: { xp: 15 },
-    title_expert_hat: { speed: 10 }, title_expert_bow: { xp: 20, positive: 20 },
-    title_sage_hat: { petTime: 10 }, title_sage_bow: { xp: 25, positive: 25, speed: 5, negativeReduction: 5 },
-    title_master_hat: { attack: 25 }, title_master_bow: { xp: 30, positive: 25, speed: 10, negativeReduction: 10 },
-    title_pro_hat: { completeKillXp: 25 }, title_pro_bow: { xp: 30, positive: 30, speed: 15, negativeReduction: 15 },
-    title_prince_hat: { spawnMass: 500, negativeReduction: 5 }, title_prince_bow: { xp: 35, positive: 30, speed: 20, negativeReduction: 20 },
-    title_king_hat: { xp: 10, speed: 10, potionFactor: 2, minuteMass: 750 }, title_king_bow: { xp: 40, positive: 35, speed: 25, negativeReduction: 25 },
-    title_emperor_hat: { xp: 10, speed: 10, positive: 15, potionFactor: 2, minuteMass: 1000 }, title_emperor_bow: { xp: 45, positive: 45, speed: 45, negativeReduction: 45 },
+    title_experienced_hat: { foodRadius: 15 }, title_experienced_bow: { xp: 10 },
+    title_expert_hat: { speed: 5 }, title_expert_bow: { xp: 15, positive: 15 },
+    title_sage_hat: { petTime: 10 }, title_sage_bow: { xp: 20, positive: 20, speed: 5, negativeReduction: 5 },
+    title_master_hat: { attack: 25 }, title_master_bow: { xp: 20, positive: 25, speed: 10, negativeReduction: 10 },
+    title_pro_hat: { completeKillXp: 25 }, title_pro_bow: { xp: 25, positive: 30, speed: 15, negativeReduction: 15 },
+    title_prince_hat: { spawnMass: 500, negativeReduction: 15 }, title_prince_bow: { xp: 30, positive: 30, speed: 20, negativeReduction: 20 },
+    title_king_hat: { xp: 5, speed: 10, potionStrengthFactor: 2, minuteMass: 750 }, title_king_bow: { xp: 35, positive: 35, speed: 25, negativeReduction: 25 },
+    title_emperor_hat: { xp: 10, speed: 10, positive: 15, potionFactor: 2, minuteMass: 1000 }, title_emperor_bow: { xp: 40, positive: 45, speed: 30, negativeReduction: 45 },
     title_boss_hat: { xp: 15, speed: 15, positive: 15, negativeReduction: 15, potionFactor: 2, minuteMass: 2000 },
-    title_boss_bow: { xp: 50, positive: 50, speed: 50, negativeReduction: 50 },
+    title_boss_bow: { xp: 45, positive: 50, speed: 35, negativeReduction: 50 },
   });
   const titleAbilities = Object.freeze({
     experienced: ["candy", 10, "Конфета"], expert: ["donut", 5, "Пончик"],
@@ -50,6 +50,7 @@
     boosterCritical: `${value}% вероятности удвоить силу применённого бустера.`,
     shieldResistance: `${value}% вероятности сохранить щит при попытке его снятия.`,
     minuteMass: `+${value} массы за каждую минуту на арене.`,
+    potionStrengthFactor: `Сила эффектов зелий ×${value}.`,
     potionFactor: `Сила и длительность эффектов зелий x${value}.`,
     shieldSpeed: `После снятия щита вражеским бустером: +${value}% скорости на 3 секунды, не чаще раза в 20 секунд.`,
     feedSpeed: `После реального кормления по W: +${value}% скорости на 3 секунды; повтор обновляет срок.`,
@@ -199,7 +200,7 @@
       slot: "hat",
       name: "Шапка новичка",
       icon: "assets/accessories/hats/novice_hat.webp?art=20261123-interface-art",
-      bonus: Object.freeze({ xp: 10 }),
+      bonus: Object.freeze({ xp: 5 }),
       description: "",
     }),
     Object.freeze({
@@ -570,6 +571,9 @@
   // Called for every player in every arena snapshot. The two fixed slots do
   // not need an intermediate array and entry tuples on each network tick.
   function outfit(value) { return scope(value).outfit(value); }
+  function potionStrength(outfit, duration = bonus(outfit, "potionFactor")) {
+    return Math.max(1, duration, bonus(outfit, "potionStrengthFactor"));
+  }
   function bonus(value,stat) {
     const current=scope(value), hat=current.item(value?.hat), bow=current.item(value?.bow);
     return (hat?.slot==="hat" ? hat.bonus[stat] || 0 : 0)+(bow?.slot==="bow" ? bow.bonus[stat] || 0 : 0);
@@ -641,6 +645,6 @@
     await loading;
   }
   return {get items(){return (published || base).items;},get revision(){return (published || base).revision;},
-    base,titleSets,slots,item,outfit,bonus,isOwned:(p,id)=>scope(p?.outfit).isOwned(p,id),
+    base,titleSets,slots,item,outfit,bonus,potionStrength,isOwned:(p,id)=>scope(p?.outfit).isOwned(p,id),
     scope,resolve,refresh,provisionalBuffs,abilityList,buffText,descriptionFor };
 });

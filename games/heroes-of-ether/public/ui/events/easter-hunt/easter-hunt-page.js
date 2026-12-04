@@ -41,7 +41,7 @@
       this.topButton.id = "easterTopButton";
       this.topButton.onclick = () => {
         this.dialog.close();
-        document.dispatchEvent(new CustomEvent("killex:open-event-top"));
+        document.dispatchEvent(new CustomEvent("killex:open-event-top", { detail: { board: "easter-hunt-v1" } }));
       };
       actions.append(this.topButton, close);
       header.append(heading, actions);

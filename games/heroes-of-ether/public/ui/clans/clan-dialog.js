@@ -175,6 +175,16 @@
       this.loading = true;
       try {
         const query = this.tops.query();
+        if (scope === "rankings" && this.tops.winterLobby) {
+          if (!this.tops.dialog.open) return false;
+          query.set("scope", "winterTops");
+          const incoming = await json("/api/clans?" + query, {
+            headers: { "X-Killex-Event-View": window.JokerTransition.view },
+          });
+          if (version !== this.readVersion || !this.tops.dialog.open) return false;
+          this.tops.render(incoming);
+          return true;
+        }
         query.set("scope", scope);
         const incoming = await json("/api/clans?" + query);
         await window.KillexClanCrests.prepare?.(incoming.mine?.crest);

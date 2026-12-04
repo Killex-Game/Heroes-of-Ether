@@ -125,6 +125,9 @@
     scene.innerHTML =
       '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
     lobby.append(scene);
+    const tops = button("Топы", () => parent.JokerTransition.openWinterTops(window), "winter-tops");
+    tops.setAttribute("aria-haspopup", "dialog");
+    scene.querySelector(".winter-tree").append(tops);
     scene.querySelector(".winter-kit").append(kit);
     $("winterBossArt").src = rules.asset("boss-ready");
     $("winterMitten").firstElementChild.src = rules.asset("mitten");
@@ -225,6 +228,7 @@
       const craft = $("winterCraft");
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
+      tops.disabled = !state.active;
       const cannotCraft = locked || balance < selected.amount;
       if (craft.disabled !== cannotCraft) craft.disabled = cannotCraft;
       const upgradeButton = $("winterUpgrade");
@@ -392,6 +396,7 @@
     };
     return {
       battle() {
+        parent.JokerTransition.closeWinterTops(window);
         for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients])
           if (d.root.open) d.root.close();
       },

@@ -1269,7 +1269,7 @@
     }
     updatePotion(me) {
       const used = window.KillexAlchemyRules.activeIds(me?.potion), next = this.nextPotion(me);
-      const factor = Math.max(1, window.KillexAccessories.bonus(me?.outfit, "potionFactor"));
+      const factor = window.KillexAccessories.potionStrength(me?.outfit);
       const effectKey = used.join(",") + ":" + factor;
       if (effectKey !== this.potionEffectsKey) {
         this.potionEffectsKey = effectKey;

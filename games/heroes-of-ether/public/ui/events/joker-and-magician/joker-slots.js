@@ -18,7 +18,11 @@ window.JokerSlots = function (save, activate) {
       slot.unlocked === false ? "Доступен с " + lockLabel : ""].join(" ").trim());
     if (slot.icon) {
       const im = new Image(); im.src = iconUrl(slot); im.alt = ""; b.append(im);
-      if(slot.unlocked!==false)b.append(span("booster-slot-count",slot.count));
+      if (slot.unlocked !== false) {
+        const count = span("booster-slot-count", slot.count);
+        b.append(count);
+        if (count.textContent.length > 5) b.style.setProperty("--stock-digits", count.textContent.length);
+      }
     } else b.append(span("loadout-placeholder",slot.unlocked === false ? "" : combat ? "" : "+"));
     b.append(span("booster-slot-key",slot.key));
     if (slot.unlocked === false) b.append(span("loadout-lock",lockLabel));

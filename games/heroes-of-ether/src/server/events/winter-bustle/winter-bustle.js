@@ -31,7 +31,7 @@ function mutate(store,token,input,run,at,batch) {
   },undefined,undefined,batch);
 }
 // The boss host records this entire settlement under the unique battle receipt.
-function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId) {
+function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId,creditedAt=battle.end,dailyResults,sourceRun) {
   if (!Number.isFinite(damage) || damage<0) throw Error("Некорректный урон босса.");
   const s = workshop.enter(p,{id:runId});
   const factor = s.mittenUntil>battle.end ? catalog.mittenFactor : 1;
@@ -47,6 +47,14 @@ function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId) {
   }
   if (damage>0 && activeRunId===runId) achievements.record(p,s,{battles:1,wins:Number(won),podium:Number(won && rank<=3),
     tokens,picks:fieldTokens,nuts:boosters,snowballs:boosters});
+  const inRun = sourceRun ? sourceRun.id===runId && sourceRun.startsAt<=battle.end &&
+    battle.end<Math.min(sourceRun.endsAt,sourceRun.stoppedAt ?? sourceRun.endsAt) : activeRunId===runId;
+  if (tokens && inRun) {
+    const rankings = require("../../rankings/event-leaderboards");
+    const closed = at => dailyResults?.[rankings.resultKey(runId,rankings.dayAt(at),"arena")];
+    if (!closed(battle.end)) workshop.recordDaily(s,"tokens",tokens,battle.end);
+    else if (activeRunId===runId && !closed(creditedAt)) workshop.recordDaily(s,"tokens",tokens,creditedAt);
+  }
   p.winterBustle.lastResult = {id:battle.id,runId,rank,damage,at:battle.end,timedOut:!!battle.timedOut,base,factor,
     fieldTokens,tokens,nuts:boosters,snowballs:boosters};
 }

@@ -16,8 +16,26 @@ const descriptions = new Map(items.map(item=>[item.id,rulesForItem(item)]));
 function describe(item,profile) {
   return {...descriptions.get(item.id),count:profile.inventory[item.id]||0,allowed:slots.itemAllowed(item,profile.level)};
 }
-function equippedSlots(profile,account,equipped) {
-  return slots.keys.map((key,i)=>({key,id:equipped[i]||null,unlocked:slots.unlocked(i,account,profile.level)}));
+function equippedSlot(profile, account, equipped, key, index) {
+  return {key, id:equipped[index] || null, unlocked:slots.unlocked(index, account, profile.level)};
+}
+function equippedSlots(profile, account, equipped) {
+  return slots.keys.map((key,index) => equippedSlot(profile, account, equipped, key, index));
+}
+function appendBattleSlots(list, profile, account, actor, activeCatalog) {
+  for (const [index,key] of slots.keys.entries()) {
+    const slot = equippedSlot(profile, account, actor.equipped, key, index);
+    const definition = catalog.get(slot.id);
+    if (definition) {
+      Object.assign(slot, descriptions.get(slot.id));
+      slot.count = profile.inventory[slot.id] || 0;
+      slot.allowed = slots.itemAllowed(definition, profile.level);
+    } else slot.count = 0;
+    slot.cooldownMs = activeCatalog.get(slot.id)?.cooldownMs || 0;
+    slot.readyAt = actor.itemReady[slot.id] || 0;
+    slot.index = index;
+    list.push(slot);
+  }
 }
 function view(profile, at, equipped = selected(profile)) {
   return {
@@ -53,4 +71,4 @@ function equippedItem(profile, equipped, index, at) {
   return item;
 }
 
-module.exports = { catalog, selected, describe, equippedSlots, view, equip, equippedItem };
+module.exports = { catalog, selected, describe, equippedSlots, appendBattleSlots, view, equip, equippedItem };

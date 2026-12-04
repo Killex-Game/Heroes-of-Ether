@@ -6,9 +6,12 @@ const accessories = require("../../../public/shared/accessory-catalog");
 const neutral = Object.freeze({});
 function modifiers(p) {
   if (!p?.potion) return neutral;
-  const factor = Math.max(1, accessories.bonus(p.outfit, "potionFactor"));
-  if (!p.potion.modifiers || p.potion.accessoryFactor !== factor) {
-    p.potion.modifiers = rules.combine(rules.activeIds(p.potion), factor);
+  const durationFactor = Math.max(1, accessories.bonus(p.outfit, "potionFactor"));
+  const factor = accessories.potionStrength(p.outfit, durationFactor);
+  const cachedDuration = p.potion.accessoryDurationFactor ?? p.potion.accessoryFactor;
+  if (!p.potion.modifiers || p.potion.accessoryFactor !== factor || cachedDuration !== durationFactor) {
+    p.potion.modifiers = rules.combine(rules.activeIds(p.potion), factor, durationFactor);
+    p.potion.accessoryDurationFactor = durationFactor;
     p.potion.accessoryFactor = factor;
   }
   return p.potion.modifiers;

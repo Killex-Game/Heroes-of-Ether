@@ -282,6 +282,9 @@ body[data-winter="true"] #play {
 #winterCraft {
   width: 100%;
 }
+.winter-room .winter-tops {
+  padding: .5em 1.25em;
+}
 .winter-tree {
   text-align: center;
   display: flex;

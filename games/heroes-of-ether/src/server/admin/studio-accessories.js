@@ -6,7 +6,7 @@ const empty = {version:1,revision:0,items:{}};
 const stats = {
   xp:100, speed:100, positive:100, negativeReduction:90, attack:100, completeKillXp:100,
   spawnMass:10000, halfMinuteMass:2000, generatorFactor:10, fireBlock:100, boosterCritical:100,
-  shieldResistance:100, minuteMass:4000, potionFactor:10, shieldSpeed:8, feedSpeed:8, lightSpeed:8,
+  shieldResistance:100, minuteMass:4000, potionFactor:10, potionStrengthFactor:10, shieldSpeed:8, feedSpeed:8, lightSpeed:8,
   decayReduction:90, foodRadius:100, food:100, massXp:100, killXp:100, petTime:100, freezeReduction:90
 };
 const statNames = {
@@ -14,7 +14,7 @@ const statNames = {
   negativeReduction:"Ослабление негативных бустеров (%)",attack:"Сила атаки (%)",completeKillXp:"Опыт за полное поглощение (%)",
   spawnMass:"Масса при появлении",halfMinuteMass:"Масса каждые 30 секунд",minuteMass:"Масса каждую минуту",
   generatorFactor:"Множитель Эфирного генератора",fireBlock:"Шанс отразить огонь (%)",boosterCritical:"Шанс двойной силы бустера (%)",
-  shieldResistance:"Шанс сохранить щит (%)",potionFactor:"Множитель зелий",shieldSpeed:"Ускорение после снятия щита (%)",
+  shieldResistance:"Шанс сохранить щит (%)",potionFactor:"Множитель силы и длительности зелий",potionStrengthFactor:"Множитель силы зелий",shieldSpeed:"Ускорение после снятия щита (%)",
   feedSpeed:"Ускорение после кормления (%)",lightSpeed:"Ускорение при массе меньше 5 000 (%)",decayReduction:"Замедление потери массы (%)",
   foodRadius:"Радиус подбора природного эфира (%)",food:"Масса от природного эфира (%)",
   massXp:"Опыт за удержание массы (%)",killXp:"Опыт за поглощение (%)",petTime:"Время питомца (%)",freezeReduction:"Сокращение заморозки (%)"

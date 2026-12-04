@@ -276,7 +276,7 @@ function earnXp(
   const activePotion = p.alchemy?.active;
   const potionXp = activePotion && s.session && activePotion.lifeId === s.session.id
     ? require("../../../public/shared/alchemy-rules").combine(activePotion.ids || [activePotion.id],
-      Math.max(1, accessories.bonus(accessoryAccess.outfit(p), "potionFactor"))).xp || 0 : 0;
+      accessories.potionStrength(accessoryAccess.outfit(p))).xp || 0 : 0;
   const potionPercent = 100 + Math.round(potionXp * 100) + (roseXp ? 5 : 0);
   // Keep six decimal places through all percentage bonuses; multiply the full
   // reward by the status once, then carry only its final fractional remainder.
