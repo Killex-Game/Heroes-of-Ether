@@ -109,6 +109,7 @@ test("Effect tiles reuse CPU surfaces, refresh loaded artwork and bound memory a
   };
   const renderer = new view.Renderer();
   renderer.setCatalog([{ id: "sphere", name: "Сфера", icon: "sphere.webp" }]);
+  assert.equal(renderer.images.size, 1, "The ordinary arena still preloads ordinary effect icons");
   const first = renderer.badge("sphere", 20, "#261433da", 2);
   for (let i = 0; i < 560; i++) assert.equal(renderer.badge("sphere", 20, "#261433da", 2), first);
   assert.equal(paints, 1, "560 split parts share one complete icon surface");
