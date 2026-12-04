@@ -1814,6 +1814,105 @@
         "restored": 2208,
         "dup": 0,
         "skip": null
+      },
+      "instrumentedFrameSample": {
+        "scopes": [
+          {
+            "label": "ordinaryFrameFlush",
+            "calls": 88814,
+            "exclusiveMs": 17005,
+            "inclusiveMs": 21555
+          },
+          {
+            "label": "wsSend",
+            "calls": 117439,
+            "exclusiveMs": 9699,
+            "inclusiveMs": 9699
+          },
+          {
+            "label": "physics",
+            "calls": 4398,
+            "exclusiveMs": 6699,
+            "inclusiveMs": 6699
+          },
+          {
+            "label": "bossSimulation",
+            "calls": 2936,
+            "exclusiveMs": 3636,
+            "inclusiveMs": 3636
+          },
+          {
+            "label": "snapshotBuild",
+            "calls": 4563,
+            "exclusiveMs": 2199,
+            "inclusiveMs": 2199
+          },
+          {
+            "label": "bossBroadcast",
+            "calls": 2932,
+            "exclusiveMs": 1632,
+            "inclusiveMs": 5945
+          },
+          {
+            "label": "profilePrepare",
+            "calls": 1176,
+            "exclusiveMs": 1357,
+            "inclusiveMs": 1357
+          },
+          {
+            "label": "bossTick",
+            "calls": 733,
+            "exclusiveMs": 901,
+            "inclusiveMs": 10488
+          },
+          {
+            "label": "bossSnapshot",
+            "calls": 2932,
+            "exclusiveMs": 659,
+            "inclusiveMs": 659
+          },
+          {
+            "label": "roomStep",
+            "calls": 4398,
+            "exclusiveMs": 529,
+            "inclusiveMs": 7229
+          },
+          {
+            "label": "tickWall",
+            "calls": 733,
+            "exclusiveMs": 411,
+            "inclusiveMs": 41375
+          },
+          {
+            "label": "inputApply",
+            "calls": 38217,
+            "exclusiveMs": 332,
+            "inclusiveMs": 332
+          },
+          {
+            "label": "ordinaryFrame",
+            "calls": 44619,
+            "exclusiveMs": 306,
+            "inclusiveMs": 21745
+          },
+          {
+            "label": "roomDirectory",
+            "calls": 1393,
+            "exclusiveMs": 65,
+            "inclusiveMs": 65
+          },
+          {
+            "label": "otherPostMessage",
+            "calls": 349,
+            "exclusiveMs": 19,
+            "inclusiveMs": 19
+          }
+        ],
+        "elapsedSec": 60.0902389,
+        "p95Tick": 76.08709999999701,
+        "acks": 2277,
+        "restored": 2277,
+        "dup": 0
       }
     }
   }

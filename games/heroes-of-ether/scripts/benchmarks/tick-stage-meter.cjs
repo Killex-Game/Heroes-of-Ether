@@ -23,6 +23,19 @@ function install({app,profiles,arenas}){
   const meter=createMeter();
   meter.wrap(app,'tick','tickWall');
   meter.wrap(require('../../src/server/arena/room-step'),'stepRoom','roomStep');
+  if (process.env.LOAD_FRAME_STAGES === '1') {
+    const { ArenaStateStream } = require('../../src/server/arena/state-stream');
+    const { ArenaRooms } = require('../../src/server/arena/arena-rooms');
+    const { BossEvent } = require('../../src/server/events/joker-and-magician/joker-event');
+    const { JokerBattle } = require('../../src/server/events/joker-and-magician/joker-battle');
+    meter.wrap(ArenaRooms.prototype, 'refresh', 'roomDirectory');
+    meter.wrap(ArenaStateStream.prototype, 'publish', 'ordinaryFrame');
+    meter.wrap(ArenaStateStream.prototype, 'flush', 'ordinaryFrameFlush');
+    meter.wrap(BossEvent.prototype, 'tick', 'bossTick');
+    meter.wrap(BossEvent.prototype, 'send', 'bossBroadcast');
+    meter.wrap(JokerBattle.prototype, 'step', 'bossSimulation');
+    meter.wrap(JokerBattle.prototype, 'view', 'bossSnapshot');
+  }
   for(const arena of arenas){
     meter.wrap(arena,'step','physics');meter.wrap(arena,'snapshot','snapshotBuild');
     meter.wrap(arena,'handleInput','inputApply');
