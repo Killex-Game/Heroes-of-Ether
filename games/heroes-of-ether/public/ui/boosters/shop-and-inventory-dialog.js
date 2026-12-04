@@ -54,6 +54,7 @@
       this.profile = null;
       this.catalog = null;
       this.catalogVersion = null;
+      this.achievementTemplate = null;
       this.pendingCatalogUpdates = [];
       this.mode = "shop";
       this.shopCategory = "boosters";
@@ -306,6 +307,34 @@
       this.loadout = new window.KillexLoadoutUI(this);
       this.inventoryLoadout = new window.KillexLoadoutUI(this, this.inventoryRack, true);
     }
+    async fetchProfile(headers) {
+      const template = this.achievementTemplate;
+      headers["X-Killex-Achievements"] = template && template.profileId === this.loadedProfileId
+        ? template.version : "a1";
+      const read = () => fetchJson("/api/profile", { cache: "no-store", headers });
+      let data = await read();
+      if (Array.isArray(data.achievementValues)) {
+        const values = data.achievementValues;
+        if (template && template.profileId === data.profile.id && template.version === data.achievementVersion &&
+            template.count === values.length && values.every(pair =>
+              Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))) {
+          const rows = JSON.parse(template.json);
+          rows.forEach((row, i) => { [row.value, row.claimed] = values[i]; });
+          data.profile.progress.achievements = rows;
+          return data;
+        }
+        // A session change or a rolling release can invalidate a pending read.
+        // Refresh the full authenticated profile before replacing the lobby UI.
+        delete headers["X-Killex-Achievements"];
+        this.achievementTemplate = null;
+        data = await read();
+      }
+      const rows = data.profile.progress?.achievements;
+      this.achievementTemplate = data.achievementVersion && Array.isArray(rows)
+        ? { profileId: data.profile.id, version: data.achievementVersion, count: rows.length, json: JSON.stringify(rows) }
+        : null;
+      return data;
+    }
     async load(silent = false) {
       if (!["http:", "https:"].includes(location.protocol)) return;
       if (this.loading) {
@@ -317,7 +346,7 @@
         const headers = {};
         if (this.loadedProfileId) headers["X-Killex-Profile"] = this.loadedProfileId;
         if (this.catalog && this.catalogVersion) headers["X-Killex-Catalog"] = this.catalogVersion;
-        const data = await fetchJson("/api/profile", { cache: "no-store", headers });
+        const data = await this.fetchProfile(headers);
         const refreshCatalog = !!data.catalog || this.loadedProfileId !== data.profile.id ||
           this.pendingCatalogUpdates.length > 0;
         // An automatic retry must not create another guest if the browser

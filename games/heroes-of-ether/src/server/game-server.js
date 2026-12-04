@@ -23,6 +23,7 @@ const studioItems = require("./shop/studio-items");
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
+const { profileWithAchievements } = require("./http/profile-achievements");
 const { ArenaInputBudget } = require("./arena/input-budget");
 const { serveStatic } = require("./http/static-file-server");
 const { clientAddress, secureRequest } = require("./http/trusted-proxy");
@@ -1116,7 +1117,7 @@ function createGameServer({
               `${sessionCookie}=${opened.token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=31536000${secureRequest(req, trustLoopbackProxy) ? "; Secure" : ""}`,
             );
           return reply(200, {
-            profile: opened.profile,
+            ...profileWithAchievements(opened.profile, req.headers["x-killex-achievements"]),
             supportsArenaEntry: true,
             mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
             serverNow: wallNow(),

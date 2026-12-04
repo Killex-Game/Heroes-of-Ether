@@ -77,6 +77,13 @@ test("public HTTP listings, confirmed prices, grants, stale cards and replays fo
   const old = await getBooster(), beforeCoins = buyer().wallet.coins, beforeCrystals = buyer().wallet.crystals;
   const oldCount = buyer().inventory.freeze || 0;
   const first = await request("/api/profile");
+  const definitions = await request("/api/profile",null,200,{"X-Killex-Achievements":"a1"});
+  const latest = await request("/api/profile",null,200,{"X-Killex-Achievements":definitions.achievementVersion});
+  assert.equal(latest.profile.id, first.profile.id);
+  assert.equal(latest.profile.progress.achievements, undefined);
+  assert.deepEqual(latest.achievementValues, definitions.profile.progress.achievements.map(row => [row.value, row.claimed]));
+  await request("/api/profile",null,401,{"X-Killex-Achievements":definitions.achievementVersion,
+    "X-Killex-Profile":first.profile.id,Cookie:""});
   const known = { "X-Killex-Catalog": first.catalogVersion };
   assert.match(first.catalogVersion, /^[\w-]{43}$/);
   const next = await request("/api/profile",null,200,known);
