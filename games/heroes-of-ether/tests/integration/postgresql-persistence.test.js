@@ -12,6 +12,31 @@ test('PostgreSQL persistence against an isolated real database schema',{skip:!pr
  let snapshot=pack(world,aux);
  const builder=new SnapshotBuilder();
  try{
+  await t.test('transaction limits are active before work and reset on pooled reuse after commit or rollback',async()=>{
+   const settings = `SELECT pg_backend_pid() AS pid,
+    current_setting('statement_timeout') AS statement_timeout,
+    current_setting('lock_timeout') AS lock_timeout,
+    current_setting('idle_in_transaction_session_timeout') AS idle_timeout,
+    current_setting('transaction_isolation') AS isolation,
+    current_setting('transaction_read_only') AS read_only`;
+   const readSettings = async client => (await client.query(settings)).rows[0];
+   const initial = await readSettings(state.pool);
+   for (const readOnly of [false, true]) {
+    for (const rollback of [false, true]) {
+     const action = state.transaction(async client => {
+      assert.deepEqual(await readSettings(client), {
+       pid: initial.pid, statement_timeout: '20s', lock_timeout: '5s', idle_timeout: '30s',
+       isolation: readOnly ? 'repeatable read' : initial.isolation,
+       read_only: readOnly ? 'on' : initial.read_only
+      });
+      if (rollback) throw Error('test rollback');
+     }, { readOnly });
+     if (rollback) await assert.rejects(action, /^Error: test rollback$/);
+     else await action;
+     assert.deepEqual(await readSettings(state.pool), initial);
+    }
+   }
+  });
   await t.test('full independent compressed read preserves large fragmented profiles and auxiliary documents',async()=>{
    const result=await state.initialize(snapshot);assert.deepEqual(result.world,world);assert.deepEqual(result.auxiliary,aux);
    assert.equal(result.snapshot.digest,snapshot.digest);assert.equal(snapshot.documentFormat,1);

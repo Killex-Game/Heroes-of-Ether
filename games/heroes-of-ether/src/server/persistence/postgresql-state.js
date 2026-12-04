@@ -45,8 +45,11 @@ class PostgreSQLState{
   const c=await this.pool.connect();let broken=false;
   try{
    await c.query(readOnly?'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY':'BEGIN');
-   await c.query("SET LOCAL statement_timeout='20s'");await c.query("SET LOCAL lock_timeout='5s'");
-   await c.query("SET LOCAL idle_in_transaction_session_timeout='30s'");
+   await c.query(
+    "SET LOCAL statement_timeout='20s'; " +
+    "SET LOCAL lock_timeout='5s'; " +
+    "SET LOCAL idle_in_transaction_session_timeout='30s'"
+   );
    const result=await fn(c);await c.query('COMMIT');return result;
   }catch(e){try{await c.query('ROLLBACK');}catch{broken=true;}throw e;}finally{c.release(broken);}
  }
