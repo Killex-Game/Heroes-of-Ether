@@ -673,5 +673,5220 @@
     "job": "killex",
     "up": 1,
     "observedUnix": 1796382791.535
+  },
+  "followup": {
+    "integrationSource": "683899f7c035d560999dabed7d2ed34914332bb3",
+    "capacityConfirmed": false,
+    "environment": "Windows, синтетический мир, сервер и генераторы нагрузки на одной машине",
+    "retryOnly": {
+      "seconds": 360.33,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 488,
+      "results": 488,
+      "errors": 0,
+      "pending": 0,
+      "profileReads": 548,
+      "catalogDownloads": 548,
+      "profileResponseBytes": 40193427,
+      "acknowledged": 12830,
+      "recovered": 12830,
+      "duplicate": 0,
+      "bossRequests": 2951,
+      "bossReplies": 2951,
+      "minOrdinaryRoomHz": 10.08,
+      "minBossClientHz": 6.805,
+      "lastMinute": {
+        "tickP95Ms": 110.027,
+        "loopP95Ms": 177.34,
+        "mainThreadUtilization": 1,
+        "rssMiB": 650
+      },
+      "failedStages": {}
+    },
+    "catalogAndRetryConcurrentQA": {
+      "seconds": 360.49,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 321,
+      "results": 335,
+      "errors": 14,
+      "pending": 14,
+      "profileReads": 395,
+      "catalogDownloads": 60,
+      "profileResponseBytes": 16443264,
+      "acknowledged": 9782,
+      "recovered": 9782,
+      "duplicate": 0,
+      "bossRequests": 2922,
+      "bossReplies": 2922,
+      "minOrdinaryRoomHz": 3.731,
+      "minBossClientHz": 0,
+      "lastMinute": {
+        "tickP95Ms": 242.962,
+        "loopP95Ms": 460.063,
+        "mainThreadUtilization": 1,
+        "rssMiB": 660.828125
+      },
+      "failedStages": {
+        "combined-entry": 14
+      }
+    },
+    "catalogAndRetrySeparate": {
+      "seconds": 360.52,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 413,
+      "results": 413,
+      "errors": 0,
+      "pending": 0,
+      "profileReads": 473,
+      "catalogDownloads": 60,
+      "profileResponseBytes": 19245958,
+      "acknowledged": 12710,
+      "recovered": 12710,
+      "duplicate": 0,
+      "bossRequests": 2668,
+      "bossReplies": 2668,
+      "minOrdinaryRoomHz": 7.59,
+      "minBossClientHz": 4.413,
+      "lastMinute": {
+        "tickP95Ms": 122.534,
+        "loopP95Ms": 182.714,
+        "mainThreadUtilization": 1,
+        "rssMiB": 679.73828125
+      },
+      "failedStages": {},
+      "webSocketWriteMbps": {
+        "byMinute": [
+          {
+            "ordinary": 19.274581089817765,
+            "joker": 8.592770420797738,
+            "winter": 0
+          },
+          {
+            "ordinary": 17.87535525258531,
+            "joker": 7.548057558369261,
+            "winter": 0
+          },
+          {
+            "ordinary": 13.345622117358602,
+            "joker": 6.076522157042497,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.938466016194514,
+            "joker": 5.898184392828248,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.281245776386143,
+            "joker": 5.510418015221911,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.630220673391584,
+            "joker": 5.796823122578717,
+            "winter": 0
+          }
+        ],
+        "weightedMean": 23.297,
+        "scope": "Исходящие байты сокетов обычной и событийной арен, без HTTP и внешних накладных расходов"
+      }
+    },
+    "catalogPairedHTTP": {
+      "requestsPerSet": 12,
+      "fullBodyBytes": 804084,
+      "versionedBodyBytes": 354588
+    },
+    "arenaEntryBrowserCases": 27,
+    "bossPanel": {
+      "sizes": 4,
+      "themes": 11,
+      "bosses": 2,
+      "nameAndHealthContrast": 14.11,
+      "timerContrast": 12.02
+    },
+    "art": {
+      "oldBytes": 242457,
+      "newBytes": 109941,
+      "bossEntryUnusedImageLoadsRemoved": 4
+    },
+    "productionMonitoring": {
+      "egress": [
+        {
+          "at": 1796389162.974,
+          "value": "0.47931148507347476"
+        }
+      ],
+      "drops": [
+        {
+          "at": 1796389162.974,
+          "value": "0"
+        }
+      ],
+      "uptime": [
+        {
+          "at": 1796389162.973,
+          "value": "1"
+        }
+      ],
+      "tick": [
+        {
+          "at": 1796389162.974,
+          "value": "0.00114",
+          "quantile": "0.95"
+        },
+        {
+          "at": 1796389162.974,
+          "value": "0.00125",
+          "quantile": "0.99"
+        }
+      ],
+      "loop": [
+        {
+          "at": 1796389162.974,
+          "value": "0.02122",
+          "quantile": "0.95"
+        },
+        {
+          "at": 1796389162.974,
+          "value": "0.02136",
+          "quantile": "0.99"
+        }
+      ]
+    },
+    "unitIntegration": {
+      "candidateAtStart": "683899f7",
+      "tests": 2930,
+      "pass": 2930,
+      "skip": 0,
+      "fail": 0,
+      "postgres": "17.12",
+      "timeMs": 682895.3745,
+      "v8ReportedFiles": {
+        "linesPct": 94.39,
+        "branchesPct": 91.7,
+        "functionPct": 93.19
+      }
+    },
+    "mutations": {
+      "commit": "9ae07572",
+      "tool": "StrykerJS",
+      "achievementStages": {
+        "killed": 73,
+        "survived": 0
+      },
+      "rewardModifiers": {
+        "killed": 69,
+        "survived": 0
+      },
+      "timedOut": 0
+    },
+    "operations": {
+      "graphicsProduction": {
+        "source": "07a0a501c4e7e486d458bdd92bd7c17a7320ad0d",
+        "serverSource": "17d9ff08bb3aa5550da556fec8d31c24179da1e8",
+        "pidBeforeAndAfter": 1680252,
+        "verifiedHttpsFiles": 16,
+        "manifest": "5c6081e90b6567c0dd88eb4a89d33a5dc3a13fbf608b83d25ad2e978ab8c280d",
+        "maintenance": false
+      }
+    },
+    "frameEncoding": {
+      "source": "bb950fed",
+      "rooms": 2,
+      "playersPerRoom": 35,
+      "warmupFrames": 25,
+      "frames": 108,
+      "protocol": 18,
+      "baselineMedianMs": 2404.86,
+      "candidateMedianMs": 2162.72,
+      "packets": 7352,
+      "bytes": 29479414,
+      "sha256": "2413aba1673238edb8841a48e37d57062eda82750121138a29711014250dd515",
+      "baselineHistoryCaches": 277624,
+      "candidateHistoryCaches": 98222,
+      "baselineMaps": 87338,
+      "candidateMaps": 2694,
+      "order": "ABBA/BAAB",
+      "nativeTests": 55
+    },
+    "coldBossEffects": {
+      "source": "42c4029d",
+      "eventBosses": [
+        "joker",
+        "winter"
+      ],
+      "coldControl": {
+        "httpRequestsPerBoss": 46,
+        "encodedBytesPerBoss": 28862064
+      },
+      "coldCandidate": {
+        "httpRequestsPerBoss": 0,
+        "encodedBytesPerBoss": 0
+      },
+      "firstEffect": {
+        "itemsSpent": 1,
+        "placeholderBeforeDecode": true,
+        "texturesAfterDecode": 1
+      },
+      "harness": "Chrome DevTools Network.loadingFinished, отключённый HTTP-кэш и одинаковая задержка одного PNG"
+    }
+  },
+  "winterWorkshopRelease": {
+    "commit": "50a8c075e5b751dff90f73ded75b5c185f36df42",
+    "githubMainAtRelease": "50a8c075",
+    "release": "20261204-winter-workshop",
+    "admissionOpened": "2026-12-04T16:38:18+03:00",
+    "arenaPlayersAtWarning": 0,
+    "postgresConfirmedAfterRestart": true,
+    "restored": {
+      "revision": 10457846,
+      "profiles": 1777,
+      "clans": 138,
+      "digest": "dd8cfda7c12a821355a7a91d1fabc965dabfd150677fd54111930b20da87aabe",
+      "worldHash": "c16841619611b5ef298d7ef79c23a4dcbd0117bc4d448357bf74ca0493bb3007"
+    },
+    "externalHttps": {
+      "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+      "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7",
+      "public/assets/events/winter-bustle/winter-chest.webp": "07330b89ed92f9f0ffe1f5492e8ec947174429cddda5c8e42eae8c7958c369f7",
+      "public/index.html": "98f8d7c1e2c5e00a4692fd80bb4c3473f8c5d0f2384108b594837f6e7231efa5",
+      "public/joker.html": "f27b413b845ad89e49c431c247ff6527bb8c5766d95ef5fe10936e02b1aac162",
+      "public/shared/art-revision.js": "caf4af8081941dc46fc367e35a164adb5e66da8ee344dfa1ed2ef9a9c7e988a8",
+      "public/shared/booster-effect-renderer.js": "60ad2f0cfd5ba52ce7aadd4f9cd6f0a47d56417db358c2d6ccba0653fa5d58c0",
+      "public/shared/projectile-renderer.js": "061022a8a46dc136e3167f2cf24c21cf54cc21e08e5fbaa680cebb40c1cae2e5",
+      "public/shared/winter-bustle.js": "29dfc8bddb9426fdaede067beb07250885b668a106eb68e0823ff87ef4e47339",
+      "public/ui/admin/avatar-packs.js": "e9da9d8bcc2613be646ab170ca7b86f266704b33bad65926d7de25ad738926a5",
+      "public/ui/admin/studio-players.js": "89f9fb3ad6e448b6b04cbfbb409266fcb151db6c820d17cf6de3fda39b9bd2c6",
+      "public/ui/boosters/shop-and-inventory-dialog.js": "fbc1056938354cf001041188efaabc1c50ea0f68aa3ee9e8b8f54034c23d65fb",
+      "public/ui/clans/clan-battle-and-treasury.js": "06752b2f466e61772f26c7374f672f372470d6082bc4be2c9d057c134d0537ba",
+      "public/ui/events/joker-and-magician/joker-transition.js": "ceb5edff4a1263534ce3195b9eed7156f59f2bc483e6d689f3165e4b44ccae45",
+      "public/ui/events/joker-and-magician/joker.js": "bc3827cfbbaf8110aa40908c4b0d3a3c1b56b25642a4a9dc4ea0b64d57f14102",
+      "public/ui/events/winter-bustle/decor.js": "bd50d1e13e9f245e113d8877024b188196fd9912be395e691e0ebca3ac12460c",
+      "public/ui/events/winter-bustle/winter.css": "339adca97f51f68dc3b059460a9545f2ecf40e97edb4e4530dde5d3d2f35a8a7",
+      "public/ui/events/winter-bustle/workshop.js": "cfdc393554d1c16df254ba7d3364374554248f6f5d8c794bd42c2e503fcb7a7e",
+      "public/ui/lobby/arena-picker.js": "78e1d52d2275d5880d354ec46c4bf29ba0233a29a813b2332a453f8c0798d75c",
+      "public/ui/progression/chest-opening-dialog.js": "46ba14a55dc2599364f7e8ff170b9d6f18e3d1625e813365b1c3ca2c1cb56050"
+    },
+    "runtimePid": 1686922,
+    "adminPid": 1686920,
+    "oldReleaseVerifiedEntries": 2851,
+    "retainedReleaseDirs": [
+      "20261204-winter-workshop"
+    ],
+    "prometheusAfter": {
+      "sampleEpoch": 1796391678.89,
+      "up": 1,
+      "postgresHealthy": 1,
+      "tickP95ms": 0.6,
+      "loopP95ms": 21.2,
+      "networkMbpsAvg2m": 0.235
+    },
+    "coldBossEffects": {
+      "beforeRequestsPerBoss": 46,
+      "beforeBytesPerBoss": 28862064,
+      "afterRequestsBeforeFirstUse": 0
+    }
+  },
+  "stateHistoryMixedComparison": {
+    "controlledCandidate": "bb950fed",
+    "deployed": false,
+    "protocol": "sferorumiya-state-v18 + v4-food-roster",
+    "participants": [
+      60,
+      60,
+      15
+    ],
+    "physicalHost": "Windows, игра и клиенты вместе",
+    "overlap": "Первая минута кандидата и начало второй пересеклись с локальным восстановлением до 18:34:55 +05:00.",
+    "encodingABBA": {
+      "baselineMs": 2404.86,
+      "candidateMs": 2162.72,
+      "identicalPayloads": 7352,
+      "identicalBytes": 29479414
+    },
+    "comparison": [
+      {
+        "variant": "base-six",
+        "framesProtocol": "sferorumiya-state-v18",
+        "bossProtocol": "v4-food-roster",
+        "minutes": [
+          {
+            "minute": 1,
+            "sec": 60.07,
+            "ticks": 646,
+            "medianTick": 61.71,
+            "p95Tick": 103.2,
+            "ordinaryMinHz": 9.85,
+            "ordinaryHz": 10.11,
+            "bossMinHz": 10.71,
+            "loopP95": 153.49,
+            "rssMiB": 565.57
+          },
+          {
+            "minute": 2,
+            "sec": 60.08,
+            "ticks": 541,
+            "medianTick": 73.26,
+            "p95Tick": 133.72,
+            "ordinaryMinHz": 8.88,
+            "ordinaryHz": 9.05,
+            "bossMinHz": 8.95,
+            "loopP95": 190.97,
+            "rssMiB": 635.48
+          },
+          {
+            "minute": 3,
+            "sec": 60.1,
+            "ticks": 689,
+            "medianTick": 59.16,
+            "p95Tick": 89.93,
+            "ordinaryMinHz": 11.64,
+            "ordinaryHz": 11.7,
+            "bossMinHz": 11.39,
+            "loopP95": 136.05,
+            "rssMiB": 1004.52
+          },
+          {
+            "minute": 4,
+            "sec": 60.1,
+            "ticks": 599,
+            "medianTick": 63.72,
+            "p95Tick": 119.15,
+            "ordinaryMinHz": 10.25,
+            "ordinaryHz": 10.38,
+            "bossMinHz": 9.89,
+            "loopP95": 171.44,
+            "rssMiB": 1003.79
+          },
+          {
+            "minute": 5,
+            "sec": 60.09,
+            "ticks": 682,
+            "medianTick": 57.02,
+            "p95Tick": 91.63,
+            "ordinaryMinHz": 11.53,
+            "ordinaryHz": 11.57,
+            "bossMinHz": 10.8,
+            "loopP95": 152.96,
+            "rssMiB": 961.8
+          },
+          {
+            "minute": 6,
+            "sec": 60.05,
+            "ticks": 717,
+            "medianTick": 54.64,
+            "p95Tick": 87.37,
+            "ordinaryMinHz": 12.15,
+            "ordinaryHz": 12.2,
+            "bossMinHz": 6.96,
+            "loopP95": 130.55,
+            "rssMiB": 986.36
+          }
+        ],
+        "medianOfMinuteTickP50": 60.44,
+        "medianOfMinuteTickP95": 97.41,
+        "medianLoopP95": 153.22,
+        "minOrdinaryRoomHz": 8.88,
+        "minBossClientHz": 6.96,
+        "completedOrdinaryTicks": 3874,
+        "totalSplit": 2756,
+        "totalFeed": 27518,
+        "ordinaryBoosters": 9277,
+        "bossBoosters": 2311,
+        "lobbyRequests": 1027,
+        "ordinaryMbps": 15.01,
+        "bossMbps": 11.03,
+        "acknowledged": 14240,
+        "recovered": 14240,
+        "duplicates": 0,
+        "unconfirmed": {
+          "confirmedDuringClose": 0,
+          "committedWithoutReply": 0,
+          "noReceipt": 103
+        },
+        "returns": 270,
+        "results": 270,
+        "issues": [],
+        "pending": 97,
+        "bossReplies": 4068,
+        "bossRequests": 4074,
+        "bossPending": 6,
+        "bossUnexpected": 0,
+        "roomChat": {
+          "requested": 795,
+          "acknowledged": 795,
+          "received": 7794,
+          "wrongRoom": 0,
+          "refused": 0
+        }
+      },
+      {
+        "variant": "optimized-six",
+        "framesProtocol": "sferorumiya-state-v18",
+        "bossProtocol": "v4-food-roster",
+        "minutes": [
+          {
+            "minute": 1,
+            "sec": 60.03,
+            "ticks": 580,
+            "medianTick": 68.62,
+            "p95Tick": 128.2,
+            "ordinaryMinHz": 8.89,
+            "ordinaryHz": 9.22,
+            "bossMinHz": 9.62,
+            "loopP95": 180.49,
+            "rssMiB": 590.69
+          },
+          {
+            "minute": 2,
+            "sec": 60.07,
+            "ticks": 509,
+            "medianTick": 66.69,
+            "p95Tick": 115.82,
+            "ordinaryMinHz": 5.81,
+            "ordinaryHz": 7.79,
+            "bossMinHz": 8.41,
+            "loopP95": 201.72,
+            "rssMiB": 626.48
+          },
+          {
+            "minute": 3,
+            "sec": 60.04,
+            "ticks": 699,
+            "medianTick": 59.23,
+            "p95Tick": 100.04,
+            "ordinaryMinHz": 8.21,
+            "ordinaryHz": 10.75,
+            "bossMinHz": 11.58,
+            "loopP95": 138.81,
+            "rssMiB": 650.43
+          },
+          {
+            "minute": 4,
+            "sec": 60.02,
+            "ticks": 847,
+            "medianTick": 49.21,
+            "p95Tick": 69.12,
+            "ordinaryMinHz": 10.05,
+            "ordinaryHz": 13.21,
+            "bossMinHz": 14.03,
+            "loopP95": 108.66,
+            "rssMiB": 679.86
+          },
+          {
+            "minute": 5,
+            "sec": 60.21,
+            "ticks": 679,
+            "medianTick": 58.44,
+            "p95Tick": 86.95,
+            "ordinaryMinHz": 8.14,
+            "ordinaryHz": 10.66,
+            "bossMinHz": 10.88,
+            "loopP95": 140.51,
+            "rssMiB": 608.03
+          },
+          {
+            "minute": 6,
+            "sec": 60.09,
+            "ticks": 709,
+            "medianTick": 56.35,
+            "p95Tick": 83.31,
+            "ordinaryMinHz": 8.55,
+            "ordinaryHz": 11.25,
+            "bossMinHz": 6.45,
+            "loopP95": 141.95,
+            "rssMiB": 669.43
+          }
+        ],
+        "medianOfMinuteTickP50": 58.83,
+        "medianOfMinuteTickP95": 93.5,
+        "medianLoopP95": 141.23,
+        "minOrdinaryRoomHz": 5.81,
+        "minBossClientHz": 6.45,
+        "completedOrdinaryTicks": 4023,
+        "totalSplit": 2645,
+        "totalFeed": 25257,
+        "ordinaryBoosters": 8511,
+        "bossBoosters": 2186,
+        "lobbyRequests": 1028,
+        "ordinaryMbps": 13.79,
+        "bossMbps": 11.5,
+        "acknowledged": 13258,
+        "recovered": 13258,
+        "duplicates": 0,
+        "unconfirmed": {
+          "confirmedDuringClose": 0,
+          "committedWithoutReply": 0,
+          "noReceipt": 137
+        },
+        "returns": 261,
+        "results": 266,
+        "issues": [
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout"
+        ],
+        "pending": 128,
+        "bossReplies": 3948,
+        "bossRequests": 3962,
+        "bossPending": 14,
+        "bossUnexpected": 0,
+        "roomChat": {
+          "requested": 751,
+          "acknowledged": 751,
+          "received": 6919,
+          "wrongRoom": 0,
+          "refused": 0
+        }
+      }
+    ],
+    "decision": "Оставлен для исследования. Создание меньшего числа таблиц уменьшило время изолированной упаковки, но нет устойчивых 19 Гц и все пять тайм-аутов кандидата пришлись на повторный вход."
+  },
+  "bossTargetingAndSettledLife": {
+    "targetingCommit": "2591e796",
+    "testedTogether": "7c27e455",
+    "controlForTargeting": "2982dd76",
+    "deterministicBossFrames": [
+      {
+        "players": 15,
+        "seed": 171,
+        "frames": 1200,
+        "controlHypot": 28083,
+        "candidateHypot": 2345,
+        "controlMs": 32.252,
+        "candidateMs": 17.288,
+        "digest": "b5b41dbc83897c6b65c44626dd394f2dcc8e7ed263964f335685dd140d4f4013"
+      },
+      {
+        "players": 15,
+        "seed": 283,
+        "frames": 1200,
+        "controlHypot": 28251,
+        "candidateHypot": 2275,
+        "controlMs": 51.854,
+        "candidateMs": 23.993,
+        "digest": "b5c6aa4d9af2b4b3beff84f5847762277342d49029c19e0e69769afa77c68a0c"
+      },
+      {
+        "players": 15,
+        "seed": 7301,
+        "frames": 1200,
+        "controlHypot": 26950,
+        "candidateHypot": 2102,
+        "controlMs": 40.933,
+        "candidateMs": 23.552,
+        "digest": "0d71015ac3ee9edd35a8cded9b465ebb111d4686865711a278d4d340379427be"
+      },
+      {
+        "players": 1,
+        "seed": 19,
+        "frames": 1200,
+        "controlHypot": 1495,
+        "candidateHypot": 1495,
+        "controlMs": 9.772,
+        "candidateMs": 11.196,
+        "digest": "092b5a0e95b4910a14f8ca27d50f7826fe35f1a336a9d820d537f0b8eb563ffd"
+      },
+      {
+        "players": 0,
+        "seed": 9,
+        "frames": 1200,
+        "controlHypot": 1220,
+        "candidateHypot": 1220,
+        "controlMs": 4.405,
+        "candidateMs": 4.219,
+        "digest": "1c66e65ce55ab05a14377d9aa0a5b4cb64863dbb525615e231be1a3bbb6420b8"
+      }
+    ],
+    "distanceChecks15players": [
+      83284,
+      6722
+    ],
+    "loadoutStatusChecks": {
+      "commit": "4fa6b6d2",
+      "before": 7,
+      "after": 1,
+      "unitIntegrationPassed": 70
+    },
+    "endOfLifeReceipts": {
+      "commit": "d24d3250",
+      "targetedTestsPassed": 100,
+      "initialRegressions": 5,
+      "pairedRuns": [
+        {
+          "variant": "end-base-120",
+          "framesProtocol": "sferorumiya-state-v18",
+          "bossProtocol": "v4-food-roster",
+          "minutes": [
+            {
+              "minute": 1,
+              "sec": 60.1,
+              "ticks": 520,
+              "medianTick": 66.2,
+              "p95Tick": 172.04,
+              "ordinaryMinHz": 7.9,
+              "ordinaryHz": 8.17,
+              "bossMinHz": 8.61,
+              "loopP95": 281.8,
+              "rssMiB": 577.72
+            },
+            {
+              "minute": 2,
+              "sec": 60.05,
+              "ticks": 616,
+              "medianTick": 62.5,
+              "p95Tick": 136.51,
+              "ordinaryMinHz": 6.96,
+              "ordinaryHz": 8.06,
+              "bossMinHz": 10.14,
+              "loopP95": 179.7,
+              "rssMiB": 606.45
+            }
+          ],
+          "medianOfMinuteTickP50": 64.35,
+          "medianOfMinuteTickP95": 154.27,
+          "medianLoopP95": 230.75,
+          "minOrdinaryRoomHz": 6.96,
+          "minBossClientHz": 8.61,
+          "completedOrdinaryTicks": 1136,
+          "totalSplit": 919,
+          "totalFeed": 7931,
+          "ordinaryBoosters": 2574,
+          "bossBoosters": 703,
+          "lobbyRequests": 325,
+          "ordinaryMbps": 10.95,
+          "bossMbps": 10.59,
+          "acknowledged": 4188,
+          "recovered": 4188,
+          "duplicates": 0,
+          "unconfirmed": {
+            "confirmedDuringClose": 0,
+            "committedWithoutReply": 0,
+            "noReceipt": 158
+          },
+          "returns": 89,
+          "results": 100,
+          "issues": [
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout"
+          ],
+          "pending": 169,
+          "bossReplies": 1368,
+          "bossRequests": 1368,
+          "bossPending": 0,
+          "bossUnexpected": 0,
+          "roomChat": {
+            "requested": 251,
+            "acknowledged": 251,
+            "received": 2212,
+            "wrongRoom": 0,
+            "refused": 0
+          }
+        },
+        {
+          "variant": "end-fix-120",
+          "framesProtocol": "sferorumiya-state-v18",
+          "bossProtocol": "v4-food-roster",
+          "minutes": [
+            {
+              "minute": 1,
+              "sec": 60.11,
+              "ticks": 615,
+              "medianTick": 60.55,
+              "p95Tick": 108.96,
+              "ordinaryMinHz": 9.77,
+              "ordinaryHz": 9.94,
+              "bossMinHz": 10.17,
+              "loopP95": 159.51,
+              "rssMiB": 593.77
+            },
+            {
+              "minute": 2,
+              "sec": 60.12,
+              "ticks": 578,
+              "medianTick": 67.98,
+              "p95Tick": 117.76,
+              "ordinaryMinHz": 9.3,
+              "ordinaryHz": 9.57,
+              "bossMinHz": 9.55,
+              "loopP95": 175.9,
+              "rssMiB": 627.48
+            }
+          ],
+          "medianOfMinuteTickP50": 64.26,
+          "medianOfMinuteTickP95": 113.36,
+          "medianLoopP95": 167.71,
+          "minOrdinaryRoomHz": 9.3,
+          "minBossClientHz": 9.55,
+          "completedOrdinaryTicks": 1193,
+          "totalSplit": 1069,
+          "totalFeed": 8984,
+          "ordinaryBoosters": 3010,
+          "bossBoosters": 773,
+          "lobbyRequests": 353,
+          "ordinaryMbps": 13.81,
+          "bossMbps": 11.22,
+          "acknowledged": 4740,
+          "recovered": 4740,
+          "duplicates": 0,
+          "returns": 122,
+          "results": 122,
+          "issues": [],
+          "pending": 0,
+          "bossReplies": 1384,
+          "bossRequests": 1384,
+          "bossPending": 0,
+          "bossUnexpected": 0,
+          "roomChat": {
+            "requested": 268,
+            "acknowledged": 268,
+            "received": 2616,
+            "wrongRoom": 0,
+            "refused": 0
+          }
+        }
+      ]
+    },
+    "reservationExpiry": {
+      "candidate": "ad438b44",
+      "origin": "20e65b98",
+      "exactExpiryMs": 90000
+    },
+    "deployed": false
+  },
+  "mixedFullLife20261204": {
+    "commit": "7c27e4558c5518a3ed2c08fc12927a08c3799c77",
+    "node": "v24.22.3",
+    "durationSeconds": 360.4751258,
+    "realFightEnding": {
+      "roomSizes": [
+        15,
+        15,
+        15,
+        15
+      ],
+      "completed": 60,
+      "distinctSettledRooms": 4,
+      "ranks": {
+        "1": 4,
+        "2": 4,
+        "3": 4,
+        "4": 4,
+        "5": 4,
+        "6": 4,
+        "7": 4,
+        "8": 4,
+        "9": 4,
+        "10": 4,
+        "11": 4,
+        "12": 4,
+        "13": 4,
+        "14": 4,
+        "15": 4
+      },
+      "bossReentryFrames": {
+        "1": 60
+      },
+      "bossSent": 4082,
+      "bossReplies": 4081
+    },
+    "perMinute": [
+      {
+        "minute": 1,
+        "sec": 60.12,
+        "ticks": 635,
+        "medianTick": 59.71,
+        "p95Tick": 107.91,
+        "ordinaryMinHz": 9.91,
+        "ordinaryHz": 10.09,
+        "bossMinHz": 10.51,
+        "loopP95": 166.99,
+        "rssMiB": 600
+      },
+      {
+        "minute": 2,
+        "sec": 60.08,
+        "ticks": 566,
+        "medianTick": 67.99,
+        "p95Tick": 137.6,
+        "ordinaryMinHz": 9.03,
+        "ordinaryHz": 9.44,
+        "bossMinHz": 9.35,
+        "loopP95": 197.26,
+        "rssMiB": 611.13
+      },
+      {
+        "minute": 3,
+        "sec": 60.14,
+        "ticks": 614,
+        "medianTick": 61.23,
+        "p95Tick": 105.76,
+        "ordinaryMinHz": 10.78,
+        "ordinaryHz": 10.84,
+        "bossMinHz": 10.15,
+        "loopP95": 178.78,
+        "rssMiB": 646.96
+      },
+      {
+        "minute": 4,
+        "sec": 60.09,
+        "ticks": 638,
+        "medianTick": 58.84,
+        "p95Tick": 90.45,
+        "ordinaryMinHz": 11.53,
+        "ordinaryHz": 11.58,
+        "bossMinHz": 10.55,
+        "loopP95": 170.66,
+        "rssMiB": 663.52
+      },
+      {
+        "minute": 5,
+        "sec": 60.01,
+        "ticks": 661,
+        "medianTick": 58.54,
+        "p95Tick": 92.76,
+        "ordinaryMinHz": 11.62,
+        "ordinaryHz": 11.66,
+        "bossMinHz": 10.26,
+        "loopP95": 162,
+        "rssMiB": 636.06
+      },
+      {
+        "minute": 6,
+        "sec": 60.05,
+        "ticks": 666,
+        "medianTick": 58.36,
+        "p95Tick": 101.61,
+        "ordinaryMinHz": 11.67,
+        "ordinaryHz": 11.69,
+        "bossMinHz": 6.01,
+        "loopP95": 158.47,
+        "rssMiB": 674.9
+      }
+    ],
+    "receipts": {
+      "acknowledged": 14057,
+      "recovered": 14057,
+      "duplicates": 0,
+      "unconfirmed": {
+        "confirmedDuringClose": 0,
+        "committedWithoutReply": 0,
+        "noReceipt": 1
+      },
+      "returns": 427,
+      "results": 427,
+      "roomChat": {
+        "requested": 781,
+        "acknowledged": 781,
+        "received": 7647,
+        "wrongRoom": 0,
+        "refused": 0
+      }
+    },
+    "slowestOrdinaryRoomHz": 9.03,
+    "slowestBossClientHz": 6.01,
+    "floorReachedMinutes": 0,
+    "unansweredBossChat": {
+      "count": 1,
+      "sentBeforeFinalFrameMs": 40,
+      "commitFoundInJournal": false,
+      "serverReceived": "не установлено"
+    },
+    "additionalRoomDirectoryResearch": {
+      "commit": "64197280",
+      "scans": [
+        {
+          "roomModels": 420,
+          "priorModelReads": 420,
+          "candidateModelReads": 1,
+          "lingering": 1
+        },
+        {
+          "roomModels": 30000,
+          "priorModelReads": 30000,
+          "candidateModelReads": 100,
+          "lingering": 50
+        }
+      ],
+      "testsPassed": 26,
+      "method": "Один вызов обновления каталога в памяти с фиксированным состоянием. Только чтение моделей при учёте мест. Другие обходы и ёмкость сервера измеряются отдельно."
+    }
+  },
+  "postReleaseValidation": {
+    "mixedFirstTwoMinutesCpu": {
+      "secondsPerPhase": 60,
+      "phases": 2,
+      "scope": "Local Windows main-thread V8 CPU samples while 60 ordinary, 60 boss, 15 lobby participants play. Excludes remote server, profiling initialization, and time inside writer/other worker threads.",
+      "results": [
+        {
+          "samples": 42529,
+          "idle": 754,
+          "gc": 1885,
+          "nearestGameFrame": [
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3824
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              2745
+            ],
+            [
+              "arena/state-stream.js#encodeFood",
+              1916
+            ],
+            [
+              "(garbage collector)",
+              1885
+            ],
+            [
+              "outside game JavaScript",
+              1111
+            ],
+            [
+              "arena/state-stream.js#flush",
+              781
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              761
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              742
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              714
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              662
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              608
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              563
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              547
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              484
+            ]
+          ],
+          "inclusiveGameFrames": [
+            [
+              "arena/tick-clock.js#run",
+              27867
+            ],
+            [
+              "game-server.js#tick",
+              27812
+            ],
+            [
+              "game-server.js#tickOnce",
+              27796
+            ],
+            [
+              "game-server.js#broadcast",
+              15843
+            ],
+            [
+              "arena/state-stream.js#publish",
+              14353
+            ],
+            [
+              "arena/state-stream.js#flush",
+              14127
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tick",
+              7292
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tickRoom",
+              5747
+            ],
+            [
+              "game-server.js#stepRoom",
+              5048
+            ],
+            [
+              "arena/room-step.js#stepRoom",
+              5035
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              4621
+            ],
+            [
+              "game-server.js#safeSend",
+              3962
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              3940
+            ],
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3824
+            ],
+            [
+              "profiles/arena-booster-queue.js#commit",
+              3336
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              3215
+            ],
+            [
+              "arena/state-stream.js#sectionFor",
+              3161
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              2873
+            ]
+          ],
+          "gameLeafFrames": [
+            [
+              "arena/state-stream.js#encodeFood",
+              1916
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              742
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              714
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              679
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              662
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              608
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              563
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              547
+            ],
+            [
+              "arena/state-stream.js#flush",
+              538
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              484
+            ],
+            [
+              "arena/visibility.js#visibleWords",
+              475
+            ],
+            [
+              "arena/state-stream.js#historyId",
+              463
+            ]
+          ]
+        },
+        {
+          "samples": 42068,
+          "idle": 612,
+          "gc": 2129,
+          "nearestGameFrame": [
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3770
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              2455
+            ],
+            [
+              "(garbage collector)",
+              2129
+            ],
+            [
+              "arena/state-stream.js#encodeFood",
+              1886
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              1124
+            ],
+            [
+              "outside game JavaScript",
+              950
+            ],
+            [
+              "arena/state-stream.js#flush",
+              937
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              872
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              801
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              788
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              749
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              690
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              682
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              676
+            ]
+          ],
+          "inclusiveGameFrames": [
+            [
+              "arena/tick-clock.js#run",
+              28514
+            ],
+            [
+              "game-server.js#tick",
+              28457
+            ],
+            [
+              "game-server.js#tickOnce",
+              28455
+            ],
+            [
+              "game-server.js#broadcast",
+              17328
+            ],
+            [
+              "arena/state-stream.js#publish",
+              15493
+            ],
+            [
+              "arena/state-stream.js#flush",
+              15285
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tick",
+              6848
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tickRoom",
+              5836
+            ],
+            [
+              "game-server.js#stepRoom",
+              5647
+            ],
+            [
+              "arena/room-step.js#stepRoom",
+              5638
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              5242
+            ],
+            [
+              "game-server.js#safeSend",
+              3884
+            ],
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3770
+            ],
+            [
+              "arena/state-stream.js#sectionFor",
+              3745
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              3664
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              3604
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              3295
+            ],
+            [
+              "profiles/arena-booster-queue.js#commit",
+              2819
+            ]
+          ],
+          "gameLeafFrames": [
+            [
+              "arena/state-stream.js#encodeFood",
+              1886
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              1124
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              872
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              801
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              788
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              749
+            ],
+            [
+              "arena/state-stream.js#flush",
+              718
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              690
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              682
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              592
+            ],
+            [
+              "arena/state-stream.js#historyId",
+              585
+            ],
+            [
+              "events/joker-and-magician/joker-battle.js#advance",
+              547
+            ]
+          ]
+        }
+      ],
+      "receipts": 4740,
+      "bossReplies": 1410,
+      "ordinaryReturns": 179,
+      "next": "Count encodeFood metadata misses by original natural item, ejected item, and cloned snapshot, then compare identical decoded states."
+    },
+    "bossLobbyPollAndIndependentReentry": {
+      "source": "8c226c7fec4e6860da272a0d513598f3fde60452",
+      "gameProcessSource": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "manifest": "5fc5f249b7f669e9d46bc1063264205dd80429cfa0487b24802a3f4f76b0e62e",
+      "publishedWithoutRestart": true,
+      "playerAccessOpen": true,
+      "externalSHA256": {
+        "public/ui/events/joker-and-magician/joker.js": "2cd140faf7d29d41cfb2075b336d4627db76bb381155258f1d9fd02e448961b0",
+        "public/joker.html": "7a66bceb4105502da975d9191271faaad3e2149da9359b40a165f909c9f58e5e",
+        "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+        "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7"
+      },
+      "browserScenarios": 7,
+      "grafanaUpAfterRelease": 1,
+      "workload": {
+        "clientCount": 135,
+        "ordinary": 60,
+        "boss": 60,
+        "lobby": 15,
+        "fixtureProfiles": 1280,
+        "platform": "Windows, Ryzen 5 2600; game and load on disjoint sets of three physical cores on one machine; one shared source IP",
+        "measurementDurationSeconds": 360,
+        "serverLimitChanged": false,
+        "driver": "d7b45240",
+        "returned429DuringSetupOrReentry": 42,
+        "wallClockSamples": {
+          "driver": "dfd4c08d",
+          "serial": {
+            "driverMode": "serial",
+            "outcome": 0,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 16.199,
+                  "bossMbps": 14.692,
+                  "simulationP95Ms": 64.9,
+                  "loopP95Ms": 118.88,
+                  "rssMiB": 587.8,
+                  "heapMiB": 261.41
+                },
+                "minimumWallClockHz": 14.336,
+                "withinFightGapP99Ms": 174.5,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 14.256,
+                  "bossMbps": 11.266,
+                  "simulationP95Ms": 105.81,
+                  "loopP95Ms": 170.26,
+                  "rssMiB": 641.22,
+                  "heapMiB": 143.15
+                },
+                "minimumWallClockHz": 11.25,
+                "withinFightGapP99Ms": 381.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 14.843,
+                  "bossMbps": 12.269,
+                  "simulationP95Ms": 100.07,
+                  "loopP95Ms": 164.89,
+                  "rssMiB": 666.19,
+                  "heapMiB": 207.6
+                },
+                "minimumWallClockHz": 11.731,
+                "withinFightGapP99Ms": 298.0,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.607,
+                  "bossMbps": 11.524,
+                  "simulationP95Ms": 89.17,
+                  "loopP95Ms": 157.02,
+                  "rssMiB": 650.73,
+                  "heapMiB": 287.6
+                },
+                "minimumWallClockHz": 11.928,
+                "withinFightGapP99Ms": 305.4,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 14.025,
+                  "bossMbps": 10.126,
+                  "simulationP95Ms": 100.51,
+                  "loopP95Ms": 172.36,
+                  "rssMiB": 685.21,
+                  "heapMiB": 203.52
+                },
+                "minimumWallClockHz": 10.709,
+                "withinFightGapP99Ms": 295.7,
+                "reentriesLocallyQueued": 2,
+                "maxLocalQueueMs": 1066.2,
+                "reentriesMeasured": 1,
+                "maxCloseToFirstFrameMs": 1080.9,
+                "phaseCadence": null
+              },
+              {
+                "minute": 6,
+                "server": {
+                  "ordinaryMbps": 14.475,
+                  "bossMbps": 10.433,
+                  "simulationP95Ms": 93.02,
+                  "loopP95Ms": 154.66,
+                  "rssMiB": 650.64,
+                  "heapMiB": 210.38
+                },
+                "minimumWallClockHz": 6.298,
+                "withinFightGapP99Ms": 271.8,
+                "reentriesLocallyQueued": 57,
+                "maxLocalQueueMs": 27995.9,
+                "reentriesMeasured": 58,
+                "maxCloseToFirstFrameMs": 28531.6,
+                "phaseCadence": null
+              }
+            ],
+            "received": 4043,
+            "requested": 4043,
+            "pending": 0,
+            "unexpected": 0,
+            "admissions": 491,
+            "returned": 491,
+            "returnErrors": 0,
+            "confirmed": 13709,
+            "restored": 13709,
+            "duplicates": 0,
+            "validInventoriesAndTransactions": true,
+            "settledRooms": 4,
+            "payouts": 60,
+            "reentered": 60,
+            "ordinaryMinHz": 11.932,
+            "p95AcceptedRocketMs": 947.7
+          },
+          "independent": {
+            "driverMode": "independent",
+            "outcome": 1,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 15.913,
+                  "bossMbps": 14.143,
+                  "simulationP95Ms": 80.18,
+                  "loopP95Ms": 143.52,
+                  "rssMiB": 559.22,
+                  "heapMiB": 174.69
+                },
+                "minimumWallClockHz": 12.547,
+                "withinFightGapP99Ms": 238.9,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.56,
+                  "totalFightFrames": 45240,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 15.106,
+                  "bossMbps": 12.347,
+                  "simulationP95Ms": 93.85,
+                  "loopP95Ms": 150.6,
+                  "rssMiB": 631.54,
+                  "heapMiB": 147.54
+                },
+                "minimumWallClockHz": 11.393,
+                "withinFightGapP99Ms": 241.5,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 11.393,
+                  "totalFightFrames": 41220,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 15.93,
+                  "bossMbps": 14.191,
+                  "simulationP95Ms": 81.77,
+                  "loopP95Ms": 135.79,
+                  "rssMiB": 676.7,
+                  "heapMiB": 299.54
+                },
+                "minimumWallClockHz": 12.402,
+                "withinFightGapP99Ms": 216.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.402,
+                  "totalFightFrames": 44880,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.049,
+                  "bossMbps": 11.656,
+                  "simulationP95Ms": 107.61,
+                  "loopP95Ms": 172.62,
+                  "rssMiB": 606.68,
+                  "heapMiB": 106.85
+                },
+                "minimumWallClockHz": 10.651,
+                "withinFightGapP99Ms": 325.4,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 10.651,
+                  "totalFightFrames": 38580,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 13.91,
+                  "bossMbps": 9.955,
+                  "simulationP95Ms": 111.01,
+                  "loopP95Ms": 210.89,
+                  "rssMiB": 673.19,
+                  "heapMiB": 197.88
+                },
+                "minimumWallClockHz": 8.434,
+                "withinFightGapP99Ms": 337.8,
+                "reentriesLocallyQueued": 60,
+                "maxLocalQueueMs": 0.3,
+                "reentriesMeasured": 40,
+                "maxCloseToFirstFrameMs": 972.5,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 8.714,
+                  "totalFightFrames": 30840,
+                  "totalFormationFrames": 80
+                }
+              }
+            ],
+            "error": "Synthetic Joker setup /api/joker HTTP 429",
+            "completedIntervals": 5,
+            "observedReceipts": {
+              "scope": "Successful ACKs observed before bench interruption only",
+              "observed": 13788,
+              "recovered": 13788,
+              "missing": 0,
+              "duplicate": 0
+            }
+          },
+          "independentBackoff": {
+            "driverMode": "independent",
+            "outcome": 0,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 15.331,
+                  "bossMbps": 13.998,
+                  "simulationP95Ms": 71.44,
+                  "loopP95Ms": 140.12,
+                  "rssMiB": 618.95,
+                  "heapMiB": 125.43
+                },
+                "minimumWallClockHz": 12.982,
+                "withinFightGapP99Ms": 246.1,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.996,
+                  "totalFightFrames": 46800,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 15.211,
+                  "bossMbps": 13.532,
+                  "simulationP95Ms": 85.72,
+                  "loopP95Ms": 149.16,
+                  "rssMiB": 644.46,
+                  "heapMiB": 334.67
+                },
+                "minimumWallClockHz": 12.025,
+                "withinFightGapP99Ms": 232.9,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.025,
+                  "totalFightFrames": 43500,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 15.677,
+                  "bossMbps": 13.578,
+                  "simulationP95Ms": 83.73,
+                  "loopP95Ms": 134.48,
+                  "rssMiB": 677.75,
+                  "heapMiB": 315.77
+                },
+                "minimumWallClockHz": 12.48,
+                "withinFightGapP99Ms": 211.1,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.48,
+                  "totalFightFrames": 45120,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.81,
+                  "bossMbps": 12.13,
+                  "simulationP95Ms": 95.14,
+                  "loopP95Ms": 156.89,
+                  "rssMiB": 646.68,
+                  "heapMiB": 256.05
+                },
+                "minimumWallClockHz": 12.249,
+                "withinFightGapP99Ms": 257.6,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.249,
+                  "totalFightFrames": 44400,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 15.842,
+                  "bossMbps": 11.324,
+                  "simulationP95Ms": 91.16,
+                  "loopP95Ms": 152.96,
+                  "rssMiB": 677.0,
+                  "heapMiB": 213.19
+                },
+                "minimumWallClockHz": 11.395,
+                "withinFightGapP99Ms": 261.6,
+                "reentriesLocallyQueued": 60,
+                "maxLocalQueueMs": 0.2,
+                "reentriesMeasured": 40,
+                "maxCloseToFirstFrameMs": 1613.5,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 11.793,
+                  "totalFightFrames": 41775,
+                  "totalFormationFrames": 163
+                }
+              },
+              {
+                "minute": 6,
+                "server": {
+                  "ordinaryMbps": 14.535,
+                  "bossMbps": 12.752,
+                  "simulationP95Ms": 80.73,
+                  "loopP95Ms": 134.61,
+                  "rssMiB": 686.25,
+                  "heapMiB": 283.96
+                },
+                "minimumWallClockHz": 11.411,
+                "withinFightGapP99Ms": 228.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 19,
+                "maxCloseToFirstFrameMs": 5204.2,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.063,
+                  "totalFightFrames": 43316,
+                  "totalFormationFrames": 193
+                }
+              }
+            ],
+            "received": 4195,
+            "requested": 4195,
+            "pending": 0,
+            "unexpected": 0,
+            "admissions": 478,
+            "returned": 478,
+            "returnErrors": 0,
+            "confirmed": 13885,
+            "restored": 13885,
+            "duplicates": 0,
+            "validInventoriesAndTransactions": true,
+            "settledRooms": 4,
+            "payouts": 60,
+            "reentered": 60,
+            "ordinaryMinHz": 12.357,
+            "p95AcceptedRocketMs": 1613.8
+          }
+        },
+        "acceptedBossQueuePercentilesByMinute": [
+          {
+            "total": 2754.559,
+            "wait": 2643.967,
+            "afterFirstPrepare": 383.487,
+            "beforeSelection": 2641.919,
+            "selectionToPrepare": 10.023
+          },
+          {
+            "total": 1124.351,
+            "wait": 910.847,
+            "afterFirstPrepare": 391.679,
+            "beforeSelection": 889.343,
+            "selectionToPrepare": 9.679
+          },
+          {
+            "total": 966.655,
+            "wait": 842.751,
+            "afterFirstPrepare": 227.455,
+            "beforeSelection": 842.239,
+            "selectionToPrepare": 6.815
+          },
+          {
+            "total": 639.999,
+            "wait": 474.367,
+            "afterFirstPrepare": 204.799,
+            "beforeSelection": 471.039,
+            "selectionToPrepare": 8.051
+          },
+          {
+            "total": 519.935,
+            "wait": 385.023,
+            "afterFirstPrepare": 226.175,
+            "beforeSelection": 384.255,
+            "selectionToPrepare": 8.207
+          },
+          {
+            "total": 501.247,
+            "wait": 351.743,
+            "afterFirstPrepare": 179.327,
+            "beforeSelection": 350.719,
+            "selectionToPrepare": 6.875
+          }
+        ],
+        "queueUnit": "ms",
+        "outboundMbpsSource": "WebSocket counters; sum of ordinary and boss, excluding HTTP",
+        "goalHz": 19,
+        "goalConcurrent": 30000,
+        "goalVerified": false
+      },
+      "followUp": "Measure CPU samples during the two initial mixed minutes and time spent committing the previous queue batch."
+    },
+    "arenaCompletionRelease": {
+      "source": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "githubMainAtRelease": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "release": "20261204-arena-finish",
+      "admissionOpenedUtc": "2026-12-04T18:07:30Z",
+      "playersAtWarning": 0,
+      "arenaConnectionsAfterWarning": 0,
+      "gameFiles": 2728,
+      "changedRuntimeFiles": [
+        "public/joker.html",
+        "public/shared/joker-wire.js",
+        "public/ui/chat/player-chat.js",
+        "public/ui/events/joker-and-magician/joker.css",
+        "public/ui/events/joker-and-magician/joker.js",
+        "src/server/arena/arena-rooms.js",
+        "src/server/events/joker-and-magician/joker-event.js",
+        "src/server/game-server.js"
+      ],
+      "httpsVerifiedPaths": [
+        "public/assets/boosters/rocket/icon.png",
+        "public/assets/boosters/warheads/icons/256.webp",
+        "public/index.html",
+        "public/joker.html",
+        "public/shared/joker-wire.js",
+        "public/shared/projectile-renderer.js",
+        "public/ui/chat/player-chat.js",
+        "public/ui/events/joker-and-magician/joker.css",
+        "public/ui/events/joker-and-magician/joker.js"
+      ],
+      "postRestartPostgreSQL": true,
+      "restored": {
+        "revision": 10547132,
+        "profiles": 1779,
+        "clans": 138
+      },
+      "oldRuntimeVerifiedEntries": 2852,
+      "retainedRuntimeDirs": [
+        "20261204-arena-finish"
+      ],
+      "releaseTestSuite": {
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "passed": 2942,
+        "skipped": 0,
+        "seconds": 451.902,
+        "loadedGameFilesPercent": {
+          "lines": 96.72,
+          "branches": 92.51,
+          "functions": 94.77
+        },
+        "browserScenarios": 5
+      },
+      "latestVisualProof": [
+        "deliveries/new-year-preview/boosters-shop.png",
+        "deliveries/new-year-preview/boosters-inventory.png"
+      ]
+    },
+    "bossQueueAndFrameDelivery": {
+      "pendingArenaAdmission": {
+        "code": "125e4e74",
+        "browserVerification": "54b90d8b",
+        "browserScenarios": 5,
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "suite": {
+          "tests": 2965,
+          "pass": 2965,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0
+        },
+        "seconds": 462.114,
+        "loadedGameFilesPercent": {
+          "lines": 96.52,
+          "branches": 92.17,
+          "functions": 94.29
+        },
+        "isolatedEntryRetries": {
+          "published": {
+            "requests": 12,
+            "saves": 12,
+            "commands": 12,
+            "stages": 3,
+            "seats": 3
+          },
+          "candidate": {
+            "requests": 12,
+            "saves": 3,
+            "commands": 3,
+            "stages": 3,
+            "seats": 3
+          }
+        },
+        "sixMinuteRun": {
+          "outcome": 0,
+          "clients": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15
+          },
+          "serverAndDrivers": "one Ryzen 5 2600; disjoint cores; no concurrent full suite",
+          "receipts": 13709,
+          "duplicates": 0,
+          "returns": {
+            "results": 491,
+            "returned": 491,
+            "pending": 0,
+            "failures": 0
+          },
+          "boss": {
+            "requests": 4043,
+            "answers": 4043,
+            "pending": 0,
+            "unexpected": 0,
+            "payout": {
+              "players": 60,
+              "rooms": 4,
+              "awards": 60,
+              "gems": 226
+            },
+            "reentered": 60,
+            "successfulRocketP95Ms": 948
+          },
+          "entryProgressThroughLastSample": {
+            "entered": 549,
+            "saves": 549,
+            "overlaps": 0,
+            "cancelled": 0,
+            "httpFinished": 554,
+            "httpClosedBeforeFinish": 0,
+            "maxHttpMs": 2299.2200999999914,
+            "maxSavingMs": 1239.4918000000034,
+            "maxAdmissionMs": 1258.4193999999989
+          },
+          "ordinaryLowestHz": 11.932450067786037,
+          "bossLowestHz": 6.298016450326155,
+          "tickWorkP95MsByMinute": [
+            64.9,
+            105.8,
+            100.1,
+            89.2,
+            100.5,
+            93.0
+          ]
+        }
+      },
+      "sixMinuteQueueComparison": {
+        "control-long": {
+          "arm": "control-long",
+          "receipts": 13856,
+          "returns": 482,
+          "bossReplies": 4108,
+          "clientRocketP95Ms": 1662.975,
+          "minutes": [
+            {
+              "bossCompleted": 480,
+              "p95SelectionMs": 3538.943,
+              "waitMs": {
+                "arrival": 189941,
+                "conflict": 9721,
+                "full": 231445,
+                "policy": 25797,
+                "previousCommit": 380384
+              },
+              "skips": {
+                "conflict": 27,
+                "full": 558,
+                "policy": 170
+              },
+              "minOrdinaryHz": 12.41,
+              "minBossHz": 13.48,
+              "peakPending": 215,
+              "restagesEnd": {
+                "profile": 12,
+                "date": 0,
+                "validity": 93,
+                "journal": 0
+              },
+              "stageCalls": 435
+            },
+            {
+              "bossCompleted": 409,
+              "p95SelectionMs": 978.431,
+              "waitMs": {
+                "arrival": 84120,
+                "conflict": 3963,
+                "full": 21381,
+                "policy": 0,
+                "previousCommit": 67775
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 77,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.55,
+              "minBossHz": 11.87,
+              "peakPending": 107,
+              "restagesEnd": {
+                "profile": 28,
+                "date": 0,
+                "validity": 126,
+                "journal": 0
+              },
+              "stageCalls": 371
+            },
+            {
+              "bossCompleted": 431,
+              "p95SelectionMs": 345.855,
+              "waitMs": {
+                "arrival": 48433,
+                "conflict": 2089,
+                "full": 2730,
+                "policy": 417,
+                "previousCommit": 26737
+              },
+              "skips": {
+                "conflict": 15,
+                "full": 15,
+                "policy": 4
+              },
+              "minOrdinaryHz": 14.29,
+              "minBossHz": 13.43,
+              "peakPending": 87,
+              "restagesEnd": {
+                "profile": 43,
+                "date": 0,
+                "validity": 140,
+                "journal": 0
+              },
+              "stageCalls": 436
+            },
+            {
+              "bossCompleted": 390,
+              "p95SelectionMs": 330.495,
+              "waitMs": {
+                "arrival": 45358,
+                "conflict": 951,
+                "full": 1637,
+                "policy": 0,
+                "previousCommit": 19381
+              },
+              "skips": {
+                "conflict": 8,
+                "full": 8,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.53,
+              "minBossHz": 12.94,
+              "peakPending": 64,
+              "restagesEnd": {
+                "profile": 56,
+                "date": 0,
+                "validity": 148,
+                "journal": 0
+              },
+              "stageCalls": 409
+            },
+            {
+              "bossCompleted": 348,
+              "p95SelectionMs": 314.111,
+              "waitMs": {
+                "arrival": 39511,
+                "conflict": 1379,
+                "full": 2158,
+                "policy": 156,
+                "previousCommit": 20807
+              },
+              "skips": {
+                "conflict": 9,
+                "full": 10,
+                "policy": 2
+              },
+              "minOrdinaryHz": 13.78,
+              "minBossHz": 12.13,
+              "peakPending": 56,
+              "restagesEnd": {
+                "profile": 78,
+                "date": 0,
+                "validity": 155,
+                "journal": 0
+              },
+              "stageCalls": 409
+            },
+            {
+              "bossCompleted": 405,
+              "p95SelectionMs": 303.103,
+              "waitMs": {
+                "arrival": 44088,
+                "conflict": 1598,
+                "full": 732,
+                "policy": 251,
+                "previousCommit": 19359
+              },
+              "skips": {
+                "conflict": 11,
+                "full": 5,
+                "policy": 2
+              },
+              "minOrdinaryHz": 13.66,
+              "minBossHz": 8.14,
+              "peakPending": 48,
+              "restagesEnd": {
+                "profile": 91,
+                "date": 0,
+                "validity": 155,
+                "journal": 0
+              },
+              "stageCalls": 485
+            }
+          ],
+          "ordinaryLifeResults": 482,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 1,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 226
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4109,
+          "pendingAtClose": 1,
+          "unconfirmedReconciliation": {
+            "confirmedDuringClose": 0,
+            "committedWithoutReply": 0,
+            "noReceipt": 1
+          },
+          "seconds": 360
+        },
+        "separate-long": {
+          "arm": "separate-long",
+          "receipts": 13681,
+          "returns": 493,
+          "bossReplies": 4121,
+          "clientRocketP95Ms": 1823.743,
+          "minutes": [
+            {
+              "bossCompleted": 426,
+              "p95SelectionMs": 3190.783,
+              "waitMs": {
+                "arrival": 143125,
+                "conflict": 7635,
+                "full": 271326,
+                "policy": 1073,
+                "previousCommit": 331637
+              },
+              "skips": {
+                "conflict": 22,
+                "full": 604,
+                "policy": 6
+              },
+              "minOrdinaryHz": 12.47,
+              "minBossHz": 13.21,
+              "peakPending": 212,
+              "restagesEnd": {
+                "profile": 19,
+                "date": 0,
+                "validity": 69,
+                "journal": 0
+              },
+              "stageCalls": 437
+            },
+            {
+              "bossCompleted": 424,
+              "p95SelectionMs": 1378.303,
+              "waitMs": {
+                "arrival": 96281,
+                "conflict": 5784,
+                "full": 49389,
+                "policy": 0,
+                "previousCommit": 100302
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 134,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.76,
+              "minBossHz": 12.48,
+              "peakPending": 126,
+              "restagesEnd": {
+                "profile": 30,
+                "date": 0,
+                "validity": 105,
+                "journal": 0
+              },
+              "stageCalls": 433
+            },
+            {
+              "bossCompleted": 400,
+              "p95SelectionMs": 449.791,
+              "waitMs": {
+                "arrival": 54042,
+                "conflict": 3435,
+                "full": 3431,
+                "policy": 389,
+                "previousCommit": 30089
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 11,
+                "policy": 3
+              },
+              "minOrdinaryHz": 14.41,
+              "minBossHz": 13.75,
+              "peakPending": 58,
+              "restagesEnd": {
+                "profile": 46,
+                "date": 0,
+                "validity": 116,
+                "journal": 0
+              },
+              "stageCalls": 490
+            },
+            {
+              "bossCompleted": 371,
+              "p95SelectionMs": 562.687,
+              "waitMs": {
+                "arrival": 56894,
+                "conflict": 4245,
+                "full": 8774,
+                "policy": 0,
+                "previousCommit": 28957
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 30,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.16,
+              "minBossHz": 12.52,
+              "peakPending": 79,
+              "restagesEnd": {
+                "profile": 57,
+                "date": 0,
+                "validity": 123,
+                "journal": 0
+              },
+              "stageCalls": 433
+            },
+            {
+              "bossCompleted": 316,
+              "p95SelectionMs": 445.695,
+              "waitMs": {
+                "arrival": 49228,
+                "conflict": 2410,
+                "full": 1340,
+                "policy": 325,
+                "previousCommit": 24648
+              },
+              "skips": {
+                "conflict": 10,
+                "full": 5,
+                "policy": 3
+              },
+              "minOrdinaryHz": 13.45,
+              "minBossHz": 11.88,
+              "peakPending": 63,
+              "restagesEnd": {
+                "profile": 71,
+                "date": 0,
+                "validity": 131,
+                "journal": 0
+              },
+              "stageCalls": 440
+            },
+            {
+              "bossCompleted": 411,
+              "p95SelectionMs": 330.239,
+              "waitMs": {
+                "arrival": 45600,
+                "conflict": 3856,
+                "full": 1543,
+                "policy": 0,
+                "previousCommit": 20684
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 6,
+                "policy": 0
+              },
+              "minOrdinaryHz": 14.72,
+              "minBossHz": 9.45,
+              "peakPending": 46,
+              "restagesEnd": {
+                "profile": 81,
+                "date": 0,
+                "validity": 134,
+                "journal": 0
+              },
+              "stageCalls": 505
+            }
+          ],
+          "ordinaryLifeResults": 493,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 0,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 247
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4121,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        },
+        "control-confirm-long": {
+          "arm": "control-confirm-long",
+          "receipts": 13723,
+          "returns": 462,
+          "bossReplies": 4298,
+          "clientRocketP95Ms": 16941.055,
+          "minutes": [
+            {
+              "bossCompleted": 416,
+              "p95SelectionMs": 1284.095,
+              "waitMs": {
+                "arrival": 99146,
+                "conflict": 5043,
+                "full": 39968,
+                "policy": 1129,
+                "previousCommit": 99724
+              },
+              "skips": {
+                "conflict": 18,
+                "full": 146,
+                "policy": 6
+              },
+              "minOrdinaryHz": 12.42,
+              "minBossHz": 12.67,
+              "peakPending": 96,
+              "restagesEnd": {
+                "profile": 15,
+                "date": 0,
+                "validity": 58,
+                "journal": 0
+              },
+              "stageCalls": 416
+            },
+            {
+              "bossCompleted": 392,
+              "p95SelectionMs": 750.079,
+              "waitMs": {
+                "arrival": 63985,
+                "conflict": 5391,
+                "full": 11076,
+                "policy": 0,
+                "previousCommit": 45048
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 40,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.15,
+              "minBossHz": 12.44,
+              "peakPending": 79,
+              "restagesEnd": {
+                "profile": 24,
+                "date": 0,
+                "validity": 88,
+                "journal": 0
+              },
+              "stageCalls": 392
+            },
+            {
+              "bossCompleted": 353,
+              "p95SelectionMs": 779.775,
+              "waitMs": {
+                "arrival": 65430,
+                "conflict": 2860,
+                "full": 9701,
+                "policy": 476,
+                "previousCommit": 43334
+              },
+              "skips": {
+                "conflict": 11,
+                "full": 33,
+                "policy": 3
+              },
+              "minOrdinaryHz": 12.0,
+              "minBossHz": 11.1,
+              "peakPending": 84,
+              "restagesEnd": {
+                "profile": 43,
+                "date": 0,
+                "validity": 101,
+                "journal": 0
+              },
+              "stageCalls": 358
+            },
+            {
+              "bossCompleted": 328,
+              "p95SelectionMs": 1057.791,
+              "waitMs": {
+                "arrival": 58505,
+                "conflict": 3670,
+                "full": 13468,
+                "policy": 0,
+                "previousCommit": 31073
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 44,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.9,
+              "minBossHz": 12.26,
+              "peakPending": 97,
+              "restagesEnd": {
+                "profile": 52,
+                "date": 0,
+                "validity": 108,
+                "journal": 0
+              },
+              "stageCalls": 372
+            },
+            {
+              "bossCompleted": 257,
+              "p95SelectionMs": 701.439,
+              "waitMs": {
+                "arrival": 41989,
+                "conflict": 2971,
+                "full": 8802,
+                "policy": 0,
+                "previousCommit": 25571
+              },
+              "skips": {
+                "conflict": 12,
+                "full": 26,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.41,
+              "minBossHz": 10.6,
+              "peakPending": 90,
+              "restagesEnd": {
+                "profile": 73,
+                "date": 0,
+                "validity": 116,
+                "journal": 0
+              },
+              "stageCalls": 370
+            },
+            {
+              "bossCompleted": 396,
+              "p95SelectionMs": 20479.999,
+              "waitMs": {
+                "arrival": 765356,
+                "conflict": 40776,
+                "full": 1626836,
+                "policy": 6649,
+                "previousCommit": 1341946
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 1239,
+                "policy": 32
+              },
+              "minOrdinaryHz": 9.15,
+              "minBossHz": 4.63,
+              "peakPending": 693,
+              "restagesEnd": {
+                "profile": 79,
+                "date": 0,
+                "validity": 125,
+                "journal": 0
+              },
+              "stageCalls": 316
+            }
+          ],
+          "ordinaryLifeResults": 471,
+          "incompleteOrdinaryReturns": 9,
+          "driverExit": 1,
+          "ordinaryReturnFailureStages": {
+            "combined-entry": 9
+          },
+          "failureTimesMs": [
+            15968,
+            20190
+          ],
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 264
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4298,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        },
+        "separate-confirm-long": {
+          "arm": "separate-confirm-long",
+          "receipts": 13664,
+          "returns": 474,
+          "bossReplies": 4099,
+          "clientRocketP95Ms": 2805.759,
+          "minutes": [
+            {
+              "bossCompleted": 448,
+              "p95SelectionMs": 4575.231,
+              "waitMs": {
+                "arrival": 179509,
+                "conflict": 13835,
+                "full": 427141,
+                "policy": 20373,
+                "previousCommit": 500195
+              },
+              "skips": {
+                "conflict": 27,
+                "full": 851,
+                "policy": 125
+              },
+              "minOrdinaryHz": 10.87,
+              "minBossHz": 12.24,
+              "peakPending": 278,
+              "restagesEnd": {
+                "profile": 10,
+                "date": 0,
+                "validity": 72,
+                "journal": 0
+              },
+              "stageCalls": 403
+            },
+            {
+              "bossCompleted": 431,
+              "p95SelectionMs": 899.071,
+              "waitMs": {
+                "arrival": 97685,
+                "conflict": 5172,
+                "full": 30645,
+                "policy": 0,
+                "previousCommit": 73601
+              },
+              "skips": {
+                "conflict": 19,
+                "full": 103,
+                "policy": 0
+              },
+              "minOrdinaryHz": 11.66,
+              "minBossHz": 11.03,
+              "peakPending": 86,
+              "restagesEnd": {
+                "profile": 23,
+                "date": 0,
+                "validity": 93,
+                "journal": 0
+              },
+              "stageCalls": 380
+            },
+            {
+              "bossCompleted": 416,
+              "p95SelectionMs": 580.095,
+              "waitMs": {
+                "arrival": 64757,
+                "conflict": 3270,
+                "full": 11476,
+                "policy": 695,
+                "previousCommit": 40417
+              },
+              "skips": {
+                "conflict": 15,
+                "full": 34,
+                "policy": 4
+              },
+              "minOrdinaryHz": 13.76,
+              "minBossHz": 13.09,
+              "peakPending": 74,
+              "restagesEnd": {
+                "profile": 29,
+                "date": 0,
+                "validity": 109,
+                "journal": 0
+              },
+              "stageCalls": 462
+            },
+            {
+              "bossCompleted": 380,
+              "p95SelectionMs": 343.551,
+              "waitMs": {
+                "arrival": 51236,
+                "conflict": 2610,
+                "full": 440,
+                "policy": 0,
+                "previousCommit": 23192
+              },
+              "skips": {
+                "conflict": 10,
+                "full": 2,
+                "policy": 0
+              },
+              "minOrdinaryHz": 14.28,
+              "minBossHz": 13.79,
+              "peakPending": 53,
+              "restagesEnd": {
+                "profile": 38,
+                "date": 0,
+                "validity": 117,
+                "journal": 0
+              },
+              "stageCalls": 474
+            },
+            {
+              "bossCompleted": 339,
+              "p95SelectionMs": 593.407,
+              "waitMs": {
+                "arrival": 52183,
+                "conflict": 4342,
+                "full": 8591,
+                "policy": 514,
+                "previousCommit": 25848
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 18,
+                "policy": 3
+              },
+              "minOrdinaryHz": 13.2,
+              "minBossHz": 11.9,
+              "peakPending": 55,
+              "restagesEnd": {
+                "profile": 61,
+                "date": 0,
+                "validity": 120,
+                "journal": 0
+              },
+              "stageCalls": 440
+            },
+            {
+              "bossCompleted": 386,
+              "p95SelectionMs": 468.223,
+              "waitMs": {
+                "arrival": 61263,
+                "conflict": 6318,
+                "full": 2629,
+                "policy": 161,
+                "previousCommit": 27262
+              },
+              "skips": {
+                "conflict": 23,
+                "full": 7,
+                "policy": 1
+              },
+              "minOrdinaryHz": 12.45,
+              "minBossHz": 7.23,
+              "peakPending": 53,
+              "restagesEnd": {
+                "profile": 69,
+                "date": 0,
+                "validity": 121,
+                "journal": 0
+              },
+              "stageCalls": 429
+            }
+          ],
+          "ordinaryLifeResults": 474,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 0,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 232
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4099,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        }
+      },
+      "recoveryValidation": {
+        "revision": "1c7bce67",
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "passed": 2958,
+        "skipped": 0,
+        "targetedTests": 75,
+        "seconds": 467.402,
+        "loadedGameFilesPercent": {
+          "lines": 96.68,
+          "branches": 92.5,
+          "functions": 94.77
+        },
+        "mutation": {
+          "Killed": 17
+        },
+        "mutationScope": "copy-record.js lines 4-14",
+        "transportTrial": {
+          "method": "8 interleaved blocks, each 90 sequential real worker writes and fsyncs, byte-equal synthetic patches",
+          "bytes": [
+            478,
+            2749,
+            10325
+          ],
+          "medianBlockMedians": {
+            "clone": {
+              "roundtripMs": [
+                1.9544,
+                1.9561,
+                2.1603
+              ],
+              "encodeMs": [
+                0.1089,
+                0.1523,
+                0.2866
+              ]
+            },
+            "transfer": {
+              "roundtripMs": [
+                1.9127,
+                1.884,
+                2.111
+              ],
+              "encodeMs": [
+                0.1117,
+                0.1516,
+                0.2956
+              ]
+            }
+          }
+        },
+        "faultTest": "isolated two-subgroup candidate lost the second write; first acknowledgement and its inventory were durable, second restored on retry, duplicate returned without a second debit, target order retained",
+        "legacyArt": {
+          "obsoleteLocalPngBytes": 360996,
+          "urlsChecked": 3,
+          "bothLocalAndProduction": true,
+          "contentType": "image/webp",
+          "bytesEach": 23338
+        }
+      },
+      "previousBatchAndSelection": {
+        "executionOrder": [
+          "control-a",
+          "separate-a",
+          "separate-b",
+          "control-b"
+        ],
+        "clients": {
+          "ordinary": 60,
+          "boss": 60,
+          "lobby": 15
+        },
+        "secondsPerRun": 120,
+        "maxBatch": 32,
+        "initialWorldProfiles": 1280,
+        "host": "Ryzen 5 2600; disjoint cores on one Windows machine",
+        "environment": "local synthetic only",
+        "queueProbe": "LOAD_BOSS_CAST_TIMING=1 LOAD_BOSS_QUEUE_CAUSES=1",
+        "waitUnits": "command-milliseconds until first selection; previousCommit is an overlapping metric",
+        "candidate": "two durable commits when a selected mixed batch includes ordinary mass-prediction casts; stable subgroup first; default gift and reservation paths",
+        "runs": [
+          {
+            "arm": "control-a",
+            "receipts": 4633,
+            "returns": 170,
+            "bossReplies": 1390,
+            "clientRocketP95Ms": 2789.375,
+            "minutes": [
+              {
+                "bossCompleted": 441,
+                "p95SelectionMs": 2859.007,
+                "waitMs": {
+                  "arrival": 150582,
+                  "conflict": 7813,
+                  "full": 141878,
+                  "policy": 17393,
+                  "previousCommit": 228585
+                },
+                "skips": {
+                  "conflict": 31,
+                  "full": 410,
+                  "policy": 99
+                },
+                "minOrdinaryHz": 12.4,
+                "minBossHz": 12.58,
+                "peakPending": 185,
+                "restagesEnd": {
+                  "profile": 7,
+                  "date": 0,
+                  "validity": 67,
+                  "journal": 0
+                },
+                "stageCalls": 412
+              },
+              {
+                "bossCompleted": 404,
+                "p95SelectionMs": 967.679,
+                "waitMs": {
+                  "arrival": 80110,
+                  "conflict": 4385,
+                  "full": 21191,
+                  "policy": 0,
+                  "previousCommit": 69931
+                },
+                "skips": {
+                  "conflict": 23,
+                  "full": 72,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 12.13,
+                "minBossHz": 11.67,
+                "peakPending": 125,
+                "restagesEnd": {
+                  "profile": 25,
+                  "date": 0,
+                  "validity": 97,
+                  "journal": 0
+                },
+                "stageCalls": 381
+              }
+            ]
+          },
+          {
+            "arm": "separate-a",
+            "receipts": 4616,
+            "returns": 178,
+            "bossReplies": 1395,
+            "clientRocketP95Ms": 2291.711,
+            "minutes": [
+              {
+                "bossCompleted": 439,
+                "p95SelectionMs": 3147.775,
+                "waitMs": {
+                  "arrival": 135103,
+                  "conflict": 11938,
+                  "full": 157129,
+                  "policy": 2217,
+                  "previousCommit": 238503
+                },
+                "skips": {
+                  "conflict": 34,
+                  "full": 385,
+                  "policy": 16
+                },
+                "minOrdinaryHz": 12.9,
+                "minBossHz": 13.26,
+                "peakPending": 225,
+                "restagesEnd": {
+                  "profile": 16,
+                  "date": 0,
+                  "validity": 66,
+                  "journal": 0
+                },
+                "stageCalls": 444
+              },
+              {
+                "bossCompleted": 380,
+                "p95SelectionMs": 1165.311,
+                "waitMs": {
+                  "arrival": 87388,
+                  "conflict": 7077,
+                  "full": 38849,
+                  "policy": 0,
+                  "previousCommit": 78892
+                },
+                "skips": {
+                  "conflict": 30,
+                  "full": 106,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 11.75,
+                "minBossHz": 11.13,
+                "peakPending": 131,
+                "restagesEnd": {
+                  "profile": 24,
+                  "date": 0,
+                  "validity": 96,
+                  "journal": 0
+                },
+                "stageCalls": 388
+              }
+            ]
+          },
+          {
+            "arm": "separate-b",
+            "receipts": 4695,
+            "returns": 172,
+            "bossReplies": 1395,
+            "clientRocketP95Ms": 1832.959,
+            "minutes": [
+              {
+                "bossCompleted": 450,
+                "p95SelectionMs": 1777.663,
+                "waitMs": {
+                  "arrival": 127728,
+                  "conflict": 9340,
+                  "full": 108952,
+                  "policy": 3253,
+                  "previousCommit": 173984
+                },
+                "skips": {
+                  "conflict": 30,
+                  "full": 293,
+                  "policy": 20
+                },
+                "minOrdinaryHz": 12.4,
+                "minBossHz": 12.64,
+                "peakPending": 166,
+                "restagesEnd": {
+                  "profile": 11,
+                  "date": 0,
+                  "validity": 59,
+                  "journal": 0
+                },
+                "stageCalls": 430
+              },
+              {
+                "bossCompleted": 429,
+                "p95SelectionMs": 1297.407,
+                "waitMs": {
+                  "arrival": 101333,
+                  "conflict": 4225,
+                  "full": 36782,
+                  "policy": 0,
+                  "previousCommit": 90189
+                },
+                "skips": {
+                  "conflict": 15,
+                  "full": 102,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 13.11,
+                "minBossHz": 12.43,
+                "peakPending": 124,
+                "restagesEnd": {
+                  "profile": 23,
+                  "date": 0,
+                  "validity": 85,
+                  "journal": 0
+                },
+                "stageCalls": 447
+              }
+            ]
+          },
+          {
+            "arm": "control-b",
+            "receipts": 4682,
+            "returns": 174,
+            "bossReplies": 1386,
+            "clientRocketP95Ms": 2357.247,
+            "minutes": [
+              {
+                "bossCompleted": 450,
+                "p95SelectionMs": 2361.343,
+                "waitMs": {
+                  "arrival": 122516,
+                  "conflict": 3716,
+                  "full": 121696,
+                  "policy": 6704,
+                  "previousCommit": 193897
+                },
+                "skips": {
+                  "conflict": 14,
+                  "full": 293,
+                  "policy": 41
+                },
+                "minOrdinaryHz": 12.22,
+                "minBossHz": 12.77,
+                "peakPending": 168,
+                "restagesEnd": {
+                  "profile": 16,
+                  "date": 0,
+                  "validity": 58,
+                  "journal": 0
+                },
+                "stageCalls": 401
+              },
+              {
+                "bossCompleted": 432,
+                "p95SelectionMs": 1011.199,
+                "waitMs": {
+                  "arrival": 95922,
+                  "conflict": 2711,
+                  "full": 24081,
+                  "policy": 0,
+                  "previousCommit": 73144
+                },
+                "skips": {
+                  "conflict": 17,
+                  "full": 92,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 12.43,
+                "minBossHz": 11.86,
+                "peakPending": 85,
+                "restagesEnd": {
+                  "profile": 31,
+                  "date": 0,
+                  "validity": 98,
+                  "journal": 0
+                },
+                "stageCalls": 369
+              }
+            ]
+          }
+        ]
+      },
+      "fullTestRun": {
+        "auditRevision": "d0cf5ff8",
+        "postgresql": "17.12",
+        "node": "24.22.3",
+        "total": 2955,
+        "passed": 2955,
+        "failed": 0,
+        "skipped": 0,
+        "durationMs": 452562.0451,
+        "v8LoadedGameFilesPercent": {
+          "lines": 96.72,
+          "branches": 92.5,
+          "functions": 94.77
+        }
+      },
+      "selectionTiming": {
+        "driver": "d398af48",
+        "auditHelper": "1d1de478",
+        "runs": [
+          {
+            "maxBatchSize": 32,
+            "durationSeconds": 120,
+            "receipts": 4702,
+            "bossReplies": 1397,
+            "returns": 178,
+            "rocketClientP95Ms": 1940.479,
+            "minutes": [
+              {
+                "completed": 472,
+                "p95Ms": {
+                  "beforeSelection": 2081.791,
+                  "selectionToPrepare": 12.255,
+                  "afterFirstPrepare": 363.263,
+                  "wait": 2085.887,
+                  "total": 2242.559
+                },
+                "retried": 78,
+                "peakPending": 170,
+                "minOrdinaryHz": 11.6,
+                "minBossHz": 11.79
+              },
+              {
+                "completed": 427,
+                "p95Ms": {
+                  "beforeSelection": 671.743,
+                  "selectionToPrepare": 7.195,
+                  "afterFirstPrepare": 342.271,
+                  "wait": 677.375,
+                  "total": 831.999
+                },
+                "retried": 51,
+                "peakPending": 80,
+                "minOrdinaryHz": 13.24,
+                "minBossHz": 12.56
+              }
+            ]
+          },
+          {
+            "maxBatchSize": 16,
+            "durationSeconds": 120,
+            "receipts": 4570,
+            "bossReplies": 1365,
+            "returns": 141,
+            "rocketClientP95Ms": 5783.551,
+            "minutes": [
+              {
+                "completed": 411,
+                "p95Ms": {
+                  "beforeSelection": 5283.839,
+                  "selectionToPrepare": 5.875,
+                  "afterFirstPrepare": 506.623,
+                  "wait": 5283.839,
+                  "total": 5566.463
+                },
+                "retried": 59,
+                "peakPending": 301,
+                "minOrdinaryHz": 10.65,
+                "minBossHz": 12.02
+              },
+              {
+                "completed": 434,
+                "p95Ms": {
+                  "beforeSelection": 5718.015,
+                  "selectionToPrepare": 6.239,
+                  "afterFirstPrepare": 280.831,
+                  "wait": 5722.111,
+                  "total": 5799.935
+                },
+                "retried": 41,
+                "peakPending": 280,
+                "minOrdinaryHz": 10.75,
+                "minBossHz": 11.27
+              }
+            ]
+          }
+        ]
+      },
+      "sourceServer": "387a8202",
+      "production": "50a8c075",
+      "environment": "Windows, Ryzen 5 2600, 3 physical cores server and 3 generators on same host; 60 ordinary, 60 boss, 15 lobby; no production traffic",
+      "benchmarkOnly": true,
+      "partReplay": {
+        "groupCopy": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 364.83, "candidate": 334.83},
+            "broadcastMs": {"control": 2053.11, "candidate": 2217.95}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 420.35, "candidate": 371.94},
+            "broadcastMs": {"control": 2571.65, "candidate": 2484.73}
+          }
+        ],
+        "lookup": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 360.65, "candidate": 355.29}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 432.15, "candidate": 415.36}
+          }
+        ],
+        "both": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 358.15, "candidate": 327.32}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 415.38, "candidate": 370.99}
+          }
+        ]
+      },
+      "bossWrite": {
+        "standard": {
+          "minutes": [
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.81,
+              "slowestOrdinaryRoomHz": 12.72,
+              "slowestOrdinaryClientHz": 12.28,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.62,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 77.9,
+              "serverRssMiB": 577.46,
+              "ordinaryMbps": 15.82,
+              "bossMbps": 13.83,
+              "maxPending": 203,
+              "restagesCumulative": {"profile": 12, "date": 0, "validity": 75, "journal": 0}
+            },
+            {
+              "ordinaryConnected": 59,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.89,
+              "slowestOrdinaryRoomHz": 11.84,
+              "slowestOrdinaryClientHz": 11.04,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.05,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 106.94,
+              "serverRssMiB": 615.18,
+              "ordinaryMbps": 15.41,
+              "bossMbps": 11.78,
+              "maxPending": 341,
+              "restagesCumulative": {"profile": 23, "date": 0, "validity": 121, "journal": 0}
+            }
+          ],
+          "returns": 175,
+          "receiptsVerified": 4655,
+          "bossRequests": 1400,
+          "bossReplies": 1400,
+          "bossRejected": 276
+        },
+        "adapter": {
+          "minutes": [
+            {
+              "ordinaryConnected": 54,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.94,
+              "slowestOrdinaryRoomHz": 11.82,
+              "slowestOrdinaryClientHz": 11.19,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.07,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 75.09,
+              "serverRssMiB": 589.25,
+              "ordinaryMbps": 14.22,
+              "bossMbps": 13.1,
+              "maxPending": 429,
+              "restagesCumulative": {"profile": 9, "date": 0, "validity": 68, "journal": 0}
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.46,
+              "slowestOrdinaryRoomHz": 12.33,
+              "slowestOrdinaryClientHz": 11.51,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.76,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 81.06,
+              "serverRssMiB": 638.8,
+              "ordinaryMbps": 16.29,
+              "bossMbps": 13.93,
+              "maxPending": 410,
+              "restagesCumulative": {"profile": 19, "date": 0, "validity": 99, "journal": 0}
+            }
+          ],
+          "returns": 174,
+          "receiptsVerified": 4607,
+          "bossRequests": 1407,
+          "bossReplies": 1407,
+          "bossRejected": 248
+        }
+      },
+      "bossQueue": {
+        "defaultA": {
+          "minutes": [
+            {
+              "ordinaryConnected": 56,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.87,
+              "slowestOrdinaryRoomHz": 12.83,
+              "slowestOrdinaryClientHz": 12.31,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.46,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 89.88,
+              "serverRssMiB": 605.61,
+              "ordinaryMbps": 15.21,
+              "bossMbps": 13.88,
+              "maxPending": 161,
+              "restagesCumulative": {"profile": 13, "date": 0, "validity": 50, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 449, "p50Ms": 264.191, "p95Ms": 2314.239, "maxMs": 3268.607},
+                  "wait": {"count": 449, "p50Ms": 159.359, "p95Ms": 2189.311, "maxMs": 2764.799},
+                  "afterFirstPrepare": {"count": 449, "p50Ms": 70.847, "p95Ms": 624.127, "maxMs": 945.663},
+                  "retried": 54,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 98, "p50Ms": 302.335, "p95Ms": 2701.311, "maxMs": 3145.727},
+                  "wait": {"count": 98, "p50Ms": 180.223, "p95Ms": 2555.903, "maxMs": 3051.519},
+                  "afterFirstPrepare": {"count": 98, "p50Ms": 72.319, "p95Ms": 623.103, "maxMs": 952.831},
+                  "retried": 20,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.66,
+              "slowestOrdinaryRoomHz": 12.64,
+              "slowestOrdinaryClientHz": 12.48,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.68,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 85.21,
+              "serverRssMiB": 625.94,
+              "ordinaryMbps": 15.31,
+              "bossMbps": 12.94,
+              "maxPending": 78,
+              "restagesCumulative": {"profile": 32, "date": 0, "validity": 75, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 443, "p50Ms": 251.135, "p95Ms": 769.023, "maxMs": 1255.423},
+                  "wait": {"count": 443, "p50Ms": 147.839, "p95Ms": 609.279, "maxMs": 1160.191},
+                  "afterFirstPrepare": {"count": 443, "p50Ms": 77.439, "p95Ms": 301.311, "maxMs": 632.319},
+                  "retried": 48,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 125, "p50Ms": 229.887, "p95Ms": 769.535, "maxMs": 1147.903},
+                  "wait": {"count": 125, "p50Ms": 141.823, "p95Ms": 524.031, "maxMs": 1015.807},
+                  "afterFirstPrepare": {"count": 125, "p50Ms": 75.583, "p95Ms": 313.087, "maxMs": 635.903},
+                  "retried": 14,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 167,
+          "receiptsVerified": 4740,
+          "bossRequests": 1392,
+          "bossReplies": 1392,
+          "bossRejected": 225,
+          "bossClientLatencyMs": {
+            "joker:rocket.accepted": {"count": 897, "p50Ms": 322.047, "p95Ms": 1978.367, "maxMs": 3330.047},
+            "joker:chat.accepted": {"count": 270, "p50Ms": 232.703, "p95Ms": 582.143, "maxMs": 1331.199},
+            "joker:rocket.failed": {"count": 225, "p50Ms": 304.127, "p95Ms": 2385.919, "maxMs": 3149.823}
+          }
+        },
+        "fairRetries": {
+          "minutes": [
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.15,
+              "slowestOrdinaryRoomHz": 11.01,
+              "slowestOrdinaryClientHz": 10.48,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.29,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 97.05,
+              "serverRssMiB": 561.38,
+              "ordinaryMbps": 14.2,
+              "bossMbps": 12.9,
+              "maxPending": 379,
+              "restagesCumulative": {"profile": 0, "date": 0, "validity": 48, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 438, "p50Ms": 169.215, "p95Ms": 7389.183, "maxMs": 9183.231},
+                  "wait": {"count": 438, "p50Ms": 86.975, "p95Ms": 7065.599, "maxMs": 9068.543},
+                  "afterFirstPrepare": {"count": 438, "p50Ms": 71.231, "p95Ms": 219.775, "maxMs": 801.791},
+                  "retried": 74,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 103, "p50Ms": 208.127, "p95Ms": 8790.015, "maxMs": 9625.599},
+                  "wait": {"count": 103, "p50Ms": 125.887, "p95Ms": 7544.831, "maxMs": 8790.015},
+                  "afterFirstPrepare": {"count": 103, "p50Ms": 80.127, "p95Ms": 327.679, "maxMs": 5001.215},
+                  "retried": 22,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.51,
+              "slowestOrdinaryRoomHz": 12.46,
+              "slowestOrdinaryClientHz": 12.1,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.32,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 90.15,
+              "serverRssMiB": 627.91,
+              "ordinaryMbps": 15.37,
+              "bossMbps": 12.17,
+              "maxPending": 147,
+              "restagesCumulative": {"profile": 1, "date": 0, "validity": 78, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 415, "p50Ms": 150.527, "p95Ms": 1115.135, "maxMs": 12345.343},
+                  "wait": {"count": 415, "p50Ms": 77.119, "p95Ms": 947.199, "maxMs": 12287.999},
+                  "afterFirstPrepare": {"count": 415, "p50Ms": 70.335, "p95Ms": 158.591, "maxMs": 6950.911},
+                  "retried": 34,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 164, "p50Ms": 155.135, "p95Ms": 1723.391, "maxMs": 26804.223},
+                  "wait": {"count": 164, "p50Ms": 86.335, "p95Ms": 1301.503, "maxMs": 23576.575},
+                  "afterFirstPrepare": {"count": 164, "p50Ms": 72.191, "p95Ms": 205.951, "maxMs": 21004.287},
+                  "retried": 20,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 163,
+          "receiptsVerified": 4559,
+          "bossRequests": 1394,
+          "bossReplies": 1394,
+          "bossRejected": 268,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 271, "p50Ms": 253.567, "p95Ms": 2578.431, "maxMs": 6221.823},
+            "joker:rocket.accepted": {"count": 855, "p50Ms": 220.159, "p95Ms": 6254.591, "maxMs": 12378.111},
+            "joker:rocket.failed": {"count": 268, "p50Ms": 240.255, "p95Ms": 7491.583, "maxMs": 29360.127}
+          }
+        },
+        "defaultB": {
+          "minutes": [
+            {
+              "ordinaryConnected": 56,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.01,
+              "slowestOrdinaryRoomHz": 12.98,
+              "slowestOrdinaryClientHz": 12.64,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.8,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 81.05,
+              "serverRssMiB": 621.42,
+              "ordinaryMbps": 15.64,
+              "bossMbps": 13.76,
+              "maxPending": 92,
+              "restagesCumulative": {"profile": 15, "date": 0, "validity": 23, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 453, "p50Ms": 190.335, "p95Ms": 931.327, "maxMs": 1711.103},
+                  "wait": {"count": 453, "p50Ms": 116.927, "p95Ms": 825.855, "maxMs": 1626.111},
+                  "afterFirstPrepare": {"count": 453, "p50Ms": 70.527, "p95Ms": 286.463, "maxMs": 461.823},
+                  "retried": 39,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 99, "p50Ms": 203.391, "p95Ms": 1009.151, "maxMs": 1546.239},
+                  "wait": {"count": 99, "p50Ms": 120.127, "p95Ms": 903.167, "maxMs": 1441.791},
+                  "afterFirstPrepare": {"count": 99, "p50Ms": 74.047, "p95Ms": 356.863, "maxMs": 461.311},
+                  "retried": 9,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 59,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.58,
+              "slowestOrdinaryRoomHz": 12.51,
+              "slowestOrdinaryClientHz": 11.99,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.66,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 78.84,
+              "serverRssMiB": 628.09,
+              "ordinaryMbps": 13.68,
+              "bossMbps": 13.58,
+              "maxPending": 196,
+              "restagesCumulative": {"profile": 28, "date": 0, "validity": 57, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 434, "p50Ms": 231.295, "p95Ms": 1840.127, "maxMs": 3837.951},
+                  "wait": {"count": 434, "p50Ms": 139.519, "p95Ms": 1757.183, "maxMs": 3760.127},
+                  "afterFirstPrepare": {"count": 434, "p50Ms": 76.415, "p95Ms": 238.335, "maxMs": 497.919},
+                  "retried": 36,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 118, "p50Ms": 215.039, "p95Ms": 2414.591, "maxMs": 3766.271},
+                  "wait": {"count": 118, "p50Ms": 133.119, "p95Ms": 2334.719, "maxMs": 3688.447},
+                  "afterFirstPrepare": {"count": 118, "p50Ms": 76.863, "p95Ms": 213.887, "maxMs": 535.551},
+                  "retried": 10,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 187,
+          "receiptsVerified": 4715,
+          "bossRequests": 1379,
+          "bossReplies": 1379,
+          "bossRejected": 218,
+          "bossClientLatencyMs": {
+            "joker:rocket.accepted": {"count": 891, "p50Ms": 269.567, "p95Ms": 1239.039, "maxMs": 3907.583},
+            "joker:chat.accepted": {"count": 270, "p50Ms": 228.479, "p95Ms": 543.231, "maxMs": 1332.223},
+            "joker:rocket.failed": {"count": 218, "p50Ms": 271.871, "p95Ms": 1220.607, "maxMs": 3796.991}
+          }
+        },
+        "batch16": {
+          "minutes": [
+            {
+              "ordinaryConnected": 57,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.4,
+              "slowestOrdinaryRoomHz": 13.29,
+              "slowestOrdinaryClientHz": 12.67,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 13.29,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 71.19,
+              "serverRssMiB": 591.38,
+              "ordinaryMbps": 16.3,
+              "bossMbps": 14.14,
+              "maxPending": 125,
+              "restagesCumulative": {"profile": 14, "date": 0, "validity": 48, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 450, "p50Ms": 460.031, "p95Ms": 1815.551, "maxMs": 2314.239},
+                  "wait": {"count": 450, "p50Ms": 323.327, "p95Ms": 1670.143, "maxMs": 2027.519},
+                  "afterFirstPrepare": {"count": 450, "p50Ms": 67.263, "p95Ms": 303.359, "maxMs": 703.999},
+                  "retried": 72,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 115, "p50Ms": 568.319, "p95Ms": 1880.063, "maxMs": 2330.623},
+                  "wait": {"count": 115, "p50Ms": 369.663, "p95Ms": 1805.311, "maxMs": 1977.343},
+                  "afterFirstPrepare": {"count": 115, "p50Ms": 68.799, "p95Ms": 373.759, "maxMs": 712.191},
+                  "retried": 19,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 58,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.16,
+              "slowestOrdinaryRoomHz": 13.15,
+              "slowestOrdinaryClientHz": 12.99,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.31,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 80.47,
+              "serverRssMiB": 647.09,
+              "ordinaryMbps": 15.1,
+              "bossMbps": 13.21,
+              "maxPending": 92,
+              "restagesCumulative": {"profile": 30, "date": 0, "validity": 74, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 412, "p50Ms": 276.479, "p95Ms": 1042.943, "maxMs": 1593.343},
+                  "wait": {"count": 412, "p50Ms": 186.495, "p95Ms": 958.463, "maxMs": 1525.759},
+                  "afterFirstPrepare": {"count": 412, "p50Ms": 71.231, "p95Ms": 252.543, "maxMs": 791.551},
+                  "retried": 32,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 155, "p50Ms": 263.679, "p95Ms": 1078.271, "maxMs": 1603.583},
+                  "wait": {"count": 155, "p50Ms": 168.959, "p95Ms": 1004.031, "maxMs": 1532.927},
+                  "afterFirstPrepare": {"count": 155, "p50Ms": 67.583, "p95Ms": 251.391, "maxMs": 791.551},
+                  "retried": 12,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 181,
+          "receiptsVerified": 4659,
+          "bossRequests": 1408,
+          "bossReplies": 1408,
+          "bossRejected": 271,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 270, "p50Ms": 215.039, "p95Ms": 435.455, "maxMs": 722.943},
+            "joker:rocket.accepted": {"count": 867, "p50Ms": 396.031, "p95Ms": 1676.287, "maxMs": 2402.303},
+            "joker:rocket.failed": {"count": 271, "p50Ms": 397.311, "p95Ms": 1642.495, "maxMs": 2404.351}
+          }
+        },
+        "batch64": {
+          "minutes": [
+            {
+              "ordinaryConnected": 58,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.16,
+              "slowestOrdinaryRoomHz": 13.14,
+              "slowestOrdinaryClientHz": 12.71,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.92,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 89.14,
+              "serverRssMiB": 573.18,
+              "ordinaryMbps": 15.43,
+              "bossMbps": 14.16,
+              "maxPending": 166,
+              "restagesCumulative": {"profile": 16, "date": 0, "validity": 76, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 463, "p50Ms": 281.855, "p95Ms": 2414.591, "maxMs": 3366.911},
+                  "wait": {"count": 463, "p50Ms": 157.695, "p95Ms": 2199.551, "maxMs": 3035.135},
+                  "afterFirstPrepare": {"count": 463, "p50Ms": 78.399, "p95Ms": 540.671, "maxMs": 1467.391},
+                  "retried": 111,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 117, "p50Ms": 412.415, "p95Ms": 2441.215, "maxMs": 3969.023},
+                  "wait": {"count": 117, "p50Ms": 234.751, "p95Ms": 1760.255, "maxMs": 3756.031},
+                  "afterFirstPrepare": {"count": 117, "p50Ms": 75.967, "p95Ms": 991.231, "maxMs": 1626.111},
+                  "retried": 31,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.3,
+              "slowestOrdinaryRoomHz": 13.25,
+              "slowestOrdinaryClientHz": 12.82,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.32,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 85.09,
+              "serverRssMiB": 634.07,
+              "ordinaryMbps": 15.17,
+              "bossMbps": 13.3,
+              "maxPending": 103,
+              "restagesCumulative": {"profile": 30, "date": 0, "validity": 122, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 416, "p50Ms": 221.567, "p95Ms": 1473.535, "maxMs": 2613.247},
+                  "wait": {"count": 416, "p50Ms": 135.295, "p95Ms": 1238.015, "maxMs": 2533.375},
+                  "afterFirstPrepare": {"count": 416, "p50Ms": 74.943, "p95Ms": 446.719, "maxMs": 626.687},
+                  "retried": 62,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 150, "p50Ms": 224.127, "p95Ms": 1134.591, "maxMs": 2177.023},
+                  "wait": {"count": 150, "p50Ms": 132.735, "p95Ms": 852.479, "maxMs": 2103.295},
+                  "afterFirstPrepare": {"count": 150, "p50Ms": 73.663, "p95Ms": 446.719, "maxMs": 625.663},
+                  "retried": 19,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 175,
+          "receiptsVerified": 4737,
+          "bossRequests": 1418,
+          "bossReplies": 1418,
+          "bossRejected": 268,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 271, "p50Ms": 220.543, "p95Ms": 490.751, "maxMs": 865.791},
+            "joker:rocket.accepted": {"count": 879, "p50Ms": 314.879, "p95Ms": 2129.919, "maxMs": 3459.071},
+            "joker:rocket.failed": {"count": 268, "p50Ms": 320.511, "p95Ms": 1945.599, "maxMs": 4040.703}
+          }
+        }
+      },
+      "schemaReplay": [
+        {
+          "deliverySha256": "974a468c35a3555401b534ac8890d44c91d08257fccd2cfab5fb83ff3ae90cb8",
+          "packets": 8168,
+          "medianMs": {"control": 2054.19, "candidate": 2089.21}
+        },
+        {
+          "deliverySha256": "33e8d48c1b4779bc4d006fd8b95c9f80e5b90a4f6b2c531406933666783895fe",
+          "packets": 8168,
+          "medianMs": {"control": 2141.36, "candidate": 2117.38}
+        }
+      ],
+      "v8MixedBossSamples": {
+        "allMainThread": 72308,
+        "withBossFrame": 10411,
+        "sendChildWebSocket": 3016,
+        "sendChildView": 526,
+        "sendChildPack": 299,
+        "sendChildUpdates": 251,
+        "scope": "Earlier mixed run with 60 boss peers. Counts include descendants and are not wall time."
+      },
+      "protocolDelivery": [
+        {
+          "inputSha256": "ba681094776fa2daa9351adcf60617c91b346c7908d43668c94adaf9a2654cdb",
+          "deliverySha256": "516038fbe16eefdd133732ee307064296f0608ab4776746d89a196058ed426fa",
+          "packets": 4084,
+          "bytesByProtocol": {"sferorumiya-state-v19": 22995980, "sferorumiya-state-v18": 24593727}
+        },
+        {
+          "inputSha256": "9b7803bea5e6d8edced2b6ffe08ddb784d49cc5f6c8e539466c4d894e4b5a57c",
+          "deliverySha256": "3b220685fb7122b186708c0c194ccb4c334416423944eca69d28aacf0668d0e3",
+          "packets": 4084,
+          "bytesByProtocol": {"sferorumiya-state-v18": 26715591, "sferorumiya-state-v19": 25388126}
+        }
+      ]
+    },
+    "ordinaryEventRows": {
+      "runtime": "a50b5c73",
+      "mixedWorkerTest": "e1574dfc",
+      "productionAtTest": "50a8c075",
+      "scene": "35 players, 120 ticks in each of two separately simulated ordinary room traces, independent peer ACKs and cameras; alternating orders ABBA and BAAB",
+      "wire": "v18-v19, no WebSocket deflate. Complete JSON-decoded packet stream hashes match at every replay.",
+      "replay": [
+        {
+          "identical": true,
+          "comparison": "decoded",
+          "results": [
+            {
+              "name": "after",
+              "protocol": "sferorumiya-state-v19",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1235.294499999994,
+              "decodeMs": 1363.5250999999985,
+              "p95": 18.885599999999613,
+              "bytes": 22995980,
+              "packets": 4084,
+              "hash": "a9d4e3a47d1244ec2be6f0f7c6a2be86f0a7272eb41b620e62f570d2f151a3a7"
+            },
+            {
+              "name": "before",
+              "protocol": "sferorumiya-state-v18",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1138.898600000006,
+              "decodeMs": 1406.124100000039,
+              "p95": 17.40140000000065,
+              "bytes": 24593727,
+              "packets": 4084,
+              "hash": "a9d4e3a47d1244ec2be6f0f7c6a2be86f0a7272eb41b620e62f570d2f151a3a7"
+            },
+            {
+              "name": "before",
+              "protocol": "sferorumiya-state-v18",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1171.8374000000204,
+              "decodeMs": 1402.7113000001045,
+              "p95": 17.40560000000005,
+              "bytes": 24593727,
+              "packets": 4084,
+              "hash": "a9d4e3a47d1244ec2be6f0f7c6a2be86f0a7272eb41b620e62f570d2f151a3a7"
+            },
+            {
+              "name": "after",
+              "protocol": "sferorumiya-state-v19",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 960.0274999999965,
+              "decodeMs": 1308.6895999999215,
+              "p95": 11.8054000000011,
+              "bytes": 22995980,
+              "packets": 4084,
+              "hash": "a9d4e3a47d1244ec2be6f0f7c6a2be86f0a7272eb41b620e62f570d2f151a3a7"
+            }
+          ]
+        },
+        {
+          "identical": true,
+          "comparison": "decoded",
+          "results": [
+            {
+              "name": "before",
+              "protocol": "sferorumiya-state-v18",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1087.3495000000005,
+              "decodeMs": 1450.6304999999968,
+              "p95": 15.472400000000107,
+              "bytes": 26715591,
+              "packets": 4084,
+              "hash": "5aa7f4e2c1372371e59e6f124eb194c2962059dc955e395a38a06365204767b7"
+            },
+            {
+              "name": "after",
+              "protocol": "sferorumiya-state-v19",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1058.0610000000097,
+              "decodeMs": 1534.0382999999129,
+              "p95": 15.513500000000931,
+              "bytes": 25388126,
+              "packets": 4084,
+              "hash": "5aa7f4e2c1372371e59e6f124eb194c2962059dc955e395a38a06365204767b7"
+            },
+            {
+              "name": "after",
+              "protocol": "sferorumiya-state-v19",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 1010.6392999999935,
+              "decodeMs": 1508.0026000000125,
+              "p95": 18.243900000001304,
+              "bytes": 25388126,
+              "packets": 4084,
+              "hash": "5aa7f4e2c1372371e59e6f124eb194c2962059dc955e395a38a06365204767b7"
+            },
+            {
+              "name": "before",
+              "protocol": "sferorumiya-state-v18",
+              "rooms": 1,
+              "players": 35,
+              "frames": 120,
+              "ms": 947.0501000000077,
+              "decodeMs": 1316.91140000023,
+              "p95": 12.745200000001205,
+              "bytes": 26715591,
+              "packets": 4084,
+              "hash": "5aa7f4e2c1372371e59e6f124eb194c2962059dc955e395a38a06365204767b7"
+            }
+          ]
+        }
+      ],
+      "browserDecoder": {
+        "chromium": {
+          "packets": 360,
+          "events": 2493,
+          "identical": true,
+          "msPerPacket": {
+            "old": [
+              0.16300000000331136,
+              0.1787222222238779,
+              0.2062222222238779,
+              0.15833333333333333
+            ],
+            "next": [
+              0.14661111110614405,
+              0.1475,
+              0.2087222222238779,
+              0.15
+            ]
+          }
+        },
+        "firefox": {
+          "packets": 360,
+          "events": 2493,
+          "identical": true,
+          "msPerPacket": {
+            "old": [
+              0.29055555555555557,
+              0.19055555555555556,
+              0.18444444444444444,
+              0.1827777777777778
+            ],
+            "next": [
+              0.22833333333333333,
+              0.18944444444444444,
+              0.19,
+              0.19166666666666668
+            ]
+          }
+        },
+        "webkit": {
+          "packets": 360,
+          "events": 2493,
+          "identical": true,
+          "msPerPacket": {
+            "old": [
+              0.14777777777777779,
+              0.135,
+              0.13722222222222222,
+              0.1388888888888889
+            ],
+            "next": [
+              0.13277777777777777,
+              0.14444444444444443,
+              0.1388888888888889,
+              0.13333333333333333
+            ]
+          }
+        }
+      },
+      "browserEntry": [
+        {
+          "engine": "chromium",
+          "mobile": false,
+          "states": 202,
+          "rows": 202,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 78,
+          "groupedPackets": 170,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "chromium",
+          "mobile": true,
+          "states": 202,
+          "rows": 202,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 170,
+          "groupedPackets": 170,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "firefox",
+          "mobile": false,
+          "states": 51,
+          "rows": 51,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 19,
+          "groupedPackets": 19,
+          "orderedPackets": 2,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 2,
+          "pageErrors": []
+        },
+        {
+          "engine": "firefox",
+          "mobile": true,
+          "states": 50,
+          "rows": 50,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 18,
+          "groupedPackets": 18,
+          "orderedPackets": 2,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "webkit",
+          "mobile": false,
+          "states": 203,
+          "rows": 203,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 171,
+          "groupedPackets": 170,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "webkit",
+          "mobile": true,
+          "states": 200,
+          "rows": 200,
+          "protocol": "sferorumiya-state-v19",
+          "errors": [],
+          "timerPackets": 168,
+          "groupedPackets": 167,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        }
+      ],
+      "mixedScope": "Windows local process, six ordinary rooms of 10 plus four boss rooms of 15 and 15 lobby participants; driver and server on disjoint three-core sets on one Ryzen 5 2600; two one-minute samples for each case. Driver does not render.",
+      "mixed": {
+        "initial18a": {
+          "minutes": [
+            {
+              "ordinaryHz": 13.754623667496853,
+              "bossMinHz": 13.44538860914189,
+              "ordinaryP99": 213.53699999999662,
+              "bossP99": 204.08610000000044,
+              "ordinaryMbps": 15.866393916607105,
+              "bossMbps": 14.581114496461034,
+              "rssMiB": 589.40625,
+              "cpu": 126.6373322188902
+            },
+            {
+              "ordinaryHz": 14.606575486779578,
+              "bossMinHz": 13.653590380686344,
+              "ordinaryP99": 157.6083000000217,
+              "bossP99": 162.4088000000047,
+              "ordinaryMbps": 15.691933589731493,
+              "bossMbps": 13.303301964889714,
+              "rssMiB": 621.1484375,
+              "cpu": 119.14198236529144
+            }
+          ],
+          "receipts": 4729,
+          "restored": 4729,
+          "returns": 183,
+          "settled": 183,
+          "entryErrors": 0,
+          "bossRequests": 1381,
+          "bossReplies": 1381,
+          "boosterP95": 650.4326999999903,
+          "tickWorkP95Ms": 69.45410000000265,
+          "inputs": {
+            "split": 502,
+            "feed": 4595
+          },
+          "ordinaryBoosters": 1593
+        },
+        "initial19": {
+          "minutes": [
+            {
+              "ordinaryHz": 14.03830861091182,
+              "bossMinHz": 13.715745153272211,
+              "ordinaryP99": 244.1027000000031,
+              "bossP99": 232.8926000000065,
+              "ordinaryMbps": 16.616255718756307,
+              "bossMbps": 13.929051642567353,
+              "rssMiB": 609.49609375,
+              "cpu": 125.3883276858202
+            },
+            {
+              "ordinaryHz": 13.965029393210472,
+              "bossMinHz": 13.00181240117284,
+              "ordinaryP99": 173.28710000000137,
+              "bossP99": 208.36879999999655,
+              "ordinaryMbps": 16.28431648336759,
+              "bossMbps": 13.624336365302431,
+              "rssMiB": 615.53125,
+              "cpu": 119.67582194424342
+            }
+          ],
+          "receipts": 4695,
+          "restored": 4695,
+          "returns": 177,
+          "settled": 177,
+          "entryErrors": 0,
+          "bossRequests": 1402,
+          "bossReplies": 1402,
+          "boosterP95": 1088.0144,
+          "tickWorkP95Ms": 78.59159999999974,
+          "inputs": {
+            "split": 528,
+            "feed": 4564
+          },
+          "ordinaryBoosters": 1573
+        },
+        "initial18b": {
+          "minutes": [
+            {
+              "ordinaryHz": 12.016467876263453,
+              "bossMinHz": 11.794921980982998,
+              "ordinaryP99": 224.60490000000573,
+              "bossP99": 257.5907999999981,
+              "ordinaryMbps": 15.390540064351931,
+              "bossMbps": 13.472252482159956,
+              "rssMiB": 619.4453125,
+              "cpu": 124.4782845591836
+            },
+            {
+              "ordinaryHz": 12.012890462802192,
+              "bossMinHz": 11.119196116140248,
+              "ordinaryP99": 212.4244999999937,
+              "bossP99": 264.83739999998943,
+              "ordinaryMbps": 14.51024378049864,
+              "bossMbps": 11.964438091899382,
+              "rssMiB": 640.890625,
+              "cpu": 116.62991198434864
+            }
+          ],
+          "receipts": 4682,
+          "restored": 4682,
+          "returns": 167,
+          "settled": 167,
+          "entryErrors": 0,
+          "bossRequests": 1403,
+          "bossReplies": 1403,
+          "boosterP95": 1347.115300000005,
+          "tickWorkP95Ms": 96.18709999999555,
+          "inputs": {
+            "split": 514,
+            "feed": 4584
+          },
+          "ordinaryBoosters": 1600
+        },
+        "final19": {
+          "minutes": [
+            {
+              "ordinaryHz": 12.863997420888403,
+              "bossMinHz": 12.68299110575744,
+              "ordinaryP99": 209.81660000000556,
+              "bossP99": 227.83069999999861,
+              "ordinaryMbps": 15.99395200363969,
+              "bossMbps": 13.767484266020542,
+              "rssMiB": 614.10546875,
+              "cpu": 130.718507196545
+            },
+            {
+              "ordinaryHz": 12.367421432021496,
+              "bossMinHz": 11.413333898703536,
+              "ordinaryP99": 177.24139999999898,
+              "bossP99": 192.16710000000603,
+              "ordinaryMbps": 14.816849588591761,
+              "bossMbps": 12.881816313790772,
+              "rssMiB": 663.36328125,
+              "cpu": 120.36483823769656
+            }
+          ],
+          "receipts": 4708,
+          "restored": 4708,
+          "returns": 182,
+          "settled": 182,
+          "entryErrors": 0,
+          "bossRequests": 1395,
+          "bossReplies": 1395,
+          "boosterP95": 2243.5260000000126,
+          "tickWorkP95Ms": 87.84590000000026,
+          "inputs": {
+            "split": 522,
+            "feed": 4562
+          },
+          "ordinaryBoosters": 1581
+        },
+        "final18": {
+          "minutes": [
+            {
+              "ordinaryHz": 13.06841334260807,
+              "bossMinHz": 12.8727403631884,
+              "ordinaryP99": 392.14429999999993,
+              "bossP99": 316.76639999999315,
+              "ordinaryMbps": 15.738324422698359,
+              "bossMbps": 14.292929207272332,
+              "rssMiB": 563.03515625,
+              "cpu": 120.77273599765803
+            },
+            {
+              "ordinaryHz": 13.386544813069447,
+              "bossMinHz": 12.537964248623494,
+              "ordinaryP99": 177.65439999999944,
+              "bossP99": 194.21349999999802,
+              "ordinaryMbps": 15.449831146265575,
+              "bossMbps": 13.191703406321544,
+              "rssMiB": 631.27734375,
+              "cpu": 119.75401998686701
+            }
+          ],
+          "receipts": 4689,
+          "restored": 4689,
+          "returns": 172,
+          "settled": 172,
+          "entryErrors": 0,
+          "bossRequests": 1408,
+          "bossReplies": 1408,
+          "boosterP95": 1020.9198000000033,
+          "tickWorkP95Ms": 81.3017000000109,
+          "inputs": {
+            "split": 512,
+            "feed": 4578
+          },
+          "ordinaryBoosters": 1568
+        }
+      },
+      "followup": [
+        {
+          "capture": "event-v19-capture-01.json",
+          "packets": 4200,
+          "bytes": 23292529,
+          "shieldSavedBytes": 214102,
+          "shieldRows": 1088,
+          "nestedSavedBytes": 318150,
+          "impacts": 4445
+        },
+        {
+          "capture": "event-v19-capture-02.json",
+          "packets": 4200,
+          "bytes": 25696731,
+          "shieldSavedBytes": 234500,
+          "shieldRows": 1190,
+          "nestedSavedBytes": 338730,
+          "impacts": 4690
+        }
+      ],
+      "full": {
+        "tests": 2953,
+        "pass": 2953,
+        "fail": 0,
+        "skipped": 0,
+        "cancelled": 0,
+        "duration_ms": 490773.3061,
+        "coveragePercent": {
+          "lines": 96.72,
+          "branches": 92.5,
+          "functions": 94.76
+        }
+      },
+      "activeGameMetrics": {
+        "atUTC": "2026-12-04T15:33:59Z",
+        "available": 1,
+        "oomKills1h": 0,
+        "hostOutboundMbps5m": 2.099823
+      },
+      "eventGuardMutation": {
+        "scope": "arena-wire.js:53-59",
+        "before": {
+          "Killed": 27,
+          "Survived": 1,
+          "Timeout": 1
+        },
+        "after": {
+          "Killed": 28,
+          "Timeout": 1
+        },
+        "timeout": "Decrementing the reconstruction loop index makes the mutant nonterminating."
+      },
+      "package": {
+        "files": 2728,
+        "checked": {
+          "ROOM_HEADER_PROTOCOL": {
+            "count": 120,
+            "bytes": 612230,
+            "sent": "e28b327ca9652e5daf43d562724d463b2cc8af8e3693301853a07106504899f6",
+            "restored": "5b3b98bee2a447cbcf29d764c934d3d899a864af3e6362512a7bf0a37048e03c"
+          },
+          "EVENT_ROW_PROTOCOL": {
+            "count": 120,
+            "bytes": 569977,
+            "sent": "6add41c26890635515778b99f64b5217f53b076b65ac79880934fff1f5cc6de9",
+            "restored": "5b3b98bee2a447cbcf29d764c934d3d899a864af3e6362512a7bf0a37048e03c"
+          }
+        }
+      },
+      "offlineV8Samples": {
+        "processSamples": 10134,
+        "flushStackSamples": 6232,
+        "eventStackSamples": 383,
+        "directChildren": {
+          "sectionFor": 2196,
+          "encodeShared": 1004,
+          "foodSection": 836,
+          "select": 675,
+          "playerDelta": 396,
+          "encodeView": 264,
+          "flush": 239,
+          "visibleEventPayload": 212,
+          "eventPrefix": 171,
+          "from": 120,
+          "concat": 92,
+          "headerFrame": 17
+        },
+        "nearestGameCode": {
+          "buildFoodSection@state-stream.js:258": 585,
+          "playerDelta@state-stream.js:639": 502,
+          "flush@state-stream.js:956": 455,
+          "jsonField@state-stream.js:17": 423,
+          "sectionFor@state-stream.js:839": 367,
+          "encodeFood@state-stream.js:360": 366,
+          "encodeFields@state-stream.js:470": 311,
+          "visibleWords@visibility.js:42": 284,
+          "playersDelta@state-stream.js:814": 253,
+          "historyId@state-stream.js:140": 245,
+          "playerProjection@state-stream.js:524": 173,
+          "motionDelta@arena-wire.js:333": 158
+        }
+      }
+    },
+    "production": "50a8c075",
+    "full": {
+      "commit": "bd34e824",
+      "node": "24.22.3",
+      "postgres": "17.12",
+      "durationMs": 531372.8479,
+      "tests": 2942,
+      "passed": 2942,
+      "failed": 0,
+      "skipped": 0,
+      "coverage": {
+        "denominator": "V8 loaded included files",
+        "linesPercent": 96.71,
+        "branchesPercent": 92.5,
+        "functionsPercent": 94.78
+      }
+    },
+    "postgresLimits": {
+      "commit": "1d5bcd5b",
+      "case": "one application query, same TLS pooled session",
+      "readAndWrite": true,
+      "commitAndRollback": true,
+      "clientQueriesBefore": 6,
+      "clientQueriesAfter": 4,
+      "settingsRestored": true,
+      "tests": 19,
+      "passed": 19
+    },
+    "bossChatDraft": {
+      "commit": "2f76c5ba",
+      "viewports": [
+        390,
+        1100
+      ],
+      "engines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "bossesWithWebSocket": [
+        "Джокер",
+        "Злая белка"
+      ],
+      "automaticResend": false,
+      "scope": "same open tab and profile"
+    },
+    "corePartition135": {
+      "platform": "Windows, Ryzen 5 2600, one workstation, separate physical core groups on second trial",
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "minuteTargetHz": 19,
+      "repeatCountPerVariant": 1,
+      "source": "2f76c5ba",
+      "serverPhysicalCores": 3,
+      "driverPhysicalCores": 3,
+      "driverProcesses": 8,
+      "serverMask": 63,
+      "driversMask": 4032,
+      "scenarios": [
+        {
+          "name": "cores-shared-final",
+          "elapsedPerMinute": [
+            60.09,
+            60.13
+          ],
+          "roomMinHz": 10.97,
+          "bossMinHz": 10.01,
+          "minuteP95TickMs": [
+            85.45,
+            91.73
+          ],
+          "minutesAboveFloor": 0,
+          "rssMiB": [
+            617.77,
+            620.65
+          ],
+          "socketMbpsMedian": 26.86,
+          "ordinarySplit": 1127,
+          "ordinaryFeed": 9042,
+          "ordinaryBoosters": 3096,
+          "acceptedBossBoosters": 860,
+          "lobbyQueries": 362,
+          "returns": 177,
+          "results": 177,
+          "received": 4489,
+          "restored": 4489,
+          "duplicates": 0,
+          "sentBoss": 1409,
+          "answeredBoss": 1409,
+          "bossProtocol": "v4-food-roster",
+          "harnessExit": 0
+        },
+        {
+          "name": "cores-separated-final",
+          "elapsedPerMinute": [
+            60.06,
+            60.08
+          ],
+          "roomMinHz": 12.42,
+          "bossMinHz": 11.31,
+          "minuteP95TickMs": [
+            83.87,
+            83.57
+          ],
+          "minutesAboveFloor": 0,
+          "rssMiB": [
+            593.36,
+            614.88
+          ],
+          "socketMbpsMedian": 27.73,
+          "ordinarySplit": 1111,
+          "ordinaryFeed": 9146,
+          "ordinaryBoosters": 3112,
+          "acceptedBossBoosters": 796,
+          "lobbyQueries": 351,
+          "returns": 171,
+          "results": 171,
+          "received": 4412,
+          "restored": 4412,
+          "duplicates": 0,
+          "sentBoss": 1392,
+          "answeredBoss": 1392,
+          "bossProtocol": "v4-food-roster",
+          "harnessExit": 0
+        }
+      ],
+      "instrumentedSample": {
+        "scopes": [
+          {
+            "label": "tickWall",
+            "calls": 714,
+            "exclusiveMs": 23426,
+            "inclusiveMs": 40678
+          },
+          {
+            "label": "wsSend",
+            "calls": 116112,
+            "exclusiveMs": 9961,
+            "inclusiveMs": 9961
+          },
+          {
+            "label": "physics",
+            "calls": 4284,
+            "exclusiveMs": 6465,
+            "inclusiveMs": 6465
+          },
+          {
+            "label": "snapshotBuild",
+            "calls": 4554,
+            "exclusiveMs": 2244,
+            "inclusiveMs": 2244
+          },
+          {
+            "label": "profilePrepare",
+            "calls": 1156,
+            "exclusiveMs": 1281,
+            "inclusiveMs": 1281
+          },
+          {
+            "label": "roomStep",
+            "calls": 4284,
+            "exclusiveMs": 524,
+            "inclusiveMs": 6988
+          },
+          {
+            "label": "inputApply",
+            "calls": 37645,
+            "exclusiveMs": 306,
+            "inclusiveMs": 306
+          },
+          {
+            "label": "otherPostMessage",
+            "calls": 344,
+            "exclusiveMs": 18,
+            "inclusiveMs": 18
+          }
+        ],
+        "elapsedSec": 60.05714569999999,
+        "p95Tick": 85.00450000000274,
+        "acks": 2208,
+        "restored": 2208,
+        "dup": 0,
+        "skip": null
+      },
+      "instrumentedFrameSample": {
+        "scopes": [
+          {
+            "label": "ordinaryFrameFlush",
+            "calls": 88814,
+            "exclusiveMs": 17005,
+            "inclusiveMs": 21555
+          },
+          {
+            "label": "wsSend",
+            "calls": 117439,
+            "exclusiveMs": 9699,
+            "inclusiveMs": 9699
+          },
+          {
+            "label": "physics",
+            "calls": 4398,
+            "exclusiveMs": 6699,
+            "inclusiveMs": 6699
+          },
+          {
+            "label": "bossSimulation",
+            "calls": 2936,
+            "exclusiveMs": 3636,
+            "inclusiveMs": 3636
+          },
+          {
+            "label": "snapshotBuild",
+            "calls": 4563,
+            "exclusiveMs": 2199,
+            "inclusiveMs": 2199
+          },
+          {
+            "label": "bossBroadcast",
+            "calls": 2932,
+            "exclusiveMs": 1632,
+            "inclusiveMs": 5945
+          },
+          {
+            "label": "profilePrepare",
+            "calls": 1176,
+            "exclusiveMs": 1357,
+            "inclusiveMs": 1357
+          },
+          {
+            "label": "bossTick",
+            "calls": 733,
+            "exclusiveMs": 901,
+            "inclusiveMs": 10488
+          },
+          {
+            "label": "bossSnapshot",
+            "calls": 2932,
+            "exclusiveMs": 659,
+            "inclusiveMs": 659
+          },
+          {
+            "label": "roomStep",
+            "calls": 4398,
+            "exclusiveMs": 529,
+            "inclusiveMs": 7229
+          },
+          {
+            "label": "tickWall",
+            "calls": 733,
+            "exclusiveMs": 411,
+            "inclusiveMs": 41375
+          },
+          {
+            "label": "inputApply",
+            "calls": 38217,
+            "exclusiveMs": 332,
+            "inclusiveMs": 332
+          },
+          {
+            "label": "ordinaryFrame",
+            "calls": 44619,
+            "exclusiveMs": 306,
+            "inclusiveMs": 21745
+          },
+          {
+            "label": "roomDirectory",
+            "calls": 1393,
+            "exclusiveMs": 65,
+            "inclusiveMs": 65
+          },
+          {
+            "label": "otherPostMessage",
+            "calls": 349,
+            "exclusiveMs": 19,
+            "inclusiveMs": 19
+          }
+        ],
+        "elapsedSec": 60.0902389,
+        "p95Tick": 76.08709999999701,
+        "acks": 2277,
+        "restored": 2277,
+        "dup": 0
+      }
+    },
+    "ordinaryFrameAndPublicCapacity": {
+      "frameCandidate": "d21353f9",
+      "capacityCandidate": "6349f40e",
+      "compositionTool": "ad86cf78",
+      "publishedBuild": "50a8c075",
+      "sampledFlush": {
+        "samplingIntervalMicroseconds": 900,
+        "flushStackMs": 20974,
+        "frameEncoderStackMs": 5001,
+        "socketSendStackMs": 4833,
+        "sectionForStackMs": 4335,
+        "foodSectionStackMs": 2064,
+        "visibilityStackMs": 1807,
+        "foodEncoderSelfMs": 3146,
+        "profileReturnCounts": [
+          93,
+          94
+        ]
+      },
+      "fixedNaturalRows": {
+        "ticks": 120,
+        "sphereCount": 480,
+        "oneMoving": true,
+        "keysBefore": 57600,
+        "keysAfter": 599,
+        "packets": 120,
+        "bytes": 54118
+      },
+      "replay": {
+        "frames": 108,
+        "rooms": 2,
+        "playersPerRoom": 35,
+        "immutableReuseOnly": {
+          "main": {
+            "before": 1405.0229499999987,
+            "after": 1358.570050000002,
+            "changePercent": -3.3062022225328502,
+            "bytes": 26216006,
+            "packets": 7352,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          },
+          "worker": {
+            "before": 1356.154099999998,
+            "after": 1349.3047000000006,
+            "changePercent": -0.5050605974643574,
+            "bytes": 26216006,
+            "packets": 7352,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          }
+        },
+        "visibilityWordsIncrement": {
+          "main": {
+            "before": 1429.5586500000002,
+            "after": 1323.7963499999992,
+            "changePercent": -7.398248403449625,
+            "packets": 7352,
+            "bytes": 26216006,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          },
+          "worker": {
+            "before": 1466.9623499999993,
+            "after": 1397.1654499999981,
+            "changePercent": -4.757920337901056,
+            "packets": 7352,
+            "bytes": 26216006,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          }
+        },
+        "differential": {
+          "protocols": 18,
+          "frames": 12960,
+          "packets": 7668,
+          "bytes": 11681268,
+          "resets": 288,
+          "hashes": [
+            "f79fddaa674d5f3e504786c377f2db23716d46da2755892cf57fd1ec5aba2f5f",
+            "f79fddaa674d5f3e504786c377f2db23716d46da2755892cf57fd1ec5aba2f5f"
+          ]
+        }
+      },
+      "mixed": {
+        "cohorts": {
+          "ordinary": 60,
+          "boss": 60,
+          "lobby": 15
+        },
+        "minutesPerTrial": 2,
+        "corePartition": {
+          "server": 3,
+          "drivers": 3,
+          "driverProcesses": 8
+        },
+        "entryComparison": [
+          {
+            "name": "current-entry-control-a",
+            "exit": 0,
+            "ordinaryMinHz": [
+              10.13,
+              9.2
+            ],
+            "bossMinHz": [
+              10.57,
+              8.86
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              118.86,
+              124.46
+            ],
+            "rssMiB": [
+              591.79,
+              611.01
+            ],
+            "avgSocketMbps": 25.29,
+            "ordinaryConnections": [
+              57,
+              59
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 151,
+            "results": 151,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1367,
+            "bossSent": 1367,
+            "acked": 4583,
+            "restored": 4583,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 211,
+              "entryPostAttempts": 215,
+              "preparedLoadouts": 211,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 210,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1003,
+            "feed": 8877,
+            "boosters": 3037,
+            "lobby": 346
+          },
+          {
+            "name": "current-entry-candidate",
+            "exit": 0,
+            "ordinaryMinHz": [
+              11.08,
+              10.69
+            ],
+            "bossMinHz": [
+              11.15,
+              9.69
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              94.15,
+              106.03
+            ],
+            "rssMiB": [
+              610.38,
+              613.75
+            ],
+            "avgSocketMbps": 26.2,
+            "ordinaryConnections": [
+              57,
+              59
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 171,
+            "results": 171,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1392,
+            "bossSent": 1392,
+            "acked": 4692,
+            "restored": 4692,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 231,
+              "entryPostAttempts": 236,
+              "preparedLoadouts": 231,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 231,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1051,
+            "feed": 9027,
+            "boosters": 3004,
+            "lobby": 349
+          },
+          {
+            "name": "current-entry-control-b",
+            "exit": 0,
+            "ordinaryMinHz": [
+              10.22,
+              10.33
+            ],
+            "bossMinHz": [
+              10.46,
+              9.7
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              113.97,
+              117.2
+            ],
+            "rssMiB": [
+              613.63,
+              627.42
+            ],
+            "avgSocketMbps": 24.78,
+            "ordinaryConnections": [
+              59,
+              57
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 178,
+            "results": 178,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1416,
+            "bossSent": 1416,
+            "acked": 4553,
+            "restored": 4553,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 238,
+              "entryPostAttempts": 243,
+              "preparedLoadouts": 238,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 238,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1040,
+            "feed": 8832,
+            "boosters": 3051,
+            "lobby": 343
+          }
+        ],
+        "legacyEntryComparison": [
+          {
+            "name": "food-control-first",
+            "exit": 1,
+            "ordinaryMinHz": [
+              8.93,
+              8.85
+            ],
+            "bossMinHz": [
+              12.68,
+              11.98
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              76.5,
+              80.81
+            ],
+            "rssMiB": [
+              581.92,
+              603.25
+            ],
+            "avgSocketMbps": 24.58,
+            "ordinaryConnections": [
+              45,
+              47
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 137,
+            "results": 150,
+            "errors": {
+              "Reservation HTTP 429": 10,
+              "Loadout HTTP 429": 3
+            },
+            "pending": 13,
+            "bossReplies": 1415,
+            "bossSent": 1415,
+            "acked": 3993,
+            "restored": 3993,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 446,
+              "preparedLoadouts": 207,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7408765,
+              "prepareRateLimits": 3,
+              "setupPrepareRateLimits": 4,
+              "refusedReturns": 17,
+              "retriesAfterRefusal": 17,
+              "recoveredAfterRefusal": 7
+            },
+            "split": 857,
+            "feed": 7093,
+            "boosters": 2391,
+            "lobby": 356
+          },
+          {
+            "name": "food-candidate",
+            "exit": 1,
+            "ordinaryMinHz": [
+              9.41,
+              7.79
+            ],
+            "bossMinHz": [
+              12,
+              10.12
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              81.22,
+              124.31
+            ],
+            "rssMiB": [
+              641.57,
+              635.47
+            ],
+            "avgSocketMbps": 24.42,
+            "ordinaryConnections": [
+              50,
+              46
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 136,
+            "results": 148,
+            "errors": {
+              "Reservation HTTP 429": 7,
+              "Loadout HTTP 429": 5
+            },
+            "pending": 12,
+            "bossReplies": 1406,
+            "bossSent": 1406,
+            "acked": 4102,
+            "restored": 4102,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 440,
+              "preparedLoadouts": 203,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7263483,
+              "prepareRateLimits": 5,
+              "setupPrepareRateLimits": 5,
+              "refusedReturns": 18,
+              "retriesAfterRefusal": 18,
+              "recoveredAfterRefusal": 11
+            },
+            "split": 828,
+            "feed": 7366,
+            "boosters": 2502,
+            "lobby": 359
+          },
+          {
+            "name": "food-control-last",
+            "exit": 1,
+            "ordinaryMinHz": [
+              6.52,
+              5.98
+            ],
+            "bossMinHz": [
+              10.54,
+              11.3
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              136.07,
+              106.93
+            ],
+            "rssMiB": [
+              630.06,
+              623.14
+            ],
+            "avgSocketMbps": 23.45,
+            "ordinaryConnections": [
+              48,
+              49
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 133,
+            "results": 144,
+            "errors": {
+              "Reservation HTTP 429": 7,
+              "Loadout HTTP 429": 4
+            },
+            "pending": 11,
+            "bossReplies": 1409,
+            "bossSent": 1409,
+            "acked": 4106,
+            "restored": 4106,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 430,
+              "preparedLoadouts": 200,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7153183,
+              "prepareRateLimits": 4,
+              "setupPrepareRateLimits": 3,
+              "refusedReturns": 15,
+              "retriesAfterRefusal": 15,
+              "recoveredAfterRefusal": 8
+            },
+            "split": 920,
+            "feed": 7393,
+            "boosters": 2541,
+            "lobby": 354
+          }
+        ],
+        "hertzTarget": 19,
+        "elapsedTimesAreWallTime": true
+      },
+      "publicLimits": {
+        "oldPublicCapacity": 4096,
+        "newPublicCapacity": 32768,
+        "adminCapacity": 4096,
+        "uniqueKeys": 30000,
+        "decisionsPerTrace": 100000,
+        "runsPerKindAndVersion": 3,
+        "results": {
+          "http": {
+            "oldAdmissions": 4096,
+            "before": {
+              "retainedBytes": 12473880,
+              "sampleMs": 207.435,
+              "cleanupMs": 25.961
+            },
+            "after": {
+              "retainedBytes": 7188536,
+              "sampleMs": 62.045,
+              "cleanupMs": 0.07
+            },
+            "decisionHash": "ee90732bd38f222f3925939b85e3d491eef5cc5836f3352d6e6404bea05fc8d9"
+          },
+          "chat": {
+            "oldAdmissions": 4096,
+            "before": {
+              "retainedBytes": 8869904,
+              "sampleMs": 151.392,
+              "cleanupMs": 30.308
+            },
+            "after": {
+              "retainedBytes": 7185672,
+              "sampleMs": 58.676,
+              "cleanupMs": 0.073
+            },
+            "decisionHash": "e80d0763c386b3da6b20f8d78744c06599ae99368fccbbebd609f78d053c8a71"
+          }
+        },
+        "mutation": {
+          "tool": "StrykerJS",
+          "scope": "request-rate-limits.js lines 81-95 (quota replenishment and debit)",
+          "killed": 23,
+          "survived": 0,
+          "timeouts": 0
+        }
+      },
+      "packetsBySection": {
+        "frames": 180,
+        "ignoredInitial": 20,
+        "players": 35,
+        "mode": "v18, offline simulation, different battle trajectories, application payload bytes without compression",
+        "trials": [
+          {
+            "bytes": 35739507,
+            "packets": 5600,
+            "player": 14250844,
+            "food": 8430229,
+            "events": 5611261,
+            "parts": 9306706,
+            "formats": {
+              "groupedMotion": 4222032,
+              "formation": 4867546,
+              "motion": 217128
+            },
+            "formation": {
+              "order": 1155344,
+              "data": 1785379,
+              "births": 1562240
+            }
+          },
+          {
+            "bytes": 32560076,
+            "packets": 5600,
+            "player": 14052752,
+            "food": 6621147,
+            "events": 4716275,
+            "parts": 9153454,
+            "formats": {
+              "groupedMotion": 4306744,
+              "formation": 4597532,
+              "motion": 249178
+            },
+            "formation": {
+              "order": 1057360,
+              "data": 1674304,
+              "births": 1511060
+            }
+          },
+          {
+            "bytes": 35118557,
+            "packets": 5600,
+            "player": 14772411,
+            "food": 8286428,
+            "events": 4750819,
+            "parts": 9904458,
+            "formats": {
+              "groupedMotion": 4641271,
+              "formation": 5089507,
+              "motion": 173680
+            },
+            "formation": {
+              "order": 1184282,
+              "data": 1861726,
+              "births": 1684572
+            }
+          }
+        ]
+      },
+      "monitoring": {
+        "job": "killex",
+        "minUp10m": 1,
+        "at": 1796396238.837
+      },
+      "verification": {
+        "source": "6349f40e",
+        "passed": 2947,
+        "total": 2947,
+        "failed": 0,
+        "skipped": 0,
+        "elapsedMs": 539114.8197,
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "coverageLoadedFiles": {
+          "lines": 96.72,
+          "branches": 92.52,
+          "functions": 94.78
+        },
+        "limiterCoverage": {
+          "lines": 95.96,
+          "branches": 89.29,
+          "functions": 100
+        },
+        "targetedTestsPassed": 82,
+        "postgresStopped": true,
+        "formationPrototype": [
+          {
+            "bytes": 37707170,
+            "packets": 5600,
+            "forms": 16354,
+            "shorter": 16354,
+            "base": 5158459,
+            "proposed": 4487275,
+            "saved": 671184,
+            "percent": 1.78
+          },
+          {
+            "bytes": 34589279,
+            "packets": 5600,
+            "forms": 15947,
+            "shorter": 15947,
+            "base": 4752182,
+            "proposed": 4121425,
+            "saved": 630757,
+            "percent": 1.82
+          },
+          {
+            "bytes": 32953314,
+            "packets": 5600,
+            "forms": 16999,
+            "shorter": 16999,
+            "base": 4792492,
+            "proposed": 4159823,
+            "saved": 632669,
+            "percent": 1.92
+          }
+        ],
+        "eventShapePrototype": [
+          {
+            "bytes": 28117036,
+            "packets": 4550,
+            "examined": 34297,
+            "matched": 34297,
+            "saved": 1746571,
+            "percent": 6.21
+          },
+          {
+            "bytes": 26555909,
+            "packets": 4550,
+            "examined": 28474,
+            "matched": 28474,
+            "saved": 1416887,
+            "percent": 5.34
+          }
+        ]
+      }
+    }
   }
 }
