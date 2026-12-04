@@ -128,6 +128,7 @@ async function connectParty(base, participants) {
         if (protocol !== "v3") protocols.push("joker-frame-v4", wire.etherMapProtocol);
         if (orderedFood) protocols.push(wire.foodOrderProtocol);
         if (rosterEdits) protocols.push(wire.rosterEditProtocol);
+        if (wire.finishReceiptProtocol) protocols.push(wire.finishReceiptProtocol);
         if (packedBodies) protocols.push(wire.playerMotionProtocol);
         if (packedFood) protocols.push(wire.foodMotionProtocol);
         const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
@@ -182,7 +183,12 @@ async function connectParty(base, participants) {
             else unexpectedReplies++;
             if (msg.error || msg.ok === false) rejected++;
           }
-          if(msg.finished){player.finished=true;player.finishedAt??=performance.now();}
+          if(msg.finished){
+            player.finished=true;
+            player.finishedAt??=performance.now();
+            if(typeof msg.confirmRoom==="string" && msg.confirmRoom===player.room && ws.readyState===WebSocket.OPEN)
+              ws.send(JSON.stringify({type:"bossFinishSeen",room:player.room}));
+          }
           if (repeat && msg.hud) player.rocketSlot = msg.hud.find(slot=>slot.key==="A" && slot.id==="rocket");
           if(msg.used && !msg.error){
             accepted++;player.acknowledged++;
