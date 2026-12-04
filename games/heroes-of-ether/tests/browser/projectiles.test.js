@@ -33,6 +33,50 @@ async function until(fn, label) {
   }
   throw Error("Timeout: " + label);
 }
+async function checkShopArt(page, mode, ids) {
+  const dialog = page.locator("#boosterDialog[open]");
+  const sizes = {};
+  for (const id of ids) {
+    const slot = dialog.locator('.booster-card[data-booster-id="' + id + '"] .booster-art-slot');
+    sizes[id] = await slot.evaluate(async host => {
+      const img = host.querySelector("img");
+      await img.decode();
+      const box = host.getBoundingClientRect(), art = img.getBoundingClientRect();
+      const size = Math.min(art.width / img.naturalWidth, art.height / img.naturalHeight);
+      const w = size * img.naturalWidth, h = size * img.naturalHeight;
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.ceil(box.width); canvas.height = Math.ceil(box.height);
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, art.left - box.left + (art.width-w)/2, art.top - box.top + (art.height-h)/2, w, h);
+      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      let left = canvas.width, right = -1, top = canvas.height, bottom = -1;
+      for (let y = 0; y < canvas.height; y++) {
+        for (let x = 0; x < canvas.width; x++) {
+          if (data[(y*canvas.width+x)*4+3] <= 48) continue;
+          left = Math.min(left,x); right = Math.max(right,x);
+          top = Math.min(top,y); bottom = Math.max(bottom,y);
+        }
+      }
+      const count = host.querySelector(".booster-art-count");
+      let labelFits = true;
+      if (count) {
+        const range = document.createRange();
+        range.selectNodeContents(count);
+        const text = range.getBoundingClientRect(), card = host.closest("article").getBoundingClientRect();
+        labelFits = text.left >= card.left && text.right <= card.right && text.top >= box.top+bottom-1;
+      }
+      return { w:right-left+1, h:bottom-top+1, margins:[left, top, canvas.width-right-1, canvas.height-bottom-1], labelFits };
+    });
+  }
+  const reference = (sizes.glove.h + sizes.lock.h) / 2;
+  for (const id of ids) {
+    assert.ok(sizes[id].margins.every(v => v >= 2), mode + ": free space on every side of " + id);
+    assert.ok(sizes[id].labelFits, mode + ": count has its own space below " + id);
+    if (id === "rocket" || id === "warheads")
+      assert.ok(Math.abs(sizes[id].h / reference - 1) <= .12, mode + ": " + id + " height vs glove and lock " + JSON.stringify(sizes));
+  }
+  console.log(mode, JSON.stringify(sizes));
+}
 async function observe(page) {
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("response", (r) => {
@@ -125,6 +169,7 @@ async function observe(page) {
     stored.personal = { nameSet:true, introPending:false, guidePending:false, gender:"male", vkUrl:"" };
     stored.loginReward = {date: require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()), day: 1};
     stored.inventory.rocket = 5;
+    for (const id of ["warheads","glove","lock"]) stored.inventory[id] = 741001;
     stored.quickSlots = ["rocket", null, null, null];
     stored.revision++;
     await page.goto(url);
@@ -133,6 +178,14 @@ async function observe(page) {
     app.arena.chooseSpawn = () => ({ x: 1200, y: 800 });
     if (await page.locator("#releaseNotesDialog").isVisible())
       await page.getByRole("button", {name: "Закрыть новости", exact: true}).click();
+    await page.locator("#shopSection").click();
+    await checkShopArt(page, "shop", ["glove","lock","rocket"]);
+    await page.locator("#boosterDialog").getByRole("button", {name:"Инвентарь", exact:true}).click();
+    await checkShopArt(page, "inventory", ["glove","lock","rocket","warheads"]);
+    await page.setViewportSize({width:390,height:844});
+    await checkShopArt(page, "mobile inventory", ["glove","lock","rocket","warheads"]);
+    await page.setViewportSize({width:1280,height:900});
+    await page.getByRole("button", {name:"Закрыть бустеры"}).click();
     await page.locator("#playButton").click();
     await page.locator("#arena").waitFor({ state: "visible" });
     const owner = [...app.arena.players.values()].find((p) => p.profileId === profile.id);
@@ -273,8 +326,8 @@ async function observe(page) {
       frame.paths
         .filter((p) => p.url !== BOOSTERS.get("fire_sword").icon)
         .every((p) => {
-          if (p.url === BOOSTERS.get("rocket").icon) return p.size >= 33 && p.size <= 57;
-          if (p.url === BOOSTERS.get("snowball").icon) return p.size >= 14.95 && p.size <= 26;
+          if (p.url === BOOSTERS.get("rocket").icon) return p.size >= 32.99 && p.size <= 57.01;
+          if (p.url === BOOSTERS.get("snowball").icon) return p.size >= 9.89 && p.size <= 17.11;
           return p.size >= 22 && p.size <= 48;
         }),
     );

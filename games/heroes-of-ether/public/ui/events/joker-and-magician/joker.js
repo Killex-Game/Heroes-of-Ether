@@ -486,7 +486,8 @@
     for(const s of shots){
       if(!s.icon||knownIcons.has(s.boosterId))continue;
       knownIcons.add(s.boosterId);
-      projectileRenderer.setCatalog([{id:"rocket",target:"direction",icon:rocket},{id:s.boosterId,target:"direction",icon:s.icon}]);
+      const item={id:s.boosterId,target:"direction",icon:s.icon};
+      projectileRenderer.setCatalog(s.boosterId==="warheads" ? [{id:"rocket",target:"direction",icon:rocket},item] : [item]);
     }
     projectileRenderer.sync(shots,time);
   }

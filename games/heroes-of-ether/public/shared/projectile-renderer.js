@@ -39,8 +39,7 @@
     "poison",
     "mega_poison",
   ]);
-  // Rocket artwork has wide transparent margins; the snowball fills its entire tile.
-  const flightScale = { rocket: 1.5, warheads: 1.5, snowball: 0.68 };
+  const flightScale = { rocket: 1.5, warheads: 1.5, snowball: 0.45 };
   function appearance(shot, scale, reducedMotion = false) {
     const landed = shot.landed === true;
     const maxSize = landed ? 48 : 38;
@@ -130,7 +129,7 @@
       const rocket = items.find((item) => item.id === "rocket");
       for (const item of items)
         if ((item.target === "direction" || item.kind === "vortex") && item.icon) {
-          // Один бустер выпускает семь отдельных ракет; в полёте не рисуем целый залп на каждой.
+          // Каждый снаряд веера использует рисунок одной ракеты.
           const url = item.id === "warheads" && rocket ? rocket.icon : item.icon;
           this.icons.set(item.id, url);
           if (item.id !== "snowball") this.loadIcon(item.id, url);

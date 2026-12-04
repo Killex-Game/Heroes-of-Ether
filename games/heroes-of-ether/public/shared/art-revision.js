@@ -10,7 +10,7 @@ window.KillexArtRevision = Object.freeze({
     if (/^\/?assets\/events\/winter-bustle\/(snowball|snow-token|winter-chest|mitten)\.webp$/.test(base.split("?")[0]))
       return base + (base.includes("?") ? "&" : "?") + "art=20261203-rims" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     if (/^\/?assets\/boosters\/(?:rocket\/icon\.png|warheads\/icons\/(?:64|128|256|512)\.webp)$/.test(base.split("?")[0]))
-      return base + (base.includes("?") ? "&" : "?") + "art=20261203-rockets" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
+      return base + (base.includes("?") ? "&" : "?") + "art=20261204-rocket-art" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     if (/^\/?assets\/boosters\/clan-v2\/(64|128|256|512)\/(fire|clan_shield)\.webp$/.test(base.split("?")[0]))
       return base + (base.includes("?") ? "&" : "?") + "art=20261201-clan-boosters" + (parts.length > 1 ? "#" + parts.slice(1).join("#") : "");
     const petCharacterArt = /^assets\/(?:banners\/pets\.webp|characters\/(?:drakosha|leva|zaya)\/level-[0-5]\.webp|achievements\/icons\/(?:pet_exclusive|pet_level_(?:drakosha|leva|zaya))\.webp|events\/easter-hunt\/(?:banner\.png|card-banner\.webp)|emotes\/(?:pets-v1\/[12467]\.webp|pets-motion-v2\/[146]\.png))$/

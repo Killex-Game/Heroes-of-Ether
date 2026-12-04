@@ -535,7 +535,7 @@
         "id": "rocket",
         "name": "Ракета",
         "amount": 2000,
-        "icon": "assets/boosters/rocket/icon.png?art=20261203-rockets"
+        "icon": "assets/boosters/rocket/icon.png?art=20261204-rocket-art"
       },
       {
         "kind": "booster",
@@ -607,7 +607,7 @@
         "id": "rocket",
         "name": "Ракета",
         "amount": 700,
-        "icon": "assets/boosters/rocket/icon.png?art=20261203-rockets"
+        "icon": "assets/boosters/rocket/icon.png?art=20261204-rocket-art"
       },
       {
         "kind": "booster",
@@ -679,7 +679,7 @@
         "id": "warheads",
         "name": "Боеголовки",
         "amount": 200,
-        "icon": "assets/boosters/warheads/icons/256.webp?art=20261203-rockets"
+        "icon": "assets/boosters/warheads/icons/256.webp?art=20261204-rocket-art"
       },
       {
         "kind": "booster",
@@ -736,7 +736,7 @@
         "id": "rocket",
         "name": "Ракета",
         "amount": 1000,
-        "icon": "assets/boosters/rocket/icon.png?art=20261203-rockets"
+        "icon": "assets/boosters/rocket/icon.png?art=20261204-rocket-art"
       }
     ]
   },

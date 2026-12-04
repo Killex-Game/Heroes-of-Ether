@@ -14,7 +14,7 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 .event-loadout{margin:15px 0 20px}.event-loadout h2{font:600 14px system-ui;margin-bottom:6px;color:#f3d8b8}
 .ruby,.shop img.ruby{width:1.35em;height:1.35em;display:inline-block;vertical-align:-.26em;object-fit:contain}header .ruby{width:26px;height:26px}
 .joker-slots{--sf-ink:#3d3541;--sf-muted:#695552;--game-font:system-ui;display:flex;align-items:center;gap:4px}
-.joker-slots .booster-slot{position:relative;flex:0 0 auto;width:clamp(39px,4vw,60px);height:auto;aspect-ratio:1;padding:0;border:0;border-radius:9px;background:var(--slot) center/100% 100% no-repeat}
+.joker-slots .booster-slot{position:relative;flex:0 0 auto;width:clamp(39px,4vw,60px);height:auto;aspect-ratio:1;padding:0;border:0;border-radius:9px}
 .joker-slots .booster-slot-key,.joker-slots .booster-slot-count{position:absolute;line-height:1.05;text-shadow:0 1px #fff8;font-family:system-ui}
 .joker-slots .booster-slot-key{font-size:11px}.joker-slots .booster-slot-count{font-size:14px}
 .joker-slots .loadout-placeholder{font-size:22px}.joker-slots .slot-time{position:absolute;inset:10%;display:grid;place-items:center;background:#302338b0;border-radius:8px;color:white;font-weight:700}
@@ -368,7 +368,7 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
 /* Each count has its own row. Wide inventories and narrow panels wrap by whole slots. */
 #equipment.joker-slots { display:flex; flex-wrap:wrap; justify-content:center; gap:5px; max-width:100%; }
 #equipment.joker-slots .loadout-slot {
-  display:grid; grid-template-rows:32px auto; justify-items:center; align-items:center;
+  display:grid; grid-template-rows:36px auto; justify-items:center; align-items:center;
   width:auto; min-width:46px; max-width:none; height:auto; aspect-ratio:auto; padding:4px 5px;
 }
 #equipment.joker-slots .loadout-slot img { position:static; width:28px; height:28px; object-fit:contain; }

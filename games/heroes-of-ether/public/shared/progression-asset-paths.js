@@ -155,11 +155,11 @@
         : null,
     booster: (id, size = 256) =>
       id === "fire_sword" ? `assets/boosters/fire_sword/icons/${[64,128,256,512].includes(size) ? size : 256}.webp` :
-      id === "warheads" ? `assets/boosters/warheads/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261203-rockets` :
+      id === "warheads" ? `assets/boosters/warheads/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261204-rocket-art` :
       ["fire","cake","vortex","awl","clan_shield"].includes(id)
         ? `assets/boosters/${id}/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261124-clan-art`
         : id === "rocket"
-        ? "assets/boosters/rocket/icon.png?art=20261203-rockets"
+        ? "assets/boosters/rocket/icon.png?art=20261204-rocket-art"
         : null,
     league: (id, size = 128) => url("leagues", leagues[id], size),
     leagueMedal: (id, size = 128) => url("league_medals", leagues[id], size),
