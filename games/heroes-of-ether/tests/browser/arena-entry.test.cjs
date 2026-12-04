@@ -29,7 +29,7 @@ async function visit(browser, mode) {
     page.on("request", request => {
       const path = new URL(request.url()).pathname;
       if (["/api/arena-entry","/api/profile/loadout","/api/arena-reservations"].includes(path))
-        seen.push({ path, body: request.postDataJSON() });
+        seen.push({ path, body: request.postDataJSON(), at: performance.now() });
     });
     if (mode === "legacy") await page.route("**/api/profile", async route => {
       const response = await route.fetch(), data = await response.json();
@@ -45,13 +45,13 @@ async function visit(browser, mode) {
       const response = await route.fetch();
       await route.fulfill({ response });
     });
-    let refused = false;
-    if (mode === "retry") await page.route("**/api/arena-entry", route => {
-      if (!refused) {
-        refused = true;
-        return route.fulfill({ status: 429, headers: { "Retry-After": "1" }, json: { error: "Подожди немного." } });
-      }
-      return route.continue();
+    const refusals = { retry: 1, twice: 2, exhausted: 3, cancelWait: 2, longer: 1 };
+    let refusalCount = 0;
+    if (refusals[mode]) await page.route("**/api/arena-entry", async route => {
+      if (refusalCount >= refusals[mode]) return route.continue();
+      refusalCount++;
+      await route.fulfill({ status: 429, headers: { "Retry-After": mode === "longer" ? "5" : "1" }, json: { error: "Подожди немного." } });
+      if (mode === "cancelWait" && refusalCount === 2) accepted();
     });
     await page.addInitScript(() => {
       for (const name of ["killex:arena-profile","killex:profile"])
@@ -71,12 +71,30 @@ async function visit(browser, mode) {
       store.find(user.token).wallet.coins = marker;
       release();
     }
+    if (["cancelWait","exhausted","longer"].includes(mode)) {
+      if (mode === "cancelWait") {
+        await received;
+        await page.getByRole("button", {name:"Отмена",exact:true}).filter({visible:true}).click();
+      }
+      await page.waitForFunction(() => !window.KillexArenaTransition.active);
+      await page.locator("#lobby").waitFor({state:"visible"});
+      // An active timer would issue another request after the transition closed.
+      await delay(mode === "cancelWait" ? 3300 : 100);
+      assert.equal(seen.length, refusals[mode]);
+      assert.deepEqual(seen.map(call => call.body), Array(seen.length).fill(seen[0].body));
+      assert.notEqual(app.arenaRooms.directory.players.get(user.profile.id)?.state, "reserved");
+      assert.deepEqual(errors, []);
+      return;
+    }
     await page.waitForFunction(coins => window.testEntryWallet === coins, marker);
     await page.locator(mode === "cancel" ? "#lobby" : "#arena").waitFor({state:"visible"});
     const fallback = ["/api/profile/loadout", "/api/arena-reservations"];
-    const expected = {legacy:fallback, rollback:["/api/arena-entry", ...fallback], retry:["/api/arena-entry","/api/arena-entry"]};
+    const expected = {legacy:fallback, rollback:["/api/arena-entry", ...fallback], retry:Array(2).fill("/api/arena-entry"), twice:Array(3).fill("/api/arena-entry")};
     assert.deepEqual(seen.map(call => call.path), expected[mode] || ["/api/arena-entry"]);
-    if (mode === "retry") assert.deepEqual(seen[0].body, seen[1].body);
+    if (refusals[mode]) for (const [index, call] of seen.entries()) {
+      assert.deepEqual(call.body, seen[0].body);
+      if (index) assert(call.at - seen[index - 1].at >= index * 1000 - 5, "respected admission backoff");
+    }
     if (mode === "cancel") {
       for (let i=0; i<30 && app.arenaRooms.directory.players.get(user.profile.id)?.state === "reserved"; i++) await delay(25);
       assert.notEqual(app.arenaRooms.directory.players.get(user.profile.id)?.state, "reserved");
@@ -89,7 +107,7 @@ async function visit(browser, mode) {
   for (const name of ["chromium", "firefox", "webkit"]) {
     const browser = await engines[name].launch({headless:true, ...(name === "chromium" && {channel:"chrome"})});
     try {
-      for (const mode of ["success","legacy","rollback","retry","cancel"]) {
+      for (const mode of ["success","legacy","rollback","retry","twice","cancelWait","exhausted","longer","cancel"]) {
         await visit(browser, mode);
         console.log(name, mode, "passed");
       }

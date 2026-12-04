@@ -238,10 +238,11 @@
         clearTimeout(timeout);
       }
     }
-    waitForReservation(pending, seconds) {
+    waitForReservation(pending, retryAfter, attempt) {
       return new Promise(resolve => {
         // Spread returns from players who shared an address during a battle.
-        const timeout = setTimeout(() => finish(true), seconds * 1000 + Math.random() * 500);
+        const waitMs = Math.max(retryAfter, attempt) * 1000 + Math.random() * 500 * attempt;
+        const timeout = setTimeout(() => finish(true), waitMs);
         function finish(retry) {
           clearTimeout(timeout);
           delete pending.endWait;
@@ -258,16 +259,16 @@
         ...(entry && { profileId: entry.profileId, loadout: entry.loadout }),
       };
       this.pending = pending;
-      let result, waited = false, lostReply = false;
+      let result, rateLimitWaits = 0, lostReply = false;
       for (;;) {
         try {
           result = await this.post(entry ? "/api/arena-entry" : "/api/arena-reservations", pending);
           break;
         } catch (error) {
-          if (!lostReply && !waited && !pending.cancelled && !document.hidden &&
+          if (!lostReply && rateLimitWaits < 2 && this.pending === pending && !pending.cancelled && !document.hidden &&
               error.status === 429 && error.retryAfter > 0 && error.retryAfter <= 2) {
-            waited = true;
-            if (await this.waitForReservation(pending, error.retryAfter) &&
+            rateLimitWaits++;
+            if (await this.waitForReservation(pending, error.retryAfter, rateLimitWaits) &&
                 this.pending === pending && !pending.cancelled && !document.hidden) {
               // A definitive refusal used no seat. Keep the transport retry for a lost reply.
               continue;
