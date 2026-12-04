@@ -9,6 +9,7 @@ const abilities=require("./joker-abilities");
 const rankings=require("../../rankings/event-leaderboards");
 const identity=require("../../../../public/shared/player-identity");
 const wire=require("../../../../public/shared/joker-wire");
+const {packPlayerMotion}=require("./boss-motion-packing");
 const mechanics=require("../../runtime/game-mechanics");
 const effectIcons = [...require("../../boosters/booster-catalog").BOOSTERS.values()]
   .map(({id,name,icon}) => ({id,name,icon}));
@@ -141,6 +142,7 @@ class BossEvent {
       const protocols=(req.headers["sec-websocket-protocol"] || "").split(",").map(name=>name.trim());
       ws.motionJoker=protocols.includes("joker-frame-v4");
       ws.indexedFoodJoker=ws.motionJoker && protocols.includes(wire.foodOrderProtocol);
+      ws.packedPlayerMotion=ws.indexedFoodJoker && protocols.includes(wire.playerMotionProtocol);
       ws.packedEtherMap = protocols.includes(wire.etherMapProtocol);
       ws.editsRoster = ws.motionJoker && protocols.includes(wire.rosterEditProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
@@ -336,7 +338,7 @@ class BossEvent {
   send(room,payload,snapshot=Boolean(payload.battle)){
     let out,view=payload.battle,packed,frame;
     const previous=room.lastWireFrame;
-    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,foodPacket;
+    let next,updates,fullPacket,deltaPacket,sparse,sparsePacket,motionPacket,foodUpdate,foodPacket,packedBodyPacket;
     let rosterUpdate, rosterWithState, rosterReset;
 
     for(const id of room.tokens.keys()){
@@ -380,8 +382,16 @@ class BossEvent {
                 if(ws.motionJoker&&previous.motion){
                   // All peers on this baseline receive the same UTF-8 text frame.
                   if(ws.indexedFoodJoker && next.foodOrder && previous.foodOrder){
-                    foodPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion,next.foodOrder,previous.foodOrder),now:payload.now}));
-                    ws.send(foodPacket, {binary:false});
+                    foodUpdate ||= wire.motionUpdate(sparse,previous.motion,next.foodOrder,previous.foodOrder);
+                    if (ws.packedPlayerMotion) {
+                      packedBodyPacket ||= Buffer.from(JSON.stringify({
+                        battleUpdate:packPlayerMotion(foodUpdate,previous.motion.parts),now:payload.now
+                      }));
+                      ws.send(packedBodyPacket,{binary:false});
+                    } else {
+                      foodPacket ||= Buffer.from(JSON.stringify({battleUpdate:foodUpdate,now:payload.now}));
+                      ws.send(foodPacket,{binary:false});
+                    }
                   }else{
                     motionPacket ||= Buffer.from(JSON.stringify({battleUpdate:wire.motionUpdate(sparse,previous.motion),now:payload.now}));
                     ws.send(motionPacket, {binary:false});

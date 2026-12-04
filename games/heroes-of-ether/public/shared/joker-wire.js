@@ -7,6 +7,7 @@
   const position=n=>Math.round(n*10)/10;
   const etherMapProtocol = "boss-ether-map-v1";
   const foodOrderProtocol = "boss-food-order-v1";
+  const playerMotionProtocol = "boss-player-motion-v1";
   function unpackEtherMap({styles, points}) {
     const bytes = atob(points);
     if (bytes.length % 5 !== 0) throw new Error("Incomplete boss ether map");
@@ -225,10 +226,66 @@
     if(!Array.isArray(tuple))return null;
     return tuple.length===2 ? old && [tuple[0],tuple[1],...old.slice(2)] : tuple;
   }
+  function readPlayerMotion(update, previous) {
+    if (!previous || typeof update.bodies !== "string") return null;
+    const statuses = update.bodyStatuses ?? [];
+    if (!Array.isArray(statuses) || statuses.length % 2 !== 0) return null;
+    let bytes;
+    try { bytes = atob(update.bodies); } catch { return null; }
+    let offset = 0, status = 0;
+    function unsigned() {
+      let result = 0, scale = 1;
+      while (offset < bytes.length && scale <= 268435456) {
+        const byte = bytes.charCodeAt(offset++);
+        result += (byte & 127) * scale;
+        if (byte < 128) return result;
+        scale *= 128;
+      }
+      return NaN;
+    }
+    function coordinate(base = 0) {
+      const value = unsigned();
+      const delta = value % 2 ? -(value + 1) / 2 : value / 2;
+      return (Math.round(base * 10) + delta) / 10;
+    }
+    const playerCount = unsigned();
+    if (!Number.isSafeInteger(playerCount) || playerCount < 2 || playerCount > bytes.length - offset) return null;
+    const rows = [];
+    while (rows.length < playerCount) {
+      const i = rows.length, header = unsigned(), count = Math.floor(header / 2);
+      const centered = header % 2 === 0, old = previous.players[i]?.parts || [];
+      if (!Number.isSafeInteger(count) || count > bytes.length - offset || (centered && count !== 1)) return null;
+      const row = centered ? [] : [coordinate(old[0]?.[0]), coordinate(old[0]?.[1])];
+      if (!centered && (!Number.isFinite(row[0]) || !Number.isFinite(row[1]))) return null;
+      const cells = [];
+      for (let j = 0; j < count; j++) {
+        const tag = bytes.charCodeAt(offset++);
+        if (tag === 0) { cells.push(0); continue; }
+        if (tag !== 1 && tag !== 2) return null;
+        const cell = [];
+        for (let k = 0; k < tag * 2; k++) {
+          const number = coordinate(old[j]?.[k]);
+          if (!Number.isFinite(number)) return null;
+          cell.push(number);
+        }
+        cells.push(cell);
+      }
+      row.push(cells);
+      if (statuses[status] === i) {
+        row.push(statuses[status + 1]);
+        status += 2;
+      }
+      rows.push(row);
+    }
+    return offset === bytes.length && status === statuses.length ? rows : null;
+  }
+
   function restoreMotion(update,previous) {
     if(!previous)return null;
+    const rows = update.bodies === undefined ? update.players : readPlayerMotion(update,previous);
+    if (!Array.isArray(rows)) return null;
     const players=[];
-    for(const [i,row] of update.players.entries()){
+    for(const [i,row] of rows.entries()){
       const centered=Array.isArray(row[0]), at=centered?0:2, old=previous.players[i]?.parts;
       const parts=row[at].map((cell,j)=>restoreTuple(cell,old?.[j]));
       if(parts.some(cell=>!cell)||(centered&&parts.length!==1))return null;
@@ -240,7 +297,7 @@
       if(id==null)return null;
       shots.push([id,...shot]);
     }
-    const {motion,foodOps,...fields}=update;
+    const {motion,foodOps,bodies,bodyStatuses,...fields}=update;
     const food=foodOps!==undefined ? restoreFood(foodOps,previous.food) :
       update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
     if(!food || food.some(item=>!item))return null;
@@ -266,5 +323,5 @@
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
   return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,etherMapProtocol,unpackEtherMap,foodOrderProtocol,
-    rosterEditProtocol,rosterEdit,applyRosterEdit};
+    rosterEditProtocol,rosterEdit,applyRosterEdit,playerMotionProtocol};
 });
