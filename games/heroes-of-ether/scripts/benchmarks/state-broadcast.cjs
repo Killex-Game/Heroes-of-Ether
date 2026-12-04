@@ -5,6 +5,7 @@
 const fs = require("node:fs"), path = require("node:path"), Module = require("node:module");
 const { createHash } = require("node:crypto"), { performance } = require("node:perf_hooks");
 const wire = require("../../public/shared/arena-wire");
+const baselineWire = process.env.BASELINE_WIRE ? require(path.resolve(process.env.BASELINE_WIRE)) : wire;
 const filename = require.resolve("../../src/server/arena/state-stream");
 const current = require(filename).ArenaStateStream;
 const { RoomFoodEncoder } = require(filename);
@@ -25,7 +26,7 @@ if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY || process.en
     if (id === "./visibility" && process.env.BASELINE_VISIBILITY)
       return require(path.resolve(process.env.BASELINE_VISIBILITY));
     if (id === "../../../public/shared/arena-wire" && process.env.BASELINE_WIRE)
-      return require(path.resolve(process.env.BASELINE_WIRE));
+      return baselineWire;
     return originalRequire(id);
   };
   mod._compile(fs.readFileSync(process.env.BASELINE_STREAM || filename, "utf8"), filename);
@@ -72,7 +73,7 @@ function scene(tick, room, staticFood) {
     ...(tick%20===1?{leaderboard:players.slice(0,10).map(p=>({id:p.id,mass:p.mass}))}:{}),
   };
 }
-function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol) {
+function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol, Decoder = wire.Decoder) {
   if (trace && frameCount > trace.frames.length) throw Error("Trace is shorter than replay/warmup");
   const hash=createHash("sha256"), durations=[], times=[];
   const delivery = Buffer.allocUnsafe(16);
@@ -84,7 +85,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, s
       const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol:selectedProtocol,readyState:1,bufferedAmount:0};
       const packets=[];
       const stream=new Stream(ws,(_,data)=>packets.push(data),()=>times[0],foodEncoder);
-      return {ws,stream,packets,decoder:compareDecoded ? new wire.Decoder() : null};
+      return {ws,stream,packets,decoder:compareDecoded ? new Decoder() : null};
     }),
     };
   });
@@ -138,8 +139,8 @@ const warmup = Number(process.env.REPLAY_WARMUP || 12);
 const order = process.env.REPLAY_ORDER || "BAAB";
 if (!Number.isSafeInteger(warmup) || warmup < 1 || !/^[AB]{2,16}$/.test(order) || !order.includes("A") || !order.includes("B"))
   throw Error("Invalid replay warmup/order");
-run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol); run(current,"warmup",warmup);
+run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder); run(current,"warmup",warmup);
 const results = [...order].map(variant => variant === "B"
-  ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol) : run(current,"after"));
+  ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder) : run(current,"after"));
 if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
 console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest:"delivery-v1",results}));

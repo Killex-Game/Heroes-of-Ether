@@ -32,8 +32,8 @@ test("the broadcast replay detects a packet delivered to the wrong camera", t =>
   for (const key of ["REPLAY_BASELINE_PROTOCOL", "REPLAY_TRACE", "BASELINE_WIRE", "BASELINE_STREAM", "BASELINE_VISIBILITY"])
     delete env[key];
   const script = require.resolve("../../scripts/benchmarks/state-broadcast.cjs");
-  const run = baseline => spawnSync(process.execPath, [script], {
-    encoding: "utf8", timeout: 30000, env: { ...env, BASELINE_STREAM: baseline },
+  const run = (baseline, options) => spawnSync(process.execPath, [script], {
+    encoding: "utf8", timeout: 30000, env: { ...env, BASELINE_STREAM: baseline, ...options },
   });
   const control = run(stream);
   assert.equal(control.status, 0, control.stderr);
@@ -43,4 +43,15 @@ test("the broadcast replay detects a packet delivered to the wrong camera", t =>
   const wrongCamera = run(fixture);
   assert.equal(wrongCamera.status, 1, wrongCamera.stderr);
   assert.match(wrongCamera.stderr, /Arena replay output differs/);
+  const baselineWire = path.join(dir, "wire.cjs");
+  writeFileSync(baselineWire, `
+    const wire = require(${JSON.stringify(require.resolve("../../public/shared/arena-wire"))});
+    class DifferentDecoder extends wire.Decoder {
+      decode(frame) { return { ...super.decode(frame), baselineOnly: true }; }
+    }
+    module.exports = { ...wire, Decoder: DifferentDecoder };
+  `);
+  const differentClient = run(stream, { REPLAY_BASELINE_PROTOCOL: "sferorumiya-state-v18", BASELINE_WIRE: baselineWire });
+  assert.equal(differentClient.status, 1, differentClient.stderr);
+  assert.match(differentClient.stderr, /Arena replay output differs/);
 });
