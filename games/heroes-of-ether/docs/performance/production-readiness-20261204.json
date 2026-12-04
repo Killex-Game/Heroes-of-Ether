@@ -1630,6 +1630,143 @@
     }
   },
   "postReleaseValidation": {
+    "oldClientHudPrivacyAndTransport": {
+      "source": "c875574b636c7b687c2a3aa48b4c31877c654ff5",
+      "manifest": "124471dfcd677aed9caee111a2a418ab852c4e1c0d59a13163711262e87bf79f",
+      "packageFiles": 2728,
+      "cleanPreviousReleaseRetired": true,
+      "accessOpen": true,
+      "externalFiles": 6,
+      "verifiedLocalRecovery": {
+        "verified": true,
+        "revision": 10605756,
+        "profiles": 1779,
+        "clans": 138,
+        "digest": "aa1fb4a6118a658bb9e5e3d1a1ca65949579feb9736cb8bbaff4eaf5b2473c7c"
+      },
+      "unitIntegration": {
+        "tests": 2953,
+        "passed": 2953,
+        "failed": 0,
+        "skipped": 0,
+        "postgresql": true,
+        "v8CoveragePercent": {
+          "lines": 95.62,
+          "branches": 92.48,
+          "functions": 94.43
+        },
+        "coverageScope": "Source modules included by scripts/testing/run-tests.js --coverage. Browser runs are separate."
+      },
+      "foodCacheMutants": {
+        "x": "killed",
+        "y": "killed",
+        "radius": "killed",
+        "value": "killed",
+        "artValue": "killed",
+        "color": "killed"
+      },
+      "publicAndOwnerArenaViews": {
+        "wireReplays": [
+          {
+            "trace": 1,
+            "packetsPerProtocol": 4200,
+            "legacyBytes": [
+              55916772,
+              49764116
+            ],
+            "currentBytes": 28090595,
+            "currentDigest": "b9df75c2334a2f266f99aa7b3fa1833bb2f6a248e010973a703db3fb2c17a345",
+            "legacyPercentSaved": 11.0
+          },
+          {
+            "trace": 2,
+            "packetsPerProtocol": 4200,
+            "legacyBytes": [
+              59107667,
+              53297329
+            ],
+            "currentBytes": 28886779,
+            "currentDigest": "31d14e91b871df7ac7c1cd40067ab89c1205cdf504c018bc295b9a4d81a10992",
+            "legacyPercentSaved": 9.83
+          }
+        ],
+        "scope": "Archived synthetic room frames, 35 viewports and 120 ticks in each replay; private data checked with synthetic players and a spectator across legacy and current versions."
+      },
+      "offlineExperiments": {
+        "schemaEncoding": [
+          {
+            "trace": 1,
+            "packets": 4084,
+            "medianEncodeMs": {
+              "before": 1038.92,
+              "after": 1027.63
+            }
+          },
+          {
+            "trace": 2,
+            "packets": 4084,
+            "medianEncodeMs": {
+              "before": 1038.25,
+              "after": 1148.85
+            }
+          }
+        ],
+        "deflate": [
+          {
+            "trace": 1,
+            "rawBytes": 1805297,
+            "packets": 360,
+            "level1Bytes": 888837,
+            "level3Bytes": 883052,
+            "level1EncodingP95Ms": 0.596
+          },
+          {
+            "trace": 2,
+            "rawBytes": 2124534,
+            "packets": 360,
+            "level1Bytes": 1071579,
+            "level3Bytes": 1063921,
+            "level1EncodingP95Ms": 0.438
+          }
+        ],
+        "scope": "Isolated offline encoding only. No transport change on VPS."
+      },
+      "goalConcurrent": 30000,
+      "goalVerified": false,
+      "followUp": "Measure negotiated compact movement data across separate game and load-generator machines. Check tick, client delivery latency, bandwidth, reconnect, baseline packet recovery and slow peers on the same recorded inputs.",
+      "clientPatchNotes": {
+        "source": "ad0d3b10b376e4ce808f1fa756c494223ccc5569",
+        "version": "Alfa-test 0.0.52",
+        "httpsFiles": 8,
+        "samePid": true,
+        "desktopAndMobileWidths": [
+          1440,
+          390
+        ],
+        "browsers": [
+          "Chromium",
+          "Firefox",
+          "WebKit"
+        ],
+        "checked": [
+          "automatic display after onboarding",
+          "single close followed by immediate reload",
+          "old release retained",
+          "manual reopen",
+          "viewport bounds"
+        ]
+      },
+      "monitoringAfter": {
+        "minUp": 1,
+        "observedAt": "2026-12-04T20:53:15.254000+00:00"
+      },
+      "recoveryObserved": {
+        "stopConfirmedUtc": "2026-12-04T20:46:09+00:00",
+        "admissionsOpenedUtc": "2026-12-04T20:52:44+00:00",
+        "stopToAdmissionSeconds": 395,
+        "scope": "Includes offline database and disk comparison, local transfer and restore, cold restart, PostgreSQL refresh and authority to reopen."
+      }
+    },
     "residentFoodBroadcastAndRendering": {
       "clientRelease": {
         "rollbackArchive": "backups/food-tiles-before-b018d944.gz",
