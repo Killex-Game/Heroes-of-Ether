@@ -5,6 +5,7 @@ const fs = require("node:fs"),
 const { once } = require("node:events"),
   { randomUUID } = require("node:crypto");
 const engines = require("playwright");
+const { prepareProfile, prepareContext } = require("../helpers/browser-established-profile");
 const { createGameServer } = require("../../src/server/game-server");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { EventManager } = require("../../src/server/events/event-manager");
@@ -23,6 +24,7 @@ fs.mkdirSync(out, { recursive: true });
     events.apply("test", "start", { eventId: E.manifest.id, revision: 0, requestId: randomUUID() });
     profiles.events = events;
     const user = profiles.open();
+    prepareProfile(profiles, user);
     // Existing balance must not appear as the collection of this new life.
     profiles.applyArenaProgress(
       randomUUID(),
@@ -54,6 +56,7 @@ fs.mkdirSync(out, { recursive: true });
       });
       const url = "http://127.0.0.1:" + app.httpServer.address().port;
       const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
+      await prepareContext(context);
       await context.addCookies([
         { name: "sferorumiya_session", value: user.token, url, httpOnly: true },
       ]);
@@ -63,7 +66,11 @@ fs.mkdirSync(out, { recursive: true });
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
       const notice = page.getByRole("button", { name: "Закрыть объявление об ивенте" });
-      if (await notice.isVisible()) await notice.click();
+      await page.addLocatorHandler(notice, () => notice.click());
+      const news = page.locator("#releaseNotesDialog[open]").getByRole("button", { name: "Закрыть новости" });
+      await page.addLocatorHandler(news, () => news.click());
+      const earned = page.locator("#achievementNotice[open] .booster-close");
+      await page.addLocatorHandler(earned, () => earned.click());
       await page.locator("#playButton").click();
       await page.waitForFunction(() => document.body.dataset.screen === "arena");
       const values = () => page.locator("#easterCounters b").allTextContents();
@@ -114,6 +121,23 @@ fs.mkdirSync(out, { recursive: true });
         const before = food.food.size;
         food.advance(1050);
         const after = food.food.size;
+        food.sync([orb]);
+        const changing = { ...orb };
+        const oldKey = food.cellKeys(changing)[0][0];
+        food.sync([changing]);
+        changing.x += food.cellSize;
+        food.sync([changing]);
+        const newKey = food.cellKeys(changing)[0][0];
+        const retiled = !food.cells.has(oldKey) && food.cells.get(newKey).orbs.has(changing.id);
+        food.cells.get(newKey).dirty = false;
+        food.sync([{ ...changing }]);
+        const reused = !food.cells.get(newKey).dirty;
+        changing.artValue = "nut-cluster";
+        food.sync([changing]);
+        const redrawn = food.cells.get(newKey).dirty;
+        changing.id = "renamed";
+        food.sync([changing]);
+        const renamed = [...food.cells.get(newKey).orbs.keys()].join() === changing.id;
         food.sync([orb]);
         // Whole sprite must match direct painting at its tile's corner, at every zoom.
         const differences = [];
@@ -190,11 +214,15 @@ fs.mkdirSync(out, { recursive: true });
           for (let i = 0; i < pixels.length; i += 4)
             if (pixels[i] !== 255 || pixels[i + 1] !== 0 || pixels[i + 2] !== 0) gaps++;
         }
-        return { before, after, differences, gaps, cells: food.cells.size };
+        return { before, after, differences, gaps, cells: food.cells.size, retiled, reused, redrawn, renamed };
       });
       assert.equal(rendering.before, 1);
       assert.equal(rendering.after, 0);
       assert.equal(rendering.cells, 1);
+      assert.equal(rendering.retiled, true);
+      assert.equal(rendering.reused, true);
+      assert.equal(rendering.redrawn, true);
+      assert.equal(rendering.renamed, true);
       console.log(JSON.stringify(rendering));
       assert.ok(rendering.differences.every((n) => n.ratio < 0.02));
       assert.equal(rendering.gaps, 0);
