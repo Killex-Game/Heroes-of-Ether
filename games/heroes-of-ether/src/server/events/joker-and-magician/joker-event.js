@@ -4,6 +4,7 @@ const {ArenaInputBudget}=require("../../arena/input-budget");
 const {JokerBattle}=require("./joker-battle");
 const rewards=require("./joker-rewards");
 const {BoosterError}=require("../../boosters/booster-catalog");
+const receipts=require("../../profiles/operation-receipts");
 const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
 const rankings=require("../../rankings/event-leaderboards");
@@ -152,13 +153,12 @@ class BossEvent {
       const joined=this.positions.get(id);
       ws.send(JSON.stringify({effectIcons}));
       if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
-      let chatPending=false;
       ws.on("error",()=>ws.terminate());
       const inputBudget=new ArenaInputBudget();
       this.refreshInputBudget(inputBudget);
       ws.on("message",(raw,isBinary)=>{
         const room=this.positions.get(id),now=this.clock();
-        if(ws.readyState!==WebSocket.OPEN || !room || room.end || this.peers.get(id)!==ws)return;
+        if(ws.readyState!==WebSocket.OPEN || !room || this.peers.get(id)!==ws)return;
         if(isBinary || this.blocked(id)){ws.terminate();return;}
         if(this.disabled?.())return;
         this.refreshInputBudget(inputBudget);
@@ -167,6 +167,13 @@ class BossEvent {
         const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
           !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
         if(!inputBudget.take(movement)){ws.terminate();return;}
+        if (room.end) {
+          if (msg?.requestId && msg.key && msg.key!=="Space" && msg.key!=="W") {
+            const actor=room.players.find(player=>player.id===id);
+            if (actor) this.activate(room,actor,msg,ws);
+          }
+          return;
+        }
         if(msg?.type==="clientTiming"){if(raw.length<=900)this.metrics?.client(ws.bossMode,ws,msg,now);return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
@@ -177,16 +184,15 @@ class BossEvent {
         if(msg?.type==="chatSend"){
           const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
             !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
-          if(valid()&&!chatPending && this.sendChat){
-            chatPending=true;
-            this.sendChat(ws,id,room.id,msg,valid,packet=>{
+          if(valid()&&!ws.pendingBossChat && this.sendChat){
+            ws.pendingBossChat=this.sendChat(ws,id,room.id,msg,valid,packet=>{
               let recipients=0;
               for(const peerId of room.tokens.keys()){
                 const peer=this.peers.get(peerId);
-                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
+                if(this.positions.get(peerId)===room && peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
               }
               return recipients;
-            }).finally(()=>{chatPending=false;});
+            }).finally(()=>{ws.pendingBossChat=null;});
           }
           return;
         }
@@ -266,7 +272,8 @@ class BossEvent {
     if(room.end){
       if(room.retryAt>at)return;
       try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error(this.rules.key+" reward settlement:",e.name);return;}
-      this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
+      if (room.pendingCastReplies) for (const reply of room.pendingCastReplies) reply();
+      this.clean(room,{finished:true,timedOut:!!room.timedOut});this.topCache=null;
     }else{
       this.send(room,{now:room.last},true);
       for(const actor of room.players)if(!actor.bot&&!actor.abandoned)this.updateHud(room,actor,at);
@@ -283,9 +290,23 @@ class BossEvent {
   }
   activate(room,actor,msg,ws){
     const token=room.tokens.get(actor.id),index=keys.indexOf(msg.key),special=index<0;
-    const notify=(error)=>{if(ws.readyState===WebSocket.OPEN)
-      ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));};
     if(typeof msg.requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(msg.requestId)||msg.room!==room.id)return;
+    const signature=JSON.stringify([this.rules.key+"-use",room.id,msg.life,msg.key,msg.item]);
+    let answered=false;
+    const notify=error=>{
+      if (answered) return;
+      answered=true;
+      room.pendingCastReplies?.delete(replyAtEnd);
+      if (ws.readyState===WebSocket.OPEN)
+        ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));
+    };
+    const replyAtEnd=()=>{
+      const profile=this.store.find(token);
+      const recorded=profile ? receipts.read(profile,msg.requestId) : receipts.MISSING;
+      if (recorded===signature) notify();
+      else notify(new BoosterError(recorded===receipts.MISSING ? "Бой завершён." : "Этот номер уже использован для другой операции.",409));
+    };
+    if (room.end) {replyAtEnd();return;}
     let applyCast;
     const validate=()=>{
       const now=this.clock(),p=this.store.find(token);
@@ -304,7 +325,6 @@ class BossEvent {
       if(msg.key!=="T")applyCast=room.prepareUse(actor,slot.id,now,msg.x,msg.y,true);
       return slot;
     };
-    const signature=JSON.stringify([this.rules.key+"-use",room.id,msg.life,msg.key,msg.item]);
     if(msg.key==="T"){
       try{
         validate();
@@ -313,7 +333,9 @@ class BossEvent {
       }catch(e){notify(e);}
       return;
     }
+    (room.pendingCastReplies ??= new Set()).add(replyAtEnd);
     this.actions.use({owner:actor.id,prepare:batch=>{
+      if (answered) throw new BoosterError("Бой завершён.",409);
       let item;
       const check=()=>{item=validate();};
       const result=special
@@ -409,8 +431,24 @@ class BossEvent {
     }
     if(next)room.lastWireFrame=next;
   }
-  clean(room){
-    for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}
+  clean(room,result){
+    const packet=result && JSON.stringify(result);
+    for(const id of room.tokens.keys()){
+      if(this.positions.get(id)!==room)continue;
+      this.positions.delete(id);
+      const ws=this.peers.get(id);
+      if(!ws)continue;
+      // A player can reserve the next room while this socket drains its reply.
+      this.peers.delete(id);
+      const finish=()=>{
+        if(packet && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536)ws.send(packet);
+        ws.close(1000);
+      };
+      // Release the room immediately. Only a sender awaiting a chat receipt needs
+      // its old socket until the writer reports the accepted or declined command.
+      if(packet && ws.pendingBossChat)ws.pendingBossChat.then(finish,finish);
+      else finish();
+    }
     this.formingRooms.delete(room);this.openFights.delete(room);this.rooms.delete(room);
   }
   settle(room){

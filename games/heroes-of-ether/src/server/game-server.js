@@ -1554,7 +1554,7 @@ function createGameServer({
     try {
       if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
         throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
-      if (!valid()) return;
+      if (!valid()) throw new BoosterError("Сеанс арены завершён. Сообщение не отправлено.", 409);
       const author = profiles.byId(profileId);
       const clan = author && profiles.data.clans[author.clanId];
       const result = await chat.send(author, clan, null, message, roomId, () => {
@@ -1607,6 +1607,19 @@ function createGameServer({
       if (error) ws.terminate();
     });
     return true;
+  }
+  function answerEndedCasts(ws, lifeId, profile) {
+    if (!profile || !ws.pendingCasts?.size) return;
+    const receipts = require("./profiles/operation-receipts");
+    for (const cast of ws.pendingCasts) {
+      if (cast.lifeId !== lifeId || typeof cast.requestId !== "string") continue;
+      if (receipts.read(profile, cast.requestId) === receipts.MISSING) {
+        cast.fail(new BoosterError("Этот заход на арену завершён. Бустер сохранён.", 409));
+      } else {
+        // The normal receipt path checks the signature and never reapplies a paid cast.
+        try { cast.prepare().finish(); } catch (error) { cast.fail(error); }
+      }
+    }
   }
   wss.on("connection", (ws, req) => {
     if (closing || maintenance.active || arenaTesting.active) {
@@ -2019,10 +2032,14 @@ function createGameServer({
           message.aimX,
           message.aimY,
         ]);
-        boosterQueue.use({
+        const pendingCasts = ws.pendingCasts ??= new Set();
+        const cast = {
           owner: p.id,
+          lifeId: p.lifeId,
+          requestId: message.requestId,
           target: BOOSTERS.get(message.boosterId)?.target === "opponent" ? message.targetId : null,
           prepare(batch) {
+            if (!pendingCasts.has(cast)) return { finish() {} };
             let apply, recordedPeak;
             const validate = () => {
               if (
@@ -2084,6 +2101,7 @@ function createGameServer({
               valid:
                 !result.replay &&
                 (() => {
+                  if (!pendingCasts.has(cast)) return false;
                   try {
                     const predicted = validate();
                     // For a projectile/effect the staged peak is an already
@@ -2100,6 +2118,7 @@ function createGameServer({
                   }
                 }),
               finish() {
+                if (!pendingCasts.has(cast)) return;
                 const current = profiles.find(token);
                 result.profile ??= ws.stateStream.entityDeltas
                   ? profiles.arenaView(current)
@@ -2111,6 +2130,7 @@ function createGameServer({
                   scenarios.action("ordinary", "booster");
                   if (event) pendingInputEvents.push({ ...event, arenaId: ws.arenaId });
                 }
+                pendingCasts.delete(cast);
                 safeSend(
                   ws,
                   JSON.stringify({
@@ -2130,6 +2150,7 @@ function createGameServer({
             };
           },
           fail(error) {
+            if (!pendingCasts.delete(cast)) return;
             if (!(error instanceof BoosterError))
               console.error("Ошибка применения бустера:", error.message);
             safeSend(
@@ -2145,7 +2166,11 @@ function createGameServer({
               }),
             );
           },
-        });
+        };
+        pendingCasts.add(cast);
+        if (ws.lastLifeResult?.id === cast.lifeId && p.dead)
+          answerEndedCasts(ws, cast.lifeId, profiles.find(token));
+        if (pendingCasts.has(cast)) boosterQueue.use(cast);
         return;
       }
       if (message?.type === "setTurbo") {
@@ -2336,6 +2361,7 @@ function createGameServer({
         };
         if (ws) {
           ws.lastLifeResult = result;
+          answerEndedCasts(ws, result.id, profile);
           safeSend(
             ws,
             JSON.stringify({
