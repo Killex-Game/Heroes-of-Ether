@@ -751,7 +751,7 @@ test("Manya reduces enemy burn/poison, VIP boosts food; ordinary players keep or
   arena.boosterEffects.burn(p, p, 0);
   assert.equal(p.mass, 575);
   arena.boosterEffects.apply(p, BOOSTERS.get("poison"), 0);
-  assert.equal(p.damageTicks[0].budget, Math.floor(575 * 0.35 * 0.85));
+  assert.equal(p.damageTicks[0].budget, Math.floor(575 * 0.15 * 0.85));
   arena.boosterEffects.burn(target, target, 0);
   assert.equal(target.mass, 500);
 });

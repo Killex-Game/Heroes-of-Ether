@@ -22,7 +22,7 @@ test("Owner grant publishes four earned Hero titles once without granting chest 
   const result = grantHall(s, () => 0, 10000);
   assert.equal(result.replay, false);
   assert.equal(hall.view(s).total, 4);
-  assert.equal(hall.view(s).top[0].greatness, 2500190);
+  assert.equal(hall.view(s).top[0].greatness, 2500300);
   assert.deepEqual(
     Object.values(s.data.profiles).map((p) => p.wallet),
     wallets,

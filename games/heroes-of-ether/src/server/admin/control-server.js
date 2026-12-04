@@ -105,7 +105,9 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(req.method==='GET')return json(res,200,{available:true});
         if(req.method!=='POST')return json(res,405,{error:'Метод недоступен.'});
         const value=await transport.body(req);await access.verifyRecoveryPassword(value.password,req,value.code);exportAudit();
-        const result=await game(req,editorActor,value,{recovery:true});if(result.status===200)access.session=null;
+        // The game verifies the signed recovery decision and rotates the player session.
+        // Only this process needs the password and the one-time code.
+        const result=await game(req,editorActor,{},{recovery:true});if(result.status===200)access.session=null;
         if(result.headers['set-cookie'])res.setHeader('Set-Cookie',result.headers['set-cookie']);res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(result.body);
       }
       const who=actor(req);access.allowRoute(req,url.pathname);

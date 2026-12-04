@@ -60,7 +60,7 @@ test("recovering a roulette request stays pending even after the last ticket or 
   const ui = Object.create(context.window.KillexRouletteUI.prototype);
   Object.assign(ui, {
     profile: { roulette: { available: false, tickets: 0 } },
-    busy: true, owner: { inArena: () => false }, renderOdds() {},
+    busy: true, landscape: {matches:false}, owner: { inArena: () => false }, renderOdds() {},
     pending: () => ({ requestId: "same-durable-request" }), ticketControls: new Map(),
   });
   for (const key of ["ticketCount", "mobileTickets", "eventLabel", "liteButton",

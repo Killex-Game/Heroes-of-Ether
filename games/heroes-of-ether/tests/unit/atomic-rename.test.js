@@ -25,6 +25,23 @@ test("temporary Windows replacement failures preserve the acknowledged file unti
     mock.mock.restore();
   }
 });
+test("a Windows reader holding the snapshot for 100 ms releases it within the retry budget", t => {
+  const f = files(t), rename = fs.renameSync;
+  let elapsed = 0;
+  t.mock.method(Atomics, "wait", (_view, _index, _expected, delay) => {
+    elapsed += delay;
+    return "timed-out";
+  });
+  t.mock.method(fs, "renameSync", (source, destination) => {
+    assert.equal(fs.readFileSync(destination, "utf8"), '{"value":"previous"}\n');
+    if (elapsed < 100) throw Object.assign(Error("busy reader"), { code: "EPERM" });
+    return rename(source, destination);
+  });
+  renameAtomic(f.source, f.destination, { platform: "win32" });
+  assert.ok(elapsed >= 100 && elapsed <= 350);
+  assert.equal(fs.readFileSync(f.destination, "utf8"), '{"value":"next"}\n');
+  assert.equal(fs.existsSync(f.source), false);
+});
 test("persistent Windows refusal is bounded and retains both old data and the retryable temporary file", t => {
   const f = files(t), failure = Object.assign(Error("locked"), { code: "EPERM" }); let attempts = 0;
   t.mock.method(fs, "renameSync", () => { attempts++; throw failure; });

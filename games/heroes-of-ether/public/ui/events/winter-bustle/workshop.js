@@ -123,7 +123,7 @@
     header.querySelector("a").after(heading);
     const scene = node("div", "winter-room");
     scene.innerHTML =
-      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button><span id="winterStatus" role="status"></span></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
+      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
     lobby.append(scene);
     scene.querySelector(".winter-kit").append(kit);
     $("winterBossArt").src = rules.asset("boss-ready");
@@ -184,14 +184,7 @@
       selected = rules.recipes[0],
       displayed = 0,
       pending = false;
-    const selection = new Map(),
-      recipeButtons = new Map();
-    const points = () =>
-      Array.from(selection).reduce(
-        (sum, [id, count]) =>
-          sum + count * (state.inventory.find((row) => row.id === id)?.potion ? 10 : 1),
-        0,
-      );
+    const recipeButtons = new Map();
     for (const recipe of rules.recipes) {
       const b = button("", () => {
         selected = recipe;
@@ -223,7 +216,7 @@
       setText($("winterCost"), selected.name + " - " + price(selected));
       const balance =
         selected.cost === "boosters"
-          ? (state.inventory || []).reduce((n, r) => n + r.count * (r.potion ? 10 : 1), 0)
+          ? (state.inventory || []).reduce((n, r) => n + (r.count - r.count % r.step) * (r.potion ? 10 : 1), 0)
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
             : state[selected.cost] || 0;
@@ -263,25 +256,25 @@
         updateWorkshop();
       }
     }
-    async function craft() {
-      const toy = selected;
-      const rows =
-        toy.cost === "boosters" ? Array.from(selection, ([id, count]) => ({ id, count })) : [];
-      const success = await run("craft", { toy: toy.id, selection: rows });
-      if (success) {
-        if (ingredients.root.open) ingredients.root.close();
-        $("winterStatus").textContent =
-          "Создано: " + toy.name + ". В запасе " + number(success.toys[toy.id]) + ".";
-      }
+    async function craft(rows = []) {
+      const success = await run("craft", { toy: selected.id, selection: rows });
+      if (success && ingredients.root.open) ingredients.root.close();
     }
     function materials() {
-      selection.clear();
+      const unit = selected.amount;
       ingredients.body.replaceChildren(
-        node("p", "", "Набери 100 очков. Бустер даёт 1 очко, зелье - 10."),
+        node("p", "", unit + " очков за снеговика. Бустер даёт 1 очко, зелье - 10."),
       );
       const list = node("div", "winter-materials"),
         total = node("output"),
-        confirm = button("Создать снеговика", craft, "winter-primary");
+        confirm = button("Создать снеговика", async () => {
+          if (confirm.disabled) return;
+          const rows = controls.filter(({input}) => input.valueAsNumber > 0)
+            .map(({row,input}) => ({id:row.id, count:input.valueAsNumber}));
+          const done = craft(rows);
+          update();
+          try { await done; } finally { update(); }
+        }, "winter-primary");
       list.tabIndex = 0;
       list.setAttribute("role", "region");
       list.setAttribute("aria-label", "Бустеры и зелья");
@@ -290,37 +283,43 @@
       footer.append(total, confirm);
       const controls = [];
       function update() {
-        const sum = points();
-        total.textContent = sum + " / 100";
-        confirm.disabled = sum !== 100 || pending;
-        for (const [r, minus, n, plus] of controls) {
-          const qty = selection.get(r.id) || 0;
-          minus.disabled = qty === 0;
-          n.textContent = String(qty);
-          plus.disabled = qty + r.step > r.count || sum + r.step * (r.potion ? 10 : 1) > 100;
+        let sum = 0, valid = true;
+        for (const {row, input, minus, plus} of controls) {
+          const qty = input.valueAsNumber || 0;
+          if (!input.validity.valid || !Number.isSafeInteger(qty)) valid = false;
+          sum += qty * (row.potion ? 10 : 1);
+          minus.disabled = pending || qty <= 0;
+          plus.disabled = pending || qty + row.step > row.count;
         }
+        const quantity = Math.floor(sum / unit);
+        const complete = valid && Number.isSafeInteger(sum) && quantity > 0 && sum % unit === 0;
+        setText(total, valid ? number(sum) + " / " + number(Math.max(1,Math.ceil(sum / unit)) * unit) : "");
+        setText(confirm, complete && quantity > 1 ? "Создать ×" + number(quantity) : "Создать снеговика");
+        confirm.disabled = !complete || pending;
       }
       for (const row of state.inventory) {
         const line = node("div", "winter-material");
-        const change = (delta) => {
-          const n = (selection.get(row.id) || 0) + delta;
-          if (n) selection.set(row.id, n);
-          else selection.delete(row.id);
-          update();
-        };
-        const minus = button("−", () => change(-row.step)),
-          plus = button("+", () => change(row.step)),
-          count = node("output");
+        const input = node("input");
+        input.type = "number";
+        input.inputMode = "numeric";
+        input.min = "0";
+        input.max = String(row.count - row.count % row.step);
+        input.step = String(row.step);
+        input.value = "0";
+        input.setAttribute("aria-label", "Количество: " + row.name);
+        input.oninput = update;
+        const minus = button("−", () => { input.stepDown(); update(); }),
+          plus = button("+", () => { input.stepUp(); update(); });
         minus.setAttribute("aria-label", "Убрать " + row.name);
         plus.setAttribute("aria-label", "Добавить " + row.name);
         line.append(
           image(row.icon),
           node("span", "", row.name + " ×" + number(row.count)),
           minus,
-          count,
+          input,
           plus,
         );
-        controls.push([row, minus, count, plus]);
+        controls.push({row, input, minus, plus});
         list.append(line);
       }
       ingredients.body.append(list, footer);
@@ -368,7 +367,6 @@
           reward.body.append(
             node("p", "", "Стадия " + next.stage + " - " + stageNames[next.stage - 1]),
             prizes,
-            node("p", "", "Сундуки отправлены в Сокровищницу. Картина сохранена в Альбоме."),
             button("Готово", () => reward.root.close(), "winter-primary"),
           );
           reward.root.showModal();

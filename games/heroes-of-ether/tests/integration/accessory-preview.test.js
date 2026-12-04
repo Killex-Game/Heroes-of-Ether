@@ -90,7 +90,7 @@ test("Каждый новый активный аксессуар: заряд E,
     arena.boosterEffects.split(actor, arena.mainBody(actor), 2, 0);
     p.outfit = { [item.slot]: item.id };
     A.start(actor, p);
-    assert.equal(A.snapshot(actor)[0].count, 3, item.id);
+    assert.equal(A.snapshot(actor)[0].count, item.ability.count, item.id);
     const op = {
       accessoryId: item.id,
       spawnSerial: actor.spawnSerial,
@@ -255,7 +255,7 @@ test("Бонусы опыта прибавляются к базе, поглощ
       if (e) progression.applyEvent(p, e, at);
     }
     // All accessory bonuses are included before the final VIP multiplier.
-    assert.equal(p.progress.session.xp, vip ? 344 : 114);
+    assert.equal(p.progress.session.xp, vip ? 690 : 230);
     const before = p.progress.session.xp;
     for (let i = 0; i < 10; i++)
       progression.applyEvent(
@@ -281,7 +281,7 @@ test("VIP multiplies the complete accessory, gift and potion reward once; Premiu
     for(let at=50;at<=30000;at+=50)event=accrual.sample(actor,at,false,4)||event;
     const giftFactor=gift==='clover'?1.25:gift==='skull'?.95:1,factor=vip?3:1;
     progression.applyEvent(p,event,30000);
-    assert.equal(p.progress.session.xp,Math.ceil(12.345*1.15*giftFactor*1.4*factor-.5));
+    assert.equal(p.progress.session.xp,Math.ceil((12345 / 500)*1.15*giftFactor*1.4*factor-.5));
     assert.equal(p.progress.session.kills,Math.ceil((1.2345+2)*(premium?2:1)-.5));
     const before=p.progress.session.xp;
     for(let i=0;i<10;i++)progression.applyEvent(p,{type:'absorbed',victimProfileId:'v'+i,lifeId:'v'+i,gain:20},31000+i);

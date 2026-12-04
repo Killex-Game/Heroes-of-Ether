@@ -50,4 +50,4 @@ function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId) {
   p.winterBustle.lastResult = {id:battle.id,runId,rank,damage,at:battle.end,timedOut:!!battle.timedOut,base,factor,
     fieldTokens,tokens,nuts:boosters,snowballs:boosters};
 }
-module.exports = {...workshop, privateView:workshop.view, mutate,payout,boostUntil};
+module.exports = {...workshop, privateView:(p,run,host,at)=>workshop.view(p,run,host.store,at), mutate,payout,boostUntil};

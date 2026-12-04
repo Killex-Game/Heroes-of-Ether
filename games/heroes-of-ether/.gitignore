@@ -16,6 +16,8 @@ config/owner-admin.json
 *.p12
 *.log
 *.cpuprofile
+.stryker-tmp/
+reports/mutation/
 *.heapsnapshot
 public/assets/skins.zip
 design/

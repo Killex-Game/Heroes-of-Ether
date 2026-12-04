@@ -66,9 +66,9 @@ test("public HTTP listings, confirmed prices, grants, stale cards and replays fo
     autoTick:false, testBots:{enabled:false}});
   app.httpServer.listen(0,"127.0.0.1"); await once(app.httpServer,"listening"); t.after(() => app.close());
   const base = "http://127.0.0.1:" + app.httpServer.address().port;
-  const request = async (route,body,expected=200) => {
+  const request = async (route,body,expected=200,headers={}) => {
     const response = await fetch(base + route, {method:body ? "POST" : "GET",
-      headers:{Cookie:"sferorumiya_session=" + f.player.token, Origin:base, "Content-Type":"application/json"},
+      headers:{Cookie:"sferorumiya_session=" + f.player.token, Origin:base, "Content-Type":"application/json",...headers},
       ...(body && {body:JSON.stringify(body)})});
     const data = await response.json(); assert.equal(response.status,expected,JSON.stringify(data)); return data;
   };
@@ -76,7 +76,27 @@ test("public HTTP listings, confirmed prices, grants, stale cards and replays fo
   const getBooster = async () => (await request("/api/profile")).catalog.items.find(row => row.id === "freeze");
   const old = await getBooster(), beforeCoins = buyer().wallet.coins, beforeCrystals = buyer().wallet.crystals;
   const oldCount = buyer().inventory.freeze || 0;
+  const first = await request("/api/profile");
+  const known = { "X-Killex-Catalog": first.catalogVersion };
+  assert.match(first.catalogVersion, /^[\w-]{43}$/);
+  const next = await request("/api/profile",null,200,known);
+  assert.equal(next.catalog, undefined);
+  assert.equal(next.profile.id, f.player.profile.id);
+  assert.deepEqual(next.profile.wallet, first.profile.wallet);
+  assert.equal(next.catalogVersion, first.catalogVersion);
   f.edit({action:"edit",domain:"booster",id:"freeze",values:{currency:"crystals",price:3,purchaseLevel:1}});
+  const changed = await request("/api/profile",null,200,known);
+  assert.notEqual(changed.catalogVersion, first.catalogVersion);
+  assert.equal(changed.catalog.items.find(row => row.id === "freeze").price.amount, 3);
+  require("../../src/server/admin/studio-mechanics").apply(f.store,f.access,f.owner.profile,{
+    revision:0, requestId:randomUUID(), reason:"Проверка времени заморозки",
+    changes:{booster_freeze_durationMs:8000},
+  });
+  const tuned = await request("/api/profile",null,200,{"X-Killex-Catalog":changed.catalogVersion});
+  assert.notEqual(tuned.catalogVersion, changed.catalogVersion);
+  assert.equal(tuned.catalog.items.find(row => row.id === "freeze").durationMs, 8000);
+  await request("/api/profile",null,401,{"X-Killex-Catalog":tuned.catalogVersion,
+    "X-Killex-Profile":f.player.profile.id,Cookie:""});
   const booster = await getBooster(); assert.equal(booster.price.amount,3); assert.equal(booster.price.currency,"crystals");
   const purchase = {requestId:randomUUID(),boosterId:"freeze",quantity:10,offerRevision:booster.offerRevision};
   await request("/api/shop/buy",{...purchase,offerRevision:old.offerRevision},409);

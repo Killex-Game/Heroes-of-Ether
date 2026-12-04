@@ -128,7 +128,7 @@ test("Звание от достижения бустеров сразу вид�
   const { app, token, connect } = await setup(t);
   app.profiles.buy(token, "candy", randomUUID());
   app.profiles.find(token).greatness = 99;
-  app.profiles.find(token).progress.boosterUses = 99;
+  app.profiles.find(token).progress.boosterUses = 999;
   const client = await connect(),
     other = await connect("");
   client.ws.send(

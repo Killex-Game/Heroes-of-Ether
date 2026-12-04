@@ -270,12 +270,6 @@ body[data-winter="true"] #lobby h1 {
   font-size: 13px;
   min-height: 2.35em;
 }
-#winterStatus {
-  display: block;
-  min-height: 1.25em;
-  margin: 5px 0 0;
-  font-size: 12px;
-}
 .winter-room button.winter-primary,
 .winter-sheet button.winter-primary,
 body[data-winter="true"] #play {
@@ -485,7 +479,7 @@ dialog.winter-sheet::backdrop {
 }
 .winter-material {
   display: grid;
-  grid-template-columns: 24px minmax(0, 1fr) auto 3ch auto;
+  grid-template-columns: 24px minmax(0, 1fr) auto 5.5ch auto;
   gap: 4px;
   min-width: 0;
   padding: 2px 4px;
@@ -495,7 +489,22 @@ dialog.winter-sheet::backdrop {
 }
 .winter-material img {width: 24px; height: 24px;}
 .winter-material span {overflow-wrap: anywhere;}
-.winter-material output, .winter-material-footer output {text-align: center; font-variant-numeric: tabular-nums;}
+.winter-material input, .winter-material-footer output {text-align: center; font-variant-numeric: tabular-nums;}
+.winter-material input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid #b99a62;
+  border-radius: 6px;
+  background: #fffaf0;
+  font: inherit;
+  color: inherit;
+  appearance: textfield;
+}
+.winter-material input::-webkit-inner-spin-button {appearance: none;}
+.winter-material input:invalid {border-color: #9c3d27;}
 .winter-material button {width: 30px; height: 30px; padding: 0;}
 .winter-material-footer {display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #b99a62; padding-top: 8px;}
 .winter-material-footer output {font-weight: 700; white-space: nowrap;}
@@ -671,9 +680,10 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   }
 }
 
-/* A single light border is shared by pet, status and workshop panels. */
+/* The wire inherits each panel's outline. Only the tiny bulbs are tiled. */
 .winter-trim-active {
-  --winter-panel-wire: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2296%22%20height%3D%2296%22%20viewBox%3D%220%200%2096%2096%22%3E%3Crect%20x%3D%223.5%22%20y%3D%223.5%22%20width%3D%2289%22%20height%3D%2289%22%20rx%3D%2210%22%20fill%3D%22none%22%20stroke%3D%22%23496443%22%20stroke-width%3D%221.5%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2226%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2225.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2264%22%20cy%3D%224%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2263.4%22%20cy%3D%223.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%224%22%20fill%3D%22%23ffeba1%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2226%22%20r%3D%222.4%22%20fill%3D%22%23ffeba1%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2225.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2292%22%20cy%3D%2264%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%2291.4%22%20cy%3D%2263.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2270%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%2269.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%224%22%20fill%3D%22%23ee7665%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%2232%22%20cy%3D%2292%22%20r%3D%222.4%22%20fill%3D%22%23ee7665%22%2F%3E%3Ccircle%20cx%3D%2231.4%22%20cy%3D%2291.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%224%22%20fill%3D%22%23ffd487%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2270%22%20r%3D%222.4%22%20fill%3D%22%23ffd487%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2269.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%224%22%20fill%3D%22%23c2e393%22%20opacity%3D%22.26%22%2F%3E%3Ccircle%20cx%3D%224%22%20cy%3D%2232%22%20r%3D%222.4%22%20fill%3D%22%23c2e393%22%2F%3E%3Ccircle%20cx%3D%223.4%22%20cy%3D%2231.4%22%20r%3D%22.75%22%20fill%3D%22%23fff5d7%22%2F%3E%3C%2Fsvg%3E");
+  --winter-bulbs-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='5'%3E%3Cellipse cx='18' cy='2' rx='1.8' ry='2.5' fill='%23ffd487'/%3E%3Cellipse cx='57' cy='2' rx='1.8' ry='2.5' fill='%23ed735f'/%3E%3Cellipse cx='99' cy='2' rx='1.8' ry='2.5' fill='%23b5db82'/%3E%3C/svg%3E");
+  --winter-bulbs-y: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='5' height='120'%3E%3Cellipse cx='2' cy='18' rx='2.5' ry='1.8' fill='%23ef7d69'/%3E%3Cellipse cx='2' cy='57' rx='2.5' ry='1.8' fill='%23ffdc97'/%3E%3Cellipse cx='2' cy='99' rx='2.5' ry='1.8' fill='%23b5db82'/%3E%3C/svg%3E");
 }
 .winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card) {
   position: relative;
@@ -681,12 +691,18 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 .winter-trim-active :where(.pets-heading, .pet-choice, .pet-details, .pet-care, .account-plan, .winter-card)::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -1px;
   pointer-events: none;
   z-index: 2;
   border-radius: inherit;
-  border-image: var(--winter-panel-wire) 13 / 9px round;
+  box-shadow: inset 0 0 0 1px #496443;
+  background: var(--winter-bulbs-x) center top / 120px 5px round no-repeat,
+    var(--winter-bulbs-x) center bottom / 120px 5px round no-repeat,
+    var(--winter-bulbs-y) left center / 5px 120px no-repeat round,
+    var(--winter-bulbs-y) right center / 5px 120px no-repeat round;
 }
+.winter-trim-active .pet-choice[aria-pressed="true"]::after { inset: -2px; }
+.winter-trim-active .pets-heading::after { inset: 0 0 -2px; }
 /* The calendar ornaments belong to their cards so they follow paging and resizing. */
 .winter-trim-active #eventsDialog .event-card:is([data-event-index="2"], [data-event-index="3"], [data-event-index="4"]) {
   overflow: visible;
@@ -710,4 +726,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 }
 .winter-trim-active #eventsDialog .event-card[data-event-index="4"]::after {
   background-image: url("../../../assets/events/winter-bustle/sprig-baubles-medium.webp?v=20261203-ornaments");
+  top: -1px;
+  transform: translateY(-45%);
+  background-position: center;
 }

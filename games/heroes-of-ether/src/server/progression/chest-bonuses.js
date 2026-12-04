@@ -19,7 +19,6 @@ function scale(base, factor, greatnessFactor = factor) {
     "coins",
     "crystals",
     "bucks",
-    "greatness",
     "boosters",
     "boosterCount",
     "common",

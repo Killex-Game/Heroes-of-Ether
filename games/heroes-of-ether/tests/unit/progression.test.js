@@ -176,19 +176,19 @@ test("Достижения: все пересечённые степени вы�
   for (let i = 0; i < 360; i++) events([kill(250, randomUUID())]);
   assert.equal(p().progress.kills, 360);
   assert.equal(p().progress.absorbedMass, 90000);
-  assert.equal(p().greatness, 265);
+  assert.equal(p().greatness, 115);
   assert.equal(p().progress.claimed.king, 2);
-  assert.equal(p().progress.claimed.eaten, 4);
-  assert.equal(p().honors.claimed, 1); // 265 за две цепочки; титул без величия.
+  assert.equal(p().progress.claimed.eaten, 2);
+  assert.equal(p().honors.claimed, 1); // 115 за две цепочки; титул без величия.
   events([
     { type: "massPeak", mass: 24000 },
     { type: "massPeak", mass: 24000 },
   ]);
-  assert.equal(p().greatness, 265);
+  assert.equal(p().greatness, 115);
   events([{ type: "massPeak", mass: 375000 }]);
-  assert.equal(p().greatness, 455);
+  assert.equal(p().greatness, 605);
   events([{ type: "massPeak", mass: 375000 }]);
-  assert.equal(p().greatness, 455);
+  assert.equal(p().greatness, 605);
   assert.equal(p().progress.maxMass, 375000);
 });
 test("Максимум: после первой степени 200000+ за жизнь выдаёт сразу остальные награды без повторов", () => {
@@ -240,12 +240,12 @@ test("Максимум: точные границы рекорда и повто
 test("Успешные бустеры: расход и награда атомарны, повтор/ошибка не дают прогресса или XP", () => {
   const { store, a, p } = setup();
   store.buy(a.token, "candy", randomUUID());
-  p().progress.boosterUses = 99;
+  p().progress.boosterUses = 999;
   const id = randomUUID(),
     use = () => store.consume(a.token, "candy", id, "test-use", () => ({ mass: 25000 }));
   use();
   use();
-  assert.equal(p().progress.boosterUses, 100);
+  assert.equal(p().progress.boosterUses, 1000);
   assert.equal(p().inventory.candy, 9);
   assert.equal(p().greatness, 20);
   assert.equal(p().progress.xp, 0);
@@ -254,7 +254,7 @@ test("Успешные бустеры: расход и награда атома
       throw Error("Bad target");
     }),
   );
-  assert.equal(p().progress.boosterUses, 100);
+  assert.equal(p().progress.boosterUses, 1000);
 });
 test("Ошибка записи прогресса откатывает XP, награды, ограничение жертвы; повтор пакета безопасен", () => {
   const { store, events, kill, p } = setup(),
@@ -289,7 +289,7 @@ test("Миграция v2, перезапуск и сохранение нагр
     type: "absorbed",
     profileId: a.profile.id,
     victimProfileId: b.profile.id,
-    gain: 1000,
+    gain: 10000,
   };
   disk.startLife(a.profile.id, randomUUID());
   disk.applyArenaProgress("first", [event], 1000000);

@@ -7,6 +7,8 @@ const activity = require("../../progression/activity-achievements");
 const exchange = require("../../shop/booster-exchange");
 const catalog = require("../../../../public/shared/winter-bustle");
 const achievements = require("./achievements");
+const winterChests = require("./winter-chests");
+const chestBonuses = require("../../progression/chest-bonuses");
 const { findRunAt } = require("../event-run-lookup");
 const runAt = (manager, at) => findRunAt(manager, at, "winter-bustle-v1");
 const integer = n => Number.isSafeInteger(n) && n >= 0;
@@ -26,9 +28,10 @@ function add(object, key, amount) {
 function greatnessFloor(p) {
   return TITLES[(p.honors?.claimed || 0)-1]?.threshold || 0;
 }
-function view(p, run) {
-  const chests = (p.winterBustle?.chests || []).map(({id,runId,stage,at,stored}) =>
-    ({id,runId,stage,at,stored,expiresAt:null,sealed:true}));
+function view(p, run, store, now) {
+  const chests = (p.winterBustle?.chests || []).map(({id,runId,stage,at,stored,expiresAt,reward}) =>
+    ({id,runId,stage,at,stored,expiresAt,
+      ...(reward && {reward:chestBonuses.preview({id,...reward},p,store?.rouletteConfig,now,store?.events,"winter")})}));
   const lastResult = p.winterBustle?.lastResult || null;
   if (!run) return {active:false,chests,lastResult};
   const s = p.winterBustle?.runs?.[run.id] || fresh();
@@ -43,14 +46,17 @@ function craft(p,run,toyId,selection=[],at=Date.now()) {
   if (!toy) fail("Выбери игрушку из мастерской.",400);
   if (!Array.isArray(selection) || (toy.cost !== "boosters" && selection.length)) fail("Проверь выбранные бустеры.",400);
   const s = enter(p,run), cost = toy.amount;
-  const changes = {craft:1,["make_"+toy.id]:1};
+  const changes = {};
+  let quantity = 1;
   if (toy.cost === "boosters") {
     const rows = exchange.selection(selection);
-    if (rows.reduce((sum,[id,n])=>sum+n*(BOOSTERS.get(id).tier === "potion" ? 10 : 1),0) !== cost)
-      fail("Для снеговика нужно ровно 100 очков бустеров и зелий.");
+    const points = rows.reduce((sum,[id,n])=>sum+n*(BOOSTERS.get(id).tier === "potion" ? 10 : 1),0);
+    if (!Number.isSafeInteger(points) || points < cost || points % cost !== 0)
+      fail("На каждого снеговика нужно " + cost + " очков бустеров и зелий.");
+    quantity = points / cost;
     exchange.spendSelection(p,rows);
     exchange.clearExhausted(p,rows);
-    changes.boosters = cost;
+    changes.boosters = points;
   } else if (toy.cost === "natural") {
     if ((p.alchemy?.natural || 0) < cost) fail("Недостаточно природного эфира в генераторе.");
     p.alchemy.natural -= cost;
@@ -66,8 +72,8 @@ function craft(p,run,toyId,selection=[],at=Date.now()) {
     if (s.snowTokens < cost) fail("Недостаточно снежных жетонов.");
     s.snowTokens -= cost;
   }
-  add(s.toys,toyId,1);
-  achievements.record(p,s,changes);
+  add(s.toys,toyId,quantity);
+  achievements.record(p,s,{...changes,craft:quantity,["make_"+toyId]:quantity});
 }
 function upgrade(p,run,target,at=Date.now()) {
   const s = enter(p,run);
@@ -81,9 +87,11 @@ function upgrade(p,run,target,at=Date.now()) {
     changes["hang_"+id] = n;
   }
   s.stage = target;
-  for (let i=0; i<3; i++) p.winterBustle.chests.push({
-    id:"winter-"+randomUUID(), runId:run.id,stage:target,at,receivedAt:at,stored:false,waitingSince:at,expiresAt:null,
-  });
+  for (let i=0; i<3; i++) {
+    const chest = {id:"winter-"+randomUUID(),runId:run.id,stage:target,at,receivedAt:at};
+    treasury.queue(p,chest,at);
+    p.winterBustle.chests.push(chest);
+  }
   achievements.record(p,s,changes);
   treasury.fill(p,at);
 }
@@ -127,7 +135,10 @@ function validate(p) {
     if (!object(c) || typeof c.id !== "string" || !c.id.startsWith("winter-") || seen.has(c.id) ||
         !Object.hasOwn(w.runs,c.runId) || !Number.isInteger(c.stage) || c.stage<2 || c.stage>w.runs[c.runId].stage ||
         !integer(c.at) || typeof c.stored !== "boolean" || !integer(c.receivedAt) ||
-        c.expiresAt !== null || c.waitingHours !== undefined || !integer(c.waitingSince) ||
+        !integer(c.waitingSince) ||
+        (!(c.expiresAt === null && c.waitingHours === undefined) && !treasury.validStorage(c)) ||
+        (c.stored && c.expiresAt !== null) ||
+        (c.reward !== undefined && !winterChests.validReward(c.reward)) ||
         (c.storedAt !== undefined && !integer(c.storedAt)) ||
         (c.storageOrder !== undefined && (!integer(c.storageOrder) || c.storageOrder<1))) bad();
     seen.add(c.id);

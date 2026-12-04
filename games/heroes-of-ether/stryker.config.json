@@ -1,0 +1,30 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test tests/unit/sequential-achievements.test.js tests/unit/reward-bonus-policy.test.js"
+  },
+  "coverageAnalysis": "off",
+  "mutate": [
+    "src/server/progression/achievement-stages.js",
+    "src/server/progression/chest-bonuses.js"
+  ],
+  "ignorePatterns": [
+    "**/.tmp*",
+    "**/.tmp*/**",
+    ".stryker-tmp/**",
+    "**/node_modules/**",
+    "public/assets/**/*.{png,webp,jpg,jpeg,gif,svg,mp3,ogg,mp4,webm,woff,woff2,zip}",
+    "design/**",
+    "docs/**",
+    "operations/**",
+    "deployment/**",
+    "**/reports/**"
+  ],
+  "concurrency": 2,
+  "timeoutMS": 15000,
+  "reporters": [
+    "clear-text",
+    "json"
+  ],
+  "cleanTempDir": "always"
+}

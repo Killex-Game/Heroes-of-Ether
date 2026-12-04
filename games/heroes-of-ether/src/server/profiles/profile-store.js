@@ -989,7 +989,7 @@ class ProfileStore {
       newsRevision: this.data.gameNews?.revision || 0,
       easter: easter.view(profile, this.events, this.now(), this.rouletteConfig, easterPictures),
       eventAlbum: eventAlbum.view(profile, easterPictures, winterRun),
-      winterBustle: winterWorkshop.view(profile,winterRun),
+      winterBustle: winterWorkshop.view(profile,winterRun,this,this.now()),
       blackFriday: blackFriday.view(profile, this.events, this.now()),
       alchemy: alchemy.view(profile, this.events, this.now(), this.data),
       fridayChests: require("../events/black-friday/black-friday-chests").view(
@@ -2122,6 +2122,9 @@ class ProfileStore {
     );
   }
   openChest(token, id, requestId) {
+    if (typeof id === "string" && id.startsWith("winter-"))
+      return this.chestTransaction(token,requestId,JSON.stringify(["winter-chest","open",id]),
+        (p,at)=>require("../events/winter-bustle/winter-chests").act(p,id,at,true),true,"winter");
     return this.transactProfile(token, requestId, JSON.stringify(["chest", id]), p => {
       const at = this.now();
       openChest(p,id,at);
@@ -2137,6 +2140,9 @@ class ProfileStore {
     });
   }
   prepareChest(token, id, requestId) {
+    if (typeof id === "string" && id.startsWith("winter-"))
+      return this.chestTransaction(token,requestId,JSON.stringify(["winter-chest","prepare",id]),
+        (p,at)=>require("../events/winter-bustle/winter-chests").act(p,id,at,false));
     return this.transactProfile(token, requestId, JSON.stringify(["prepare-chest", id]), (p) =>
       prepareChest(p, id, this.now()),
     );

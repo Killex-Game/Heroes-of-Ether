@@ -914,8 +914,10 @@
       for (const chest of winterChests.filter(item => item.stored)) {
         const card = el("article", "clan-owned-chest");
         card.dataset.chestId = chest.id;
-        card.append(art("assets/events/winter-bustle/winter-chest.webp?art=20261203-rims", "clan-prize-art"),
-          el("strong", "", "Зимний сундук"), el("small", "", "Запечатан"));
+        const open = button(chest.reward ? "Забрать награду" : "Открыть", () => this.owner.chests.open(chest.id));
+        window.KillexControls.state(open,this.busy || this.owner.purchasesBlocked(),this.owner.purchasesBlocked());
+        card.append(art("assets/events/winter-bustle/winter-chest.webp", "clan-prize-art"),
+          el("strong", "", "Зимний сундук"), open);
         grid.append(card);
       }
       for(const item of jokerChests.filter(chest => chest.stored)){
@@ -1043,7 +1045,7 @@
         );
         const rows = [
           ...winterChests.filter(item => !item.stored).map(item => ({
-            id: item.id, kind: "winter", name: "Зимний сундук", art: "assets/events/winter-bustle/winter-chest.webp?art=20261203-rims",
+            id:item.id, name:"Зимний сундук", art:"assets/events/winter-bustle/winter-chest.webp", until:item.expiresAt,
           })),
           ...jokerChests.filter(item => !item.stored).map(item => ({
             id: item.id, kind: "joker", name: "Сундук беглецов", art: "assets/events/joker/chest.webp", until: item.expiresAt,
@@ -1092,18 +1094,15 @@
             el("strong", "", item.name),
             el("span", "", item.until ? "Сгорит " + date(item.until) : item.battleClaim ? "До следующего боевого сундука" : "Без срока ожидания"),
           );
-          if (item.kind === "winter") row.append(el("span", "", "Запечатан"));
-          else {
-            const receive = item.kind === "joker"
-              ? button("Открыть", () => this.owner.chests.openFugitive(item.id))
-              : button("Получить", () => this.owner.chests.receive(item.id));
-            window.KillexControls.state(
-              receive,
-              this.busy || this.owner.purchasesBlocked(),
-              this.owner.purchasesBlocked(),
-            );
-            row.append(receive);
-          }
+          const receive = item.kind === "joker"
+            ? button("Открыть", () => this.owner.chests.openFugitive(item.id))
+            : button("Получить", () => this.owner.chests.receive(item.id));
+          window.KillexControls.state(
+            receive,
+            this.busy || this.owner.purchasesBlocked(),
+            this.owner.purchasesBlocked(),
+          );
+          row.append(receive);
           queue.append(row);
         }
         this.root.append(queue);

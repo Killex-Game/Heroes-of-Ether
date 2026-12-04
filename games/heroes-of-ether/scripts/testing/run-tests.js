@@ -15,7 +15,11 @@ const files = directories.flatMap((directory) =>
     .filter((name) => /\.test\.(?:js|cjs)$/.test(name))
     .map((name) => path.join(directory, name)),
 );
-const result = spawnSync(process.execPath, ["--test", "--test-concurrency=" + concurrency, ...files], {
+const coverage = process.argv.includes("--coverage") ? [
+  "--experimental-test-coverage",
+  ...["src/**/*.js", "public/**/*.js", "server.js", "admin-control.js"].map(p => "--test-coverage-include=" + p),
+] : [];
+const result = spawnSync(process.execPath, ["--test", "--test-concurrency=" + concurrency, ...coverage, ...files], {
   cwd: root,
   stdio: "inherit",
 });

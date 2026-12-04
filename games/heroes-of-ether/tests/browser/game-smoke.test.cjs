@@ -3,7 +3,10 @@ const root=path.resolve(__dirname,"../.."),req=require('module').createRequire(r
 const pw=require("playwright");
 const artifacts=process.env.KILLEX_TEST_ARTIFACTS||path.join(__dirname,"../artifacts/game-smoke");fs.mkdirSync(artifacts,{recursive:true});
 const fixture=req('./tests/helpers/black-friday-fixture')();fixture.command('stop',{runId:fixture.run.id});
-const p=fixture.store.find(fixture.user.token);p.name='Арден';p.personal={nameSet:true,introPending:false,gender:'male',vkUrl:''};p.greatness=2000000;p.level=30;p.progress.xp=req('./src/server/progression/experience-progression').xpForLevel(30);p.wallet.crystals=10000;
+const {randomUUID}=require('node:crypto');
+fixture.store.setPersonal(fixture.user.token,{name:'Арден',expectedName:fixture.user.profile.name,gender:'male',requestId:randomUUID()});
+fixture.store.finishLobbyGuide(fixture.user.token,randomUUID());
+const p=fixture.store.find(fixture.user.token);p.greatness=2000000;p.level=30;p.progress.xp=req('./src/server/progression/experience-progression').xpForLevel(30);p.wallet.crystals=10000;
 req('./src/server/progression/title-chest-rewards').awardTitles(p,fixture.now());p.honors.notified=p.honors.claimed;p.loginReward={date:req('./src/server/accounts/account-benefits').loginRewardDay(fixture.now()),day:1};
 (async()=>{const engine=process.argv[2]||'chromium',report={engine,errors:[],missing:[],checks:[]};let browser;
 const app=req('./src/server/game-server').createGameServer({profiles:fixture.store,events:fixture.manager,autoTick:true,testBots:{enabled:false},wallNow:fixture.now});
@@ -32,14 +35,26 @@ const hduring=await style(hat);for(const key of ['color','background','border','
 await page.setViewportSize({width:390,height:844});await page.locator('#skinsDialog').screenshot({path:path.join(artifacts,engine+'-killex-wardrobe-mobile.png')});
 await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});await page.setViewportSize({width:1366,height:900});
 const entries=await page.locator('.menu-tile').evaluateAll(nodes=>nodes.map(n=>n.id));
+assert(await page.evaluate(()=>window.KillexEffi.show({id:'generator-layout',lines:['Открой эфирный генератор.']})));
 for(const width of [1366,1920,390]){
  await page.setViewportSize({width,height:900});await page.waitForTimeout(150);
- const placement=await page.evaluate(()=>{const b=document.getElementById('etherGeneratorButton'),r=b.getBoundingClientRect(),e=document.querySelector('.effi-lobby-bubble').getBoundingClientRect();return {clickable:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b,overlap:Math.min(r.right,e.right)>Math.max(r.left,e.left)&&Math.min(r.bottom,e.bottom)>Math.max(r.top,e.top)};});
+ await page.locator('#etherGeneratorButton').scrollIntoViewIfNeeded();
+ const placement=await page.evaluate(()=>{const b=document.getElementById('etherGeneratorButton'),r=b.getBoundingClientRect(),e=document.querySelector('.effi-bubble').getBoundingClientRect();return {clickable:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b,overlap:Math.min(r.right,e.right)>Math.max(r.left,e.left)&&Math.min(r.bottom,e.bottom)>Math.max(r.top,e.top)};});
  assert(placement.clickable,'Generator remains clickable at '+width);assert(!placement.overlap,'Effi stays outside generator at '+width);
  await page.screenshot({path:path.join(artifacts,engine+'-generator-'+width+'.png')});
 }
+await page.evaluate(()=>window.KillexEffi.hide());
 await page.setViewportSize({width:1366,height:900});report.checks.push({case:'Effi and generator do not overlap',widths:[1366,1920,390]});
-for(const id of entries){const target=page.locator('#'+id);if(await target.isDisabled())continue;await target.click();await page.waitForTimeout(120);await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();document.querySelector('#petsDialog .pet-back')?.click()});}
+let openedMenus=0;
+for(const id of entries){
+ const target=page.locator('#'+id);
+ if(await target.isDisabled())continue;
+ await target.click();
+ await page.locator('dialog[open]').last().waitFor();
+ openedMenus++;
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
+ await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+}
 await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
 await page.locator('#playButton').click();await page.waitForFunction(()=>document.body.dataset.screen==='arena');
 const findPlayer=()=>[...app.rooms.values()].flatMap(room=>[...room.arena.players.values()]).find(player=>player.profileId===p.id);
@@ -53,7 +68,7 @@ await page.screenshot({path:path.join(artifacts,engine+'-stone-no-spin.png')});
 await page.waitForFunction(()=>!document.body.hasAttribute('data-stone-chaos'),{},{timeout:7000});
 const stone=await page.evaluate(()=>window.__stoneCheck);assert(stone.frames>10);assert.equal(stone.rotationMax,0);report.checks.push({case:'Stone retains chaos for five seconds with no scene spin',...stone});
 await page.locator('#leaveButton').click();await page.locator('#leaveYes').click();await page.locator('#lifeLobby').click();try{await page.waitForFunction(()=>document.body.dataset.screen==='lobby'&&!document.getElementById('playButton').disabled)}catch(error){report.exit=await page.evaluate(()=>({screen:document.body.dataset.screen,play:document.getElementById('playButton').outerHTML,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>({id:d.id,text:d.textContent.slice(0,250)})),text:document.getElementById('lobbyStatus')?.textContent}));throw error;}
-assert.equal(fixture.store.find(fixture.user.token).id,p.id);report.checks.push({case:'menu navigation and arena round trip',menus:entries.length});
+assert.equal(fixture.store.find(fixture.user.token).id,p.id);report.checks.push({case:'menu navigation and arena round trip',menus:openedMenus});
 assert.deepEqual(report.errors,[]);assert.deepEqual(report.missing,[]);report.passed=true;
 }finally{fs.writeFileSync(path.join(artifacts,engine+'-pending-brand.json'),JSON.stringify(report,null,2));await browser?.close();await app.close();}console.log(JSON.stringify({engine,passed:true,checks:report.checks.length}));
 })().catch(e=>{console.error(e);process.exitCode=1});

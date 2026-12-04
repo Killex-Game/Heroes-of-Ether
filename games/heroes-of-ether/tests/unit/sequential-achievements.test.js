@@ -10,6 +10,46 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   activity = require("../../src/server/progression/activity-achievements"),
   stages = require("../../src/server/progression/achievement-stages");
 const now = Date.parse("2026-10-24T12:00:00Z");
+test("старые сохранения переносят потраченный прогресс в пределах фактического результата", () => {
+  const defs = [
+    { id: "legacy", thresholds: [4, 12], legacyThresholds: [8, 24] },
+    { id: "standard", thresholds: [5, 15] },
+    { id: "fresh", thresholds: [7] },
+  ];
+  const state = { claimed: { legacy: 1, standard: 2 } };
+  assert.deepEqual(stages.ensure(state, defs, d => d.id === "legacy" ? 6 : 100),
+    { legacy: 6, standard: 15, fresh: 0 });
+  const spent = state.stageSpent;
+  assert.equal(stages.ensure(state, defs, () => { throw Error("already migrated"); }), spent);
+  assert.equal(stages.ensure({ claimed: { legacy: 1 } }, [defs[0]], () => 99).legacy, 8);
+});
+test("границы счётчика ступени, сброс и неизменяемая шкала наград", () => {
+  const def = { id: "a", thresholds: [5, 10, 25] };
+  assert.deepEqual(stages.DEFAULT_REWARDS, [25, 50, 75, 150, 300]);
+  assert.ok(Object.isFrozen(stages.DEFAULT_REWARDS));
+  assert.equal(stages.current({claimed:{}}, def, 3), 3);
+  assert.equal(stages.current({claimed:{a:1}}, def, 9), 4);
+  assert.equal(stages.current({claimed:{a:1},stageSpent:{a:0}}, def, 9), 9);
+  assert.equal(stages.current({claimed:{a:2},stageSpent:{a:12}}, def, 8), 0);
+  assert.equal(stages.current({claimed:{a:3},stageSpent:{a:40}}, def, 80), 25);
+  assert.equal(stages.current({claimed:{a:3},stageSpent:{a:0}}, {...def,exception:true}, 80), 80);
+  const state={claimed:{a:1},stageSpent:{a:3,other:7}};
+  stages.consume(state,def);
+  assert.deepEqual(state.stageSpent,{a:13,other:7});
+  stages.reset(state,"a");
+  assert.deepEqual(state.stageSpent,{a:0,other:7});
+  const legacy={claimed:{}};
+  stages.reset(legacy,"a");
+  assert.equal(legacy.stageSpent,undefined);
+});
+test("проверка сохранения принимает целые границы и отказывает при повреждённой ступени", () => {
+  const defs = [{id:"a"},{id:"b"}], validate = stageSpent => stages.validate({stageSpent},defs,()=>10);
+  validate(undefined);
+  validate({a:0,b:10});
+  for (const bad of [null, [], {a:1}, {a:-1,b:0}, {a:10.1,b:1}, {a:0,b:11}, {a:NaN,b:0}]) {
+    assert.throws(()=>validate(bad), /Повреждён прогресс степеней достижений/);
+  }
+});
 const run = {
   id: "sequential-test",
   startsAt: now - 1000,

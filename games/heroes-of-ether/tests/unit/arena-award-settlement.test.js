@@ -32,7 +32,7 @@ test("Arena settlement retains every reward across age, account expiry, replay a
     actual.account = { vipUntil: ["vip", "both"].includes(kind) ? epoch + 1000 : 0,
       premiumUntil: ["premium", "both"].includes(kind) ? epoch + 3000 : 0 };
     actual.activity.registeredAt = epoch - 15 * activity.DAY + 500;
-    actual.progress.boosterUses = 99;
+    actual.progress.boosterUses = 999;
     const expected = structuredClone(actual);
     const events = [
       [0, { type: "lifeStarted", lifeId: "life" }],
@@ -53,7 +53,7 @@ test("Arena settlement retains every reward across age, account expiry, replay a
       assert.deepEqual(actual, expected, kind + " / " + event.type);
     }
     assert.equal(actual.activity.claimed.fan, 1);
-    assert.equal(actual.progress.boosterUses, 100);
+    assert.equal(actual.progress.boosterUses, 1000);
     assert.equal(actual.progress.claimed.boosters, 1);
     assert.equal(actual.progress.absorbedMass, 1000, "duplicate victim is still suppressed");
   }

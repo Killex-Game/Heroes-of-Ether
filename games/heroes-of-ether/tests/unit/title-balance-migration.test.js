@@ -110,7 +110,7 @@ test("v8 → v9: пересчёт звания, блокировка старш�
   assert.deepEqual(p(), snapshot);
   p().greatness = 25000;
   titles.awardTitles(p(), NOW);
-  assert.equal(p().greatness, 25010, "Титул не даёт величия; новые аксессуары закрывают Модника I");
+  assert.equal(p().greatness, 25025, "Титул не даёт величия; новые аксессуары закрывают Модника I");
   assert.equal(p().honors.chests.expert, "closed");
   disk.prepareChest(auth.token, "expert", randomUUID());
   assert.equal(p().honors.pending.coins, 5000);

@@ -74,18 +74,20 @@
     for (const link of document.querySelectorAll("link[data-combat-style]")) link.media = active ? "all" : "not all";
     window.KillexUITheme.apply(active ? state?.uiTheme : "default");
   }
-  let soundtrackReady = !winter;
   function music(mode){
+    if(winter)return;
     musicMode = mode;
     const a=$("music");a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;
-    if(!soundtrackReady || document.hidden || prefs.music===false || !a.volume){a.pause();return;}
+    if(document.hidden || prefs.music===false || !a.volume){a.pause();return;}
     if(a.dataset.mode!==mode){a.dataset.mode=mode;a.src=asset+mode+".wav";}
     if(a.paused)a.play().catch(()=>{});
   }
-  const resumeMusic=()=>music(musicMode||"lobby");
-  for(const event of ["pointerdown","click","keydown","visibilitychange"])
-    document.addEventListener(event,resumeMusic,{capture:true});
-  window.addEventListener("pageshow",resumeMusic);
+  if(!winter){
+    const resumeMusic=()=>music(musicMode||"lobby");
+    for(const event of ["pointerdown","click","keydown","visibilitychange"])
+      document.addEventListener(event,resumeMusic,{capture:true});
+    window.addEventListener("pageshow",resumeMusic);
+  }
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons){
@@ -106,7 +108,17 @@
     else headers["X-Killex-Event-State"] = prior?.tag || "v1";
     const res = await fetch("/api/"+eventKey, {cache:"no-store", headers,
       ...(body ? {method:"POST",body:JSON.stringify(body)} : {signal:AbortSignal.timeout(15000)})});
-    let data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
+    let data;
+    try { data=await res.json(); }
+    catch(error) {
+      if(error instanceof TypeError)throw error;
+      throw Error("Не удалось получить ответ от игры. Попробуй ещё раз.");
+    }
+    if(!res.ok) {
+      const error=Error(data?.error||"Не удалось открыть событие.");
+      error.commandRejected=res.status>=400 && res.status<500 && res.status!==408;
+      throw error;
+    }
     if (!body) {
       const tag = res.headers.get("X-Killex-Event-State");
       if (data.unchanged === true) {
@@ -126,7 +138,7 @@
     if(sending)return null;sending=true;++rev;
     const keep= winter && ["craft","upgrade","mitten"].includes(action);
     const identity=JSON.stringify([state?.runId,action,args]);
-    const requestId=keep && pendingWinterCommands.get(identity) || crypto.randomUUID();
+    const requestId=keep && pendingWinterCommands.get(identity) || window.KillexRequestIds.create();
     if(keep)pendingWinterCommands.set(identity,requestId);
     const payload={action,runId:state?.runId,requestId,...args};
     try{
@@ -134,7 +146,7 @@
       if(keep)pendingWinterCommands.delete(identity);
       state=result;render();return result;
     }catch(e){
-      if(keep && !(e instanceof TypeError))pendingWinterCommands.delete(identity);
+      if(keep && e.commandRejected)pendingWinterCommands.delete(identity);
       message(eventTitle,e.message);return null;
     }finally{sending=false;++rev;}
   }
@@ -439,7 +451,7 @@
     ground = new KillexArenaBackgrounds.Renderer([terrain]);
     ground.select(terrain);
     const images = {joker:winter?KillexWinterBustle.asset("boss-ready"):"assets/characters/joker/arena.webp",wounded:winter?KillexWinterBustle.asset("boss-weakened"):"assets/characters/joker/arena-wounded.webp",ruby:tokenArt,elixir:"assets/boosters/alchemy_strength/icon.webp",
-      shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/hook/icon.png",rocket:"assets/boosters/rocket/icon.png",axe:"assets/boosters/axe/icon.png",fire:"assets/boosters/fire/icons/64.webp"};
+      shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg"};
     for (const [key, path] of Object.entries(images)) {
       const image=new Image();
       if (winter && (key === "joker" || key === "wounded")) {
@@ -653,7 +665,7 @@
     if(key){
       const slot=hud.find(s=>s.key===key),me=battle.players.find(v=>v.id===state.id);
       if(!me||me.respawnAt>lastNow||!slot?.count||slot.unlocked===false||slot.readyAt>lastNow)return;
-      Object.assign(msg,{key,item:slot.id,requestId:crypto.randomUUID(),room:battle.id,life:me.life});
+      Object.assign(msg,{key,item:slot.id,requestId:window.KillexRequestIds.create(),room:battle.id,life:me.life});
       if(key==="T"){msg.sequence=Math.max(turboSeq+1,(slot.sequence||0)+1);turboSeq=msg.sequence;msg.active=!slot.active;}
     }
     ws.send(JSON.stringify(msg));lastInput=performance.now();}
@@ -724,12 +736,6 @@
       if(duo)await Promise.race([duo.decode().catch(()=>{}),sleep(1800)]);
     }catch(e){JokerTransition.failed(start,e.message);return;}
     JokerTransition.close();
-    if (winter) {
-      const fir = $("winterFir");
-      const resume = () => { soundtrackReady=true; music(battle ? "battle" : "lobby"); };
-      if (fir?.src) fir.decode().catch(()=>{}).then(resume);
-      else resume();
-    }
     const chestId=new URLSearchParams(location.search).get("chest");
     if(!winter && chestId)openChest("openChest",{chestId});
     setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);

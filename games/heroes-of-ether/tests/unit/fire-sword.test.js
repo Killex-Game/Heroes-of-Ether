@@ -24,7 +24,7 @@ test("Меч в существующем слоте использует пол�
   for (const key of ["flightMs", "flightSpeed", "maxDistance"]) assert.equal(sword[key], axe[key]);
   const visible = publicCatalog().items.find(item => item.id === sword.id);
   assert.equal(visible.name, "Меч");
-  assert.match(visible.icon, /\/sword\.webp/);
+  assert.equal(visible.icon.split("?")[0], "assets/boosters/fire_sword/icons/256.webp");
   fire(arena, a);
   const message = { boosterId: sword.id, spawnSerial: a.spawnSerial, aimX: 3000, aimY: 1000 };
   assert.throws(() => arena.prepareBooster(a.id, message, 5499), /Подожди/);

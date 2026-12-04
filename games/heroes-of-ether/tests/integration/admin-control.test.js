@@ -66,7 +66,14 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  const forged=await fetch(gameUrl+'/api/admin/players',{headers:{[transport.HEADER]:'forged'}});assert.equal(forged.status,403);
  await call('logout',{});assert.equal((await call('news')).status,401);
  profiles.ownerId=owner.profile.id;at+=30000;
+ const recoveryBodies=[];
+ const send=transport.request;
+ t.mock.method(transport,'request',(url,route,options)=>{
+   if(route==='/api/admin/recover-profile')recoveryBodies.push(Object.keys(options.body));
+   return send(url,route,options);
+ });
  const oldToken=owner.token,recovered=await call('recover-profile',{password,code:otp.code(enrollment.data.secret,Math.floor(at/30000))});
  assert.equal(recovered.status,200,JSON.stringify(recovered));assert.equal(profiles.find(oldToken),undefined);
  assert.equal((await call('recover-profile',{password,code:otp.code(enrollment.data.secret,Math.floor(at/30000))})).status,403,'recovery OTP cannot be replayed');
+ assert.deepEqual(recoveryBodies,[[]],'the game only receives the signed recovery decision once');
 });
