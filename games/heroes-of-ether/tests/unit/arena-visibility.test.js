@@ -26,6 +26,41 @@ const snapshot = (tick) => ({
 });
 const near = { x: 300, y: 300, width: 200, height: 200 };
 
+test("skipping camera reports inside the advertised cells preserves the complete v10 stream", () => {
+  const camera = { x: 1100, y: 900, width: 300, height: 200 };
+  const views = [camera, { ...camera, x: 1180 }, { ...camera, x: 1242 },
+    { ...camera, x: 1242.01 }, { ...camera, x: 1250 }, { ...camera, width: 600 },
+    { ...camera, width: 20000, height: 20000 }, { ...camera, x: -100, y: -50 }, camera];
+  assert.equal(wire.viewportBounds(views[2], world)[2], 1792);
+  assert.equal(wire.viewportBounds(views[3], world)[2], 2048);
+  const peers = Array.from({ length: 2 }, () => {
+    const ws = { protocol: wire.PLAYER_SCHEMA_PROTOCOL, readyState: 1, bufferedAmount: 0, playerId: "me" };
+    const packets = [];
+    const stream = new ArenaStateStream(ws, (_, bytes) => packets.push(bytes), () => 0);
+    return { stream, packets };
+  });
+  let lastBounds, reports = 0;
+  for (const [tick, view] of views.entries()) {
+    const state = snapshot(tick);
+    state.projectiles.push(body("edge", 1793 + tick, 900, 1));
+    state.ether.push(body("orb", 1850 - tick, 900, 2));
+    peers[0].stream.viewport = view;
+    const bounds = wire.viewportBounds(view, world).join(":");
+    if (lastBounds !== bounds) {
+      peers[1].stream.viewport = view;
+      lastBounds = bounds;
+      reports++;
+    }
+    for (const { stream } of peers) {
+      stream.acknowledge(stream.sequence);
+      stream.publish(state);
+    }
+    assert.deepEqual(peers[1].packets.at(-1), peers[0].packets.at(-1));
+  }
+  assert.equal(peers[0].packets.length, views.length);
+  assert.equal(reports, 6);
+});
+
 test("food grid matches inclusive brute force across small and wide cameras and outlying rows", () => {
   for (const special of [[],[body("outside",-300,512,64)],[body("huge",500,500,100000)]]) {
     const s=snapshot(1);

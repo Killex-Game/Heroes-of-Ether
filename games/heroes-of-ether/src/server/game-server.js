@@ -1637,6 +1637,7 @@ function createGameServer({
       ws,
       JSON.stringify({
         type: "welcome",
+        viewportGridVersion: arenaVisibility.VIEWPORT_GRID_VERSION,
         mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
         id: p.id,
         arenaId: room.id,
