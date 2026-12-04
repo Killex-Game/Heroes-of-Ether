@@ -21,6 +21,7 @@ if (process.env.LOAD_CLIENT === "1") {
   const bossTiming = process.env.LOAD_BOSS_CAST_TIMING === "1" ? require("./boss-cast-timing.cjs").install(
     require("../../src/server/events/joker-and-magician/joker-event").BossEvent,
     require("../../src/server/profiles/arena-booster-queue").ArenaBoosterQueue,
+    undefined, {queueCauses: process.env.LOAD_BOSS_QUEUE_CAUSES === "1"},
   ) : null;
   let queueTiming = {};
   let profileTiming = {};
