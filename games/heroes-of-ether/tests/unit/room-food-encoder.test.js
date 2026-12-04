@@ -209,3 +209,31 @@ test("frozen food retains its own coordinates after ID reuse, and getters remain
     assert.deepEqual(publish(indexed).birth, [3]);
   }
 });
+
+test("poison food without launch metadata keeps identical packets while moving, merging and expiring", () => {
+  for (const protocol of [STATE_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.ROOM_HEADER_PROTOCOL]) {
+    const encoder = new RoomFoodEncoder();
+    const direct = client(protocol), cached = client(protocol, encoder);
+    let rows = [{id:"e1",x:500,y:510,value:5,radius:5,color:"#8cd968",artValue:5,ejected:true}];
+    const edits = [
+      () => {},
+      () => { rows = rows.map(row => ({...row})); },
+      () => { rows[0].x += 7; },
+      () => { rows[0].value += 5; },
+      () => { rows.push({...rows[0],id:"e2",x:510}); },
+      () => { rows = [rows[1]]; },
+      () => { rows = []; },
+      () => { rows = [{id:"e1",x:700,y:600,value:3,radius:4,color:"#39c",artValue:3,ejected:true}]; },
+    ];
+    for (const [tick, edit] of edits.entries()) {
+      edit();
+      for (const viewer of [direct, cached]) {
+        viewer.stream.publish(frame(tick + 1, rows.map(row => ({...row}))));
+        viewer.stream.acknowledge(viewer.stream.sequence);
+      }
+      assert.equal(cached.packets.at(-1), direct.packets.at(-1));
+      assert.deepEqual([...cached.decoder.food], [...direct.decoder.food]);
+      if (!rows.length) assert.equal(encoder.previous.size, 0);
+    }
+  }
+});
