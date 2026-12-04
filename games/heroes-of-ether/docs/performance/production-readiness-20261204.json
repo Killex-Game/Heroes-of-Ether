@@ -1631,6 +1631,1078 @@
   },
   "postReleaseValidation": {
     "bossQueueAndFrameDelivery": {
+      "sixMinuteQueueComparison": {
+        "control-long": {
+          "arm": "control-long",
+          "receipts": 13856,
+          "returns": 482,
+          "bossReplies": 4108,
+          "clientRocketP95Ms": 1662.975,
+          "minutes": [
+            {
+              "bossCompleted": 480,
+              "p95SelectionMs": 3538.943,
+              "waitMs": {
+                "arrival": 189941,
+                "conflict": 9721,
+                "full": 231445,
+                "policy": 25797,
+                "previousCommit": 380384
+              },
+              "skips": {
+                "conflict": 27,
+                "full": 558,
+                "policy": 170
+              },
+              "minOrdinaryHz": 12.41,
+              "minBossHz": 13.48,
+              "peakPending": 215,
+              "restagesEnd": {
+                "profile": 12,
+                "date": 0,
+                "validity": 93,
+                "journal": 0
+              },
+              "stageCalls": 435
+            },
+            {
+              "bossCompleted": 409,
+              "p95SelectionMs": 978.431,
+              "waitMs": {
+                "arrival": 84120,
+                "conflict": 3963,
+                "full": 21381,
+                "policy": 0,
+                "previousCommit": 67775
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 77,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.55,
+              "minBossHz": 11.87,
+              "peakPending": 107,
+              "restagesEnd": {
+                "profile": 28,
+                "date": 0,
+                "validity": 126,
+                "journal": 0
+              },
+              "stageCalls": 371
+            },
+            {
+              "bossCompleted": 431,
+              "p95SelectionMs": 345.855,
+              "waitMs": {
+                "arrival": 48433,
+                "conflict": 2089,
+                "full": 2730,
+                "policy": 417,
+                "previousCommit": 26737
+              },
+              "skips": {
+                "conflict": 15,
+                "full": 15,
+                "policy": 4
+              },
+              "minOrdinaryHz": 14.29,
+              "minBossHz": 13.43,
+              "peakPending": 87,
+              "restagesEnd": {
+                "profile": 43,
+                "date": 0,
+                "validity": 140,
+                "journal": 0
+              },
+              "stageCalls": 436
+            },
+            {
+              "bossCompleted": 390,
+              "p95SelectionMs": 330.495,
+              "waitMs": {
+                "arrival": 45358,
+                "conflict": 951,
+                "full": 1637,
+                "policy": 0,
+                "previousCommit": 19381
+              },
+              "skips": {
+                "conflict": 8,
+                "full": 8,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.53,
+              "minBossHz": 12.94,
+              "peakPending": 64,
+              "restagesEnd": {
+                "profile": 56,
+                "date": 0,
+                "validity": 148,
+                "journal": 0
+              },
+              "stageCalls": 409
+            },
+            {
+              "bossCompleted": 348,
+              "p95SelectionMs": 314.111,
+              "waitMs": {
+                "arrival": 39511,
+                "conflict": 1379,
+                "full": 2158,
+                "policy": 156,
+                "previousCommit": 20807
+              },
+              "skips": {
+                "conflict": 9,
+                "full": 10,
+                "policy": 2
+              },
+              "minOrdinaryHz": 13.78,
+              "minBossHz": 12.13,
+              "peakPending": 56,
+              "restagesEnd": {
+                "profile": 78,
+                "date": 0,
+                "validity": 155,
+                "journal": 0
+              },
+              "stageCalls": 409
+            },
+            {
+              "bossCompleted": 405,
+              "p95SelectionMs": 303.103,
+              "waitMs": {
+                "arrival": 44088,
+                "conflict": 1598,
+                "full": 732,
+                "policy": 251,
+                "previousCommit": 19359
+              },
+              "skips": {
+                "conflict": 11,
+                "full": 5,
+                "policy": 2
+              },
+              "minOrdinaryHz": 13.66,
+              "minBossHz": 8.14,
+              "peakPending": 48,
+              "restagesEnd": {
+                "profile": 91,
+                "date": 0,
+                "validity": 155,
+                "journal": 0
+              },
+              "stageCalls": 485
+            }
+          ],
+          "ordinaryLifeResults": 482,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 1,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 226
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4109,
+          "pendingAtClose": 1,
+          "unconfirmedReconciliation": {
+            "confirmedDuringClose": 0,
+            "committedWithoutReply": 0,
+            "noReceipt": 1
+          },
+          "seconds": 360
+        },
+        "separate-long": {
+          "arm": "separate-long",
+          "receipts": 13681,
+          "returns": 493,
+          "bossReplies": 4121,
+          "clientRocketP95Ms": 1823.743,
+          "minutes": [
+            {
+              "bossCompleted": 426,
+              "p95SelectionMs": 3190.783,
+              "waitMs": {
+                "arrival": 143125,
+                "conflict": 7635,
+                "full": 271326,
+                "policy": 1073,
+                "previousCommit": 331637
+              },
+              "skips": {
+                "conflict": 22,
+                "full": 604,
+                "policy": 6
+              },
+              "minOrdinaryHz": 12.47,
+              "minBossHz": 13.21,
+              "peakPending": 212,
+              "restagesEnd": {
+                "profile": 19,
+                "date": 0,
+                "validity": 69,
+                "journal": 0
+              },
+              "stageCalls": 437
+            },
+            {
+              "bossCompleted": 424,
+              "p95SelectionMs": 1378.303,
+              "waitMs": {
+                "arrival": 96281,
+                "conflict": 5784,
+                "full": 49389,
+                "policy": 0,
+                "previousCommit": 100302
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 134,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.76,
+              "minBossHz": 12.48,
+              "peakPending": 126,
+              "restagesEnd": {
+                "profile": 30,
+                "date": 0,
+                "validity": 105,
+                "journal": 0
+              },
+              "stageCalls": 433
+            },
+            {
+              "bossCompleted": 400,
+              "p95SelectionMs": 449.791,
+              "waitMs": {
+                "arrival": 54042,
+                "conflict": 3435,
+                "full": 3431,
+                "policy": 389,
+                "previousCommit": 30089
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 11,
+                "policy": 3
+              },
+              "minOrdinaryHz": 14.41,
+              "minBossHz": 13.75,
+              "peakPending": 58,
+              "restagesEnd": {
+                "profile": 46,
+                "date": 0,
+                "validity": 116,
+                "journal": 0
+              },
+              "stageCalls": 490
+            },
+            {
+              "bossCompleted": 371,
+              "p95SelectionMs": 562.687,
+              "waitMs": {
+                "arrival": 56894,
+                "conflict": 4245,
+                "full": 8774,
+                "policy": 0,
+                "previousCommit": 28957
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 30,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.16,
+              "minBossHz": 12.52,
+              "peakPending": 79,
+              "restagesEnd": {
+                "profile": 57,
+                "date": 0,
+                "validity": 123,
+                "journal": 0
+              },
+              "stageCalls": 433
+            },
+            {
+              "bossCompleted": 316,
+              "p95SelectionMs": 445.695,
+              "waitMs": {
+                "arrival": 49228,
+                "conflict": 2410,
+                "full": 1340,
+                "policy": 325,
+                "previousCommit": 24648
+              },
+              "skips": {
+                "conflict": 10,
+                "full": 5,
+                "policy": 3
+              },
+              "minOrdinaryHz": 13.45,
+              "minBossHz": 11.88,
+              "peakPending": 63,
+              "restagesEnd": {
+                "profile": 71,
+                "date": 0,
+                "validity": 131,
+                "journal": 0
+              },
+              "stageCalls": 440
+            },
+            {
+              "bossCompleted": 411,
+              "p95SelectionMs": 330.239,
+              "waitMs": {
+                "arrival": 45600,
+                "conflict": 3856,
+                "full": 1543,
+                "policy": 0,
+                "previousCommit": 20684
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 6,
+                "policy": 0
+              },
+              "minOrdinaryHz": 14.72,
+              "minBossHz": 9.45,
+              "peakPending": 46,
+              "restagesEnd": {
+                "profile": 81,
+                "date": 0,
+                "validity": 134,
+                "journal": 0
+              },
+              "stageCalls": 505
+            }
+          ],
+          "ordinaryLifeResults": 493,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 0,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 247
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4121,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        },
+        "control-confirm-long": {
+          "arm": "control-confirm-long",
+          "receipts": 13723,
+          "returns": 462,
+          "bossReplies": 4298,
+          "clientRocketP95Ms": 16941.055,
+          "minutes": [
+            {
+              "bossCompleted": 416,
+              "p95SelectionMs": 1284.095,
+              "waitMs": {
+                "arrival": 99146,
+                "conflict": 5043,
+                "full": 39968,
+                "policy": 1129,
+                "previousCommit": 99724
+              },
+              "skips": {
+                "conflict": 18,
+                "full": 146,
+                "policy": 6
+              },
+              "minOrdinaryHz": 12.42,
+              "minBossHz": 12.67,
+              "peakPending": 96,
+              "restagesEnd": {
+                "profile": 15,
+                "date": 0,
+                "validity": 58,
+                "journal": 0
+              },
+              "stageCalls": 416
+            },
+            {
+              "bossCompleted": 392,
+              "p95SelectionMs": 750.079,
+              "waitMs": {
+                "arrival": 63985,
+                "conflict": 5391,
+                "full": 11076,
+                "policy": 0,
+                "previousCommit": 45048
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 40,
+                "policy": 0
+              },
+              "minOrdinaryHz": 13.15,
+              "minBossHz": 12.44,
+              "peakPending": 79,
+              "restagesEnd": {
+                "profile": 24,
+                "date": 0,
+                "validity": 88,
+                "journal": 0
+              },
+              "stageCalls": 392
+            },
+            {
+              "bossCompleted": 353,
+              "p95SelectionMs": 779.775,
+              "waitMs": {
+                "arrival": 65430,
+                "conflict": 2860,
+                "full": 9701,
+                "policy": 476,
+                "previousCommit": 43334
+              },
+              "skips": {
+                "conflict": 11,
+                "full": 33,
+                "policy": 3
+              },
+              "minOrdinaryHz": 12.0,
+              "minBossHz": 11.1,
+              "peakPending": 84,
+              "restagesEnd": {
+                "profile": 43,
+                "date": 0,
+                "validity": 101,
+                "journal": 0
+              },
+              "stageCalls": 358
+            },
+            {
+              "bossCompleted": 328,
+              "p95SelectionMs": 1057.791,
+              "waitMs": {
+                "arrival": 58505,
+                "conflict": 3670,
+                "full": 13468,
+                "policy": 0,
+                "previousCommit": 31073
+              },
+              "skips": {
+                "conflict": 16,
+                "full": 44,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.9,
+              "minBossHz": 12.26,
+              "peakPending": 97,
+              "restagesEnd": {
+                "profile": 52,
+                "date": 0,
+                "validity": 108,
+                "journal": 0
+              },
+              "stageCalls": 372
+            },
+            {
+              "bossCompleted": 257,
+              "p95SelectionMs": 701.439,
+              "waitMs": {
+                "arrival": 41989,
+                "conflict": 2971,
+                "full": 8802,
+                "policy": 0,
+                "previousCommit": 25571
+              },
+              "skips": {
+                "conflict": 12,
+                "full": 26,
+                "policy": 0
+              },
+              "minOrdinaryHz": 12.41,
+              "minBossHz": 10.6,
+              "peakPending": 90,
+              "restagesEnd": {
+                "profile": 73,
+                "date": 0,
+                "validity": 116,
+                "journal": 0
+              },
+              "stageCalls": 370
+            },
+            {
+              "bossCompleted": 396,
+              "p95SelectionMs": 20479.999,
+              "waitMs": {
+                "arrival": 765356,
+                "conflict": 40776,
+                "full": 1626836,
+                "policy": 6649,
+                "previousCommit": 1341946
+              },
+              "skips": {
+                "conflict": 20,
+                "full": 1239,
+                "policy": 32
+              },
+              "minOrdinaryHz": 9.15,
+              "minBossHz": 4.63,
+              "peakPending": 693,
+              "restagesEnd": {
+                "profile": 79,
+                "date": 0,
+                "validity": 125,
+                "journal": 0
+              },
+              "stageCalls": 316
+            }
+          ],
+          "ordinaryLifeResults": 471,
+          "incompleteOrdinaryReturns": 9,
+          "driverExit": 1,
+          "ordinaryReturnFailureStages": {
+            "combined-entry": 9
+          },
+          "failureTimesMs": [
+            15968,
+            20190
+          ],
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 264
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4298,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        },
+        "separate-confirm-long": {
+          "arm": "separate-confirm-long",
+          "receipts": 13664,
+          "returns": 474,
+          "bossReplies": 4099,
+          "clientRocketP95Ms": 2805.759,
+          "minutes": [
+            {
+              "bossCompleted": 448,
+              "p95SelectionMs": 4575.231,
+              "waitMs": {
+                "arrival": 179509,
+                "conflict": 13835,
+                "full": 427141,
+                "policy": 20373,
+                "previousCommit": 500195
+              },
+              "skips": {
+                "conflict": 27,
+                "full": 851,
+                "policy": 125
+              },
+              "minOrdinaryHz": 10.87,
+              "minBossHz": 12.24,
+              "peakPending": 278,
+              "restagesEnd": {
+                "profile": 10,
+                "date": 0,
+                "validity": 72,
+                "journal": 0
+              },
+              "stageCalls": 403
+            },
+            {
+              "bossCompleted": 431,
+              "p95SelectionMs": 899.071,
+              "waitMs": {
+                "arrival": 97685,
+                "conflict": 5172,
+                "full": 30645,
+                "policy": 0,
+                "previousCommit": 73601
+              },
+              "skips": {
+                "conflict": 19,
+                "full": 103,
+                "policy": 0
+              },
+              "minOrdinaryHz": 11.66,
+              "minBossHz": 11.03,
+              "peakPending": 86,
+              "restagesEnd": {
+                "profile": 23,
+                "date": 0,
+                "validity": 93,
+                "journal": 0
+              },
+              "stageCalls": 380
+            },
+            {
+              "bossCompleted": 416,
+              "p95SelectionMs": 580.095,
+              "waitMs": {
+                "arrival": 64757,
+                "conflict": 3270,
+                "full": 11476,
+                "policy": 695,
+                "previousCommit": 40417
+              },
+              "skips": {
+                "conflict": 15,
+                "full": 34,
+                "policy": 4
+              },
+              "minOrdinaryHz": 13.76,
+              "minBossHz": 13.09,
+              "peakPending": 74,
+              "restagesEnd": {
+                "profile": 29,
+                "date": 0,
+                "validity": 109,
+                "journal": 0
+              },
+              "stageCalls": 462
+            },
+            {
+              "bossCompleted": 380,
+              "p95SelectionMs": 343.551,
+              "waitMs": {
+                "arrival": 51236,
+                "conflict": 2610,
+                "full": 440,
+                "policy": 0,
+                "previousCommit": 23192
+              },
+              "skips": {
+                "conflict": 10,
+                "full": 2,
+                "policy": 0
+              },
+              "minOrdinaryHz": 14.28,
+              "minBossHz": 13.79,
+              "peakPending": 53,
+              "restagesEnd": {
+                "profile": 38,
+                "date": 0,
+                "validity": 117,
+                "journal": 0
+              },
+              "stageCalls": 474
+            },
+            {
+              "bossCompleted": 339,
+              "p95SelectionMs": 593.407,
+              "waitMs": {
+                "arrival": 52183,
+                "conflict": 4342,
+                "full": 8591,
+                "policy": 514,
+                "previousCommit": 25848
+              },
+              "skips": {
+                "conflict": 17,
+                "full": 18,
+                "policy": 3
+              },
+              "minOrdinaryHz": 13.2,
+              "minBossHz": 11.9,
+              "peakPending": 55,
+              "restagesEnd": {
+                "profile": 61,
+                "date": 0,
+                "validity": 120,
+                "journal": 0
+              },
+              "stageCalls": 440
+            },
+            {
+              "bossCompleted": 386,
+              "p95SelectionMs": 468.223,
+              "waitMs": {
+                "arrival": 61263,
+                "conflict": 6318,
+                "full": 2629,
+                "policy": 161,
+                "previousCommit": 27262
+              },
+              "skips": {
+                "conflict": 23,
+                "full": 7,
+                "policy": 1
+              },
+              "minOrdinaryHz": 12.45,
+              "minBossHz": 7.23,
+              "peakPending": 53,
+              "restagesEnd": {
+                "profile": 69,
+                "date": 0,
+                "validity": 121,
+                "journal": 0
+              },
+              "stageCalls": 429
+            }
+          ],
+          "ordinaryLifeResults": 474,
+          "incompleteOrdinaryReturns": 0,
+          "driverExit": 0,
+          "bossSettlements": {
+            "players": 60,
+            "rooms": 4,
+            "awards": 60,
+            "gems": 232
+          },
+          "reentriesWithFrames": 60,
+          "reentryFrameRange": [
+            1,
+            1
+          ],
+          "requestsSent": 4099,
+          "pendingAtClose": 0,
+          "unconfirmedReconciliation": null,
+          "seconds": 360
+        }
+      },
+      "recoveryValidation": {
+        "revision": "1c7bce67",
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "passed": 2958,
+        "skipped": 0,
+        "targetedTests": 75,
+        "seconds": 467.402,
+        "loadedGameFilesPercent": {
+          "lines": 96.68,
+          "branches": 92.5,
+          "functions": 94.77
+        },
+        "mutation": {
+          "Killed": 17
+        },
+        "mutationScope": "copy-record.js lines 4-14",
+        "transportTrial": {
+          "method": "8 interleaved blocks, each 90 sequential real worker writes and fsyncs, byte-equal synthetic patches",
+          "bytes": [
+            478,
+            2749,
+            10325
+          ],
+          "medianBlockMedians": {
+            "clone": {
+              "roundtripMs": [
+                1.9544,
+                1.9561,
+                2.1603
+              ],
+              "encodeMs": [
+                0.1089,
+                0.1523,
+                0.2866
+              ]
+            },
+            "transfer": {
+              "roundtripMs": [
+                1.9127,
+                1.884,
+                2.111
+              ],
+              "encodeMs": [
+                0.1117,
+                0.1516,
+                0.2956
+              ]
+            }
+          }
+        },
+        "faultTest": "isolated two-subgroup candidate lost the second write; first acknowledgement and its inventory were durable, second restored on retry, duplicate returned without a second debit, target order retained",
+        "legacyArt": {
+          "obsoleteLocalPngBytes": 360996,
+          "urlsChecked": 3,
+          "bothLocalAndProduction": true,
+          "contentType": "image/webp",
+          "bytesEach": 23338
+        }
+      },
+      "previousBatchAndSelection": {
+        "executionOrder": [
+          "control-a",
+          "separate-a",
+          "separate-b",
+          "control-b"
+        ],
+        "clients": {
+          "ordinary": 60,
+          "boss": 60,
+          "lobby": 15
+        },
+        "secondsPerRun": 120,
+        "maxBatch": 32,
+        "initialWorldProfiles": 1280,
+        "host": "Ryzen 5 2600; disjoint cores on one Windows machine",
+        "environment": "local synthetic only",
+        "queueProbe": "LOAD_BOSS_CAST_TIMING=1 LOAD_BOSS_QUEUE_CAUSES=1",
+        "waitUnits": "command-milliseconds until first selection; previousCommit is an overlapping metric",
+        "candidate": "two durable commits when a selected mixed batch includes ordinary mass-prediction casts; stable subgroup first; default gift and reservation paths",
+        "runs": [
+          {
+            "arm": "control-a",
+            "receipts": 4633,
+            "returns": 170,
+            "bossReplies": 1390,
+            "clientRocketP95Ms": 2789.375,
+            "minutes": [
+              {
+                "bossCompleted": 441,
+                "p95SelectionMs": 2859.007,
+                "waitMs": {
+                  "arrival": 150582,
+                  "conflict": 7813,
+                  "full": 141878,
+                  "policy": 17393,
+                  "previousCommit": 228585
+                },
+                "skips": {
+                  "conflict": 31,
+                  "full": 410,
+                  "policy": 99
+                },
+                "minOrdinaryHz": 12.4,
+                "minBossHz": 12.58,
+                "peakPending": 185,
+                "restagesEnd": {
+                  "profile": 7,
+                  "date": 0,
+                  "validity": 67,
+                  "journal": 0
+                },
+                "stageCalls": 412
+              },
+              {
+                "bossCompleted": 404,
+                "p95SelectionMs": 967.679,
+                "waitMs": {
+                  "arrival": 80110,
+                  "conflict": 4385,
+                  "full": 21191,
+                  "policy": 0,
+                  "previousCommit": 69931
+                },
+                "skips": {
+                  "conflict": 23,
+                  "full": 72,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 12.13,
+                "minBossHz": 11.67,
+                "peakPending": 125,
+                "restagesEnd": {
+                  "profile": 25,
+                  "date": 0,
+                  "validity": 97,
+                  "journal": 0
+                },
+                "stageCalls": 381
+              }
+            ]
+          },
+          {
+            "arm": "separate-a",
+            "receipts": 4616,
+            "returns": 178,
+            "bossReplies": 1395,
+            "clientRocketP95Ms": 2291.711,
+            "minutes": [
+              {
+                "bossCompleted": 439,
+                "p95SelectionMs": 3147.775,
+                "waitMs": {
+                  "arrival": 135103,
+                  "conflict": 11938,
+                  "full": 157129,
+                  "policy": 2217,
+                  "previousCommit": 238503
+                },
+                "skips": {
+                  "conflict": 34,
+                  "full": 385,
+                  "policy": 16
+                },
+                "minOrdinaryHz": 12.9,
+                "minBossHz": 13.26,
+                "peakPending": 225,
+                "restagesEnd": {
+                  "profile": 16,
+                  "date": 0,
+                  "validity": 66,
+                  "journal": 0
+                },
+                "stageCalls": 444
+              },
+              {
+                "bossCompleted": 380,
+                "p95SelectionMs": 1165.311,
+                "waitMs": {
+                  "arrival": 87388,
+                  "conflict": 7077,
+                  "full": 38849,
+                  "policy": 0,
+                  "previousCommit": 78892
+                },
+                "skips": {
+                  "conflict": 30,
+                  "full": 106,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 11.75,
+                "minBossHz": 11.13,
+                "peakPending": 131,
+                "restagesEnd": {
+                  "profile": 24,
+                  "date": 0,
+                  "validity": 96,
+                  "journal": 0
+                },
+                "stageCalls": 388
+              }
+            ]
+          },
+          {
+            "arm": "separate-b",
+            "receipts": 4695,
+            "returns": 172,
+            "bossReplies": 1395,
+            "clientRocketP95Ms": 1832.959,
+            "minutes": [
+              {
+                "bossCompleted": 450,
+                "p95SelectionMs": 1777.663,
+                "waitMs": {
+                  "arrival": 127728,
+                  "conflict": 9340,
+                  "full": 108952,
+                  "policy": 3253,
+                  "previousCommit": 173984
+                },
+                "skips": {
+                  "conflict": 30,
+                  "full": 293,
+                  "policy": 20
+                },
+                "minOrdinaryHz": 12.4,
+                "minBossHz": 12.64,
+                "peakPending": 166,
+                "restagesEnd": {
+                  "profile": 11,
+                  "date": 0,
+                  "validity": 59,
+                  "journal": 0
+                },
+                "stageCalls": 430
+              },
+              {
+                "bossCompleted": 429,
+                "p95SelectionMs": 1297.407,
+                "waitMs": {
+                  "arrival": 101333,
+                  "conflict": 4225,
+                  "full": 36782,
+                  "policy": 0,
+                  "previousCommit": 90189
+                },
+                "skips": {
+                  "conflict": 15,
+                  "full": 102,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 13.11,
+                "minBossHz": 12.43,
+                "peakPending": 124,
+                "restagesEnd": {
+                  "profile": 23,
+                  "date": 0,
+                  "validity": 85,
+                  "journal": 0
+                },
+                "stageCalls": 447
+              }
+            ]
+          },
+          {
+            "arm": "control-b",
+            "receipts": 4682,
+            "returns": 174,
+            "bossReplies": 1386,
+            "clientRocketP95Ms": 2357.247,
+            "minutes": [
+              {
+                "bossCompleted": 450,
+                "p95SelectionMs": 2361.343,
+                "waitMs": {
+                  "arrival": 122516,
+                  "conflict": 3716,
+                  "full": 121696,
+                  "policy": 6704,
+                  "previousCommit": 193897
+                },
+                "skips": {
+                  "conflict": 14,
+                  "full": 293,
+                  "policy": 41
+                },
+                "minOrdinaryHz": 12.22,
+                "minBossHz": 12.77,
+                "peakPending": 168,
+                "restagesEnd": {
+                  "profile": 16,
+                  "date": 0,
+                  "validity": 58,
+                  "journal": 0
+                },
+                "stageCalls": 401
+              },
+              {
+                "bossCompleted": 432,
+                "p95SelectionMs": 1011.199,
+                "waitMs": {
+                  "arrival": 95922,
+                  "conflict": 2711,
+                  "full": 24081,
+                  "policy": 0,
+                  "previousCommit": 73144
+                },
+                "skips": {
+                  "conflict": 17,
+                  "full": 92,
+                  "policy": 0
+                },
+                "minOrdinaryHz": 12.43,
+                "minBossHz": 11.86,
+                "peakPending": 85,
+                "restagesEnd": {
+                  "profile": 31,
+                  "date": 0,
+                  "validity": 98,
+                  "journal": 0
+                },
+                "stageCalls": 369
+              }
+            ]
+          }
+        ]
+      },
       "fullTestRun": {
         "auditRevision": "d0cf5ff8",
         "postgresql": "17.12",
