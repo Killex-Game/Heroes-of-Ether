@@ -352,6 +352,7 @@
     if(typeof JokerWire.motionUpdate==="function")protocols.push("joker-frame-v4");
     if(JokerWire.foodOrderProtocol)protocols.push(JokerWire.foodOrderProtocol);
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
+    if(JokerWire.finishReceiptProtocol)protocols.push(JokerWire.finishReceiptProtocol);
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
@@ -365,7 +366,13 @@
         if(chat.draft)chat.confirmDraft(JSON.parse(e.data),connectedProfile);
         return;
       }
-      const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){finished=true;exitArena();refresh();return;}
+      const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}
+      if(m.finished){
+        finished=true;
+        if(typeof m.confirmRoom==="string" && m.confirmRoom===connectedRoom && socket.readyState===WebSocket.OPEN)
+          socket.send(JSON.stringify({type:"bossFinishSeen",room:connectedRoom}));
+        exitArena();refresh();return;
+      }
       if(m.roster){roster=m.roster;rosterText=null;if(!m.keepWireState)wireState=null;return;}
       if(m.rosterEdit){
         if(!roster || !wireState){socket.close();return;}
@@ -389,7 +396,7 @@
       }
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons,{preload:false});return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
-      if(m.error){warnInArena(m.error);return;}
+      if(m.error){if(!finished)warnInArena(m.error);return;}
       if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){

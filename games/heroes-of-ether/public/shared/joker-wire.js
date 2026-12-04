@@ -6,6 +6,7 @@
   "use strict";
   const position=n=>Math.round(n*10)/10;
   const etherMapProtocol = "boss-ether-map-v1";
+  const finishReceiptProtocol = "boss-finish-receipts-v1";
   const foodOrderProtocol = "boss-food-order-v1";
   function unpackEtherMap({styles, points}) {
     const bytes = atob(points);
@@ -266,5 +267,5 @@
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
   return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,etherMapProtocol,unpackEtherMap,foodOrderProtocol,
-    rosterEditProtocol,rosterEdit,applyRosterEdit};
+    rosterEditProtocol,rosterEdit,applyRosterEdit,finishReceiptProtocol};
 });
