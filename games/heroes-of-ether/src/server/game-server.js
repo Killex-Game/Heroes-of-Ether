@@ -22,7 +22,7 @@ const { BOOSTERS, BoosterError, publicCatalog } = require("./boosters/booster-ca
 const studioItems = require("./shop/studio-items");
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
-const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
+const { RequestLimits, HTTP_LIMITS, PUBLIC_LIMIT_ENTRIES } = require("./http/request-rate-limits");
 const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL } = require("../../public/shared/arena-wire");
 const { ArenaInputBudget } = require("./arena/input-budget");
 const { serveStatic } = require("./http/static-file-server");
@@ -143,7 +143,7 @@ function createGameServer({
     file:profiles.filePath?path.join(path.dirname(profiles.filePath),'standalone-feedback','feedback.wal'):null,now:wallNow});
   profiles.ownerId = ownerAccess.ownerId;
   profiles.events = events;
-  const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
+  const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits, maxAddresses: PUBLIC_LIMIT_ENTRIES });
   const profileConnections = new Map();
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");

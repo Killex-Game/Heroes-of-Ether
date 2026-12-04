@@ -4,7 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   { randomUUID, createHash } = require("node:crypto");
 const { BoosterError } = require("../boosters/booster-catalog");
-const { RequestLimits } = require("../http/request-rate-limits");
+const { RequestLimits, PUBLIC_LIMIT_ENTRIES } = require("../http/request-rate-limits");
 const { benefits } = require("../accounts/account-benefits");
 const { ChatModeration } = require("./chat-moderation");
 const { censorProfanity } = require("./profanity");
@@ -26,7 +26,7 @@ class ChatService {
     this.messageReceipts = {};
     this.onAccepted = () => {};
     this.canCredit = () => true;
-    this.limits = new RequestLimits({ now, limits: { chat: { capacity: 3, perSecond: 0.5 } } });
+    this.limits = new RequestLimits({ now, maxAddresses: PUBLIC_LIMIT_ENTRIES, limits: { chat: { capacity: 3, perSecond: 0.5 } } });
     const restored = filePath ? require('../profiles/profile-journal').recover(filePath) : null;
     if (restored && (fs.existsSync(filePath) || restored.revision)) {
       const saved = restored.data;

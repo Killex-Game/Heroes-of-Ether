@@ -9,6 +9,9 @@ const HTTP_LIMITS = Object.freeze({
   registration: Object.freeze({ capacity: 32, perSecond: 0.1 }),
   upgrade: Object.freeze({ capacity: 40, perSecond: 10 }),
 });
+// Both public tables have room for 30,000 active senders and brief churn.
+// The administration service keeps its separate, smaller default.
+const PUBLIC_LIMIT_ENTRIES = 32768;
 
 class RequestLimits {
   constructor({ now, limits = HTTP_LIMITS, maxAddresses = 4096, idleMs = 600000 } = {}) {
@@ -22,7 +25,7 @@ class RequestLimits {
       throw new RangeError("Invalid request limiter configuration");
     }
     this.limits = Object.fromEntries(
-      Object.entries(limits).map(([name, rule]) => {
+      Object.entries(limits).map(([name, rule], index) => {
         if (
           !Number.isFinite(rule.capacity) ||
           rule.capacity < 1 ||
@@ -31,7 +34,7 @@ class RequestLimits {
         ) {
           throw new RangeError("Invalid request budget");
         }
-        return [name, { ...rule }];
+        return [name, { ...rule, offset: 1 + index * 2 }];
       }),
     );
     this.now = now;
@@ -47,17 +50,21 @@ class RequestLimits {
   }
 
   take(address, name) {
+    if (!Object.hasOwn(this.limits, name)) throw new RangeError("Unknown request budget");
     const rule = this.limits[name];
-    if (!rule) throw new RangeError("Unknown request budget");
     const time = Math.max(this.lastTime, this.now());
     if (!Number.isFinite(time)) throw new RangeError("Invalid limiter clock");
-    this.lastTime = time;
     if (time >= this.nextSweep) {
-      for (const [key, entry] of this.addresses) {
-        if (time - entry.lastSeen >= this.idleMs) this.addresses.delete(key);
+      if (time - this.lastTime >= this.idleMs) {
+        this.addresses.clear();
+      } else {
+        for (const [key, entry] of this.addresses) {
+          if (time - entry[0] >= this.idleMs) this.addresses.delete(key);
+        }
       }
       this.nextSweep = time + Math.min(60000, this.idleMs);
     }
+    this.lastTime = time;
     let entry = this.addresses.get(address);
     if (!entry) {
       // Не вытесняем активного клиента: иначе поток новых адресов сбрасывал бы лимиты.
@@ -66,25 +73,27 @@ class RequestLimits {
           allowed: false,
           retryAfter: Math.max(1, Math.ceil((this.nextSweep - time) / 1000)),
         };
-      entry = { lastSeen: time, buckets: new Map() };
+      // One numeric row holds last activity and a (balance, timestamp) pair
+      // for each used budget. Chat needs just one pair per active author.
+      entry = [time];
       this.addresses.set(address, entry);
     }
-    entry.lastSeen = time;
-    const bucket = entry.buckets.get(name) || { tokens: rule.capacity, at: time };
-    bucket.tokens = Math.min(
-      rule.capacity,
-      bucket.tokens + ((time - bucket.at) * rule.perSecond) / 1000,
-    );
-    bucket.at = time;
-    entry.buckets.set(name, bucket);
-    if (bucket.tokens < 1)
+    entry[0] = time;
+    const offset = rule.offset;
+    let tokens = entry[offset];
+    if (tokens === undefined) tokens = rule.capacity;
+    else tokens = Math.min(rule.capacity, tokens + ((time - entry[offset + 1]) * rule.perSecond) / 1000);
+    entry[offset + 1] = time;
+    if (tokens < 1) {
+      entry[offset] = tokens;
       return {
         allowed: false,
-        retryAfter: Math.max(1, Math.ceil((1 - bucket.tokens) / rule.perSecond)),
+        retryAfter: Math.max(1, Math.ceil((1 - tokens) / rule.perSecond)),
       };
-    bucket.tokens--;
+    }
+    entry[offset] = tokens - 1;
     return { allowed: true, retryAfter: 0 };
   }
 }
 
-module.exports = { HTTP_LIMITS, RequestLimits };
+module.exports = { HTTP_LIMITS, PUBLIC_LIMIT_ENTRIES, RequestLimits };
