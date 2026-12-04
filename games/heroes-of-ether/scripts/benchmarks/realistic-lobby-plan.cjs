@@ -8,9 +8,9 @@ const REQUIRED = ["clan-create", "clan-deposit", "clan-buy", "clan-edit", "clan-
   "roulette-prepare", "roulette-spin", "pet-buy", "pet-food", "pet-equip", "chat"];
 const COUNT = 21;
 const count = alchemy => alchemy ? COUNT + 1 : COUNT;
-const required = alchemy => alchemy ? [...REQUIRED.filter(id => !id.startsWith("roulette-")),
+const required = (alchemy, bossEvent) => bossEvent ? [...REQUIRED.filter(id=>!id.startsWith("roulette-")), "boss-view"] : alchemy ? [...REQUIRED.filter(id => !id.startsWith("roulette-")),
   "alchemy-view", "alchemy-exchange", "alchemy-brew", "alchemy-equip"] : REQUIRED;
-function extra(client, step, { alchemy = false } = {}) {
+function extra(client, step, { alchemy = false, bossEvent } = {}) {
   const post = (label, url, body) => [label,url,{...body,requestId:randomUUID()}];
   const clan = (action, body={}) => post("clan-"+action,"/api/clans/action",{action,clanId:client.clanId,...body});
   const potion = () => require("../../public/shared/alchemy-rules").potions[
@@ -22,8 +22,12 @@ function extra(client, step, { alchemy = false } = {}) {
     case 10: return client.clanId ? ["clan-buy","/api/clans/action",{action:"buyBooster",clanId:client.clanId,boosterId:"warheads",requestId:randomUUID()}] : ["profile","/api/profile"];
     case 11: return client.clanId ? clan("edit",{description:"Проверка сессии "+Math.floor(step/COUNT)}) : ["profile","/api/profile"];
     case 12: return ["clan-view","/api/clans?scope=clan"];
-    case 13: return alchemy ? ["alchemy-view", "/api/profile"] : post("roulette-prepare","/api/roulette/action",{action:"prepare",rulesVersion});
-    case 14: return alchemy ? post("alchemy-brew", "/api/alchemy/action", {action:"brew",potionId:potion(),runId:client.alchemyRunId})
+    case 13:
+      if (bossEvent) return ["boss-view", require("./boss-load-event.cjs").selectedBoss(bossEvent).api];
+      return alchemy ? ["alchemy-view", "/api/profile"] : post("roulette-prepare","/api/roulette/action",{action:"prepare",rulesVersion});
+    case 14:
+      if (bossEvent) return ["profile","/api/profile"];
+      return alchemy ? post("alchemy-brew", "/api/alchemy/action", {action:"brew",potionId:potion(),runId:client.alchemyRunId})
       : client.offerId ? post("roulette-spin","/api/roulette/action",{action:"spin",rulesVersion,offerId:client.offerId}) : ["profile","/api/profile"];
     case 15: return post(client.ownsPet?"pet-equip":"pet-buy","/api/pets/action",{action:client.ownsPet?"equip":"buy",petId:"zaya"});
     case 16: return post("pet-food","/api/pets/action",{action:"food"});

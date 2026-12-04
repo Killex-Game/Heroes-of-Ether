@@ -277,7 +277,7 @@ if (process.env.LOAD_CLIENT === "1") {
     const at = Math.floor(gameNow() / 60000) * 60000;
     events = new (require("../../src/server/events/event-manager").EventManager)({ now: () => at });
     events.apply("fixture", "start", { requestId: randomUUID(), revision: events.data.revision,
-      eventId: withJoker ? "joker-and-magician" : require("../../src/server/events/" + kind + "/" + kind).manifest.id });
+      eventId: withJoker ? require("./boss-load-event.cjs").selectedBoss().eventId : require("../../src/server/events/" + kind + "/" + kind).manifest.id });
     events.now = gameNow;
   }
   const app = createGameServer({

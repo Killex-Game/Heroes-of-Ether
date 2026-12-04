@@ -25,7 +25,7 @@ function assessCapacity(rows, summary) {
   if (mixed && validMixed && rows.length !== summary.mixedMinutes) problems.push("mixed-window-count");
   if(summary.realistic) {
     const actions={};for(const row of rows)for(const [key,count] of Object.entries(row.lobby?.actions||{}))actions[key]=(actions[key]||0)+count;
-    for(const name of require('./realistic-lobby-plan.cjs').required(summary.alchemy))if(!(actions[name]>0))problems.push('missing-realistic-action:'+name);
+    for(const name of require('./realistic-lobby-plan.cjs').required(summary.alchemy, summary.bossEvent))if(!(actions[name]>0))problems.push('missing-realistic-action:'+name);
   }
   if(summary.alchemy)for(const potion of require('../../public/shared/alchemy-rules').potions)
     if(!rows.some(row=>row.usedByType?.[potion.boosterId]>0))problems.push('missing-potion:'+potion.id);

@@ -87,7 +87,7 @@ function schedule(c, delay) {
 }
 function action(c) {
   const step = c.step++;
-  if(realistic){const request=plan.extra(c,step,{alchemy:alchemyLoad});if(request)return request;}
+  if(realistic){const request=plan.extra(c,step,{alchemy:alchemyLoad,bossEvent:process.env.LOAD_JOKER_PARTY === "1" ? process.env.LOAD_BOSS_EVENT : undefined});if(request)return request;}
   switch (step % actionCount) {
     case 9:
       return ["alchemy-exchange","/api/alchemy/action",{action:"exchange",requestId:randomUUID()}];

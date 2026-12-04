@@ -6,25 +6,32 @@ const { randomUUID } = require("node:crypto");
 const { createHistogram } = require("node:perf_hooks");
 const { sessionCookie } = require("../../public/shared/platform-contract");
 const wire = require("../../public/shared/joker-wire");
+const {selectedBoss, checkWinterResult} = require("./boss-load-event.cjs");
+const boss = selectedBoss();
 
 // Only the coordinator prepares these synthetic profiles. The driver plays over HTTP and WS.
 function prepareParty(profiles, tokens, count = 15) {
-  if (!Number.isInteger(count) || count < 1 || count > 15) throw Error("Expected 1–15 Joker participants");
+  if (!Number.isInteger(count) || count < 1 || count > 15) throw Error("Expected 1-15 boss participants");
   return Array.from({length:count}, (_,i) => {
     const auth = profiles.open(tokens?.[i]);
-    profiles.transact(auth.token,randomUUID(),"synthetic-joker",p => {
+    profiles.transact(auth.token,randomUUID(),"synthetic-" + boss.key,p => {
       p.inventory.rocket = process.env.LOAD_JOKER_REJOIN === "1" ? 1000 : 100;
       p.quickSlots[0] = "rocket";
     });
-    return {id:auth.profile.id,token:auth.token};
+    const seeded = profiles.byId(auth.profile.id);
+    return {id:auth.profile.id,token:auth.token,...(boss.winter && {baseline:{
+      nuts:seeded.inventory.nut || 0, snowballs:seeded.inventory.snowball || 0, initialRockets:seeded.inventory.rocket
+    }})};
   });
 }
 function resultsFor(profiles, members) {
   const results=[];
   for (const p of members) {
-    const result=profiles.byId(p.id)?.joker?.lastResult;
+    const profile = profiles.byId(p.id);
+    const result = (boss.winter ? profile?.winterBustle : profile?.joker)?.lastResult;
     if(result?.id===p.room) results.push(result);
   }
+  if (boss.winter) return {results:results.length, earnedTokens:results.reduce((n,r)=>n+r.tokens,0)};
   return {results:results.length,zeroDamageWithStones:results.filter(r=>r.damage===0&&r.gems>0).length,
     earnedStones:results.reduce((n,r)=>n+r.gems,0)};
 }
@@ -122,7 +129,7 @@ async function connectParty(base, participants) {
       p95Ms: hist.percentile(95) / 1000, maxMs: hist.max / 1000,
     }])) };
   }
-  let rateLimitedAtJoin = 0;
+  let rateLimitedAtJoin = 0, recoveredFinishes = 0;
   const lease = {attempts:0, renewed:0, rejected:0, reopened:0};
   function close() {
     stopping = true;
@@ -154,7 +161,7 @@ async function connectParty(base, participants) {
           await delay(waitMs);
         }
       }
-      await request("/api/joker/lobby",{action:"enter",view});
+      await request(boss.api + "/lobby",{action:"enter",view});
       const player = {id:auth.id, times:[], framePhases:trackBossFramePhases(), acknowledged:0, pending:new Map(), reentryFrames:0};
       player.lastLeaseAt = performance.now();
       player.nextRenew = player.lastLeaseAt + 15000;
@@ -162,7 +169,7 @@ async function connectParty(base, participants) {
         const sentAt = performance.now();
         lease.attempts++;
         try {
-          const response = await fetch(base + "/api/joker/lobby", {method:"POST", headers,
+          const response = await fetch(base + boss.api + "/lobby", {method:"POST", headers,
             body:JSON.stringify({action:"enter",view}),signal:AbortSignal.timeout(5000)});
           await response.arrayBuffer();
           if (response.ok) {lease.renewed++;player.lastLeaseAt=sentAt;}
@@ -172,10 +179,11 @@ async function connectParty(base, participants) {
       };
       people.push(player);
       async function join() {
-        const state = await request("/api/joker",{action:"join",requestId:randomUUID()});
+        const state = await request(boss.api,{action:"join",requestId:randomUUID()});
         if (!state.room || state.room === player.room) throw Error("Boss join did not assign a new room");
         if (repeat && !player.proof) player.proof = {profileId:auth.id, runId:state.runId,
-          earned:state.earned, packs:state.packs, wins:state.wins, results:[]};
+          ...(boss.winter ? {boss:"winter", ...auth.baseline, snowTokens:state.snowTokens,
+            mittenUntil:state.mittenUntil, wins:0, acceptedRockets:0} : {earned:state.earned, packs:state.packs, wins:state.wins}), results:[]};
         const protocols=["view."+view,"joker-frame-v1"];
         if(typeof wire.readUpdate==="function")protocols.push("joker-frame-v2");
         if(typeof wire.sparseUpdate==="function")protocols.push("joker-frame-v3");
@@ -185,15 +193,17 @@ async function connectParty(base, participants) {
         if (wire.finishReceiptProtocol) protocols.push(wire.finishReceiptProtocol);
         if (packedBodies) protocols.push(wire.playerMotionProtocol);
         if (packedFood) protocols.push(wire.foodMotionProtocol);
-        const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
+        const ws = new WebSocket(base.replace("http:", "ws:") + boss.socket,protocols,{headers:{Cookie:headers.Cookie}});
         Object.assign(player,{ws,room:state.room,index:-1,sequence:0,issuedFeed:0,seenFeed:0,life:undefined,finished:false,
           finishedAt:undefined,target:null,rocketSlot:null,wireState:null,roster:null,rosterText:null,previous:undefined});
-        ws.once("close",()=>{
+        ws.once("close",(code)=>{
           if (player.ws !== ws) return;
           player.framePhases.stop(performance.now());
           if (!repeat) return;
-          if (!player.finished) {
-            if (!stopping) transitionError ||= Error("Boss connection closed before the battle result");
+          if (!player.finished && stopping) return;
+          const receivedFinish = player.finished;
+          if (!receivedFinish && (code !== 1000 || player.decodeError)) {
+            transitionError ||= Error("Boss socket closed before settlement: code=" + code + ", decode=" + (player.decodeError || "ok"));
             return;
           }
           for (const action of player.pending.values()) {
@@ -203,21 +213,29 @@ async function connectParty(base, participants) {
           transitions.start(async () => {
             queueWait.push(performance.now() - queuedAt);
             let final;
-            try { final = await request("/api/joker"); }
+            try { final = await request(boss.api); }
             catch (error) {
               if (error.code !== "EVENT_VIEW_EXPIRED") throw error;
-              await request("/api/joker/lobby",{action:"enter",view});
+              await request(boss.api + "/lobby",{action:"enter",view});
               player.lastLeaseAt = performance.now();
               lease.reopened++;
-              final = await request("/api/joker");
+              final = await request(boss.api);
             }
             const r = final.lastResult, proof = player.proof;
-            if (final.id !== auth.id || !r || r.id !== player.room || r.runId !== proof.runId ||
+            if (!receivedFinish) {
+              if (final.room || r?.id !== player.room || r.runId !== proof.runId)
+                throw Error("Boss closed normally without a matching durable result; activeRoom=" + Boolean(final.room));
+              recoveredFinishes++;
+            }
+            if (boss.winter) checkWinterResult(proof, final, player.room);
+            else {
+              if (final.id !== auth.id || !r || r.id !== player.room || r.runId !== proof.runId ||
                 !Number.isSafeInteger(r.gems) || r.gems < 0 || final.earned !== proof.earned + r.gems ||
                 final.packs !== proof.packs + 1 || final.wins !== proof.wins + Number(!r.timedOut))
-              throw Error("Boss result disagrees with the event profile");
-            Object.assign(proof,{earned:final.earned,packs:final.packs,wins:final.wins});
-            proof.results.push({room:r.id,rank:r.rank,gems:r.gems});
+                throw Error("Boss result disagrees with the event profile");
+              Object.assign(proof,{earned:final.earned,packs:final.packs,wins:final.wins});
+              proof.results.push({room:r.id,rank:r.rank,gems:r.gems});
+            }
             if (!stopping && !transitionError) {
               player.reentryStarted = queuedAt;
               await join();
@@ -249,11 +267,12 @@ async function connectParty(base, participants) {
           if (repeat && msg.hud) player.rocketSlot = msg.hud.find(slot=>slot.key==="A" && slot.id==="rocket");
           if(msg.used && !msg.error){
             accepted++;player.acknowledged++;
-            audit(msg.used,"joker:rocket",{room:player.room});
+            if (player.proof?.boss === "winter") player.proof.acceptedRockets++;
+            audit(msg.used,boss.key + ":rocket",{room:player.room});
           }
           if(msg.type==="chatResult" && msg.ok){
             chatAccepted++;
-            audit(msg.requestId,"joker:chat",{room:player.room});
+            audit(msg.requestId,boss.key + ":chat",{room:player.room});
           }
           if(msg.roster){
             player.roster=msg.roster;player.rosterText=null;
@@ -261,10 +280,10 @@ async function connectParty(base, participants) {
             if(!msg.keepWireState)player.wireState=null;
           }
           if(msg.rosterEdit){
-            if(!rosterEdits || !player.roster || !player.wireState){errors++;ws.terminate();return;}
+            if(!rosterEdits || !player.roster || !player.wireState){player.decodeError="roster context";errors++;ws.terminate();return;}
             player.rosterText=wire.applyRosterEdit(player.rosterText ?? JSON.stringify(player.roster),msg.rosterEdit);
             try {player.roster=JSON.parse(player.rosterText);} catch {player.roster=null;}
-            if(!Array.isArray(player.roster)){errors++;ws.terminate();return;}
+            if(!Array.isArray(player.roster)){player.decodeError="roster edit";errors++;ws.terminate();return;}
             player.index=player.roster.findIndex(p=>p.id===player.id);
             rosterPackets++;
           }
@@ -281,7 +300,7 @@ async function connectParty(base, participants) {
             }
             if (msg.battleUpdate.foodOps !== undefined) foodPackets++;
             player.wireState=wire.readUpdate(msg.battleUpdate,player.wireState);
-            if(!player.wireState){errors++;ws.terminate();return;}
+            if(!player.wireState){player.decodeError="frame update";errors++;ws.terminate();return;}
           }
           const frame=msg.battleUpdate ? player.wireState.frame : msg.battleFrame;
           if(!frame)return;
@@ -347,11 +366,11 @@ async function connectParty(base, participants) {
           Object.assign(packet,{key:"W",sequence:p.issuedFeed});
           feedSent++;
         }
-        if (packet.requestId) { p.pending.set(packet.requestId,{type:"joker:rocket",at:performance.now()}); requestsSent++; }
+        if (packet.requestId) { p.pending.set(packet.requestId,{type:boss.key + ":rocket",at:performance.now()}); requestsSent++; }
         p.ws.send(JSON.stringify(packet));
         if ((beat+i*9)%250===0) {
           const requestId = randomUUID();
-          p.pending.set(requestId,{type:"joker:chat",at:performance.now()});
+          p.pending.set(requestId,{type:boss.key + ":chat",at:performance.now()});
           requestsSent++;
           p.ws.send(JSON.stringify({type:"chatSend",text:"Атакуем босса "+beat,requestId}));
         }
@@ -376,7 +395,7 @@ async function connectParty(base, participants) {
       const startedAt = performance.now();
       while (pending() && performance.now() - startedAt < 10000)
         await new Promise(resolve => setTimeout(resolve, 20));
-      return { ...replyTiming(), requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending(),
+      return { ...replyTiming(), recoveredFinishes, requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending(),
         ...(process.env.LOAD_ACK_DIR && {unconfirmed:people.flatMap(player=>
           Array.from(player.pending, ([id, action])=>({profileId:player.id,id,type:action.type,
             socketClosed:action.finishedAt!==undefined || player.ws.readyState===WebSocket.CLOSED,
@@ -397,7 +416,7 @@ async function connectParty(base, participants) {
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         if (transitionError) throw transitionError;
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
-        return {...replyTiming(),protocol,players:people.length,frames,receivedBytes,stateByClient,
+        return {...replyTiming(),bossEvent:boss.key,protocol,players:people.length,frames,receivedBytes,stateByClient,
         phaseCadenceByClient:people.map(p=>p.framePhases.sample(now)),accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,movingFoodPackets,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         serverSteps:{...serverSteps}, reentryQueueMs:phaseSample(queueWait), reentryCloseToFirstFrameMs:phaseSample(reentryToFrame),

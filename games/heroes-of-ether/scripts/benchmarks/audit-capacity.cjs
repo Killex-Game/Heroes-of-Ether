@@ -47,7 +47,7 @@ function audit(directory, { unconfirmed, bossSettlements } = {}) {
     for (const line of fs.readFileSync(path.join(output, "acks", file), "utf8").split("\n").filter(Boolean)) {
       const ack = JSON.parse(line), p = world.profiles[ack.key];
       assert(p, "ACK owner missing"); assert(!seen.has(ack.id), "Duplicate successful ACK"); seen.add(ack.id);
-      if (["lobby:chat", "joker:chat", "arena:chat"].includes(ack.type)) {
+      if (["lobby:chat", "joker:chat", "winter:chat", "arena:chat"].includes(ack.type)) {
         const receipt = chatReceipt(p.id, ack.id);
         assert(receipt, "Chat ACK absent from recovered chat WAL");
         if (ack.type === "arena:chat") assert.equal(receipt.id, ack.messageId);
@@ -120,7 +120,7 @@ function audit(directory, { unconfirmed, bossSettlements } = {}) {
       pendingIds.add(id);
       let outcome = "confirmedDuringClose";
       if (!seen.has(id)) {
-        const committed = type === "joker:chat" || type === "arena:chat" ? Boolean(chatReceipt(profileId, id))
+        const committed = ["joker:chat", "winter:chat", "arena:chat"].includes(type) ? Boolean(chatReceipt(profileId, id))
           : receipts.read(profile, id) !== receipts.MISSING;
         outcome = committed ? "committedWithoutReply" : "noReceipt";
       }
@@ -152,19 +152,25 @@ if (require.main === module) {
 function auditBossResults(proofs, byId) {
   const rooms = new Map(), participants = new Set();
   let awards = 0, gems = 0;
+  const winter = proofs.some(proof => proof.boss === "winter");
+  const totals = {tokens:0,nuts:0,snowballs:0,positiveDamage:0,timedOutAwards:0};
   for (const proof of proofs) {
     assert(!participants.has(proof.profileId), "Repeated boss participant");
     participants.add(proof.profileId);
     const player = byId.get(proof.profileId), run = player?.joker?.runs?.[proof.runId];
     assert(player, "Missing boss participant");
-    assert.equal(run?.earned || 0, proof.earned);
-    assert.equal(run?.wins || 0, proof.wins);
-    assert.equal(player.joker?.packs || 0, proof.packs);
-    const last = proof.results.at(-1);
-    if (last) {
-      assert.equal(player.joker.lastResult.id, last.room);
-      assert.equal(player.joker.lastResult.gems, last.gems);
-      assert.equal(player.joker.lastResult.rank, last.rank);
+    assert.equal(proof.boss === "winter", winter, "Mixed events in one settlement audit");
+    if (winter) require("./boss-load-event.cjs").verifyWinterInventory(proof, player);
+    else {
+      assert.equal(run?.earned || 0, proof.earned);
+      assert.equal(run?.wins || 0, proof.wins);
+      assert.equal(player.joker?.packs || 0, proof.packs);
+      const last = proof.results.at(-1);
+      if (last) {
+        assert.equal(player.joker.lastResult.id, last.room);
+        assert.equal(player.joker.lastResult.gems, last.gems);
+        assert.equal(player.joker.lastResult.rank, last.rank);
+      }
     }
     const visited = new Set();
     for (const result of proof.results) {
@@ -174,14 +180,18 @@ function auditBossResults(proofs, byId) {
       const ranks = rooms.get(result.room);
       assert(!ranks.has(result.rank), "Duplicate rank in one boss match");
       ranks.add(result.rank);
-      if (result.rank === 1) assert.notEqual(receipts.read(player, "joker-win-" + result.room), receipts.MISSING);
+      if (result.rank === 1) assert.notEqual(receipts.read(player, (winter ? "winter-win-" : "joker-win-") + result.room), receipts.MISSING);
       awards++;
-      gems += result.gems;
+      if (winter) {
+        for (const key of ["tokens","nuts","snowballs"]) totals[key] += result[key];
+        totals.positiveDamage += Number(result.damage > 0);
+        totals.timedOutAwards += Number(result.timedOut);
+      } else gems += result.gems;
     }
   }
   for (const ranks of rooms.values()) {
     for (let rank = 1; rank <= ranks.size; rank++) assert(ranks.has(rank), "Missing rank in completed boss match");
   }
-  return {players:participants.size, rooms:rooms.size, awards, gems};
+  return {players:participants.size, rooms:rooms.size, awards, ...(winter ? totals : {gems})};
 }
 module.exports = { audit, auditBossResults };
