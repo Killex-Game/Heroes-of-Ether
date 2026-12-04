@@ -287,7 +287,12 @@ test("Настоящие WebSocket-клиенты видят одинаковы�
   now += 50;
   app.tick();
   const [sa, sb] = await Promise.all(emitted);
-  assert.deepEqual(sa, sb);
+  const { players: playersA, ...worldA } = sa, { players: playersB, ...worldB } = sb;
+  assert.deepEqual(worldA, worldB);
+  const bodies = rows => rows.map(({ id, x, y, mass, radius, parts }) => ({ id, x, y, mass, radius, parts }));
+  assert.deepEqual(bodies(playersA), bodies(playersB));
+  for (const [rows, owner] of [[playersA, a.p.id], [playersB, b.p.id]])
+    for (const row of rows) assert.equal(Object.hasOwn(row, "boosterUses"), row.id === owner);
   assert.equal(a.p.mass, 95);
   assert.equal(sa.ether[0].value, 5);
   const food = arena.ether[0];
