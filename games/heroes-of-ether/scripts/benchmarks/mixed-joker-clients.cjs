@@ -35,19 +35,22 @@ async function connectParty(base, participants) {
   const repeat = process.env.LOAD_JOKER_REJOIN === "1";
   const protocol = process.env.LOAD_JOKER_PROTOCOL || (wire.etherMapProtocol ? "v4" : "v3");
   const useFeed = process.env.LOAD_JOKER_FEED === "1";
-  const rosterEdits = protocol === "v4-food-roster";
+  const packedBodies = protocol === "v4-food-roster-bodies";
+  const rosterEdits = packedBodies || protocol === "v4-food-roster";
   const orderedFood = rosterEdits || protocol === "v4-food-order";
-  if (!["v3", "v4", "v4-food-order", "v4-food-roster"].includes(protocol)) throw Error("Unknown boss client protocol");
+  if (!["v3", "v4", "v4-food-order", "v4-food-roster", "v4-food-roster-bodies"].includes(protocol)) throw Error("Unknown boss client protocol");
   if (protocol !== "v3" && (!wire.motionUpdate || !wire.etherMapProtocol))
     throw Error("This build cannot reproduce the v4 boss client");
   if (orderedFood && !wire.foodOrderProtocol) throw Error("Ordered food decoder unavailable");
   if (rosterEdits && !wire.rosterEditProtocol) throw Error("Roster patch decoder unavailable");
+  if (packedBodies && !wire.playerMotionProtocol) throw Error("Packed player decoder unavailable");
   const people = [];
   let stopping = false, transitions = Promise.resolve(), transitionError;
   let timer, errors = 0, gaps = [], frames = 0, accepted = 0, chatAccepted = 0;
   let started=performance.now(), receivedBytes=0;
   let waitingGaps = [], fightGaps = [], maxParts = 0;
   let feedSent = 0, feedSeen = 0, foodPackets = 0, rosterPackets = 0;
+  let bodyPackets = 0, bodyPacketBytes = 0;
   let requestsSent = 0, replies = 0, rejected = 0, unexpectedReplies = 0;
   let rateLimitedAtJoin = 0;
   const lease = {attempts:0, renewed:0, rejected:0, reopened:0};
@@ -101,6 +104,7 @@ async function connectParty(base, participants) {
         if (protocol !== "v3") protocols.push("joker-frame-v4", wire.etherMapProtocol);
         if (orderedFood) protocols.push(wire.foodOrderProtocol);
         if (rosterEdits) protocols.push(wire.rosterEditProtocol);
+        if (packedBodies) protocols.push(wire.playerMotionProtocol);
         const ws = new WebSocket(base.replace("http:", "ws:") + "/ws/joker",protocols,{headers:{Cookie:headers.Cookie}});
         Object.assign(player,{ws,room:state.room,index:-1,sequence:0,issuedFeed:0,seenFeed:0,life:undefined,finished:false,
           finishedAt:undefined,target:null,rocketSlot:null,wireState:null,roster:null,rosterText:null,previous:undefined});
@@ -168,6 +172,11 @@ async function connectParty(base, participants) {
           }
           if (msg.etherLayout) wire.unpackEtherMap(msg.etherLayout);
           if(msg.battleUpdate){
+            if (msg.battleUpdate.bodies !== undefined) {
+              if (!packedBodies) { errors++; ws.terminate(); return; }
+              bodyPackets++;
+              bodyPacketBytes += bytes.length;
+            }
             if (msg.battleUpdate.foodOps !== undefined) foodPackets++;
             player.wireState=wire.readUpdate(msg.battleUpdate,player.wireState);
             if(!player.wireState){errors++;ws.terminate();return;}
@@ -254,13 +263,13 @@ async function connectParty(base, participants) {
         ...(repeat && {lease, settlements:people.map(p=>p.proof), reentryFrames:people.map(p=>p.reentryFrames)}),
       };
     }
-    return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=rosterPackets=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
+    return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];bodyPackets=bodyPacketBytes=0;frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=rosterPackets=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
       sample(){const sorted=gaps.sort((a,b)=>a-b);
         const now=performance.now();
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         if (transitionError) throw transitionError;
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
-        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,
+        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
         auditVersion:1,totalAcknowledged:people.reduce((n,p)=>n+p.acknowledged,0),
