@@ -1630,6 +1630,851 @@
     }
   },
   "postReleaseValidation": {
+    "integerMassTransport": {
+      "candidate": "f0c58504b650a6d4869a186c3f74817b8c8d44e0",
+      "publicClient": "ed87657d",
+      "productionProcess": "c875574b",
+      "productionArenaProtocol": 18,
+      "environment": "Isolated Windows Ryzen 5 2600; local stock server and traffic generators on disjoint groups of three physical cores on one machine. Mixed test used synthetic players, ordinary arena, Joker and lobby. No winter boss in this workload.",
+      "comparison": "Same two 35-player, 120-frame ordinary-arena captures. Separate per-connection decoder histories, owner HUD checks, seven fresh connections and 180 withheld acknowledgements per capture. Bytes before WebSocket framing, no compression. v22 also includes earlier experimental v19 and v21 changes.",
+      "replay": [
+        {
+          "protocols": [
+            "sferorumiya-state-v18",
+            "sferorumiya-state-v21",
+            "sferorumiya-state-v22"
+          ],
+          "totals": [
+            28435625,
+            25702337,
+            24673759
+          ],
+          "deliveries": 4200,
+          "resets": 7,
+          "skippedAcks": 180,
+          "encodedMassFrames": 4192
+        },
+        {
+          "protocols": [
+            "sferorumiya-state-v18",
+            "sferorumiya-state-v21",
+            "sferorumiya-state-v22"
+          ],
+          "totals": [
+            29266544,
+            26676008,
+            25549686
+          ],
+          "deliveries": 4200,
+          "resets": 7,
+          "skippedAcks": 180,
+          "encodedMassFrames": 4175
+        }
+      ],
+      "timingWarmAndCold": [
+        [
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 25702337,
+            "encodeMs": 1378.8255000000163,
+            "decodeMs": 1347.7262999999853,
+            "encodeTickP95": 17.569500000001426,
+            "decodeTickP95": 18.853899999999157
+          },
+          {
+            "protocol": "sferorumiya-state-v22",
+            "packets": 4200,
+            "bytes": 24673759,
+            "encodeMs": 1289.0695999999389,
+            "decodeMs": 1272.9090000000624,
+            "encodeTickP95": 19.455599999996593,
+            "decodeTickP95": 17.029199999997218
+          },
+          {
+            "protocol": "sferorumiya-state-v22",
+            "packets": 4200,
+            "bytes": 24673759,
+            "encodeMs": 1265.39390000001,
+            "decodeMs": 1286.4891000000007,
+            "encodeTickP95": 17.22959999999148,
+            "decodeTickP95": 18.768699999998717
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 25702337,
+            "encodeMs": 1342.023300000119,
+            "decodeMs": 1327.59799999988,
+            "encodeTickP95": 19.70760000000155,
+            "decodeTickP95": 18.700999999991836
+          }
+        ],
+        [
+          {
+            "protocol": "sferorumiya-state-v22",
+            "packets": 4200,
+            "bytes": 25549686,
+            "encodeMs": 1739.7382000000134,
+            "decodeMs": 1635.739299999986,
+            "encodeTickP95": 25.40530000000217,
+            "decodeTickP95": 24.16399999999794
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 26676008,
+            "encodeMs": 1343.1211999999641,
+            "decodeMs": 1423.2467000000324,
+            "encodeTickP95": 17.744299999996656,
+            "decodeTickP95": 21.418200000007346
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 26676008,
+            "encodeMs": 1506.925000000052,
+            "decodeMs": 1494.7146999999386,
+            "encodeTickP95": 24.04710000000523,
+            "decodeTickP95": 22.98439999999755
+          },
+          {
+            "protocol": "sferorumiya-state-v22",
+            "packets": 4200,
+            "bytes": 25549686,
+            "encodeMs": 1464.0500999998694,
+            "decodeMs": 1537.9680000001317,
+            "encodeTickP95": 23.15719999999783,
+            "decodeTickP95": 25.968900000005306
+          }
+        ]
+      ],
+      "standardReplay": {
+        "identical": true,
+        "comparison": "decoded",
+        "digest": "decoded-delivery-v2",
+        "results": [
+          {
+            "name": "before",
+            "protocol": "sferorumiya-state-v18",
+            "rooms": 1,
+            "players": 35,
+            "frames": 120,
+            "ms": 1067.8369000000002,
+            "decodeMs": 1398.2810999999836,
+            "p95": 13.179299999999785,
+            "bytes": 24593727,
+            "packets": 4084,
+            "hash": "e4d83f9f0fa7b3fe828327b78f9e1ead8e667708f79d1513f818966ac05695d5"
+          },
+          {
+            "name": "after",
+            "protocol": "sferorumiya-state-v22",
+            "rooms": 1,
+            "players": 35,
+            "frames": 120,
+            "ms": 1178.352799999995,
+            "decodeMs": 1546.1034000000254,
+            "p95": 16.77299999999741,
+            "bytes": 21101688,
+            "packets": 4084,
+            "hash": "e4d83f9f0fa7b3fe828327b78f9e1ead8e667708f79d1513f818966ac05695d5"
+          }
+        ]
+      },
+      "mixOrder": "18/22/22/18; 120 s each. Recipients 60 ordinary, 60 Joker, 15 lobby. One host, independent, non-identical game trajectories. Rates per last minute. serverRss in MiB, boosterP95 in ms, modeNet in Mbit/s.",
+      "mixed": [
+        {
+          "version": 18,
+          "restoredReceipts": 4722,
+          "secondMinute": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15,
+            "roomHertz": 13.48066764575872,
+            "serverRss": 634.59375,
+            "boosterP95": 1544.4483999999939,
+            "ordinaryInputs": {
+              "split": 527,
+              "feed": 4573
+            },
+            "modeNet": {
+              "ordinary": 15.905539046604934,
+              "joker": 14.238850063043559,
+              "winter": 0
+            }
+          },
+          "bytesPerOrdinaryClientUpdate": 2458,
+          "bossRequests": 1391,
+          "bossResponses": 1391,
+          "minBossUpdatesPerSecondPerMinute": [
+            13.651060338296919,
+            12.563970041886382
+          ],
+          "worstRoomP95GapMs": 112.67430000001332,
+          "returns": {
+            "total": 177,
+            "results": 177,
+            "welcomes": 237,
+            "pending": 0
+          }
+        },
+        {
+          "version": 22,
+          "restoredReceipts": 4668,
+          "secondMinute": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15,
+            "roomHertz": 14.133532627358159,
+            "serverRss": 679.3359375,
+            "boosterP95": 1305.9943000000058,
+            "ordinaryInputs": {
+              "split": 529,
+              "feed": 4556
+            },
+            "modeNet": {
+              "ordinary": 15.006025043441323,
+              "joker": 14.288210442367497,
+              "winter": 0
+            }
+          },
+          "bytesPerOrdinaryClientUpdate": 2212,
+          "bossRequests": 1399,
+          "bossResponses": 1399,
+          "minBossUpdatesPerSecondPerMinute": [
+            13.966820873131793,
+            13.25382792695537
+          ],
+          "worstRoomP95GapMs": 105.232600000003,
+          "returns": {
+            "total": 188,
+            "results": 188,
+            "welcomes": 248,
+            "pending": 0
+          }
+        },
+        {
+          "version": 22,
+          "restoredReceipts": 4698,
+          "secondMinute": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15,
+            "roomHertz": 13.9198406788424,
+            "serverRss": 647.88671875,
+            "boosterP95": 792.008799999996,
+            "ordinaryInputs": {
+              "split": 525,
+              "feed": 4593
+            },
+            "modeNet": {
+              "ordinary": 15.722991339119442,
+              "joker": 13.390040552193366,
+              "winter": 0
+            }
+          },
+          "bytesPerOrdinaryClientUpdate": 2353,
+          "bossRequests": 1381,
+          "bossResponses": 1381,
+          "minBossUpdatesPerSecondPerMinute": [
+            13.094766346515048,
+            12.873105564920113
+          ],
+          "worstRoomP95GapMs": 101.23089999999502,
+          "returns": {
+            "total": 165,
+            "results": 165,
+            "welcomes": 225,
+            "pending": 0
+          }
+        },
+        {
+          "version": 18,
+          "restoredReceipts": 4675,
+          "secondMinute": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15,
+            "roomHertz": 12.811625825952776,
+            "serverRss": 633.7421875,
+            "boosterP95": 824.9273000000103,
+            "ordinaryInputs": {
+              "split": 499,
+              "feed": 4582
+            },
+            "modeNet": {
+              "ordinary": 14.835829825169272,
+              "joker": 12.336652565083352,
+              "winter": 0
+            }
+          },
+          "bytesPerOrdinaryClientUpdate": 2412,
+          "bossRequests": 1399,
+          "bossResponses": 1399,
+          "minBossUpdatesPerSecondPerMinute": [
+            12.797658560360134,
+            11.852010085223974
+          ],
+          "worstRoomP95GapMs": 137.08000000000175,
+          "returns": {
+            "total": 176,
+            "results": 176,
+            "welcomes": 236,
+            "pending": 0
+          }
+        }
+      ],
+      "tests": {
+        "serverUnitAndIntegration": 56,
+        "deliveryDigestIntegration": 1,
+        "browsers": [
+          {
+            "engine": "chromium",
+            "touch": false,
+            "checkedDelta": "3199 to 3207",
+            "frames": 50
+          },
+          {
+            "engine": "chromium",
+            "touch": true,
+            "checkedDelta": "3199 to 3207",
+            "frames": 202
+          },
+          {
+            "engine": "firefox",
+            "touch": false,
+            "checkedDelta": "3199 to 3207",
+            "frames": 52
+          },
+          {
+            "engine": "firefox",
+            "touch": true,
+            "checkedDelta": "3199 to 3207",
+            "frames": 50
+          },
+          {
+            "engine": "webkit",
+            "touch": false,
+            "checkedDelta": "3199 to 3207",
+            "frames": 50
+          },
+          {
+            "engine": "webkit",
+            "touch": true,
+            "checkedDelta": "3199 to 3207",
+            "frames": 201
+          }
+        ],
+        "coverageOfSharedArenaWireOnly": {
+          "before": {
+            "lines": 96.42,
+            "branches": 94.84,
+            "functions": 96.92
+          },
+          "after": {
+            "lines": 98.01,
+            "branches": 96.11,
+            "functions": 96.92
+          }
+        },
+        "targetedMutants": [
+          {
+            "mutation": "unmarked integer record",
+            "detected": true
+          },
+          {
+            "mutation": "unsigned mass decrease",
+            "detected": true
+          },
+          {
+            "mutation": "fractional baseline accepted",
+            "detected": true
+          },
+          {
+            "mutation": "boundary prematurely falls back",
+            "detected": true
+          },
+          {
+            "mutation": "ignores previous mass",
+            "detected": true
+          },
+          {
+            "mutation": "unsound spectator packet cache",
+            "detected": true
+          },
+          {
+            "mutation": "unsound room section cache",
+            "detected": true
+          }
+        ],
+        "browserObserverRegression": {
+          "positiveAndNegativeReversals": true,
+          "steps": [
+            0.125,
+            0.025
+          ],
+          "previousObserverFailed": true,
+          "currentObserverPassed": true
+        }
+      },
+      "linkBrowser": "Chromium, one player, twelve moving simulated neighbours, 24 mouse reversals per row; only downstream WS data shaped, per-stage percentiles measured separately, all preloads and HTTP requests unshaped. Revised motion observer compares 0.1 accumulated units from the turning point instead of requiring a single-frame step above 0.1. Raw samples with the previous observer are excluded.",
+      "link": [
+        {
+          "protocol": "sferorumiya-state-v18",
+          "turns": 24,
+          "downKbps": 128,
+          "shaperInputKbps": 95.5363980528272,
+          "pointerToDecodeMs": {
+            "p50": 145.4,
+            "p95": 368.2,
+            "max": 369.4
+          },
+          "pointerToDrawMs": {
+            "p50": 365.8,
+            "p95": 387,
+            "max": 396.7
+          },
+          "decodeToDrawMs": {
+            "p50": 124.8,
+            "p95": 268.9,
+            "max": 288.7
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 33,
+              "p95": 130,
+              "max": 137
+            },
+            "snapshotToShaperExit": {
+              "p50": 72,
+              "p95": 294,
+              "max": 298
+            },
+            "shaperExitToDecode": {
+              "p50": 2,
+              "p95": 9,
+              "max": 11
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v18",
+          "turns": 24,
+          "downKbps": 256,
+          "shaperInputKbps": 101.56765687519518,
+          "pointerToDecodeMs": {
+            "p50": 104.5,
+            "p95": 225.8,
+            "max": 242.7
+          },
+          "pointerToDrawMs": {
+            "p50": 360.2,
+            "p95": 1080.6,
+            "max": 1183.5
+          },
+          "decodeToDrawMs": {
+            "p50": 238,
+            "p95": 969,
+            "max": 1079
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 41,
+              "p95": 50,
+              "max": 50
+            },
+            "snapshotToShaperExit": {
+              "p50": 29,
+              "p95": 152,
+              "max": 153
+            },
+            "shaperExitToDecode": {
+              "p50": 1,
+              "p95": 3,
+              "max": 8
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v22",
+          "turns": 24,
+          "downKbps": 256,
+          "shaperInputKbps": 100.70835486172824,
+          "pointerToDecodeMs": {
+            "p50": 75.6,
+            "p95": 171.5,
+            "max": 233.1
+          },
+          "pointerToDrawMs": {
+            "p50": 356.9,
+            "p95": 1077,
+            "max": 1141.7
+          },
+          "decodeToDrawMs": {
+            "p50": 281.3,
+            "p95": 844,
+            "max": 1086.3
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 29,
+              "p95": 38,
+              "max": 39
+            },
+            "snapshotToShaperExit": {
+              "p50": 21,
+              "p95": 108,
+              "max": 151
+            },
+            "shaperExitToDecode": {
+              "p50": 1,
+              "p95": 2,
+              "max": 3
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v22",
+          "turns": 24,
+          "downKbps": 128,
+          "shaperInputKbps": 96.81195097017437,
+          "pointerToDecodeMs": {
+            "p50": 141.7,
+            "p95": 267.8,
+            "max": 281.5
+          },
+          "pointerToDrawMs": {
+            "p50": 373.4,
+            "p95": 443.4,
+            "max": 463.2
+          },
+          "decodeToDrawMs": {
+            "p50": 221.7,
+            "p95": 267.2,
+            "max": 287.6
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 47,
+              "p95": 100,
+              "max": 103
+            },
+            "snapshotToShaperExit": {
+              "p50": 46,
+              "p95": 144,
+              "max": 185
+            },
+            "shaperExitToDecode": {
+              "p50": 1,
+              "p95": 2,
+              "max": 2
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v22",
+          "turns": 24,
+          "downKbps": 128,
+          "shaperInputKbps": 97.1866458823563,
+          "pointerToDecodeMs": {
+            "p50": 122.1,
+            "p95": 305.5,
+            "max": 383.3
+          },
+          "pointerToDrawMs": {
+            "p50": 353.3,
+            "p95": 393.6,
+            "max": 397
+          },
+          "decodeToDrawMs": {
+            "p50": 224.8,
+            "p95": 271.7,
+            "max": 271.8
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 36,
+              "p95": 124,
+              "max": 145
+            },
+            "snapshotToShaperExit": {
+              "p50": 59,
+              "p95": 247,
+              "max": 293
+            },
+            "shaperExitToDecode": {
+              "p50": 2,
+              "p95": 3,
+              "max": 3
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v22",
+          "turns": 24,
+          "downKbps": 256,
+          "shaperInputKbps": 103.19222592139661,
+          "pointerToDecodeMs": {
+            "p50": 88.6,
+            "p95": 108.2,
+            "max": 134.7
+          },
+          "pointerToDrawMs": {
+            "p50": 363,
+            "p95": 1080.1,
+            "max": 1136.7
+          },
+          "decodeToDrawMs": {
+            "p50": 291.2,
+            "p95": 978.3,
+            "max": 1002
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 29,
+              "p95": 37,
+              "max": 38
+            },
+            "snapshotToShaperExit": {
+              "p50": 21,
+              "p95": 72,
+              "max": 90
+            },
+            "shaperExitToDecode": {
+              "p50": 1,
+              "p95": 3,
+              "max": 6
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v18",
+          "turns": 24,
+          "downKbps": 256,
+          "shaperInputKbps": 102.37240423203102,
+          "pointerToDecodeMs": {
+            "p50": 109.6,
+            "p95": 220.6,
+            "max": 241.3
+          },
+          "pointerToDrawMs": {
+            "p50": 366.8,
+            "p95": 1083.4,
+            "max": 1179.9
+          },
+          "decodeToDrawMs": {
+            "p50": 229.6,
+            "p95": 921.1,
+            "max": 1087.6
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 43,
+              "p95": 51,
+              "max": 52
+            },
+            "snapshotToShaperExit": {
+              "p50": 30,
+              "p95": 153,
+              "max": 155
+            },
+            "shaperExitToDecode": {
+              "p50": 2,
+              "p95": 3,
+              "max": 5
+            }
+          }
+        },
+        {
+          "protocol": "sferorumiya-state-v18",
+          "turns": 24,
+          "downKbps": 128,
+          "shaperInputKbps": 97.03471776001356,
+          "pointerToDecodeMs": {
+            "p50": 135.8,
+            "p95": 321.3,
+            "max": 340.5
+          },
+          "pointerToDrawMs": {
+            "p50": 383.4,
+            "p95": 573.7,
+            "max": 590.5
+          },
+          "decodeToDrawMs": {
+            "p50": 245,
+            "p95": 459.4,
+            "max": 515.5
+          },
+          "transportMs": {
+            "receiveToSnapshot": {
+              "p50": 50,
+              "p95": 116,
+              "max": 141
+            },
+            "snapshotToShaperExit": {
+              "p50": 49,
+              "p95": 233,
+              "max": 296
+            },
+            "shaperExitToDecode": {
+              "p50": 2,
+              "p95": 4,
+              "max": 4
+            }
+          }
+        }
+      ],
+      "browserDecoderV18": {
+        "chromium": [
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 404.69999998807907
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 366.80000001192093
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 342.09999999403954
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 382.69999998807907
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 332.5
+          },
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 330.40000000596046
+          }
+        ],
+        "firefox": [
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 425
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 425
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 752
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 558
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 423
+          },
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 427
+          }
+        ],
+        "webkit": [
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 341
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 335
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 339
+          },
+          {
+            "implementation": "oneList",
+            "packets": 1920,
+            "ms": 326
+          },
+          {
+            "implementation": "lazy",
+            "packets": 1920,
+            "ms": 320
+          },
+          {
+            "implementation": "original",
+            "packets": 1920,
+            "ms": 330
+          }
+        ]
+      },
+      "productionObservation": {
+        "minScrapeUp10Minutes": 1,
+        "boosterArtLiveHashesMatch": 5
+      },
+      "next": "Run the same load with the winter boss in a separate event world and compare per-room frequency, settlement and journal recovery against Joker. Confirm capacity on an independent load generator.",
+      "publicCapacity30000Verified": false,
+      "releaseDecision": "Experimental transport only; mixed ordinary and Joker rates remain below 19 Hz. Firefox also regressed with manual preallocation of the player list.",
+      "measuredDrawingHistoryV18": [
+        {
+          "p95InputToDrawMs": 980.3,
+          "first": {
+            "bufferAtSend": {
+              "distanceMs": 1088.5688734659834,
+              "targetDelay": 202.73999997729948,
+              "rate": 1.0842990486462285
+            },
+            "decoded": 118.40000000596046,
+            "drawn": 1087.0999999940395
+          },
+          "last": {
+            "bufferAtSend": {
+              "distanceMs": 202.07536484474986,
+              "targetDelay": 225.92087272700155,
+              "rate": 0.9925451589787635
+            },
+            "decoded": 118.69999998807907,
+            "drawn": 296.80000001192093
+          }
+        },
+        {
+          "p95InputToDrawMs": 1086.7,
+          "first": {
+            "bufferAtSend": {
+              "distanceMs": 1238.1425420339147,
+              "targetDelay": 204.83940869669038,
+              "rate": 1.0815864183837802
+            },
+            "decoded": 55,
+            "drawn": 1149.9000000059605
+          },
+          "last": {
+            "bufferAtSend": {
+              "distanceMs": 169.93925898499947,
+              "targetDelay": 194.23825455114383,
+              "rate": 0.9995680156513439
+            },
+            "decoded": 55,
+            "drawn": 233.30000001192093
+          }
+        }
+      ]
+    },
     "browserTransportTiming": {
       "source": "ed87657d",
       "pauseInLiveLocalRoom": {

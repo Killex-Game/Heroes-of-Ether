@@ -7,7 +7,6 @@ const net = require("node:net");
 const path = require("node:path");
 const { once } = require("node:events");
 const { Transform } = require("node:stream");
-const browsers = require("playwright-core");
 
 const root = path.resolve(process.env.ARENA_LATENCY_GAME || path.join(__dirname, "../.."));
 const { createGameServer } = require(path.join(root, "src/server/game-server"));
@@ -98,6 +97,8 @@ function observeControls() {
   let pending = null,
     decodedX,
     drawnX;
+  let bufferDistance, targetDelay, playbackRate;
+  const bufferState = () => ({ distanceMs: bufferDistance, targetDelay, rate: playbackRate });
   let active = false,
     previousCursor,
     previousFrame;
@@ -112,13 +113,13 @@ function observeControls() {
   const samples = [],
     sent = { move: 0, stateAck: 0 };
   function position(kind, x, previous, sequence) {
-    if (
-      !pending ||
-      pending.sentAt === undefined ||
-      !Number.isFinite(previous) ||
-      pending.sign * (x - previous) <= 0.1
-    )
-      return;
+    if (!pending || pending.sentAt === undefined || !Number.isFinite(previous) || !Number.isFinite(x)) return;
+    // Count displacement from the turning point. At high refresh rates a visible
+    // reversal can span several frames, each individually below the threshold.
+    const edge = kind === "decoded" ? "decodedEdge" : "drawnEdge";
+    const before = pending.sign * previous, current = pending.sign * x;
+    pending[edge] = Math.min(pending[edge] ?? before, before, current);
+    if (current <= before || current - pending[edge] <= 0.1) return;
     if (kind === "decoded" && pending.decodedAt === undefined) {
       pending.decodedAt = performance.now();
       pending.decodedWall = Date.now();
@@ -129,6 +130,8 @@ function observeControls() {
         sign: pending.sign,
         moveIndex: pending.moveIndex,
         sequence: pending.sequence,
+        bufferAtSend: pending.bufferAtSend,
+        bufferAtDraw: bufferState(),
         decodedWall: pending.decodedWall,
         sent: pending.sentAt - pending.at,
         decoded: pending.decodedAt - pending.at,
@@ -145,7 +148,10 @@ function observeControls() {
     begin() {
       active = true;
     },
-    timeline(cursor, now) {
+    timeline(cursor, now, latest, delay, rate) {
+      bufferDistance = latest - cursor;
+      targetDelay = delay;
+      playbackRate = rate;
       if (active && previousFrame !== undefined) {
         const gap = now - previousFrame;
         playback.frames++;
@@ -207,6 +213,7 @@ function observeControls() {
       ) {
         pending.sentAt = performance.now();
         pending.moveIndex = sent.move;
+        pending.bufferAtSend = bufferState();
       }
       return super.send(data);
     }
@@ -218,7 +225,7 @@ function addObservers(source) {
     assert.equal(source.split(anchor).length, 2, "Expected exactly one " + anchor);
     source = source.replace(anchor, anchor + "\n" + line);
   }
-  insert("bodyMotion.advance(now);", "window.arenaLatency.timeline(bodyMotion.cursor, now);");
+  insert("bodyMotion.advance(now);", "window.arenaLatency.timeline(bodyMotion.cursor, now, bodyMotion.latest, bodyMotion.playbackDelayMs, bodyMotion.rate);");
   insert(
     "message = wireDecoder.decode(message);",
     "const measuredPlayer = wireDecoder.players.get(myId); if (measuredPlayer) window.arenaLatency.decode(measuredPlayer.x, message.stateSequence);",
@@ -497,7 +504,7 @@ async function main() {
   assert(Number.isSafeInteger(pauseMs) && pauseMs >= 0 && pauseMs <= 2000);
   const engine = process.env.ARENA_LATENCY_ENGINE || "chromium";
   assert(["chromium", "firefox", "webkit"].includes(engine));
-  const browser = await browsers[engine].launch({
+  const browser = await require("playwright-core")[engine].launch({
     ...(engine === "chromium" ? { channel: "chrome" } : {}),
     headless: true,
   });
@@ -517,7 +524,8 @@ async function main() {
     await browser.close();
   }
 }
-main().catch((e) => {
+module.exports = { observeControls };
+if (require.main === module) main().catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });
