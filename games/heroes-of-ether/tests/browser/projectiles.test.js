@@ -19,6 +19,8 @@ let now = 5000,
   broadcastTimer;
 const app = createGameServer({
     arena: new Arena({ etherCount: 0 }),
+    profiles: new (require("../../src/server/profiles/profile-store").ProfileStore)({persist:false}),
+    testBots: {enabled:false},
     autoTick: false,
     now: () => now,
     rateNow: () => performance.now(),
@@ -116,20 +118,21 @@ async function observe(page) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } }),
       page = await context.newPage();
     await page.addInitScript(() => performance.setResourceTimingBufferSize(6000));
-    await page.goto(url);
-    await page.waitForFunction(() => !document.getElementById("playButton").disabled);
-    const profile = (await (await context.request.get(url + "/api/profile")).json()).profile;
-    const stored = app.profiles.byId(profile.id);
-    stored.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+    const auth = app.profiles.open(), stored = app.profiles.find(auth.token), profile = stored;
+    const cookie = require("../../public/shared/platform-contract").sessionCookie;
+    await context.addCookies([{url, name: cookie, value: auth.token}]);
+    stored.name = "Проверка";
+    stored.personal = { nameSet:true, introPending:false, guidePending:false, gender:"male", vkUrl:"" };
     stored.loginReward = {date: require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()), day: 1};
     stored.inventory.rocket = 5;
     stored.quickSlots = ["rocket", null, null, null];
     stored.revision++;
-    await page.reload();
-    await page.waitForFunction(() => !document.getElementById("playButton").disabled);
+    await page.goto(url);
+    await page.waitForFunction(() => !window.KillexBoot?.active && !document.getElementById("playButton").disabled);
     await observe(page);
     app.arena.chooseSpawn = () => ({ x: 1200, y: 800 });
-    await page.getByRole("button", {name: "Закрыть новости", exact: true}).click();
+    if (await page.locator("#releaseNotesDialog").isVisible())
+      await page.getByRole("button", {name: "Закрыть новости", exact: true}).click();
     await page.locator("#playButton").click();
     await page.locator("#arena").waitFor({ state: "visible" });
     const owner = [...app.arena.players.values()].find((p) => p.profileId === profile.id);
@@ -180,11 +183,12 @@ async function observe(page) {
     const otherContext = await browser.newContext({ viewport: { width: 1280, height: 900 } }),
       other = await otherContext.newPage();
     const guest = app.profiles.open(), guestProfile = app.profiles.find(guest.token);
-    guestProfile.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+    guestProfile.name = "Второй";
+    guestProfile.personal = { guidePending: false, nameSet: true, introPending: false, gender: "male", vkUrl: "" };
     guestProfile.loginReward = {date: require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()), day: 1};
-    await otherContext.addCookies([{name: "sferorumiya_session", value: guest.token, url}]);
+    await otherContext.addCookies([{name: cookie, value: guest.token, url}]);
     await other.goto(url);
-    await other.waitForFunction(() => !document.getElementById("playButton").disabled);
+    await other.waitForFunction(() => !window.KillexBoot?.active && !document.getElementById("playButton").disabled);
     await observe(other);
     if (await other.locator("#releaseNotesDialog").isVisible())
       await other.getByRole("button", {name: "Закрыть новости", exact: true}).click();
@@ -211,7 +215,7 @@ async function observe(page) {
       s.x = 875 + (i % 7) * 105;
       s.y = 560 + Math.floor(i / 7) * 100;
     });
-    const renderedCount = app.arena.combat.shots.filter(s => s.boosterId !== "vortex").length;
+    const renderedCount = app.arena.combat.shots.filter(s => !["vortex", "laser"].includes(s.boosterId)).length;
     assert.equal(app.arena.combat.shots.filter(s => s.boosterId === "fire_sword").length, 1);
     app.broadcast();
     broadcastTimer = setInterval(() => app.broadcast(), 50);
@@ -257,7 +261,7 @@ async function observe(page) {
     assert.ok(layers.length > 2 && layers.slice(1, -1).every((item) => item === "body"));
     assert.ok(layers[0].includes("rocket") && !layers[0].includes("fire"));
     assert.ok(layers.at(-1).includes("fire"));
-    assert.ok(layers.at(-1).every((id) => ["fire", "pet_fire", "held"].includes(id)));
+    assert.ok(layers.at(-1).every((id) => ["fire", "pet_fire", "laser", "held"].includes(id)));
     assert.equal(frame.curves, 0);
     assert.equal(new Set(frame.samples.map((s) => s.boosterId)).size, types.length);
     assert.equal(
@@ -294,7 +298,7 @@ async function observe(page) {
         "вращение " + id,
       );
     }
-    for (const b of types.filter((b) => !["warheads", "vortex"].includes(b.id)))
+    for (const b of types.filter((b) => !["warheads", "vortex", "laser"].includes(b.id)))
       assert.ok(
         frame.paths.some((p) => p.url === b.icon),
         "иконка " + b.id,
