@@ -35,6 +35,12 @@ let phase = "setup",
 const send = (c, m) => {
   if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ spawnSerial: c.serial, ...m }));
 };
+function trackCast(client, type) {
+  const id = randomUUID();
+  client.requests.set(id, { type, at: performance.now(), connectionId: client.playerId });
+  client.requested++;
+  return id;
+}
 const reset = (c) =>
   Object.assign(c, {
     packets: 0,
@@ -89,6 +95,9 @@ process.on("message", async (m) => {
         }
         if (v.type === "lifeEnded" && v.result?.id) {
           c.lastLifeEndAt = at;
+          if (process.env.LOAD_ACK_DIR)
+            for (const request of c.requests.values())
+              if (request.connectionId === c.playerId) request.resultAt ??= at;
           if (c.lobby) void c.lobby.finishLife(v);
           else if (process.env.LOAD_REJOIN === "1") send(c, { type: "continueLife", lifeId: v.result.id });
         }
@@ -190,7 +199,12 @@ process.on("message", async (m) => {
         pendingTransitions: clients.filter(c => c.lobby.transitioning() || c.nextExit === Infinity).length,
         actionPending: clients.reduce((sum, c) => sum + c.requests.size, 0),
         ...(process.env.LOAD_ACK_DIR && {
-          unconfirmed: clients.flatMap(c => Array.from(c.requests.keys(), id => ({profileId:c.profileId, id}))),
+          unconfirmed: clients.flatMap(c => Array.from(c.requests, ([id, request]) => ({
+            profileId: c.profileId, id, type: "booster:" + request.type,
+            socketClosed: request.connectionId !== c.playerId || c.ws.readyState !== WebSocket.OPEN,
+            msBeforeLifeResult: request.resultAt === undefined ? null : Math.round(request.resultAt - request.at),
+            ageMs: Math.round(performance.now() - request.at),
+          }))),
         }),
         sessions: clients.map(c => ({...c.lobby.metrics})),
         returnTimingMs: Object.fromEntries(Array.from(returnTimings, ([stage, hist]) => [stage, {
@@ -222,7 +236,8 @@ process.on("message", async (m) => {
             y = 200 + Math.floor(index / 7) * 440 + Math.sin(beat / 20 + index) * 160;
           send(c, { type: "move", x, y });
           if(c.potion && c.serial!==undefined && c.potionLife!==c.serial && !c.potionPending && performance.now()>=c.potionReadyAt){
-            const requestId=randomUUID();c.requests.set(requestId,{type:c.potion,at:performance.now()});c.requested++;c.potionPending=true;
+            const requestId = trackCast(c, c.potion);
+            c.potionPending = true;
             send(c,{type:"useBooster",boosterId:c.potion,requestId});
           }
           // Fixed, explicitly reported viewport, including a generous server margin.
@@ -239,9 +254,7 @@ process.on("message", async (m) => {
                 (Math.floor(beat / 20) + (process.env.LOAD_COMBAT === "1" ? i : 0)) %
                   c.boosters.length
               ];
-            const requestId = randomUUID();
-            c.requests.set(requestId, { type: boosterId, at: performance.now() });
-            c.requested++;
+            const requestId = trackCast(c, boosterId);
             const peers = clients.filter((p) => p.roomId === c.roomId);
             const target =
               process.env.LOAD_COMBAT === "1" ? peers[(index + 1) % peers.length] : null;
