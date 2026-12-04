@@ -341,7 +341,7 @@
   const chat=new KillexChat.ArenaChat(packet=>{
     if(ws?.readyState!==WebSocket.OPEN)return false;
     ws.send(JSON.stringify(packet));return true;
-  },()=>{feeding=false;stopSteering();});
+  },()=>{feeding=false;stopSteering();},{keepBattleDraft:true});
   let browserSample=null;
   function connect(){
     if(ws&&ws.readyState<=1||Date.now()<retryAt)return;
@@ -355,11 +355,17 @@
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
-    chat.start(state.id);
+    const connectedProfile=state.id;
+    chat.start(connectedProfile);
     socket.onopen=()=>{if(ws===socket)chat.connect();};
     const connectedRoom=state.room;
     let roster=null, rosterText=null, wireState=null, etherMap=[], previousMask=null, finished=false;
-    socket.onmessage=e=>{if(ws!==socket)return;const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){finished=true;exitArena();refresh();return;}
+    socket.onmessage=e=>{
+      if(ws!==socket){
+        if(chat.draft)chat.confirmDraft(JSON.parse(e.data),connectedProfile);
+        return;
+      }
+      const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}if(m.finished){finished=true;exitArena();refresh();return;}
       if(m.roster){roster=m.roster;rosterText=null;if(!m.keepWireState)wireState=null;return;}
       if(m.rosterEdit){
         if(!roster || !wireState){socket.close();return;}
