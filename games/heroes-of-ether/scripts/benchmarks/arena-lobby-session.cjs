@@ -16,6 +16,8 @@ function lobbySession(client, setup, onFrame, onReturn) {
   const origin = base.origin.replace("ws:", "http:");
   const headers = { Cookie: sessionCookie + "=" + setup.token, Origin: origin };
   const entryMode = process.env.LOAD_ARENA_ENTRY || "baseline";
+  const maxEntryWaits = Number(process.env.LOAD_ENTRY_WAITS ?? 2);
+  if (![1, 2].includes(maxEntryWaits)) throw Error("Expected one or two entry waits");
   const requestAchievementValues = process.env.LOAD_PROFILE_ACHIEVEMENTS === "1";
   if (!["baseline","browser","browser-before-backoff"].includes(entryMode)) throw Error("Unknown arena entry mode");
   const audit = require("./load-ack-audit.cjs").createAckAudit(setup.token);
@@ -23,7 +25,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
     profileReads: 0, catalogDownloads: 0, profileBytes: 0, achievementLists: 0, compactAchievementLists: 0,
     preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
     compactLoadouts: 0, combinedEntries: 0, entryPostAttempts: 0, verifiedArenaProfiles: 0,
-    refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0,
+    refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0, secondWaits: 0, recoveredAfterSecondWait: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
   let achievementTemplate;
@@ -106,7 +108,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
     const combined = entryMode === "browser" && process.env.LOAD_COMBINED_ENTRY === "1" && snapshot.supportsArenaEntry;
     let prepared = entryMode !== "baseline" && !combined && await prepare(snapshot.profile);
     const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
-    let socket, cancelOnError = true, lostResponse = false, retriedRefusal = false;
+    let socket, cancelOnError = true, lostResponse = false, waits = 0;
     try {
       const body = { requestId, preferredArenaId: setup.roomId };
       if (combined) {
@@ -131,12 +133,14 @@ function lobbySession(client, setup, onFrame, onReturn) {
       }
       if (metrics.welcomes && response.status===429) {
         metrics.refusedReturns++;
-        const seconds=Number(response.headers.get("Retry-After"));
-        if (entryMode==="browser" && !lostResponse && seconds>0 && seconds<=2) {
+        while (entryMode === "browser" && !lostResponse && response.status === 429 && waits < maxEntryWaits) {
+          const seconds = Number(response.headers.get("Retry-After"));
+          if (!(seconds > 0 && seconds <= 2)) break;
+          waits++;
           metrics.retriesAfterRefusal++;
-          retriedRefusal=true;
+          if (waits === 2) metrics.secondWaits++;
           await response.arrayBuffer();
-          await delay(seconds*1000 + Math.random()*500);
+          await delay(Math.max(seconds, waits) * 1000 + Math.random() * 500 * waits);
           response = await post(path,body).catch(() => {
             lostResponse=true;
             return post(path,body);
@@ -203,7 +207,8 @@ function lobbySession(client, setup, onFrame, onReturn) {
           if (welcomed && frame.type === "state" && resultAt !== undefined) {
             const now = performance.now();
             metrics.returned++;
-            if (retriedRefusal) metrics.recoveredAfterRefusal++;
+            if (waits) metrics.recoveredAfterRefusal++;
+            if (waits === 2) metrics.recoveredAfterSecondWait++;
             metrics.maxResultToFrameMs = Math.max(metrics.maxResultToFrameMs, now - resultAt);
             onReturn({ lobbyProfile: lobbyProfileMs, reservation: reservedAt - requestedAt, welcome: welcomedAt - reservedAt,
               firstFrame: now - welcomedAt, requestToFrame: now - requestedAt, resultToFrame: now - resultAt });
