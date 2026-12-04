@@ -1630,6 +1630,619 @@
     }
   },
   "postReleaseValidation": {
+    "browserTransportTiming": {
+      "source": "ed87657d",
+      "pauseInLiveLocalRoom": {
+        "chromium": {
+          "old": {
+            "pauseMs": 630,
+            "frames": 345,
+            "heldFrames": 136,
+            "backwards": 1,
+            "biggestRewindMs": 70
+          },
+          "published": {
+            "pauseMs": 630,
+            "frames": 337,
+            "heldFrames": 130,
+            "backwards": 0,
+            "biggestRewindMs": 0
+          }
+        },
+        "firefox": {
+          "old": {
+            "pauseMs": 630,
+            "frames": 63,
+            "heldFrames": 12,
+            "backwards": 1,
+            "biggestRewindMs": 70
+          },
+          "published": {
+            "pauseMs": 630,
+            "frames": 149,
+            "heldFrames": 62,
+            "backwards": 0,
+            "biggestRewindMs": 0
+          }
+        },
+        "webkit": {
+          "old": {
+            "pauseMs": 630,
+            "frames": 12,
+            "heldFrames": 4,
+            "backwards": 1,
+            "biggestRewindMs": 69
+          },
+          "published": {
+            "pauseMs": 630,
+            "frames": 17,
+            "heldFrames": 6,
+            "backwards": 0,
+            "biggestRewindMs": 0
+          }
+        }
+      },
+      "transportAttribution": {
+        "design": "Single local synthetic browser, 12 moving neighbors, server receipt joined by ordered input index, serialized snapshot by sequence, shaper exit by cumulative socket offset. Timings are local system wall clock; each component has its own percentiles.",
+        "trials": [
+          {
+            "downKbps": 0,
+            "turns": 32,
+            "protocol": "sferorumiya-state-v18",
+            "pointerToDrawMs": {
+              "p50": 150.3,
+              "p95": 196.8,
+              "max": 207.7
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 20,
+                "p95": 28,
+                "max": 29
+              },
+              "snapshotToShaperExit": {
+                "p50": 0,
+                "p95": 1,
+                "max": 1
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 3,
+                "max": 3
+              }
+            },
+            "decodeToDrawMs": {
+              "p50": 112.2,
+              "p95": 137.6,
+              "max": 145.5
+            }
+          },
+          {
+            "downKbps": 128,
+            "turns": 32,
+            "protocol": "sferorumiya-state-v18",
+            "pointerToDrawMs": {
+              "p50": 386.7,
+              "p95": 463.2,
+              "max": 496.8
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 50,
+                "p95": 123,
+                "max": 130
+              },
+              "snapshotToShaperExit": {
+                "p50": 45,
+                "p95": 143,
+                "max": 146
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 2,
+                "max": 3
+              }
+            },
+            "decodeToDrawMs": {
+              "p50": 219,
+              "p95": 258.5,
+              "max": 267.7
+            }
+          },
+          {
+            "downKbps": 128,
+            "turns": 32,
+            "protocol": "sferorumiya-state-v18",
+            "pointerToDrawMs": {
+              "p50": 343.8,
+              "p95": 450.2,
+              "max": 473.4
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 26,
+                "p95": 110,
+                "max": 125
+              },
+              "snapshotToShaperExit": {
+                "p50": 78,
+                "p95": 271,
+                "max": 298
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 6,
+                "max": 10
+              }
+            },
+            "decodeToDrawMs": {
+              "p50": 225.4,
+              "p95": 274.1,
+              "max": 284.8
+            }
+          },
+          {
+            "downKbps": 0,
+            "turns": 32,
+            "protocol": "sferorumiya-state-v18",
+            "pointerToDrawMs": {
+              "p50": 150,
+              "p95": 176.8,
+              "max": 176.9
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 18,
+                "p95": 24,
+                "max": 25
+              },
+              "snapshotToShaperExit": {
+                "p50": 0,
+                "p95": 1,
+                "max": 1
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 4,
+                "max": 8
+              }
+            },
+            "decodeToDrawMs": {
+              "p50": 106.6,
+              "p95": 117.1,
+              "max": 117.6
+            }
+          }
+        ]
+      },
+      "windowTrial": {
+        "design": "ABBA, 128 kbit/s downstream, 32 alternating pointer reversals per run. Production runtime unchanged.",
+        "trials": [
+          {
+            "maxUnacknowledgedSnapshots": 4,
+            "trial": "a",
+            "pointerToDrawMs": {
+              "p50": 376.8,
+              "p95": 400,
+              "max": 403.4
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 50,
+                "p95": 55,
+                "max": 149
+              },
+              "snapshotToShaperExit": {
+                "p50": 50,
+                "p95": 252,
+                "max": 267
+              },
+              "shaperExitToDecode": {
+                "p50": 2,
+                "p95": 4,
+                "max": 5
+              }
+            },
+            "repeatedMs": 90.3
+          },
+          {
+            "maxUnacknowledgedSnapshots": 2,
+            "trial": "b",
+            "pointerToDrawMs": {
+              "p50": 336.9,
+              "p95": 440.2,
+              "max": 456.8
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 25,
+                "p95": 174,
+                "max": 178
+              },
+              "snapshotToShaperExit": {
+                "p50": 44,
+                "p95": 279,
+                "max": 293
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 2,
+                "max": 3
+              }
+            },
+            "repeatedMs": 176.6
+          },
+          {
+            "maxUnacknowledgedSnapshots": 2,
+            "trial": "c",
+            "pointerToDrawMs": {
+              "p50": 346.8,
+              "p95": 457.2,
+              "max": 461.3
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 49,
+                "p95": 151,
+                "max": 179
+              },
+              "snapshotToShaperExit": {
+                "p50": 38,
+                "p95": 85,
+                "max": 263
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 3,
+                "max": 4
+              }
+            },
+            "repeatedMs": 123.4
+          },
+          {
+            "maxUnacknowledgedSnapshots": 4,
+            "trial": "d",
+            "pointerToDrawMs": {
+              "p50": 373.4,
+              "p95": 450.5,
+              "max": 476.8
+            },
+            "transportMs": {
+              "receiveToSnapshot": {
+                "p50": 48,
+                "p95": 108,
+                "max": 111
+              },
+              "snapshotToShaperExit": {
+                "p50": 45,
+                "p95": 136,
+                "max": 136
+              },
+              "shaperExitToDecode": {
+                "p50": 1,
+                "p95": 2,
+                "max": 8
+              }
+            },
+            "repeatedMs": 133.1
+          }
+        ],
+        "rtt150msOver5s": {
+          "window4": 101,
+          "window2": 68
+        },
+        "publishedWindow": 4
+      },
+      "fieldValueBytes": [
+        {
+          "downKbps": 0,
+          "turns": 16,
+          "packetBytes": {
+            "frames": 122,
+            "bytes": 62533,
+            "fieldValueBytes": {
+              "type": 854,
+              "tick": 366,
+              "c": 244,
+              "h": 122,
+              "playersDelta": 34457,
+              "q": 348,
+              "selfDelta": 9268,
+              "leaderboard": 9216,
+              "clanLeaderboard": 12
+            }
+          }
+        },
+        {
+          "downKbps": 128,
+          "turns": 16,
+          "packetBytes": {
+            "frames": 198,
+            "bytes": 103085,
+            "fieldValueBytes": {
+              "type": 1386,
+              "tick": 594,
+              "c": 396,
+              "h": 198,
+              "playersDelta": 56673,
+              "q": 557,
+              "selfDelta": 15483,
+              "leaderboard": 15360,
+              "clanLeaderboard": 20
+            }
+          }
+        }
+      ],
+      "monitoring": {
+        "query": "min by (job) (min_over_time(up[10m]))",
+        "job": "killex",
+        "value": 1,
+        "atUnix": 1796421496.129
+      },
+      "next": "Profile repeated values in playersDelta, selfDelta and ranking snapshots across rooms. Verify exact decoded bodies, rankings and privacy before proposing a wire change."
+    },
+    "browserInputLatencyAndClockResume": {
+      "client": "ed87657d",
+      "server": "c875574b",
+      "live": {
+        "unchangedPid": true,
+        "admissionOpen": true,
+        "httpsAssets": 8,
+        "builtFiles": 2728,
+        "changedRuntimeFiles": 3
+      },
+      "localUnitAndIntegration": 79,
+      "motionRegression": {
+        "wallPauseMs": 630,
+        "renderRatesHz": [
+          30,
+          60,
+          120,
+          300
+        ],
+        "scenariosPerVariant": 28,
+        "rewindsBaseline": 4,
+        "rewindsPublished": 0,
+        "explicitRoundReset": true,
+        "tickUnitsMs": [
+          1,
+          50
+        ]
+      },
+      "smoke": {
+        "chromium": {
+          "turns": 8,
+          "actors": 13,
+          "protocol": "sferorumiya-state-v18"
+        },
+        "firefox": {
+          "turns": 8,
+          "actors": 13,
+          "protocol": "sferorumiya-state-v18"
+        },
+        "webkit": {
+          "turns": 8,
+          "actors": 13,
+          "protocol": "sferorumiya-state-v18"
+        }
+      },
+      "browserComparison": {
+        "design": "ABBA, ordinary arena v18, synthetic local account controlling one Chromium client, 12 nearby moving actors, 32 reversals per condition, downstream WS shaping only, HTTP and upstream direct. Time ends at drawPlayer; display scanout excluded.",
+        "pointerTurns": 256,
+        "rows": [
+          {
+            "trial": "control-a",
+            "downKbps": 0,
+            "serverToShaperKbps": 100.8,
+            "send": {
+              "p50": 28.1,
+              "p95": 51.2,
+              "max": 51.3
+            },
+            "decode": {
+              "p50": 42.4,
+              "p95": 91.6,
+              "max": 116.1
+            },
+            "draw": {
+              "p50": 153.5,
+              "p95": 229.7,
+              "max": 230.3
+            },
+            "decodeToDraw": {
+              "p50": 111.1,
+              "p95": 137.7,
+              "max": 138.1
+            },
+            "heldFrames": 0
+          },
+          {
+            "trial": "control-a",
+            "downKbps": 128,
+            "serverToShaperKbps": 95.6,
+            "send": {
+              "p50": 30.7,
+              "p95": 47.5,
+              "max": 48
+            },
+            "decode": {
+              "p50": 121.1,
+              "p95": 342.7,
+              "max": 349.7
+            },
+            "draw": {
+              "p50": 340.2,
+              "p95": 393.4,
+              "max": 476.8
+            },
+            "decodeToDraw": {
+              "p50": 221.2,
+              "p95": 264.8,
+              "max": 267.6
+            },
+            "heldFrames": 31
+          },
+          {
+            "trial": "candidate-a",
+            "downKbps": 128,
+            "serverToShaperKbps": 95.53,
+            "send": {
+              "p50": 20.5,
+              "p95": 51.4,
+              "max": 54.8
+            },
+            "decode": {
+              "p50": 135.1,
+              "p95": 243.4,
+              "max": 244.7
+            },
+            "draw": {
+              "p50": 376.4,
+              "p95": 430.4,
+              "max": 459.9
+            },
+            "decodeToDraw": {
+              "p50": 231.7,
+              "p95": 268.1,
+              "max": 275.3
+            },
+            "heldFrames": 42
+          },
+          {
+            "trial": "candidate-a",
+            "downKbps": 0,
+            "serverToShaperKbps": 98.94,
+            "send": {
+              "p50": 24.3,
+              "p95": 47.9,
+              "max": 47.9
+            },
+            "decode": {
+              "p50": 45.7,
+              "p95": 78.3,
+              "max": 78.7
+            },
+            "draw": {
+              "p50": 140.1,
+              "p95": 183.6,
+              "max": 193.6
+            },
+            "decodeToDraw": {
+              "p50": 84.4,
+              "p95": 118.3,
+              "max": 125.9
+            },
+            "heldFrames": 0
+          },
+          {
+            "trial": "candidate-b",
+            "downKbps": 0,
+            "serverToShaperKbps": 100.06,
+            "send": {
+              "p50": 24,
+              "p95": 44.5,
+              "max": 44.6
+            },
+            "decode": {
+              "p50": 41,
+              "p95": 65.2,
+              "max": 66.5
+            },
+            "draw": {
+              "p50": 153.6,
+              "p95": 193.8,
+              "max": 203.4
+            },
+            "decodeToDraw": {
+              "p50": 117.4,
+              "p95": 148.8,
+              "max": 152.8
+            },
+            "heldFrames": 0
+          },
+          {
+            "trial": "candidate-b",
+            "downKbps": 128,
+            "serverToShaperKbps": 96.47,
+            "send": {
+              "p50": 24.2,
+              "p95": 47.6,
+              "max": 51.6
+            },
+            "decode": {
+              "p50": 135,
+              "p95": 318,
+              "max": 325.2
+            },
+            "draw": {
+              "p50": 337,
+              "p95": 416.8,
+              "max": 417
+            },
+            "decodeToDraw": {
+              "p50": 208.7,
+              "p95": 267.6,
+              "max": 276.7
+            },
+            "heldFrames": 50
+          },
+          {
+            "trial": "control-b",
+            "downKbps": 128,
+            "serverToShaperKbps": 97.17,
+            "send": {
+              "p50": 24.9,
+              "p95": 47.8,
+              "max": 63.8
+            },
+            "decode": {
+              "p50": 151,
+              "p95": 356.3,
+              "max": 373
+            },
+            "draw": {
+              "p50": 373.4,
+              "p95": 393.5,
+              "max": 397
+            },
+            "decodeToDraw": {
+              "p50": 206.2,
+              "p95": 264,
+              "max": 275.2
+            },
+            "heldFrames": 35
+          },
+          {
+            "trial": "control-b",
+            "downKbps": 0,
+            "serverToShaperKbps": 104.13,
+            "send": {
+              "p50": 21,
+              "p95": 47.7,
+              "max": 50.9
+            },
+            "decode": {
+              "p50": 44.6,
+              "p95": 76.1,
+              "max": 76.1
+            },
+            "draw": {
+              "p50": 153.6,
+              "p95": 183.2,
+              "max": 183.5
+            },
+            "decodeToDraw": {
+              "p50": 105.6,
+              "p95": 114,
+              "max": 114.1
+            },
+            "heldFrames": 0
+          }
+        ],
+        "decision": "Keep the 120 ms default. Rejected 80 ms adaptive candidate. Its limited-link pointer-to-draw p95 was slower in both comparisons. A 60 Hz replay added 50 ms of held motion at the onset of a link pause."
+      },
+      "next": "Separate time spent waiting for snapshots on the server, in the downstream shaper, and awaiting the next rendered position. Repeat actual game load on an independent generator before estimating capacity."
+    },
     "ordinaryWsCompression": {
       "conditions": "Replayed recorded v18 frames at 20Hz through 35 real loopback WebSockets. Client and server in one process, Node 24, 5 clients pause reading for 125ms each 25 ticks. Each received packet was matched byte-for-byte before full decode. All inputs are synthetic. Bytes are measured after HTTP upgrade, exclude TCP/IP, TLS and retransmission. Timings include client decode and Node scheduling. Live resident scenario uses research server with negotiated v18, 3 room processes, 3 peer processes, 105 ordinary fighters, 30 active lobby clients, 60s each in ABBA. This is separate from the 60 ordinary + 60 boss + 15 lobby recovery test. No production players or settings changed. Deflate level 1, 12-bit window, concurrency 4, no server or client context takeover. Production compression remains off.",
       "playback": [

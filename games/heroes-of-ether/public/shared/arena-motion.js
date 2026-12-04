@@ -36,7 +36,9 @@
       if (reset) {
         this.tracks.clear();
         this.arrivals = [];
-        this.cursor = time - this.delayMs;
+        // The server can resume one tick later even after a long wall-clock pause.
+        const bufferedStart = time - this.delayMs;
+        this.cursor = this.cursor === null ? bufferedStart : Math.max(this.cursor, bufferedStart);
         this.lastFrame = now;
         this.rate = 1;
         this.playbackDelayMs = this.delayMs;
