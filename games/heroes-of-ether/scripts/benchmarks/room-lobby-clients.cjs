@@ -8,13 +8,15 @@ const plan = require("./realistic-lobby-plan.cjs");
 const mixedSocial = realistic || process.env.LOAD_MIXED_SOCIAL === "1";
 const chatLoad = process.env.LOAD_CHAT === "1";
 const idleLobby = process.env.LOAD_LOBBY_IDLE === "1";
+const clanPoll = process.env.LOAD_CLAN_POLL === "1";
 const alchemyLoad=process.env.LOAD_ALCHEMY==="1";
 const actionCount = realistic ? plan.count(alchemyLoad) : alchemyLoad ? 12 : chatLoad ? 9 : mixedSocial ? 8 : 6;
 let base,
   enabled = false,
   timers = new Set(),
   stats;
-const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [] });
+const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [],
+  ...(clanPoll && {clanPoll: {requests: 0, bytes: 0, profiles: 0, clocks: 0, clockBytes: 0, errors: 0}}) });
 reset();
 const activeVisits = new Set();
 function scheduleVisit(work, delay) {
@@ -38,6 +40,38 @@ function scheduleIdle(c, pathname, interval, delay = interval) {
     } catch (e) { measured.errors[e.message] = (measured.errors[e.message] || 0) + 1; }
     finally { measured.latencies.push(performance.now() - start); }
     if (enabled && interval) scheduleIdle(c, pathname, interval);
+  }, delay);
+}
+function scheduleClanPoll(client, delay) {
+  scheduleVisit(async () => {
+    const counter = stats.clanPoll;
+    try {
+      const query = new URLSearchParams({parts: "members", known: JSON.stringify(client.clanVersions || {}), profileClocks: "1"});
+      const response = await fetch(base + "/api/clans/updates?" + query, {
+        headers: {Cookie: "sferorumiya_session=" + client.token}, signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw Error("Clan poll HTTP " + response.status);
+      const raw = await response.text(), update = JSON.parse(raw);
+      const size = Buffer.byteLength(raw);
+      if (update.changes.profile) {
+        if (update.changes.profile.profile.id !== client.profileId) throw Error("Unexpected clan profile owner");
+        counter.profiles++;
+      } else if (update.profileClock) {
+        if (client.clanVersions?.profile !== update.versions.profile || !Number.isFinite(update.profileClock.promotion) ||
+          !Number.isFinite(update.profileClock.objectives)) throw Error("Invalid clan clock base");
+        counter.clocks++;
+        counter.clockBytes += size;
+      }
+      counter.bytes += size;
+      client.clanVersions = update.versions;
+    } catch (error) {
+      counter.errors++;
+      client.clanVersions = null;
+      stats.errors[error.message] = (stats.errors[error.message] || 0) + 1;
+    } finally {
+      counter.requests++;
+    }
+    if (enabled) scheduleClanPoll(client, 5000);
   }, delay);
 }
 function schedule(c, delay) {
@@ -150,7 +184,7 @@ process.on("message", async (m) => {
       throw Error("Chat load requires clan membership for every lobby player");
     clients.push(...m.tokens.map((token, i) => ({ token, slot:i+1, step: realistic ? 0 : i % actionCount, bonus: 0,alchemyRunId:m.alchemyRunId,
       address: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? `198.18.${Math.floor(i / 250)}.${i % 250 + 1}` : null,
-      targetId: m.profileIds?.[(i + 1) % m.tokens.length], clanId:m.clanIds?.[i], notices: [],
+      profileId: m.profileIds?.[i], targetId: m.profileIds?.[(i + 1) % m.tokens.length], clanId:m.clanIds?.[i], notices: [],
       audit: require("./load-ack-audit.cjs").createAckAudit(token) })));
     result = { clients: clients.length };
   } else if (m.type === "phase") {
@@ -158,6 +192,7 @@ process.on("message", async (m) => {
     result = {};
     if (!enabled) {
       enabled = true;
+      if (clanPoll) clients.slice(-2).forEach((client, index) => scheduleClanPoll(client, 1000 + index * 2000));
       if (idleLobby) clients.forEach((c, i) => {
         // Match the visible lobby's existing heartbeat/social/availability periods.
         // Animations have no server messages. Profiles/news load once on entry.
