@@ -52,7 +52,14 @@ test("winter admission uses live isolated parties of fifteen, gathering, late pr
   const runId=app.events.active().id;
   const mitten={action:"mitten",runId,requestId:randomUUID()};
   profiles.find(users[16].token).wallet.bucks=250;
+  const playerBefore = structuredClone(profiles.find(users[16].token));
+  assert.equal((await request(users[16],api,{action:"mitten",requestId:mitten.requestId})).status,400);
+  assert.equal((await request(users[16],api,{...mitten,runId:"previous-winter"})).status,409);
+  assert.deepEqual(profiles.find(users[16].token),playerBefore);
   assert.equal((await request(users[16],api,mitten)).status,200);
+  const [owner,neighbor] = await Promise.all([users[16],users[0]].map(user=>request(user,api)));
+  assert.equal(owner.body.mittenUntil,at+3600000);
+  assert.equal(neighbor.body.mittenUntil,0);
   profiles.find(users[16].token).testBot=true;
   assert.equal((await request(users[16],api,{action:"join"})).status,403);
   delete profiles.find(users[16].token).testBot;

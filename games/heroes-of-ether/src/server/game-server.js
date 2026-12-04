@@ -990,8 +990,7 @@ function createGameServer({
               await durableLobbyAction(token, batch => event.equip(token, input, batch), { check: () => event.canEquip(profile.id) });
             }
             else if (event===winter) {
-              const command={...input,runId:input.runId ?? event.run()?.id};
-              await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,command,event.run(),wallNow(),batch),
+              await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,input,event.run(),wallNow(),batch),
                 {check:()=>eventViews.check(profile.id,eventView)});
             }
             else {

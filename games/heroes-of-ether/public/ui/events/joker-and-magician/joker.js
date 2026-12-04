@@ -108,7 +108,17 @@
     else headers["X-Killex-Event-State"] = prior?.tag || "v1";
     const res = await fetch("/api/"+eventKey, {cache:"no-store", headers,
       ...(body ? {method:"POST",body:JSON.stringify(body)} : {signal:AbortSignal.timeout(15000)})});
-    let data=await res.json();if(!res.ok)throw Error(data.error||"Не удалось открыть событие.");
+    let data;
+    try { data=await res.json(); }
+    catch(error) {
+      if(error instanceof TypeError)throw error;
+      throw Error("Не удалось получить ответ от игры. Попробуй ещё раз.");
+    }
+    if(!res.ok) {
+      const error=Error(data?.error||"Не удалось открыть событие.");
+      error.commandRejected=res.status>=400 && res.status<500 && res.status!==408;
+      throw error;
+    }
     if (!body) {
       const tag = res.headers.get("X-Killex-Event-State");
       if (data.unchanged === true) {
@@ -136,7 +146,7 @@
       if(keep)pendingWinterCommands.delete(identity);
       state=result;render();return result;
     }catch(e){
-      if(keep && !(e instanceof TypeError))pendingWinterCommands.delete(identity);
+      if(keep && e.commandRejected)pendingWinterCommands.delete(identity);
       message(eventTitle,e.message);return null;
     }finally{sending=false;++rev;}
   }

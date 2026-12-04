@@ -405,8 +405,30 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await picker.getByRole("button", {name:"Добавить Крюк",exact:true}).click();
     assert.equal(await hook.inputValue(),"100");
     await picker.getByRole("spinbutton",{name:"Количество: Зелье силы",exact:true}).fill("10");
-    await picker.getByRole("button",{name:"Создать ×2",exact:true}).click();
+    await picker.evaluate((_, compact) => {
+      const fetch = window.fetch;
+      window.craftReceiptIds = [];
+      window.fetch = async (...args) => {
+        const response = await fetch(...args);
+        if (!String(args[0]).endsWith("/api/winter-bustle") || !args[1]?.body) return response;
+        const body = JSON.parse(args[1].body);
+        if (body.action !== "craft" || body.toy !== "snowman") return response;
+        window.craftReceiptIds.push(body.requestId);
+        if (window.craftReceiptIds.length > 1) { window.fetch = fetch; return response; }
+        if (!response.ok) throw new Error("Craft fixture did not commit");
+        await response.arrayBuffer();
+        return compact ? new Response("", {status:200}) :
+          Response.json({error:"Не удалось получить ответ от игры."}, {status:503});
+      };
+    },compact);
+    const submit = picker.getByRole("button",{name:"Создать ×2",exact:true});
+    await submit.click();
+    await frame.locator("#actions").getByRole("button",{name:"Хорошо"}).click();
+    await submit.click();
     await frame.locator("#winterIngredients").waitFor({ state: "hidden" });
+    const craftIds = await picker.evaluate(() => window.craftReceiptIds);
+    assert.equal(craftIds.length,2);
+    assert.equal(craftIds[0],craftIds[1]);
     if (compact) await frame.locator("#winterCraftSheet .winter-close").click();
     await frame.locator("#winterUpgrade").click();
     await frame.locator("#winterUpgradeDialog .winter-primary").click();
