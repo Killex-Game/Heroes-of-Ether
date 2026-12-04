@@ -1560,10 +1560,11 @@ class ProfileStore {
       input.requestId,
       JSON.stringify(["loadout", input.name, input.skinId, input.quickSlots]),
       (p) => {
+        const benefits = accounts.benefits(p, this.now());
         if (
           !require("../../../public/shared/player-identity").skinAllowed(
             input.skinId,
-            accounts.benefits(p, this.now()),
+            benefits,
             appearance.skinSets(p),
             p.purchasedSkinCollections,
             p.grantedSkins,
@@ -1600,7 +1601,7 @@ class ProfileStore {
         if (
           slots.some(
             (id, i) =>
-              !loadout.unlocked(i, accounts.benefits(p, this.now()), p.level) &&
+              !loadout.unlocked(i, benefits, p.level) &&
               id !== null &&
               id !== p.quickSlots?.[i],
           )
@@ -2193,9 +2194,10 @@ class ProfileStore {
         blackFriday.activity(p, this.events, { purchasedBoosters: quantity }, this.now());
         p.quickSlots ||= [];
         if (!p.quickSlots.includes(id) && loadout.itemAllowed(BOOSTERS.get(id), p.level)) {
-          const available = loadout.count(accounts.benefits(p, this.now()));
+          const benefits = accounts.benefits(p, this.now());
+          const available = loadout.count(benefits);
           const empty = loadout.emptyIndex(p.quickSlots, available, (i) =>
-            loadout.unlocked(i, accounts.benefits(p, this.now()), p.level),
+            loadout.unlocked(i, benefits, p.level),
           );
           if (empty >= 0) {
             while (p.quickSlots.length <= empty) p.quickSlots.push(null);
