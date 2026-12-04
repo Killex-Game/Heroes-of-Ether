@@ -168,3 +168,39 @@ test(protocol + " survives encoding worker failure and starts a complete fresh b
   assert.deepEqual([...worker.decoder.players], [...legacy.decoder.players]);
   assert.deepEqual([...worker.decoder.food], [...legacy.decoder.food]);
 });
+
+test("compact part births retain parent identities, appearance order and older frames", () => {
+  const parent = "01234567-89ab-cdef-0123-456789abcdef";
+  const child = "00000000-0000-0000-0000-000000000001";
+  const absent = "fedcba98-7654-3210-fedc-ba9876543210";
+  const part = (id, birth) => ({
+    id, x: 30, y: 40, mass: 100, radius: 5, mergeVersion: 0, mergeMs: 0, burnMs: 0,
+    ...(birth ? { birth } : {}),
+  });
+  const special = "~ABCDEFGHIJKLMNOPQRSTUV";
+  const origin = { tick: 9, x: 0, y: 7.25 };
+  const phases = [
+    [part(parent), part(special)],
+    [part(parent), part(special), part(child, { ...origin, parentId: parent })],
+    [part(child, { ...origin, parentId: absent }), part(special, { ...origin, note: "future" })],
+    [part(special, { ...origin, parentId: "~literal" }), part(child)],
+    [part(child), part(parent, origin)],
+    [],
+  ];
+  const decoder = new wire.Decoder();
+  let previous, retained;
+  for (const [phase, next] of phases.entries()) {
+    const rows = wire.packPlayer({ parts: next }).parts;
+    const field = wire.formationDelta(rows, previous, true, true);
+    assert.equal(typeof field.m, "string");
+    if (phase === 1) {
+      assert.equal(field.p, 2);
+      assert.equal(field.b[0][4], 0);
+    }
+    const value = decoder.decode({ playersDelta: { removed: [], upsert: [{ id: "owner", parts: field }] } }).players[0].parts;
+    assert.deepEqual(value, next);
+    if (retained) assert.deepEqual(retained, phases[phase - 1]);
+    previous = rows;
+    retained = value;
+  }
+});

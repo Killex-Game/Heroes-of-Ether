@@ -42,7 +42,8 @@ for(const engine of ["chromium","firefox","webkit"]){
           shots.at(-1)?.boosterId === "mine") window.__wire.orderedPackets++;
       for (const row of packet.playersDelta?.upsert || []) {
         const fields = playerWireFields(row, ids), player = this.players.get(fields.id);
-        const parts = typeof fields.parts === "string" ? fields.parts : fields.parts?.data;
+        const parts = typeof fields.parts === "string" ? fields.parts : (fields.parts?.m ?? fields.parts?.data);
+        if (fields.parts?.b && player.parts.some(part => part.birth?.parentId)) window.__wire.partBirths = true;
         if (parts && ["~","!"].includes(parts[0]) && player.parts.length >= 2 && player.parts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)))
           window.__wire.groupedPackets++;
         if (typeof fields.effects === "number" && player.effects?.some(e => e.id === "speed" && e.remainingMs > 0))
@@ -82,8 +83,8 @@ for(const engine of ["chromium","firefox","webkit"]){
   await page.waitForFunction(() => window.__wire.initialShots);
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
-  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").EVENT_ROW_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0 && window.__wire.partBirths);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").PART_BIRTH_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
   } finally {await app.close();}
  }

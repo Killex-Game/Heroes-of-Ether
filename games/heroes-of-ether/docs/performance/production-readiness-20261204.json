@@ -1630,6 +1630,476 @@
     }
   },
   "postReleaseValidation": {
+    "partBirthWireTrial": {
+      "status": "research branch; deployed ordinary arena remains v18",
+      "protocol": "v21, building on research v19",
+      "replay": [
+        {
+          "stats": [
+            {
+              "protocol": "sferorumiya-state-v19",
+              "bytes": 26779924,
+              "packets": 4200,
+              "formed": 13816,
+              "motionBytes": 7255822,
+              "hash": "e48bc1c0286ec188d8bf3dc4dcec16160da1420140377c7543b6f3494502200a"
+            },
+            {
+              "protocol": "sferorumiya-state-v21",
+              "bytes": 25702337,
+              "packets": 4200,
+              "formed": 13816,
+              "motionBytes": 6178235,
+              "hash": "0c3bccc4a18e8a497506ade958eef67e75f0a7cd92ddb99910cd66505c547516"
+            }
+          ],
+          "compared": 4200,
+          "stalled": 180,
+          "replaced": 7,
+          "reductionPercent": 4.024,
+          "partsReductionPercent": 14.851
+        },
+        {
+          "stats": [
+            {
+              "protocol": "sferorumiya-state-v19",
+              "bytes": 27877323,
+              "packets": 4200,
+              "formed": 13202,
+              "motionBytes": 8040042,
+              "hash": "4e3dbc7750d2c5d490070919d27a5983cf32993a08c300e04a05ceeb7dc4acb2"
+            },
+            {
+              "protocol": "sferorumiya-state-v21",
+              "bytes": 26676008,
+              "packets": 4200,
+              "formed": 13202,
+              "motionBytes": 6838727,
+              "hash": "e754ed9870331a44d5e3e845f92ce89bcf715d47e1669f56f45e19844f386524"
+            }
+          ],
+          "compared": 4200,
+          "stalled": 180,
+          "replaced": 7,
+          "reductionPercent": 4.309,
+          "partsReductionPercent": 14.942
+        }
+      ],
+      "resident": [
+        {
+          "run": "baseline-a",
+          "wireTestAlias": "sferorumiya-state-v19",
+          "players": 105,
+          "lobbyPlayers": 30,
+          "bytes": 777911332,
+          "states": 97935,
+          "appBytesPerState": 7943.14,
+          "egressMbps": 102.95,
+          "minimumHz": 15.167,
+          "maxRoomBroadcastP95Ms": 66.7,
+          "maxPeerDecodeP95Ms": 1.857,
+          "meanPartsPerRoom": 539.54,
+          "boosters": 36,
+          "lobbyOk": 360,
+          "commands": 1152,
+          "committed": 800,
+          "rejected": 352,
+          "pending": 0
+        },
+        {
+          "run": "candidate-a",
+          "wireTestAlias": "sferorumiya-state-v20",
+          "players": 105,
+          "lobbyPlayers": 30,
+          "bytes": 817911296,
+          "states": 106838,
+          "appBytesPerState": 7655.62,
+          "egressMbps": 107.89,
+          "minimumHz": 16.665,
+          "maxRoomBroadcastP95Ms": 58.45,
+          "maxPeerDecodeP95Ms": 1.738,
+          "meanPartsPerRoom": 523.64,
+          "boosters": 36,
+          "lobbyOk": 360,
+          "commands": 1149,
+          "committed": 792,
+          "rejected": 357,
+          "pending": 0
+        },
+        {
+          "run": "candidate-b",
+          "wireTestAlias": "sferorumiya-state-v20",
+          "players": 105,
+          "lobbyPlayers": 30,
+          "bytes": 812543537,
+          "states": 104747,
+          "appBytesPerState": 7757.2,
+          "egressMbps": 107.28,
+          "minimumHz": 16.218,
+          "maxRoomBroadcastP95Ms": 61.5,
+          "maxPeerDecodeP95Ms": 1.702,
+          "meanPartsPerRoom": 521.22,
+          "boosters": 36,
+          "lobbyOk": 360,
+          "commands": 1141,
+          "committed": 783,
+          "rejected": 358,
+          "pending": 0
+        },
+        {
+          "run": "baseline-b",
+          "wireTestAlias": "sferorumiya-state-v19",
+          "players": 105,
+          "lobbyPlayers": 30,
+          "bytes": 840399515,
+          "states": 108380,
+          "appBytesPerState": 7754.19,
+          "egressMbps": 111.31,
+          "minimumHz": 16.975,
+          "maxRoomBroadcastP95Ms": 54.32,
+          "maxPeerDecodeP95Ms": 1.676,
+          "meanPartsPerRoom": 542.3,
+          "boosters": 36,
+          "lobbyOk": 360,
+          "commands": 1153,
+          "committed": 800,
+          "rejected": 353,
+          "pending": 0
+        }
+      ],
+      "mixed": [
+        {
+          "protocol": 19,
+          "minutes": [
+            {
+              "minute": 1,
+              "seconds": 60.03334019999999,
+              "ordinary": 60,
+              "boss": 60,
+              "ordinaryHz": 12.29821002535198,
+              "bossMinHz": 12.032802377912088,
+              "ordinaryP99": 252.4074000000037,
+              "bossP99": 261.23649999999907,
+              "ordinaryMbps": 15.90306767571797,
+              "bossMbps": 13.60861370162442,
+              "minimumRejoins": 0,
+              "rssMiB": 625.44921875,
+              "heapMiB": 86.30838012695312,
+              "cpu": 125.39698732272106,
+              "lobbyRequests": 180,
+              "lobbyErrors": {}
+            },
+            {
+              "minute": 2,
+              "seconds": 60.05698119999998,
+              "ordinary": 60,
+              "boss": 60,
+              "ordinaryHz": 12.821022271134801,
+              "bossMinHz": 11.903807401462826,
+              "ordinaryP99": 185.7603999999992,
+              "bossP99": 217.0055999999895,
+              "ordinaryMbps": 15.483930317829566,
+              "bossMbps": 11.871418671972814,
+              "minimumRejoins": 0,
+              "rssMiB": 638.8828125,
+              "heapMiB": 309.04405975341797,
+              "cpu": 118.71559071970141,
+              "lobbyRequests": 176,
+              "lobbyErrors": {}
+            }
+          ],
+          "recovered": 4607,
+          "duplicates": 0,
+          "profiles": 1280,
+          "gifts": 15,
+          "deposits": 15,
+          "bossCommands": 1411,
+          "bossReplies": 1411,
+          "ordinaryReturns": 160,
+          "ordinaryResults": 160,
+          "eventSettlements": {
+            "players": 60,
+            "rooms": 0,
+            "awards": 0,
+            "gems": 0
+          },
+          "lobbyFailed": {}
+        },
+        {
+          "protocol": 21,
+          "minutes": [
+            {
+              "minute": 1,
+              "seconds": 60.09676210000001,
+              "ordinary": 59,
+              "boss": 60,
+              "ordinaryHz": 11.672515377502213,
+              "bossMinHz": 11.507832857987218,
+              "ordinaryP99": 296.7001999999993,
+              "bossP99": 296.40179999999964,
+              "ordinaryMbps": 15.086080918825406,
+              "bossMbps": 13.015670273523769,
+              "minimumRejoins": 0,
+              "rssMiB": 551.8359375,
+              "heapMiB": 93.1733627319336,
+              "cpu": 122.35600959273643,
+              "lobbyRequests": 178,
+              "lobbyErrors": {}
+            },
+            {
+              "minute": 2,
+              "seconds": 60.06103369999999,
+              "ordinary": 60,
+              "boss": 60,
+              "ordinaryHz": 12.280453687452576,
+              "bossMinHz": 11.292148516406687,
+              "ordinaryP99": 178.6921000000002,
+              "bossP99": 224.8698000000004,
+              "ordinaryMbps": 13.952441581104525,
+              "bossMbps": 12.405225719583314,
+              "minimumRejoins": 0,
+              "rssMiB": 630.31640625,
+              "heapMiB": 161.90313720703125,
+              "cpu": 117.64033292021084,
+              "lobbyRequests": 175,
+              "lobbyErrors": {}
+            }
+          ],
+          "recovered": 4628,
+          "duplicates": 0,
+          "profiles": 1280,
+          "gifts": 15,
+          "deposits": 15,
+          "bossCommands": 1397,
+          "bossReplies": 1397,
+          "ordinaryReturns": 171,
+          "ordinaryResults": 171,
+          "eventSettlements": {
+            "players": 60,
+            "rooms": 0,
+            "awards": 0,
+            "gems": 0
+          },
+          "lobbyFailed": {}
+        }
+      ],
+      "browsers": [
+        {
+          "engine": "chromium",
+          "mobile": false,
+          "states": 50,
+          "rows": 50,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 5,
+          "groupedPackets": 18,
+          "orderedPackets": 2,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 3,
+          "partBirths": true,
+          "pageErrors": []
+        },
+        {
+          "engine": "chromium",
+          "mobile": true,
+          "states": 201,
+          "rows": 201,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 169,
+          "groupedPackets": 169,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "partBirths": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "firefox",
+          "mobile": false,
+          "states": 51,
+          "rows": 51,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 19,
+          "groupedPackets": 19,
+          "orderedPackets": 3,
+          "eventRows": true,
+          "initialShots": true,
+          "areaPackets": 2,
+          "partBirths": true,
+          "pageErrors": []
+        },
+        {
+          "engine": "firefox",
+          "mobile": true,
+          "states": 82,
+          "rows": 82,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 50,
+          "groupedPackets": 50,
+          "orderedPackets": 2,
+          "eventRows": true,
+          "initialShots": true,
+          "partBirths": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "webkit",
+          "mobile": false,
+          "states": 203,
+          "rows": 203,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 171,
+          "groupedPackets": 170,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "partBirths": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        },
+        {
+          "engine": "webkit",
+          "mobile": true,
+          "states": 201,
+          "rows": 201,
+          "protocol": "sferorumiya-state-v21",
+          "errors": [],
+          "timerPackets": 169,
+          "groupedPackets": 168,
+          "orderedPackets": 1,
+          "eventRows": true,
+          "initialShots": true,
+          "partBirths": true,
+          "areaPackets": 1,
+          "pageErrors": []
+        }
+      ],
+      "nativeChecks": 75,
+      "targetedMutations": [
+        {
+          "name": "parent-index-zero",
+          "detected": true,
+          "exit": 1
+        },
+        {
+          "name": "prefix-length",
+          "detected": true,
+          "exit": 1
+        },
+        {
+          "name": "unknown-metadata",
+          "detected": true,
+          "exit": 1
+        },
+        {
+          "name": "birth-reset",
+          "detected": true,
+          "exit": 1
+        },
+        {
+          "name": "literal-marker",
+          "detected": true,
+          "exit": 1
+        },
+        {
+          "name": "exact-origin",
+          "detected": true,
+          "exit": 1
+        }
+      ],
+      "syntheticReplay": {
+        "byteReduction": 0.13229505021410848,
+        "exactDecodedStates": true
+      },
+      "conditions": "Windows, one physical workstation. Resident ABBA: 3 x 35 ordinary, 30 lobby, 60s each, emergency network threshold not modeled. Resident trial used the temporary wire label v20; v21 is the distinct permanent identifier. Mixed v19/v21: 60 ordinary, 60 Joker, 15 lobby, 2 minutes each, local synthetic journal, game and drivers on separate CPU masks. Server resources and load generator share one machine. Mixed runs did not settle boss victories. Traffic is application traffic; p95 is sampled per process. No change to production or player data.",
+      "next": "Separate load generator from coordinator; compare actual game input-to-frame delay and server time for rendering the next view at the same delivered rate, including slow recipients. 30000 simultaneous players unverified.",
+      "recordingEncodeDecodeMs": [
+        [
+          {
+            "protocol": "sferorumiya-state-v19",
+            "packets": 4200,
+            "bytes": 26779924,
+            "encodeMs": 1350.3365999999887,
+            "decodeMs": 1320.5601000000124,
+            "encodeTickP95": 19.052699999998822,
+            "decodeTickP95": 19.54529999999704
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 25702337,
+            "encodeMs": 1290.2916000000241,
+            "decodeMs": 1279.288999999978,
+            "encodeTickP95": 17.179599999997663,
+            "decodeTickP95": 21.339500000001863
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 25702337,
+            "encodeMs": 1330.529500000026,
+            "decodeMs": 1323.8959999999734,
+            "encodeTickP95": 18.663799999998446,
+            "decodeTickP95": 20.89760000000024
+          },
+          {
+            "protocol": "sferorumiya-state-v19",
+            "packets": 4200,
+            "bytes": 26779924,
+            "encodeMs": 1371.3678999999902,
+            "decodeMs": 1343.1725000000151,
+            "encodeTickP95": 22.88669999999547,
+            "decodeTickP95": 21.285899999998946
+          }
+        ],
+        [
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 26676008,
+            "encodeMs": 1695.7642000000046,
+            "decodeMs": 1719.4451999999965,
+            "encodeTickP95": 22.78630000000021,
+            "decodeTickP95": 27.43019999999933
+          },
+          {
+            "protocol": "sferorumiya-state-v19",
+            "packets": 4200,
+            "bytes": 27877323,
+            "encodeMs": 1285.204399999976,
+            "decodeMs": 1390.3674000000228,
+            "encodeTickP95": 16.688499999999294,
+            "decodeTickP95": 20.53110000000561
+          },
+          {
+            "protocol": "sferorumiya-state-v19",
+            "packets": 4200,
+            "bytes": 27877323,
+            "encodeMs": 1682.3597999999783,
+            "decodeMs": 1666.4373000000269,
+            "encodeTickP95": 26.642799999995987,
+            "decodeTickP95": 28.6591999999946
+          },
+          {
+            "protocol": "sferorumiya-state-v21",
+            "packets": 4200,
+            "bytes": 26676008,
+            "encodeMs": 1322.4543000000122,
+            "decodeMs": 1419.4646999999914,
+            "encodeTickP95": 19.001799999996365,
+            "decodeTickP95": 21.622800000004645
+          }
+        ]
+      ],
+      "timingScope": "Wall clock on one Windows machine, 35 clients per tick, real publication and full JSON+client decode in process, 20 frame warmup per protocol, ABBA/BAAB; no socket I/O. Durations are not FPS. Each measured pass begins with a fresh parse of the entire recording so snapshot encoding caches cannot carry over between variants."
+    },
     "oldClientHudPrivacyAndTransport": {
       "source": "c875574b636c7b687c2a3aa48b4c31877c654ff5",
       "manifest": "124471dfcd677aed9caee111a2a418ab852c4e1c0d59a13163711262e87bf79f",

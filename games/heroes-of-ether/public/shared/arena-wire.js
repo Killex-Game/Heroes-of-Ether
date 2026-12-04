@@ -20,6 +20,7 @@
   const SPARSE_FRAME_PROTOCOL = platform.stateProtocol(17);
   const ROOM_HEADER_PROTOCOL = platform.stateProtocol(18);
   const EVENT_ROW_PROTOCOL = platform.stateProtocol(19);
+  const PART_BIRTH_PROTOCOL = platform.stateProtocol(21);
   // IDs are the zero-based indices within each presentation stream. Append only.
   const eventFields = {
     events: [["type", "victimId", "victimPartId", "victimX", "victimY", "tick"]],
@@ -386,7 +387,7 @@
   // Splits, absorption and expiry of birth metadata must not force every
   // surviving part back to a full JSON baseline. Indices refer only to this
   // receiver's preceding formation, never to a room-global history.
-  function formationDelta(next, previous, group = false) {
+  function formationDelta(next, previous, group = false, compact = false) {
     const moving = motionDelta(next, previous, false, group);
     if (moving !== undefined) return moving;
     const prior = new Map((previous || []).map((row, index) => [row[0], { row, index }]));
@@ -403,7 +404,83 @@
     }
     const data = motionDelta(next, aligned, true, group);
     if (data === undefined) return;
+    if (compact) return compactFormation(reordered ? order : null, data, births, next);
     return { ...(reordered ? { order } : {}), data, ...(births.length ? { births } : {}) };
+  }
+  const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  function packPartId(id) {
+    if (id.length === 36 && uuidPattern.test(id)) {
+      return "~" + Buffer.from(id.replace(/-/g, ""), "hex").toString("base64").slice(0, 22);
+    }
+    return id.startsWith("~") ? "~" + id : id;
+  }
+  function unpackPartId(id) {
+    if (typeof id !== "string") throw Error("Invalid part ID");
+    if (!id.startsWith("~")) return id;
+    if (id.startsWith("~~")) return id.slice(1);
+    if (id.length !== 23) throw Error("Invalid packed part ID");
+    const bytes = base64Bytes(id.slice(1) + "==");
+    if (bytes.length !== 16) throw Error("Invalid packed part ID");
+    let hex = "";
+    for (const byte of bytes) hex += byte.toString(16).padStart(2, "0");
+    return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+  }
+  function compactFormation(order, data, births, next) {
+    const packet = { m: data };
+    if (order) {
+      let prefix = 0;
+      while (prefix < order.length && order[prefix] === prefix) prefix++;
+      if (prefix) packet.p = prefix;
+      packet.o = order.slice(prefix).map(id => typeof id === "string" ? packPartId(id) : id);
+    }
+    if (births.length) {
+      let indexes;
+      packet.b = births.map(([index, birth]) => {
+        if (birth === null) return [index];
+        // Unknown layouts travel unchanged, including any extra birth metadata.
+        if (!birth || Array.isArray(birth) || !Object.hasOwn(birth, "tick") || !Object.hasOwn(birth, "x") || !Object.hasOwn(birth, "y") ||
+            !Number.isFinite(birth.tick) || !Number.isFinite(birth.x) || !Number.isFinite(birth.y)) return [index, birth];
+        const count = Object.keys(birth).length;
+        if (count === 3 && !Object.hasOwn(birth, "parentId")) return [index, birth.tick, birth.x, birth.y];
+        if (count !== 4 || !Object.hasOwn(birth, "parentId") || typeof birth.parentId !== "string") return [index, birth];
+        indexes ??= new Map(next.map((row, i) => [row[0], i]));
+        return [index, birth.tick, birth.x, birth.y, indexes.get(birth.parentId) ?? packPartId(birth.parentId)];
+      });
+    }
+    return packet;
+  }
+  function readCompactFormation(delta, previous) {
+    let order;
+    if (delta.o !== undefined) {
+      const prefix = delta.p ?? 0;
+      if (!Number.isSafeInteger(prefix) || prefix < 0 || prefix > previous.length || !Array.isArray(delta.o)) throw Error("Invalid part order");
+      order = [];
+      for (let i = 0; i < prefix; i++) order.push(i);
+      for (const value of delta.o) {
+        if (typeof value !== "number") order.push(unpackPartId(value));
+        else if (Number.isSafeInteger(value) && value >= 0 && value < previous.length) order.push(value);
+        else throw Error("Unknown part index");
+      }
+    }
+    const parts = readFormation({ order, data: delta.m }, previous);
+    for (const row of delta.b || []) {
+      const [index, tick, x, y, parent] = row;
+      if (!Number.isSafeInteger(index) || index < 0 || index >= parts.length) throw Error("Unknown birth index");
+      const part = { ...parts[index] };
+      if (row.length === 1) delete part.birth;
+      else if (row.length === 2) part.birth = row[1];
+      else if (row.length === 4 || row.length === 5) {
+        part.birth = { tick, x, y };
+        if (row.length === 5) {
+          if (typeof parent === "number") {
+            if (!Number.isSafeInteger(parent) || !parts[parent]) throw Error("Unknown parent index");
+            part.birth.parentId = parts[parent].id;
+          } else part.birth.parentId = unpackPartId(parent);
+        }
+      } else throw Error("Invalid packed birth");
+      parts[index] = part;
+    }
+    return parts;
   }
   function readFormation(delta, previous) {
     const aligned = delta.order ? delta.order.map(value => typeof value === "number" ? previous[value] : {
@@ -602,6 +679,8 @@
         delete value.unset;
         if (typeof change.parts === "string")
           value.parts = readMotion(change.parts, this.players.get(change.id).parts);
+        else if (change.parts && typeof change.parts.m === "string")
+          value.parts = readCompactFormation(change.parts, prior?.parts || []);
         else if (change.parts && typeof change.parts.data === "string")
           value.parts = readFormation(change.parts, this.players.get(change.id)?.parts || []);
         else if (change.parts && !Array.isArray(change.parts))
@@ -654,5 +733,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEventJson, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, PART_BIRTH_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEventJson, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

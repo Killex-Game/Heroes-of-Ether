@@ -7,6 +7,13 @@ const wire=require('../../public/shared/arena-wire');
 const {ArenaStateStream,RoomFoodEncoder}=require('../../src/server/arena/state-stream');
 const rooms=Number(process.env.REPLAY_ROOMS||1),frames=Number(process.env.REPLAY_FRAMES||600);
 if(!Number.isInteger(rooms)||rooms<1||rooms>10||!Number.isInteger(frames)||frames<10||frames>36000)throw Error('Invalid replay size');
+const partBirthReplay = process.env.REPLAY_VARIANT === 'part-birth';
+const referenceProtocol = partBirthReplay ? wire.EVENT_ROW_PROTOCOL : wire.PROTOCOL;
+const candidateProtocol = partBirthReplay ? wire.PART_BIRTH_PROTOCOL : wire.PLAYER_SCHEMA_PROTOCOL;
+function partId(playerIndex, partIndex) {
+  if (!partBirthReplay) return `p${playerIndex}c${partIndex}`;
+  return `01234567-89ab-cdef-0123-${(playerIndex * 32 + partIndex).toString(16).padStart(12, '0')}`;
+}
 const masses = [20, 50, 150, 1000, 5000, 25000, 40000, 75000, 120000, 480000];
 function scene(tick, room, staticFood) {
 
@@ -14,10 +21,12 @@ function scene(tick, room, staticFood) {
     const mass = masses[i % masses.length], count = Math.max(1, Math.min(16, Math.ceil(mass / 5000)));
     const x = 400 + i % 7 * 700 + tick * 2, y = 400 + Math.floor(i / 7) * 650;
     const parts = Array.from({length: count + Number(i === 0 && tick % 15 > 5)}, (_,j) => ({
-      id: `p${i}c${j}`, x:x+(j%4)*50, y:y+Math.floor(j/4)*50+tick,
+      id: partId(i, j), x:x+(j%4)*50, y:y+Math.floor(j/4)*50+tick,
       mass:mass/count, radius:16+Math.sqrt(mass/count)*2.5,
       mergeVersion:1, mergeMs:Math.max(0,30000-tick*50), burnMs:i%3?0:1000-tick,
-      ...(tick % 15 === 6 ? {birth:{x,y,at:tick*50}} : {}),
+      ...(tick % 15 === 6 ? {birth: partBirthReplay
+        ? {x, y, tick, ...(j ? {parentId: partId(i, 0)} : {})}
+        : {x, y, at: tick*50}} : {}),
     }));
     return { id:`p${i}`, name:`Тест ${room}-${i}`, x,y,mass,radius:parts[0].radius,parts,
       viewRadius:400, mainPartId:parts[0].id, spawnSerial:1, skinId:"default-1",
@@ -85,8 +94,8 @@ function run(protocol,frameCount=frames){
  return {protocol,rooms,players:rooms*30,frames:frameCount,packets,bytes,decodedHash:hash.digest('hex'),encode:stats(encodeTimes),decode:stats(decodeTimes)};
 }
 const order=process.env.REPLAY_ORDER||'BAAB';if(!/^[AB]{2,8}$/.test(order)||!order.includes('A')||!order.includes('B'))throw Error('Invalid order');
-run(wire.PROTOCOL,10);run(wire.PLAYER_SCHEMA_PROTOCOL,10);
-const results=[...order].map(v=>{const result=run(v==='A'?wire.PLAYER_SCHEMA_PROTOCOL:wire.PROTOCOL);process.stderr.write(JSON.stringify({done:v,...result})+'\n');return result;});
+run(referenceProtocol,10);run(candidateProtocol,10);
+const results=[...order].map(v=>{const result=run(v==='A'?candidateProtocol:referenceProtocol);process.stderr.write(JSON.stringify({done:v,...result})+'\n');return result;});
 for(const r of results){assert.equal(r.decodedHash,results[0].decodedHash);assert.equal(r.packets,results[0].packets);}
-const a=results.find(r=>r.protocol===wire.PLAYER_SCHEMA_PROTOCOL),b=results.find(r=>r.protocol===wire.PROTOCOL);
+const a=results.find(r=>r.protocol===candidateProtocol),b=results.find(r=>r.protocol===referenceProtocol);
 console.log(JSON.stringify({scope:'Encoding/decoding replay, not whole-game capacity or browser FPS',exactDecodedStates:true,byteReduction:1-a.bytes/b.bytes,results},null,2));
