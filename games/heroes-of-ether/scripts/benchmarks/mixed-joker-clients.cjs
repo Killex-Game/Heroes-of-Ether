@@ -51,6 +51,31 @@ function trackReentries(mode, onError) {
     },
   };
 }
+function trackBossFramePhases() {
+  const empty = () => ({frames:0, elapsedMs:0});
+  let window = {fight:empty(), forming:empty()};
+  let phase, since;
+  function change(next, at) {
+    if (phase === next) return;
+    if (phase) window[phase].elapsedMs += at - since;
+    phase = next;
+    since = at;
+  }
+  function reading(key, at) {
+    const {frames, elapsedMs} = window[key];
+    const duration = elapsedMs + (key === phase ? at - since : 0);
+    return {frames, elapsedMs:duration, hz:duration > 0 ? frames * 1000 / duration : null};
+  }
+  return {
+    frame(forming, at) {
+      change(forming ? "forming" : "fight", at);
+      window[phase].frames++;
+    },
+    stop(at) { change(undefined, at); },
+    reset(at) { since = at; window = {fight:empty(), forming:empty()}; },
+    sample(at) { return {fight:reading("fight", at), forming:reading("forming", at)}; },
+  };
+}
 async function connectParty(base, participants) {
   const repeat = process.env.LOAD_JOKER_REJOIN === "1";
   const protocol = process.env.LOAD_JOKER_PROTOCOL || (wire.etherMapProtocol ? "v4" : "v3");
@@ -122,7 +147,7 @@ async function connectParty(base, participants) {
         }
       }
       await request("/api/joker/lobby",{action:"enter",view});
-      const player = {id:auth.id, times:[], acknowledged:0, pending:new Map(), reentryFrames:0};
+      const player = {id:auth.id, times:[], framePhases:trackBossFramePhases(), acknowledged:0, pending:new Map(), reentryFrames:0};
       player.lastLeaseAt = performance.now();
       player.nextRenew = player.lastLeaseAt + 15000;
       player.renew = async () => {
@@ -156,7 +181,9 @@ async function connectParty(base, participants) {
         Object.assign(player,{ws,room:state.room,index:-1,sequence:0,issuedFeed:0,seenFeed:0,life:undefined,finished:false,
           finishedAt:undefined,target:null,rocketSlot:null,wireState:null,roster:null,rosterText:null,previous:undefined});
         ws.once("close",()=>{
-          if (!repeat || player.ws !== ws) return;
+          if (player.ws !== ws) return;
+          player.framePhases.stop(performance.now());
+          if (!repeat) return;
           if (!player.finished) {
             if (!stopping) transitionError ||= Error("Boss connection closed before the battle result");
             return;
@@ -207,6 +234,7 @@ async function connectParty(base, participants) {
           if(msg.finished){
             player.finished=true;
             player.finishedAt??=performance.now();
+            player.framePhases.stop(player.finishedAt);
             if(typeof msg.confirmRoom==="string" && msg.confirmRoom===player.room && ws.readyState===WebSocket.OPEN)
               ws.send(JSON.stringify({type:"bossFinishSeen",room:player.room}));
           }
@@ -252,6 +280,7 @@ async function connectParty(base, participants) {
           const self=frame.players[player.index];
           if(!self)return;
           const at=performance.now();
+          if (!player.finished) player.framePhases.frame(frame.forming, at);
           if (player.reentryStarted !== undefined) {
             reentryToFrame.push(at - player.reentryStarted);
             delete player.reentryStarted;
@@ -353,14 +382,15 @@ async function connectParty(base, participants) {
         movingFoodPackets=bodyPackets=bodyPacketBytes=0;
         frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=rosterPackets=0;
         started=performance.now();
-        for(const p of people){delete p.previous;p.times=[];}
+        for(const p of people){delete p.previous;p.times=[];p.framePhases.reset(started);}
       },
       sample(){const sorted=gaps.sort((a,b)=>a-b);
         const now=performance.now();
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         if (transitionError) throw transitionError;
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
-        return {...replyTiming(),protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,movingFoodPackets,
+        return {...replyTiming(),protocol,players:people.length,frames,receivedBytes,stateByClient,
+        phaseCadenceByClient:people.map(p=>p.framePhases.sample(now)),accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,movingFoodPackets,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         serverSteps:{...serverSteps}, reentryQueueMs:phaseSample(queueWait), reentryCloseToFirstFrameMs:phaseSample(reentryToFrame),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
@@ -369,4 +399,4 @@ async function connectParty(base, participants) {
         connected:people.filter(p=>p.ws.readyState===WebSocket.OPEN).length,gapP99:sorted[Math.ceil(sorted.length*.99)-1]??null,gapMax:sorted.at(-1)??null};} };
   } catch(error) {close();throw error;}
 }
-module.exports={joinParty,prepareParty,connectParty,resultsFor,trackReentries};
+module.exports={joinParty,prepareParty,connectParty,resultsFor,trackReentries,trackBossFramePhases};
