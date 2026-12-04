@@ -1,7 +1,7 @@
 "use strict";
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { copyRecord } = require('../../src/server/profiles/copy-record');
+const { copyRecord, setField, assignFields } = require('../../src/server/profiles/copy-record');
 test('record copy preserves enumerable keys, symbols and safe prototype keys', () => {
   const symbol = Symbol('revision'), hidden = Symbol('private');
   const source = Object.create(null);
@@ -37,4 +37,27 @@ test('large record copy retains normal prototype, order and immutable row sharin
   assert.equal(actual['profile-1279'],source['profile-1279']);
   actual['profile-1279']={id:'replacement'};
   assert.equal(source['profile-1279'].id,1279);
+});
+
+test('record copy can update the existing length of a history array', () => {
+  const entries = ["first", "second", "third"];
+  setField(entries, "length", 2);
+  setField(entries, 2, "replacement");
+  assert.deepEqual(entries, ["first", "second", "replacement"]);
+});
+
+test('bulk record copy avoids a second list of key-value pairs for ordinary journal tables', t => {
+  const rows = Object.fromEntries(Array.from({ length: 1280 }, (_, i) => ["p" + i, { coins: i }]));
+  const result = {};
+  const entries = Object.entries;
+  let pairLists = 0;
+  const observer = t.mock.method(Object, "entries", value => {
+    if (value === rows) pairLists++;
+    return entries(value);
+  });
+  try { assignFields(result, rows); }
+  finally { observer.mock.restore(); }
+  assert.equal(pairLists, 0);
+  assert.deepEqual(Object.keys(result), Object.keys(rows));
+  assert.strictEqual(result.p1279, rows.p1279);
 });
