@@ -182,6 +182,29 @@ test("A stale field edit cannot supply a missing row or nested record", () => {
   }
 });
 
+test("Recovery refuses an incomplete checkpoint and can replay against the restored base", async t => {
+  const { file, journal } = setup(t);
+  const state = amount => ({ profiles: { pilot: { progress: { daily: { amount } } } } });
+  journal.commit(state(1));
+  await journal.requestCheckpoint();
+  const complete = fs.readFileSync(file);
+  journal.commit(state(2));
+  const wal = fs.readFileSync(file + ".wal");
+  try {
+    for (const [profiles, error] of [
+      [{}, /Missing base profile/],
+      [{ pilot: { progress: {} } }, /Missing base field/],
+    ]) {
+      const partial = JSON.stringify({ profiles, [REVISION]: 1 });
+      fs.writeFileSync(file, partial);
+      assert.throws(() => recover(file), error);
+      assert.equal(fs.readFileSync(file, "utf8"), partial);
+      assert.deepEqual(fs.readFileSync(file + ".wal"), wal);
+    }
+  } finally { fs.writeFileSync(file, complete); }
+  assert.deepEqual(recover(file).data, { ...state(2), [REVISION]: 2 });
+});
+
 test("Arena journal edits recover receipts and inventory without copying the archive of wheel results", async (t) => {
   const { file, journal } = setup(t);
   const original = {
