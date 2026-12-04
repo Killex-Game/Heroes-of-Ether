@@ -15,7 +15,7 @@
   dialog.id = "releaseNotesDialog";
   dialog.setAttribute("aria-labelledby", "releaseNotesTitle");
   const header = el("header", "news-masthead"), title = el("h2", "", "Вестник Эфира"),
-    close = button("×", () => dialog.close(), "booster-close"), tabs = el("nav", "news-tabs"),
+    close = button("×", () => { acknowledgeRelease(); dialog.close(); }, "booster-close"), tabs = el("nav", "news-tabs"),
     article = el("article", "news-article"), pager = el("nav", "news-pager"),
     previous = button("‹", () => move(-1)), next = button("›", () => move(1)),
     counter = el("span"), footer = el("footer", "release-notes-footer"),
@@ -108,6 +108,12 @@
     } catch (_) { if(id===loadId&&!request.signal.aborted)status.textContent="Свежие новости не загрузились. Открой газету ещё раз, чтобы повторить."; }
     finally{clearTimeout(timeout);if(controller===request){controller=null;if(received&&needsLoad())queueMicrotask(load);}}
   }
+  function acknowledgeRelease() {
+    if (!displayedFor) return;
+    seen.add(displayedFor);
+    try { localStorage.setItem(key(displayedFor), release.id); } catch (_) {}
+    displayedFor = null;
+  }
   function acknowledged() {
     if (seen.has(profile?.id)) return true;
     try { return localStorage.getItem(key(profile.id)) === release.id; } catch (_) { return false; }
@@ -153,11 +159,7 @@
   document.addEventListener("visibilitychange",()=>{if(document.hidden)controller?.abort();else {if(dialog.open)render(pages[page]?.id);if(needsLoad())load();}});
   new MutationObserver(()=>{if(document.body.dataset.screen!=='lobby')controller?.abort();else if(needsLoad())load();}).observe(document.body,{attributes:true,attributeFilter:['data-screen']});
   document.addEventListener("close", event => {
-    if (event.target === dialog && !dialog.open && displayedFor) {
-      seen.add(displayedFor);
-      try { localStorage.setItem(key(displayedFor), release.id); } catch (_) {}
-      displayedFor = null;
-    }
+    if (event.target === dialog && !dialog.open) acknowledgeRelease();
     if(event.target===dialog)controller?.abort();
     schedule();
   }, true);
