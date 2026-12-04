@@ -15,9 +15,13 @@ let base,
   enabled = false,
   timers = new Set(),
   stats;
-const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [],
+const reset = () => (stats = { requests: 0, success: 0, errors: {}, httpFailuresByAction: {}, actions: {}, latencies: [],
   ...(clanPoll && {clanPoll: {requests: 0, bytes: 0, profiles: 0, clocks: 0, clockBytes: 0, errors: 0}}) });
 reset();
+function noteHttpFailure(measured, action, status) {
+  const key = action + " HTTP " + status;
+  measured.httpFailuresByAction[key] = (measured.httpFailuresByAction[key] || 0) + 1;
+}
 const activeVisits = new Set();
 function scheduleVisit(work, delay) {
   const timer = setTimeout(async () => {
@@ -35,6 +39,7 @@ function scheduleIdle(c, pathname, interval, delay = interval) {
     try {
       const response = await fetch(base + pathname, { headers: { Cookie: "sferorumiya_session=" + c.token,
         ...(c.address ? { "X-Real-IP": c.address } : {}) }, signal: AbortSignal.timeout(15000) });
+      if (!response.ok) noteHttpFailure(measured,pathname,response.status);
       await response.json(); if (!response.ok) throw Error(String(response.status));
       measured.success++; measured.actions[pathname] = (measured.actions[pathname] || 0) + 1;
     } catch (e) { measured.errors[e.message] = (measured.errors[e.message] || 0) + 1; }
@@ -44,13 +49,16 @@ function scheduleIdle(c, pathname, interval, delay = interval) {
 }
 function scheduleClanPoll(client, delay) {
   scheduleVisit(async () => {
-    const counter = stats.clanPoll;
+    const measured = stats, counter = measured.clanPoll;
     try {
       const query = new URLSearchParams({parts: "members", known: JSON.stringify(client.clanVersions || {}), profileClocks: "1"});
       const response = await fetch(base + "/api/clans/updates?" + query, {
         headers: {Cookie: "sferorumiya_session=" + client.token}, signal: AbortSignal.timeout(15000),
       });
-      if (!response.ok) throw Error("Clan poll HTTP " + response.status);
+      if (!response.ok) {
+        noteHttpFailure(measured,"clan-poll",response.status);
+        throw Error("Clan poll HTTP " + response.status);
+      }
       const raw = await response.text(), update = JSON.parse(raw);
       const size = Buffer.byteLength(raw);
       if (update.changes.profile) {
@@ -67,7 +75,7 @@ function scheduleClanPoll(client, delay) {
     } catch (error) {
       counter.errors++;
       client.clanVersions = null;
-      stats.errors[error.message] = (stats.errors[error.message] || 0) + 1;
+      measured.errors[error.message] = (measured.errors[error.message] || 0) + 1;
     } finally {
       counter.requests++;
     }
@@ -148,6 +156,7 @@ async function run(c) {
       headers: { Cookie: "sferorumiya_session=" + c.token, Origin: base, "Content-Type": "application/json" },
       ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000),
     });
+    if (!response.ok) noteHttpFailure(measured,name,response.status);
     const data = await response.json();
     if (!response.ok) throw Error(response.status + ": " + (data.error || "request failed"));
     if(name==='alchemy-view' && (!data.profile?.alchemy?.active || data.profile.alchemy.runId!==c.alchemyRunId))

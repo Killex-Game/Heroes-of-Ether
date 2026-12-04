@@ -28,6 +28,7 @@ function summarizeArenaIntervals(rows) {
     healthyCadenceIntervals,
     clanPoll: mergeCounts(lobbies, "clanPoll"),
     lobbyErrors: mergeCounts(lobbies, "errors"),
+    lobbyHttpFailuresByAction: mergeCounts(lobbies, "httpFailuresByAction"),
   };
 }
 
