@@ -113,19 +113,26 @@ function audit(directory, { unconfirmed, bossSettlements } = {}) {
   if (unconfirmed.length) {
     const counts = { confirmedDuringClose: 0, committedWithoutReply: 0, noReceipt: 0 };
     const pendingIds = new Set();
-    for (const { profileId, id, type } of unconfirmed) {
+    const actions = [];
+    for (const { profileId, id, type, socketClosed, msBeforeFinish, msBeforeLifeResult } of unconfirmed) {
       const profile = byId.get(profileId);
       assert(profile && id && !pendingIds.has(id), "Invalid unconfirmed action");
       pendingIds.add(id);
-      if (seen.has(id)) counts.confirmedDuringClose++;
-      else {
+      let outcome = "confirmedDuringClose";
+      if (!seen.has(id)) {
         const committed = type === "joker:chat" || type === "arena:chat" ? Boolean(chatReceipt(profileId, id))
           : receipts.read(profile, id) !== receipts.MISSING;
-        if (committed) counts.committedWithoutReply++;
-        else counts.noReceipt++;
+        outcome = committed ? "committedWithoutReply" : "noReceipt";
       }
+      counts[outcome]++;
+      actions.push({ type: type || "unknown", outcome,
+        ...(typeof socketClosed === "boolean" && { socketClosed }),
+        ...(Number.isFinite(msBeforeFinish) && { msBeforeFinish }),
+        ...(Number.isFinite(msBeforeLifeResult) && { msBeforeLifeResult }),
+      });
     }
     report.unconfirmed = counts;
+    report.unconfirmedActions = actions;
   }
   if (alchemy) report.alchemy = alchemy.finish(world);
   if (summary.retainedHistory) {
