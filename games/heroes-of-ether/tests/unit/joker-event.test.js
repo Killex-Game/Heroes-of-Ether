@@ -68,6 +68,25 @@ test("boss HP, radius, credited damage and absorb floor",()=>{
  const p=b.players[0];Object.assign(p,{x:b.boss.x,y:b.boss.y,mass:10000});assert(!b.tactics.bite(b.boss,p));
  b.hp=15000;assert(b.tactics.bite(b.boss,p));assert.equal(p.damage,15000);assert.equal(b.hp,0);
 });
+test("boss absorption in either direction uses live mass and the strict contact boundary",()=>{
+ const {radiusForMass,absorptionDistance}=require("../../src/server/arena/arena-simulation");
+ const battle=make(), boss=battle.boss, player=battle.players[0];
+ Object.assign(boss,{x:0,y:0,radius:1});
+ Object.assign(player,{x:0,y:0,mass:1000,radius:2000});
+ const depth=(a,b)=>absorptionDistance({radius:a},{radius:b});
+ player.x=depth(battle.tactics.radius(boss),radiusForMass(player.mass));
+ assert.equal(battle.tactics.canEat(boss,player),false);
+ player.x-=0.001;
+ assert.equal(battle.tactics.canEat(boss,player),true);
+ battle.hp=3000;
+ player.mass=10000;
+ player.x=depth(radiusForMass(player.mass),battle.tactics.radius(boss));
+ assert.equal(battle.tactics.bite(boss,player),false);
+ assert.equal(battle.hp,3000);
+ player.x-=0.001;
+ assert.equal(battle.tactics.bite(boss,player),true);
+ assert.equal(player.damage,3000);
+});
 test("boss can split only three times, consume a single fragment and heal only once per player life",()=>{
  const b=make(),ai=b.tactics,p=b.players[0];for(let i=0;i<6;i++)ai.split(1000+i,p);
  assert.equal(ai.parts.length,2);assert.equal(ai.splitCount,1);
