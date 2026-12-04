@@ -304,7 +304,7 @@ class BossEvent {
     ws.nextHud=now+250;
     const profile=this.store.find(room.tokens.get(actor.id));
     if(profile)syncAppearance(actor,profile,this.store,now,this.rules.boostUntil(profile,room.runId));
-    const hud=JSON.stringify(abilities.hud(actor,profile,now,room.physics.boosters));
+    const hud=JSON.stringify(abilities.hud(actor,profile,now,room.physics.boosters,actor.account));
     if(ws.hud!==hud||force){ws.hud=hud;ws.send('{"hud":'+hud+'}');}
   }
   activate(room,actor,msg,ws){
@@ -473,7 +473,8 @@ class BossEvent {
       // player's receipts until its ordered acknowledgement or the deadline.
       if (packet && ws.confirmBossFinish) ws.finishingBoss = {roomId:room.id,token:room.tokens.get(id),sent:false};
       const finish=()=>{
-        if (ws.finishingBoss && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536) {
+        // Unlike a replaceable snapshot, the final result is queued once, before the close frame.
+        if (ws.finishingBoss && ws.readyState===WebSocket.OPEN) {
           confirmedPacket ??= JSON.stringify({...result, confirmRoom:room.id});
           ws.finishingBoss.sent = true;
           ws.send(confirmedPacket);
@@ -482,7 +483,7 @@ class BossEvent {
           ws.once("close",()=>{clearTimeout(timer);ws.finishingBoss=null;});
           return;
         }
-        if(packet && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536)ws.send(packet);
+        if(packet && ws.readyState===WebSocket.OPEN)ws.send(packet);
         ws.close(1000);
       };
       // Release the room immediately. Only a sender awaiting a chat receipt needs

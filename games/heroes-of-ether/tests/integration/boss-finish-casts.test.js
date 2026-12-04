@@ -186,3 +186,28 @@ for (const mode of ["joker", "winter"]) {
     assert.equal(next.readyState, WebSocket.OPEN);
   });
 }
+
+for (const confirmed of [false, true]) {
+  test("a full snapshot queue preserves the final boss result, negotiated receipt " + confirmed, t => {
+    const store = new ProfileStore({persist:false});
+    const {token} = store.open(), profile = store.find(token);
+    const event = new JokerEvent(store, {active:()=>({id:"run",manifest:{contentPack:"joker-v1"}})}, Date.now);
+    t.after(()=>event.close());
+    event.join(profile,token);
+    const room = event.positions.get(profile.id);
+    const ws = new (require("node:events").EventEmitter)();
+    const packets = [];
+    Object.assign(ws, {readyState:WebSocket.OPEN, bufferedAmount:65536, confirmBossFinish:confirmed,
+      send(raw) { packets.push(JSON.parse(raw)); },
+      close() { this.readyState=WebSocket.CLOSED; this.emit("close"); }});
+    event.peers.set(profile.id,ws);
+    event.send(room,{now:Date.now()},true);
+    assert.deepEqual(packets,[]);
+    event.clean(room,{finished:true,timedOut:true});
+    assert.deepEqual(packets,[{finished:true,timedOut:true,...(confirmed && {confirmRoom:room.id})}]);
+    if (confirmed) event.replyAfterFinish(ws,{type:"bossFinishSeen",room:room.id});
+    assert.equal(ws.readyState,WebSocket.CLOSED);
+    assert.equal(event.peers.size,0);
+    assert.equal(event.positions.size,0);
+  });
+}

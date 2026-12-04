@@ -34,16 +34,12 @@ function specialSlots(p, now, catalog = BOOSTERS) {
     count:Math.ceil(t.remainingMs/1000),active:t.active,sequence:t.sequence});
   return result;
 }
-function hud(p,profile,now,catalog=BOOSTERS) {
-  const account=benefits(profile,now);
-  const special=specialSlots(p,now,catalog);
-  const list=loadout.equippedSlots(profile,account,p.equipped).map((slot,i)=>{
-    const definition=loadout.catalog.get(slot.id);
-    const item=definition && loadout.describe(definition,profile);
-    return {...slot,...item,count:item?.count || 0,
-      cooldownMs: catalog.get(slot.id)?.cooldownMs || 0, readyAt:p.itemReady[slot.id]||0,index:i};
-  });
-  return [...special.filter(s=>s.key!=="T"),...list,...special.filter(s=>s.key==="T")];
+function hud(p, profile, now, catalog = BOOSTERS, account = benefits(profile,now)) {
+  const list = specialSlots(p, now, catalog);
+  const turboSlot = list.pop();
+  loadout.appendBattleSlots(list, profile, account, p, catalog);
+  list.push(turboSlot);
+  return list;
 }
 function useSpecial(p,key,item,now) {
   if(key==="E"){
