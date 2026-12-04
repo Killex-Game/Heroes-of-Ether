@@ -1,9 +1,8 @@
 /* Replication only: physics always sees the complete room. */
 "use strict";
 const snapshots = new WeakMap();
-const CELL = 256;
-// Covers camera lag, a 250 ms viewport report interval and fast projectiles.
-const MARGIN = 400;
+const { VIEWPORT_GRID_VERSION, VIEWPORT_CELL: CELL, VIEWPORT_MARGIN: MARGIN,
+  normalizeViewport: viewport, viewportBounds } = require("../../../public/shared/arena-wire");
 function foodGrid(items) {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (let i = 0; i < items.length; i += 5) {
@@ -106,32 +105,9 @@ class CameraView {
     return this.food.ids ??= visibleIds(this.food.index, this.food.words);
   }
 }
-function viewport(input, world) {
-  if (
-    !input ||
-    !world ||
-    ![input.x, input.y, input.width, input.height].every(Number.isFinite) ||
-    input.width <= 0 ||
-    input.height <= 0
-  )
-    return null;
-  return {
-    x: Math.max(0, Math.min(world.width, input.x)),
-    y: Math.max(0, Math.min(world.height, input.y)),
-    width: Math.min(world.width * 2, input.width),
-    height: Math.min(world.height * 2, input.height),
-  };
-}
 function select(snapshot, requested, ownId) {
-  if (!requested || !snapshot.world) return null;
-  const view = viewport(requested, snapshot.world);
-  if (!view) return null;
-  const bounds = [
-    Math.max(0, Math.floor((view.x - view.width / 2 - MARGIN) / CELL) * CELL),
-    Math.max(0, Math.floor((view.y - view.height / 2 - MARGIN) / CELL) * CELL),
-    Math.min(snapshot.world.width, Math.ceil((view.x + view.width / 2 + MARGIN) / CELL) * CELL),
-    Math.min(snapshot.world.height, Math.ceil((view.y + view.height / 2 + MARGIN) / CELL) * CELL),
-  ];
+  const bounds = viewportBounds(requested, snapshot.world);
+  if (!bounds) return null;
   const key = bounds.join(":");
   if (
     bounds[0] === 0 &&
@@ -173,4 +149,4 @@ function select(snapshot, requested, ownId) {
   cache.views.set(key, result);
   return ownView(result);
 }
-module.exports = { viewport, select, MARGIN };
+module.exports = { viewport, select, MARGIN, VIEWPORT_GRID_VERSION };

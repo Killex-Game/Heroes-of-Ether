@@ -17,6 +17,33 @@
   const PRESENTATION_PROTOCOL = platform.stateProtocol(4);
   const ENTITY_PROTOCOL = platform.stateProtocol(3);
   const LEGACY_PROTOCOL = platform.stateProtocol(2);
+  // Change the version if the server changes which camera reports select the same cells.
+  const VIEWPORT_GRID_VERSION = 1;
+  const VIEWPORT_CELL = 256;
+  // Includes camera lag, the 250 ms report interval and approaching projectiles.
+  const VIEWPORT_MARGIN = 400;
+
+  function normalizeViewport(input, world) {
+    if (!input || !world || ![input.x, input.y, input.width, input.height].every(Number.isFinite) ||
+        input.width <= 0 || input.height <= 0) return null;
+    return {
+      x: Math.max(0, Math.min(world.width, input.x)),
+      y: Math.max(0, Math.min(world.height, input.y)),
+      width: Math.min(world.width * 2, input.width),
+      height: Math.min(world.height * 2, input.height),
+    };
+  }
+
+  function viewportBounds(input, world) {
+    const view = normalizeViewport(input, world);
+    if (!view) return null;
+    return [
+      Math.max(0, Math.floor((view.x - view.width / 2 - VIEWPORT_MARGIN) / VIEWPORT_CELL) * VIEWPORT_CELL),
+      Math.max(0, Math.floor((view.y - view.height / 2 - VIEWPORT_MARGIN) / VIEWPORT_CELL) * VIEWPORT_CELL),
+      Math.min(world.width, Math.ceil((view.x + view.width / 2 + VIEWPORT_MARGIN) / VIEWPORT_CELL) * VIEWPORT_CELL),
+      Math.min(world.height, Math.ceil((view.y + view.height / 2 + VIEWPORT_MARGIN) / VIEWPORT_CELL) * VIEWPORT_CELL),
+    ];
+  }
   // Versioned, append-only wire fields. Unknown extension fields retain their
   // names, so adding a game property never silently drops it from the stream.
   const playerKeys = Object.freeze(["x", "y", "radius", "mass", "parts", "viewRadius",
@@ -391,5 +418,6 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, Decoder, mergeProfile };
+  return { VIEWPORT_GRID_VERSION, VIEWPORT_CELL, VIEWPORT_MARGIN, normalizeViewport, viewportBounds,
+    PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, Decoder, mergeProfile };
 });
