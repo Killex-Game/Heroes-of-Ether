@@ -278,7 +278,7 @@ test("malformed event batches cannot partially replace the decoder's room header
   decoder.decode({ q: 1, h: { b: "original" }, c: 0 });
   for (const r of [
     null, [[200]], [[0, "short"]], [[0, 1, 2, 3, 4, 5, "extra"]],
-    [["0", 1, 2, 3, 4, 5]], [[-1, "wrong"]], [[-1, [], "extra"]],
+    [["0", 1, 2, 3, 4, 5]], [[25, ["extension"]]], [[-1, "wrong"]], [[-1, [], "extra"]],
   ]) {
     assert.throws(() => decoder.decode({ q: 2, h: { b: "changed" }, c: 0, audioEvents: { r } }), /Invalid arena event/);
     assert.equal(decoder.decode({ q: 3, h: 0, c: 0 }).backgroundId, "original");
