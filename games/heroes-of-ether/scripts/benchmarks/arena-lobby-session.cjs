@@ -16,15 +16,17 @@ function lobbySession(client, setup, onFrame, onReturn) {
   const origin = base.origin.replace("ws:", "http:");
   const headers = { Cookie: sessionCookie + "=" + setup.token, Origin: origin };
   const entryMode = process.env.LOAD_ARENA_ENTRY || "baseline";
+  const requestAchievementValues = process.env.LOAD_PROFILE_ACHIEVEMENTS === "1";
   if (!["baseline","browser","browser-before-backoff"].includes(entryMode)) throw Error("Unknown arena entry mode");
   const audit = require("./load-ack-audit.cjs").createAckAudit(setup.token);
   const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0, setupRateLimits: 0,
-    profileReads: 0, catalogDownloads: 0, profileBytes: 0,
+    profileReads: 0, catalogDownloads: 0, profileBytes: 0, achievementLists: 0, compactAchievementLists: 0,
     preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
     compactLoadouts: 0, combinedEntries: 0, entryPostAttempts: 0, verifiedArenaProfiles: 0,
     refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
+  let achievementTemplate;
 
   async function post(path, body) {
     if (!path.endsWith("/cancel")) metrics.entryPostAttempts++;
@@ -67,6 +69,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
     // Both initial entry and revealLobby() load the authenticated player first.
     const profileResponse = await fetch(origin + "/api/profile", {
       headers: { ...headers, "X-Killex-Profile": setup.profileId,
+        ...(requestAchievementValues ? { "X-Killex-Achievements": achievementTemplate?.version || "a1" } : {}),
         ...(catalogVersion ? { "X-Killex-Catalog": catalogVersion } : {}) },
       signal: AbortSignal.timeout(10000),
     });
@@ -79,6 +82,24 @@ function lobbySession(client, setup, onFrame, onReturn) {
       metrics.catalogDownloads++;
     } else if (!catalogVersion || snapshot.catalogVersion !== catalogVersion) {
       throw Error("Lobby returned an unknown catalog version");
+    }
+    if (requestAchievementValues) {
+      if (Array.isArray(snapshot.profile.progress?.achievements)) {
+        const rows = snapshot.profile.progress.achievements;
+        achievementTemplate = snapshot.achievementVersion ? { version: snapshot.achievementVersion, rows } : null;
+        metrics.achievementLists++;
+      } else {
+        const values = snapshot.achievementValues;
+        if (!achievementTemplate || achievementTemplate.version !== snapshot.achievementVersion ||
+            !Array.isArray(values) || values.length !== achievementTemplate.rows.length ||
+            !values.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(Number.isFinite))) {
+          throw Error("Lobby returned unknown achievement definitions or invalid counters");
+        }
+        snapshot.profile.progress.achievements = achievementTemplate.rows.map((row, i) => ({
+          ...row, value: values[i][0], claimed: values[i][1],
+        }));
+        metrics.compactAchievementLists++;
+      }
     }
     metrics.profileReads++;
     metrics.profileBytes += Buffer.byteLength(text);
