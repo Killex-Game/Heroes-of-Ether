@@ -95,10 +95,12 @@ test("thirteen rooms share five encoders without crossing room state and survive
 
 test("workers preserve all wire fields, owner HUD and per-peer viewports over split/removal ticks", async t => {
   const pool = new ArenaStateWorkers({ maxWorkers: 2, packedFood: true }); t.after(() => pool.close());
-  const clients = Array.from({ length: 35 }, (_, i) => peer(pool, "p" + i));
-  const references = clients.map((_, i) => peer(null, "p" + i));
+  const protocols = [wire.PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL];
+  const clients = Array.from({ length: 35 }, (_, i) => peer(pool, "p" + i, "arena-1", protocols[i % protocols.length]));
+  const references = clients.map((client, i) => peer(null, "p" + i, "arena-1", client.ws.protocol));
   for (let tick = 1; tick <= 8; tick++) {
     const state = snapshot(tick, 35);
+    state.audioEvents = [{id:"shield:" + tick,type:"shield",targetId:"p0",x:501.25,y:1002}];
     if (tick > 3) { state.players.splice(5, 1); state.ether = []; state.projectiles = []; }
     if (tick > 2) state.players[0].parts.push({ id: "new", x: 550 + tick, y: 1020, mass: 100, radius: 10 });
     for (let i = 0; i < clients.length; i++) for (const c of [clients[i], references[i]]) {
@@ -109,6 +111,7 @@ test("workers preserve all wire fields, owner HUD and per-peer viewports over sp
     for (let i = 0; i < clients.length; i++) {
       assert.deepEqual(clients[i].raw.at(-1), references[i].raw.at(-1));
       assert.deepEqual(clients[i].decoded.at(-1), references[i].decoded.at(-1));
+      assert.equal(Array.isArray(clients[i].raw.at(-1).audioEvents.r), clients[i].ws.protocol === wire.EVENT_ROW_PROTOCOL);
     }
   }
   assert.equal(pool.stats.failures, 0);
