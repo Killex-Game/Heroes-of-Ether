@@ -135,15 +135,23 @@ async function connectParty(base, participants) {
       const headers = { Cookie: sessionCookie + "=" + auth.token, "Content-Type":"application/json", "X-Killex-Event-View":view };
       async function request(path, body) {
         const options = body ? { method: "POST", headers, body: JSON.stringify(body) } : { headers };
+        let waitedMs = 0;
         for (let attempt = 0; ; attempt++) {
           const res = await fetch(base + path, { ...options, signal: AbortSignal.timeout(5000) });
           if (res.ok) return res.json();
           const seconds = Number(res.headers.get("Retry-After"));
-          const errorBody = await res.json().catch(()=>({}));
-          if (res.status !== 429 || attempt >= 3 || !(seconds > 0 && seconds <= 60))
-            throw Object.assign(Error("Synthetic Joker setup " + path + " HTTP " + res.status), {code:errorBody.code});
-          rateLimitedAtJoin++;
-          await delay(seconds * 1000);
+          const errorBody = await res.json().catch(() => ({}));
+          if (res.status === 429) rateLimitedAtJoin++;
+          // Avoid synchronizing simulated clients when the server asks them to wait.
+          const minimum = seconds * 1000;
+          const jitter = Math.floor(Math.random() * Math.min(minimum, 1000));
+          const waitMs = minimum * 2 ** attempt + jitter;
+          if (res.status !== 429 || attempt >= 3 || !(seconds > 0) || waitedMs + waitMs > 60000) {
+            const method = options.method || "GET";
+            throw Object.assign(Error(`Synthetic boss ${method} ${path} HTTP ${res.status} after ${attempt + 1} attempts (Retry-After ${seconds}s)`), {code:errorBody.code});
+          }
+          waitedMs += waitMs;
+          await delay(waitMs);
         }
       }
       await request("/api/joker/lobby",{action:"enter",view});
