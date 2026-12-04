@@ -1914,6 +1914,635 @@
         "restored": 2277,
         "dup": 0
       }
+    },
+    "ordinaryFrameAndPublicCapacity": {
+      "frameCandidate": "d21353f9",
+      "capacityCandidate": "6349f40e",
+      "compositionTool": "ad86cf78",
+      "publishedBuild": "50a8c075",
+      "sampledFlush": {
+        "samplingIntervalMicroseconds": 900,
+        "flushStackMs": 20974,
+        "frameEncoderStackMs": 5001,
+        "socketSendStackMs": 4833,
+        "sectionForStackMs": 4335,
+        "foodSectionStackMs": 2064,
+        "visibilityStackMs": 1807,
+        "foodEncoderSelfMs": 3146,
+        "profileReturnCounts": [
+          93,
+          94
+        ]
+      },
+      "fixedNaturalRows": {
+        "ticks": 120,
+        "sphereCount": 480,
+        "oneMoving": true,
+        "keysBefore": 57600,
+        "keysAfter": 599,
+        "packets": 120,
+        "bytes": 54118
+      },
+      "replay": {
+        "frames": 108,
+        "rooms": 2,
+        "playersPerRoom": 35,
+        "immutableReuseOnly": {
+          "main": {
+            "before": 1405.0229499999987,
+            "after": 1358.570050000002,
+            "changePercent": -3.3062022225328502,
+            "bytes": 26216006,
+            "packets": 7352,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          },
+          "worker": {
+            "before": 1356.154099999998,
+            "after": 1349.3047000000006,
+            "changePercent": -0.5050605974643574,
+            "bytes": 26216006,
+            "packets": 7352,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          }
+        },
+        "visibilityWordsIncrement": {
+          "main": {
+            "before": 1429.5586500000002,
+            "after": 1323.7963499999992,
+            "changePercent": -7.398248403449625,
+            "packets": 7352,
+            "bytes": 26216006,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          },
+          "worker": {
+            "before": 1466.9623499999993,
+            "after": 1397.1654499999981,
+            "changePercent": -4.757920337901056,
+            "packets": 7352,
+            "bytes": 26216006,
+            "sha": "bb9113a1d719656b23998aa401aa01b4a19c063972d6e3aeb5b20619afb0c16d"
+          }
+        },
+        "differential": {
+          "protocols": 18,
+          "frames": 12960,
+          "packets": 7668,
+          "bytes": 11681268,
+          "resets": 288,
+          "hashes": [
+            "f79fddaa674d5f3e504786c377f2db23716d46da2755892cf57fd1ec5aba2f5f",
+            "f79fddaa674d5f3e504786c377f2db23716d46da2755892cf57fd1ec5aba2f5f"
+          ]
+        }
+      },
+      "mixed": {
+        "cohorts": {
+          "ordinary": 60,
+          "boss": 60,
+          "lobby": 15
+        },
+        "minutesPerTrial": 2,
+        "corePartition": {
+          "server": 3,
+          "drivers": 3,
+          "driverProcesses": 8
+        },
+        "entryComparison": [
+          {
+            "name": "current-entry-control-a",
+            "exit": 0,
+            "ordinaryMinHz": [
+              10.13,
+              9.2
+            ],
+            "bossMinHz": [
+              10.57,
+              8.86
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              118.86,
+              124.46
+            ],
+            "rssMiB": [
+              591.79,
+              611.01
+            ],
+            "avgSocketMbps": 25.29,
+            "ordinaryConnections": [
+              57,
+              59
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 151,
+            "results": 151,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1367,
+            "bossSent": 1367,
+            "acked": 4583,
+            "restored": 4583,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 211,
+              "entryPostAttempts": 215,
+              "preparedLoadouts": 211,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 210,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1003,
+            "feed": 8877,
+            "boosters": 3037,
+            "lobby": 346
+          },
+          {
+            "name": "current-entry-candidate",
+            "exit": 0,
+            "ordinaryMinHz": [
+              11.08,
+              10.69
+            ],
+            "bossMinHz": [
+              11.15,
+              9.69
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              94.15,
+              106.03
+            ],
+            "rssMiB": [
+              610.38,
+              613.75
+            ],
+            "avgSocketMbps": 26.2,
+            "ordinaryConnections": [
+              57,
+              59
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 171,
+            "results": 171,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1392,
+            "bossSent": 1392,
+            "acked": 4692,
+            "restored": 4692,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 231,
+              "entryPostAttempts": 236,
+              "preparedLoadouts": 231,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 231,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1051,
+            "feed": 9027,
+            "boosters": 3004,
+            "lobby": 349
+          },
+          {
+            "name": "current-entry-control-b",
+            "exit": 0,
+            "ordinaryMinHz": [
+              10.22,
+              10.33
+            ],
+            "bossMinHz": [
+              10.46,
+              9.7
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              113.97,
+              117.2
+            ],
+            "rssMiB": [
+              613.63,
+              627.42
+            ],
+            "avgSocketMbps": 24.78,
+            "ordinaryConnections": [
+              59,
+              57
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 178,
+            "results": 178,
+            "errors": {},
+            "pending": 0,
+            "bossReplies": 1416,
+            "bossSent": 1416,
+            "acked": 4553,
+            "restored": 4553,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 238,
+              "entryPostAttempts": 243,
+              "preparedLoadouts": 238,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 238,
+              "prepareBytes": 0,
+              "prepareRateLimits": 0,
+              "setupPrepareRateLimits": 0,
+              "refusedReturns": 0,
+              "retriesAfterRefusal": 0,
+              "recoveredAfterRefusal": 0
+            },
+            "split": 1040,
+            "feed": 8832,
+            "boosters": 3051,
+            "lobby": 343
+          }
+        ],
+        "legacyEntryComparison": [
+          {
+            "name": "food-control-first",
+            "exit": 1,
+            "ordinaryMinHz": [
+              8.93,
+              8.85
+            ],
+            "bossMinHz": [
+              12.68,
+              11.98
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              76.5,
+              80.81
+            ],
+            "rssMiB": [
+              581.92,
+              603.25
+            ],
+            "avgSocketMbps": 24.58,
+            "ordinaryConnections": [
+              45,
+              47
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 137,
+            "results": 150,
+            "errors": {
+              "Reservation HTTP 429": 10,
+              "Loadout HTTP 429": 3
+            },
+            "pending": 13,
+            "bossReplies": 1415,
+            "bossSent": 1415,
+            "acked": 3993,
+            "restored": 3993,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 446,
+              "preparedLoadouts": 207,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7408765,
+              "prepareRateLimits": 3,
+              "setupPrepareRateLimits": 4,
+              "refusedReturns": 17,
+              "retriesAfterRefusal": 17,
+              "recoveredAfterRefusal": 7
+            },
+            "split": 857,
+            "feed": 7093,
+            "boosters": 2391,
+            "lobby": 356
+          },
+          {
+            "name": "food-candidate",
+            "exit": 1,
+            "ordinaryMinHz": [
+              9.41,
+              7.79
+            ],
+            "bossMinHz": [
+              12,
+              10.12
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              81.22,
+              124.31
+            ],
+            "rssMiB": [
+              641.57,
+              635.47
+            ],
+            "avgSocketMbps": 24.42,
+            "ordinaryConnections": [
+              50,
+              46
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 136,
+            "results": 148,
+            "errors": {
+              "Reservation HTTP 429": 7,
+              "Loadout HTTP 429": 5
+            },
+            "pending": 12,
+            "bossReplies": 1406,
+            "bossSent": 1406,
+            "acked": 4102,
+            "restored": 4102,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 440,
+              "preparedLoadouts": 203,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7263483,
+              "prepareRateLimits": 5,
+              "setupPrepareRateLimits": 5,
+              "refusedReturns": 18,
+              "retriesAfterRefusal": 18,
+              "recoveredAfterRefusal": 11
+            },
+            "split": 828,
+            "feed": 7366,
+            "boosters": 2502,
+            "lobby": 359
+          },
+          {
+            "name": "food-control-last",
+            "exit": 1,
+            "ordinaryMinHz": [
+              6.52,
+              5.98
+            ],
+            "bossMinHz": [
+              10.54,
+              11.3
+            ],
+            "minutesOver19": 0,
+            "tickP95ms": [
+              136.07,
+              106.93
+            ],
+            "rssMiB": [
+              630.06,
+              623.14
+            ],
+            "avgSocketMbps": 23.45,
+            "ordinaryConnections": [
+              48,
+              49
+            ],
+            "bossConnections": [
+              60,
+              60
+            ],
+            "returns": 133,
+            "results": 144,
+            "errors": {
+              "Reservation HTTP 429": 7,
+              "Loadout HTTP 429": 4
+            },
+            "pending": 11,
+            "bossReplies": 1409,
+            "bossSent": 1409,
+            "acked": 4106,
+            "restored": 4106,
+            "duplicates": 0,
+            "loadouts": {
+              "combinedEntries": 0,
+              "entryPostAttempts": 430,
+              "preparedLoadouts": 200,
+              "compactLoadouts": 0,
+              "verifiedArenaProfiles": 0,
+              "prepareBytes": 7153183,
+              "prepareRateLimits": 4,
+              "setupPrepareRateLimits": 3,
+              "refusedReturns": 15,
+              "retriesAfterRefusal": 15,
+              "recoveredAfterRefusal": 8
+            },
+            "split": 920,
+            "feed": 7393,
+            "boosters": 2541,
+            "lobby": 354
+          }
+        ],
+        "hertzTarget": 19,
+        "elapsedTimesAreWallTime": true
+      },
+      "publicLimits": {
+        "oldPublicCapacity": 4096,
+        "newPublicCapacity": 32768,
+        "adminCapacity": 4096,
+        "uniqueKeys": 30000,
+        "decisionsPerTrace": 100000,
+        "runsPerKindAndVersion": 3,
+        "results": {
+          "http": {
+            "oldAdmissions": 4096,
+            "before": {
+              "retainedBytes": 12473880,
+              "sampleMs": 207.435,
+              "cleanupMs": 25.961
+            },
+            "after": {
+              "retainedBytes": 7188536,
+              "sampleMs": 62.045,
+              "cleanupMs": 0.07
+            },
+            "decisionHash": "ee90732bd38f222f3925939b85e3d491eef5cc5836f3352d6e6404bea05fc8d9"
+          },
+          "chat": {
+            "oldAdmissions": 4096,
+            "before": {
+              "retainedBytes": 8869904,
+              "sampleMs": 151.392,
+              "cleanupMs": 30.308
+            },
+            "after": {
+              "retainedBytes": 7185672,
+              "sampleMs": 58.676,
+              "cleanupMs": 0.073
+            },
+            "decisionHash": "e80d0763c386b3da6b20f8d78744c06599ae99368fccbbebd609f78d053c8a71"
+          }
+        },
+        "mutation": {
+          "tool": "StrykerJS",
+          "scope": "request-rate-limits.js lines 81-95 (quota replenishment and debit)",
+          "killed": 23,
+          "survived": 0,
+          "timeouts": 0
+        }
+      },
+      "packetsBySection": {
+        "frames": 180,
+        "ignoredInitial": 20,
+        "players": 35,
+        "mode": "v18, offline simulation, different battle trajectories, application payload bytes without compression",
+        "trials": [
+          {
+            "bytes": 35739507,
+            "packets": 5600,
+            "player": 14250844,
+            "food": 8430229,
+            "events": 5611261,
+            "parts": 9306706,
+            "formats": {
+              "groupedMotion": 4222032,
+              "formation": 4867546,
+              "motion": 217128
+            },
+            "formation": {
+              "order": 1155344,
+              "data": 1785379,
+              "births": 1562240
+            }
+          },
+          {
+            "bytes": 32560076,
+            "packets": 5600,
+            "player": 14052752,
+            "food": 6621147,
+            "events": 4716275,
+            "parts": 9153454,
+            "formats": {
+              "groupedMotion": 4306744,
+              "formation": 4597532,
+              "motion": 249178
+            },
+            "formation": {
+              "order": 1057360,
+              "data": 1674304,
+              "births": 1511060
+            }
+          },
+          {
+            "bytes": 35118557,
+            "packets": 5600,
+            "player": 14772411,
+            "food": 8286428,
+            "events": 4750819,
+            "parts": 9904458,
+            "formats": {
+              "groupedMotion": 4641271,
+              "formation": 5089507,
+              "motion": 173680
+            },
+            "formation": {
+              "order": 1184282,
+              "data": 1861726,
+              "births": 1684572
+            }
+          }
+        ]
+      },
+      "monitoring": {
+        "job": "killex",
+        "minUp10m": 1,
+        "at": 1796396238.837
+      },
+      "verification": {
+        "source": "6349f40e",
+        "passed": 2947,
+        "total": 2947,
+        "failed": 0,
+        "skipped": 0,
+        "elapsedMs": 539114.8197,
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "coverageLoadedFiles": {
+          "lines": 96.72,
+          "branches": 92.52,
+          "functions": 94.78
+        },
+        "limiterCoverage": {
+          "lines": 95.96,
+          "branches": 89.29,
+          "functions": 100
+        },
+        "targetedTestsPassed": 82,
+        "postgresStopped": true,
+        "formationPrototype": [
+          {
+            "bytes": 37707170,
+            "packets": 5600,
+            "forms": 16354,
+            "shorter": 16354,
+            "base": 5158459,
+            "proposed": 4487275,
+            "saved": 671184,
+            "percent": 1.78
+          },
+          {
+            "bytes": 34589279,
+            "packets": 5600,
+            "forms": 15947,
+            "shorter": 15947,
+            "base": 4752182,
+            "proposed": 4121425,
+            "saved": 630757,
+            "percent": 1.82
+          },
+          {
+            "bytes": 32953314,
+            "packets": 5600,
+            "forms": 16999,
+            "shorter": 16999,
+            "base": 4792492,
+            "proposed": 4159823,
+            "saved": 632669,
+            "percent": 1.92
+          }
+        ],
+        "eventShapePrototype": [
+          {
+            "bytes": 28117036,
+            "packets": 4550,
+            "examined": 34297,
+            "matched": 34297,
+            "saved": 1746571,
+            "percent": 6.21
+          },
+          {
+            "bytes": 26555909,
+            "packets": 4550,
+            "examined": 28474,
+            "matched": 28474,
+            "saved": 1416887,
+            "percent": 5.34
+          }
+        ]
+      }
     }
   }
 }
