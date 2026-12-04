@@ -1,11 +1,12 @@
 {
   "testRunner": "command",
   "commandRunner": {
-    "command": "node --test tests/unit/sequential-achievements.test.js"
+    "command": "node --test tests/unit/sequential-achievements.test.js tests/unit/reward-bonus-policy.test.js"
   },
   "coverageAnalysis": "off",
   "mutate": [
-    "src/server/progression/achievement-stages.js"
+    "src/server/progression/achievement-stages.js",
+    "src/server/progression/chest-bonuses.js"
   ],
   "ignorePatterns": [
     "**/.tmp*",
