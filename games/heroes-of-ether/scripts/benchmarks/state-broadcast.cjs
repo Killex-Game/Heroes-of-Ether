@@ -8,6 +8,9 @@ const wire = require("../../public/shared/arena-wire");
 const filename = require.resolve("../../src/server/arena/state-stream");
 const current = require(filename).ArenaStateStream;
 const { RoomFoodEncoder } = require(filename);
+const protocol = process.env.REPLAY_PROTOCOL || wire.PROTOCOL;
+if (!Object.entries(wire).some(([key,value]) => key.endsWith("PROTOCOL") && key !== "LIFE_PROFILE_PROTOCOL" && value === protocol))
+  throw Error("Unknown arena state protocol: " + protocol);
 let baseline = current;
 let BaselineFoodEncoder = RoomFoodEncoder;
 if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY) {
@@ -68,7 +71,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
     return {
     food:Array.from({length:Number(process.env.REPLAY_FOOD || 300)},(_,i)=>Object.freeze({id:"f"+i,x:i*17%6000,y:i*11%4000,radius:5,value:1})),
     peers:Array.from({length:35},(_,i)=>{
-      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol:wire.PROTOCOL,readyState:1,bufferedAmount:0};
+      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol,readyState:1,bufferedAmount:0};
       const packets=[];
       const stream=new Stream(ws,(_,data)=>packets.push(data),()=>times[0],foodEncoder);
       return {ws,stream,packets};
@@ -102,7 +105,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
     }
   }
   const sorted=[...durations].sort((a,b)=>a-b);
-  return {name,rooms,players:rooms*35,frames:frameCount,ms:durations.reduce((a,b)=>a+b,0),
+  return {name,protocol,rooms,players:rooms*35,frames:frameCount,ms:durations.reduce((a,b)=>a+b,0),
     p95:sorted[Math.floor(sorted.length*.95)],bytes,packets,hash:hash.digest("hex")};
 }
 const warmup = Number(process.env.REPLAY_WARMUP || 12);

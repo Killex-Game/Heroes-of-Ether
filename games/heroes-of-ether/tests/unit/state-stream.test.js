@@ -81,6 +81,31 @@ const state = (tick, ether = [], extra = {}) => ({
   ...extra,
 });
 
+test("shared frame deltas match independent encoding for mixed protocols and three different previous frames", () => {
+  const wire = require("../../public/shared/arena-wire");
+  const protocols = [wire.PROTOCOL,wire.PLAYER_SCHEMA_PROTOCOL,wire.ROOM_HEADER_PROTOCOL];
+  const recipients = protocols.flatMap(protocol => [0,1,2].map(offset => ({
+    shared:setup(protocol), isolated:setup(protocol), offset,
+  })));
+  for (let tick = 0; tick < 16; tick++) {
+    const snapshot = state(tick, [food("e1",10 + Math.floor(tick/3))], {
+      world:{width:3000,height:3000},
+      players:[{id:"hero",x:600,y:600,parts:[],...(tick%4 ? {level:tick%3} : {})}],
+      projectiles:tick%5 ? [{id:"shot",x:tick,y:600,radius:12}] : [],
+      hazards:[{id:"stone",x:900,y:500,radius:22}],
+    });
+    for (const {shared,isolated,offset} of recipients) {
+      if (tick%4 && (tick + offset)%3 === 0) continue;
+      for (const peer of [shared,isolated]) {
+        peer.ws.playerId = "hero";
+        peer.stream.acknowledge(peer.stream.sequence);
+        peer.stream.publish(peer === shared ? snapshot : structuredClone(snapshot));
+      }
+      assert.deepEqual(shared.packets.at(-1),isolated.packets.at(-1));
+    }
+  }
+});
+
 test("Primitive entity fields retain JSON semantics through deltas and removals", () => {
   const wire = require("../../public/shared/arena-wire");
   const { stream, packets } = setup(wire.PROTOCOL);

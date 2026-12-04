@@ -126,9 +126,25 @@ function historyId(value) {
   return id;
 }
 class HistoryCache {
-  get(key) { return this.values?.get(historyId(key)); }
-  has(key) { return this.values?.has(historyId(key)) || false; }
-  set(key, value) { (this.values ??= new Map()).set(historyId(key), value); }
+  // Most peers compare with the same preceding frame. Keep that value inline.
+  // Numeric history IDs never retain an older snapshot; divergent ACKs use the map.
+  get(key) {
+    if (this.firstId === undefined) return undefined;
+    const id = historyId(key);
+    return this.firstId === id ? this.firstValue : this.others?.get(id);
+  }
+  has(key) {
+    if (this.firstId === undefined) return false;
+    const id = historyId(key);
+    return this.firstId === id || (this.others?.has(id) ?? false);
+  }
+  set(key, value) {
+    const id = historyId(key);
+    if (this.firstId === undefined || this.firstId === id) {
+      this.firstId = id;
+      this.firstValue = value;
+    } else (this.others ??= new Map()).set(id, value);
+  }
   add(key) { this.set(key, true); }
 }
 // A termination is needed for bodies in the new view OR the last transmitted
@@ -433,10 +449,6 @@ class EncodedPlayer {
   constructor(value) {
     this.id = value.id;
     this.parts = value.parts;
-    this.deltas = new HistoryCache();
-    this.motionDeltas = new HistoryCache();
-    this.formationDeltas = new HistoryCache();
-    this.schemaDeltas = new HistoryCache();
     this.value = value;
     this.cachedFields = null;
   }
@@ -455,7 +467,6 @@ class EncodedEntity {
     this.x = value.x;
     this.y = value.y;
     this.coordinateChanges = new HistoryCache();
-    this.deltas = new HistoryCache();
     this.value = value;
     this.cachedJson = null;
     this.cachedFields = null;
@@ -586,10 +597,11 @@ const RANGED_ENTITY_ORDER = 4;
 const PROJECTILE_AREAS = 5;
 function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
-  const cache = motion === GROUPED_FORMATION ? (player.groupedDeltas ??= new HistoryCache())
-    : effectTimers ? (player.timerDeltas ??= new HistoryCache())
-    : schema ? player.schemaDeltas : motion === 2 ? player.formationDeltas : motion ? player.motionDeltas : player.deltas;
-  if (cache.has(history)) return cache.get(history);
+  const format = motion === GROUPED_FORMATION ? "groupedDeltas" : effectTimers ? "timerDeltas"
+    : schema ? "schemaDeltas" : motion === 2 ? "formationDeltas" : motion ? "motionDeltas" : "deltas";
+  const cache = player[format] ??= new HistoryCache();
+  const cached = cache.get(history);
+  if (cached !== undefined) return cached;
   const changed = [];
   const fields = schema ? new Map() : null;
   const add = (key, value) => {
@@ -786,14 +798,13 @@ const deltaSections = new WeakMap();
 function sectionFor(key, rows, previous, motion, schema = false, useRefs = false, effectTimers = false) {
   let section = deltaSections.get(rows);
   if (!section) {
-    section = { next: byId(rows), standard: new HistoryCache(), motion: new HistoryCache(), formation: new HistoryCache(), schema: new HistoryCache() };
+    section = { next: byId(rows) };
     deltaSections.set(rows, section);
   }
-  const cache = motion === PROJECTILE_AREAS ? (section.areaDeltas ??= new HistoryCache())
-    : motion === RANGED_ENTITY_ORDER ? (section.rangedDeltas ??= new HistoryCache())
-    : motion === GROUPED_FORMATION ? (section.groupedDeltas ??= new HistoryCache())
-    : effectTimers ? (section.timerDeltas ??= new HistoryCache())
-    : useRefs ? (section.refs ??= new HistoryCache()) : schema ? section.schema : motion === 2 ? section.formation : motion ? section.motion : section.standard;
+  const format = motion === PROJECTILE_AREAS ? "areaDeltas" : motion === RANGED_ENTITY_ORDER ? "rangedDeltas"
+    : motion === GROUPED_FORMATION ? "groupedDeltas" : effectTimers ? "timerDeltas" : useRefs ? "refs"
+    : schema ? "schema" : motion === 2 ? "formation" : motion ? "motion" : "standard";
+  const cache = section[format] ??= new HistoryCache();
   let bytes = cache.get(previous);
   if (!bytes) {
     const encode = key === "players" ? playersDelta : entityDelta;
