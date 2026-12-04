@@ -48,6 +48,55 @@ test("Personalized packets leave the shared snapshot immutable and stay out of t
   assert.equal(first.packets[0].stateSequence, second.packets[0].stateSequence);
 });
 
+test("Arena controls and benefit details are private to the current player in every supported frame format", () => {
+  const wire = require("../../public/shared/arena-wire");
+  const protocols = Object.entries(wire).filter(([name]) => name === "PROTOCOL" || name.endsWith("_PROTOCOL"));
+  for (const protocol of new Set(["", STATE_PROTOCOL, ...protocols.map(([, value]) => value)])) {
+    const ids = ["one", "two", undefined];
+    const peers = ids.map(id => {
+      const peer = setup(protocol);
+      peer.ws.playerId = id;
+      return { ...peer, decoder: new wire.Decoder() };
+    });
+    for (let tick = 1; tick <= 4; tick++) {
+      if (tick === 3) peers[0].ws.playerId = undefined;
+      if (tick === 4) {
+        const rejoined = setup(protocol);
+        rejoined.ws.playerId = "two";
+        peers[0] = { ...rejoined, decoder: new wire.Decoder() };
+      }
+      const players = ["one", "two"].map((id, i) => ({
+        id, x: 50 + i, y: 100, parts: [],
+        boosterUses: { rocket: tick + i },
+        account: { vip: true, premium: false, slotBonus: tick + i },
+        pet: { id: "manya", level: 2, active: true, nextBonusMs: tick + i },
+        turbo: { active: true, remainingMs: 1200, readyAt: tick + i },
+      }));
+      const snapshot = state(tick, [], { players, projectiles: [], hazards: [] });
+      for (const peer of peers) {
+        peer.stream.acknowledge(peer.stream.sequence);
+        peer.stream.publish(snapshot);
+        const rows = peer.decoder.decode(peer.packets.at(-1)).players;
+        assert.equal(rows.length, 2);
+        for (const row of rows) {
+          const owner = players.find(p => p.id === row.id);
+          if (row.id === peer.ws.playerId) {
+            assert.deepEqual(row.boosterUses, owner.boosterUses);
+            assert.deepEqual(row.account, owner.account);
+            assert.deepEqual(row.pet, owner.pet);
+            assert.deepEqual(row.turbo, owner.turbo);
+          } else {
+            assert.equal(Object.hasOwn(row, "boosterUses"), false);
+            assert.deepEqual(row.account, { vip: true, premium: false });
+            assert.deepEqual(row.pet, { id: "manya", level: 2, active: true });
+            assert.deepEqual(row.turbo, { active: true, remainingMs: 1200 });
+          }
+        }
+      }
+    }
+  }
+});
+
 test("A blocked receiver does not encode discarded snapshots and resumes with the latest one", () => {
   const { ws, stream, packets } = setup();
   ws.bufferedAmount = 1024 * 1024;

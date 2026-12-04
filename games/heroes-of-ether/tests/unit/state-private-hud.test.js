@@ -77,19 +77,20 @@ test("building private HUDs only for connected owners preserves decoded snapshot
 
 test("35 recipients retain their exact HUD while sharing only opponents' rendering fields", () => {
   const clients = Array.from({ length: 35 }, (_, i) => peer("p" + i));
-  const legacy = peer("p0", wire.MOTION_PROTOCOL);
+  const legacy = clients.map((_, i) => peer("p" + i, wire.MOTION_PROTOCOL));
   let preserved, original;
   for (let tick = 1; tick <= 5; tick++) {
     const state = snapshot(tick, clients.map((_, i) => player(i, tick)));
-    for (const c of [...clients, legacy]) {
+    for (const c of [...clients, ...legacy]) {
       c.stream.viewport = { x: 200, y: 100, width: 800, height: 600 };
       c.stream.acknowledge(c.stream.sequence);
       c.stream.publish(state);
     }
-    const full = legacy.packets.at(-1).players;
     for (const [i, c] of clients.entries()) {
+      const full = legacy[i].packets.at(-1).players;
       const decoded = c.packets.at(-1).players;
-      assert.deepEqual(decoded[i], full[i]);
+      assert.deepEqual(decoded, full);
+      assert.deepEqual(decoded[i].boosterUses, state.players[i].boosterUses);
       assert.equal(c.raw.at(-1).selfDelta.id, "p" + i);
       for (const [j, p] of decoded.entries()) if (i !== j) {
         assert.equal(p.boosterUses, undefined);
@@ -126,7 +127,7 @@ test("HUD survives skipped frames, clears removals and starts fresh after a play
   assert.deepEqual(c.packets.at(-1).players[0], legacy.packets.at(-1).players[0]);
   publish(4, [player(1, 4)]);
   assert.equal(c.raw.at(-1).selfDelta, null);
-  c.ws.playerId = "p1";
+  c.ws.playerId = legacy.ws.playerId = "p1";
   publish(5, [player(1, 5)]);
   assert.deepEqual(c.packets.at(-1).players[0], legacy.packets.at(-1).players[0]);
 });

@@ -469,22 +469,48 @@ function encodeEntity(value) { return new EncodedEntity(value); }
 // Reuse four immutable values, including when a profile revision changes.
 const visibleAccounts = Array.from({ length: 4 }, (_, mask) =>
   Object.freeze({ vip: !!(mask & 1), premium: !!(mask & 2) }));
-function playerProjection(player) {
-  const value = wire.packPlayer(player), room = {}, self = { id: player.id };
+function roomPlayerFields(value, self) {
+  const room = {};
   for (const key of Object.keys(value)) {
-    if (privatePlayerFields.has(key)) self[key] = value[key];
-    else if (key === "account") {
-      self.account = value.account;
+    if (privatePlayerFields.has(key)) {
+      if (self) self[key] = value[key];
+    } else if (key === "account") {
+      if (self) self.account = value.account;
       room.account = value.account && visibleAccounts[Number(!!value.account.vip) | (Number(!!value.account.premium) << 1)];
     } else if (key === "pet") {
-      self.pet = value.pet;
+      if (self) self.pet = value.pet;
       room.pet = value.pet && { id: value.pet.id, level: value.pet.level, active: value.pet.active };
     } else if (key === "turbo") {
-      self.turbo = value.turbo;
+      if (self) self.turbo = value.turbo;
       room.turbo = value.turbo && { active: value.turbo.active, remainingMs: value.turbo.remainingMs };
     } else room[key] = value[key];
   }
+  return room;
+}
+function playerProjection(player) {
+  const value = wire.packPlayer(player), self = { id: player.id };
+  const room = roomPlayerFields(value, self);
   return { full: encodedPlayer(value), room: encodedPlayer(room), self: encodedPlayer(self) };
+}
+// Early clients read the owner's controls from the player row itself.
+function withOwnerRow(rows, owner) {
+  if (!owner) return rows;
+  const index = rows.findIndex(row => row.id === owner.id);
+  if (index < 0) return rows;
+  const personal = rows.slice();
+  personal[index] = owner;
+  return personal;
+}
+const legacyRosters = new WeakMap();
+function legacyRoster(snapshot, ownerId) {
+  const players = snapshot.players;
+  if (!players?.length) return players;
+  let roster = legacyRosters.get(snapshot);
+  if (!roster) {
+    roster = { publicRows: players.map(p => roomPlayerFields(p)), fullById: byId(players) };
+    legacyRosters.set(snapshot, roster);
+  }
+  return withOwnerRow(roster.publicRows, roster.fullById.get(ownerId));
 }
 function encodeShared(snapshot, foodEncoder) {
   let encoded = encodedSnapshots.get(snapshot);
@@ -505,8 +531,8 @@ function encodeShared(snapshot, foodEncoder) {
   const players = projections.map(player => player.full);
   encoded = {
     // Legacy clients alone need the full object form of all players.
-    get common() {
-      return JSON.stringify(common).slice(0, -1);
+    commonFor(ownerId) {
+      return JSON.stringify({ ...common, players: legacyRoster(snapshot, ownerId) }).slice(0, -1);
     },
     get compact() {
       return (
@@ -551,8 +577,8 @@ function encodeShared(snapshot, foodEncoder) {
   return encoded;
 }
 
-function encodeView(source, view, privateHud = false) {
-  const key = (privateHud ? "hud:" : "") + (view?.key || "*");
+function encodeView(source, view) {
+  const key = view?.key || "*";
   let encoded = source.views.get(key);
   if (encoded) return encoded;
   encoded = {
@@ -569,9 +595,7 @@ function encodeView(source, view, privateHud = false) {
         "]"
       );
     },
-    players: view ? visibleRows(privateHud ? source.roomPlayers : source.players, view.players,
-      privateHud ? (source.selections.roomPlayers ??= new Map()) : source.selections.players)
-      : privateHud ? source.roomPlayers : source.players,
+    players: view ? visibleRows(source.roomPlayers, view.players, source.selections.players) : source.roomPlayers,
     food: source.food,
     foodWords: view?.foodWords,
     wires: null,
@@ -907,7 +931,7 @@ class ArenaStateStream {
       view = this.compact
         ? visibility.select(this.pendingSnapshot, this.viewport, this.ws.playerId)
         : null,
-      encoded = view || this.privateHud ? encodeView(source, view, this.privateHud) : source;
+      encoded = this.compact ? encodeView(source, view) : source;
     this.pending = null;
     this.pendingSnapshot = null;
     if (!payload) {
@@ -927,8 +951,10 @@ class ArenaStateStream {
     const fullHeader = headerFrame && (packet.stateReset || this.sentHeader !== headerFrame.metadata);
     if (headerFrame) this.sentHeader = headerFrame.metadata;
     let cache, cacheKey;
-    if (encoded && !(this.privateHud && this.ws.playerId)) {
-      // Legacy peers and spectators can share the final packet. Personal HUDs
+    const previousHadOwnerRow = this.legacyOwnerRow;
+    this.legacyOwnerRow = this.compact && !this.privateHud && !!this.ws.playerId;
+    if (encoded && !this.ws.playerId && !previousHadOwnerRow) {
+      // Spectators can share the final packet. Personal HUDs
       // share the world and its visible sections, but have one recipient.
       encoded.wires ??= new HistoryCache();
       cache = encoded.wires.get(this.previousEncoded);
@@ -956,11 +982,16 @@ class ArenaStateStream {
       const foodWire = foodSection(encoded, this.previousEncoded, this.compact, this.presentationOnly, this.schema, this.relativeFood);
       this.inFlight = ++this.sequence;
       const common = headerFrame ? (fullHeader ? headerFrame.first : headerFrame.repeat)
-        : this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.common;
+        : this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.commonFor(this.ws.playerId);
       const pieces = [Buffer.from(this.sparseFrame && foodWire === emptyFoodWire ? common : common + "," + foodWire)];
       if (this.compact) {
         const motion = this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;
-        const section = sectionFor("players", encoded.players, this.players, motion, this.playerSchema, this.playerRefs, this.effectTimers);
+        let rows = encoded.players;
+        if (!this.privateHud && this.ws.playerId) {
+          const full = source.legacyFullById ??= byId(source.players);
+          rows = withOwnerRow(rows, full.get(this.ws.playerId));
+        }
+        const section = sectionFor("players", rows, this.players, motion, this.playerSchema, this.playerRefs, this.effectTimers);
         pieces.push(section.bytes);
         this.players = section.next;
       }
@@ -1000,7 +1031,7 @@ class ArenaStateStream {
       this.previousEncoded = encoded;
       this.send(this.ws, data);
     } else {
-      const legacyPacket = { ...packet };
+      const legacyPacket = { ...packet, players: legacyRoster(packet, this.ws.playerId) };
       eventKinds.forEach((key, index) => { legacyPacket[key] = payload[index].events; });
       this.send(this.ws, JSON.stringify(legacyPacket));
     }
