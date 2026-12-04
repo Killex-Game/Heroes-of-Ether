@@ -16,7 +16,8 @@ function lobbySession(client, setup, onFrame, onReturn) {
   const origin = base.origin.replace("ws:", "http:");
   const headers = { Cookie: sessionCookie + "=" + setup.token, Origin: origin };
   const entryMode = process.env.LOAD_ARENA_ENTRY || "baseline";
-  const maxEntryWaits = Number(process.env.LOAD_ENTRY_WAITS ?? 2);
+  // The shipped picker waits once. A second wait is an explicit benchmark variant.
+  const maxEntryWaits = Number(process.env.LOAD_ENTRY_WAITS ?? 1);
   if (![1, 2].includes(maxEntryWaits)) throw Error("Expected one or two entry waits");
   const requestAchievementValues = process.env.LOAD_PROFILE_ACHIEVEMENTS === "1";
   if (!["baseline","browser","browser-before-backoff"].includes(entryMode)) throw Error("Unknown arena entry mode");
