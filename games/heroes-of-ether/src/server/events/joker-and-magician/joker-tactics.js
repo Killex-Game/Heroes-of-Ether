@@ -128,7 +128,16 @@ class JokerTactics {
       this.parts = [main];
       this.game.boss = main;
     }
-    const g=this.game,main=this.parts[0],targets=g.players.filter(p=>eligible(p,now)),near=closest(targets,main);
+    const g = this.game, main = this.parts[0];
+    if (g.hp <= 20000) this.panic = true;
+    const escapeDue = this.panic && this.escapes < 2 && now >= this.escapeReady;
+    const splitDue = now >= this.nextSplit && this.splitCount < 3;
+    const decisionDue = now >= this.decisionAt;
+    const attackDue = now >= this.attackAt;
+    const needsNearest = escapeDue || splitDue || decisionDue;
+    // Sample eligible players before movement. A volley aims from its firing position later in this tick.
+    const targets = needsNearest || attackDue ? g.players.filter(p => eligible(p, now)) : null;
+    const near = needsNearest ? closest(targets, main) : null;
     const combat=g.physics.combat, actor=combat.bossTarget, effects=actor.effects;
     if (now>=this.nextShieldAt) this.equipShield(now);
     let pulled=false;
@@ -137,10 +146,9 @@ class JokerTactics {
       pulled=combat.movePull(actor,now);
     }
     const rooted=effects.web>now;
-    if(g.hp<=20000)this.panic=true;
-    if(!rooted && !pulled && this.panic && this.escapes<2 && now>=this.escapeReady)this.escape(now,near);
-    if(now>=this.decisionAt){this.target=near;this.chaseUntil=near&&this.game.rng()<.58?now+3200:0;this.decisionAt=now+6800;}
-    if(!rooted && !pulled && now>=this.nextSplit && this.splitCount<3){if(near && distance(main,near)<this.radius(main)+480 && g.rng()<.5)this.split(now,near);else this.nextSplit=now+5000;}
+    if(!rooted && !pulled && escapeDue)this.escape(now,near);
+    if(decisionDue){this.target=near;this.chaseUntil=near&&this.game.rng()<.58?now+3200:0;this.decisionAt=now+6800;}
+    if(!rooted && !pulled && splitDue){if(near && distance(main,near)<this.radius(main)+480 && g.rng()<.5)this.split(now,near);else this.nextSplit=now+5000;}
     const phase=(now-g.start)/1000;
     for(const p of this.parts){
       if (rooted || pulled) continue;
@@ -161,7 +169,7 @@ class JokerTactics {
       const dx = (b.x-a.x)*blend, dy = (b.y-a.y)*blend;
       a.x += dx; a.y += dy; b.x -= dx; b.y -= dy;
     }
-    if(now>=this.attackAt && targets.length)this.fire(now,targets);
+    if(attackDue && targets.length)this.fire(now,targets);
     this.projectiles(now);
   }
   view(now){

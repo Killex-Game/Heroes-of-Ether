@@ -4,6 +4,20 @@ const {JokerBattle,ELIXIR,HP,collect,strength,SHOTS,massForBoss}=require("../../
 const {JokerEvent}=require("../../src/server/events/joker-and-magician/joker-event");
 const {rollCard,mutate,payout,privateView,albumPictures,regalia}=require("../../src/server/events/joker-and-magician/joker-rewards");
 const make=(n=1)=>new JokerBattle(Array.from({length:n},(_,i)=>({id:"p"+i,name:"Hero "+i})),1000,()=>.4);
+test("a boss chooses its chase target before moving and aims a simultaneous volley from the new position", () => {
+  const battle = make(2), [left, right] = battle.players, tactics = battle.tactics;
+  for (const [body, x] of [[battle.boss, 1000], [left, 999], [right, 1801]]) {
+    Object.assign(body, { x, y: 1000, guardUntil: 0 });
+  }
+  tactics.decisionAt = tactics.attackAt = 1100;
+  battle.rng = () => 0.7;
+  tactics.move = part => { part.x = 1800; };
+  let shotTarget;
+  tactics.volley = (_part, target) => { shotTarget = target; };
+  tactics.step(1100, 0.05);
+  assert.equal(tactics.target, left);
+  assert.equal(shotTarget, right);
+});
 test("Joker starts new lives at 1000 and carries warmup mass into the fight",()=>{
  const battle=make(), first=battle.players[0];
  const {radius}=require("../../src/server/events/joker-and-magician/joker-player-parts");
