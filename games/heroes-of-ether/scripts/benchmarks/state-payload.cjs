@@ -5,6 +5,7 @@ const { EventEmitter } = require("node:events");
 const fs = require("node:fs"), path = require("node:path");
 const { RoomFixture } = require("./resident-room-processes/room-fixture.cjs");
 const wire = require("../../public/shared/arena-wire");
+const { fieldsOnWire } = require("./wire-sample-cost.cjs");
 const frames = Number(process.env.PAYLOAD_FRAMES || 240);
 if (!Number.isSafeInteger(frames) || frames < 1 || frames > 2400) throw Error("Invalid frame count");
 const at = Date.UTC(2026, 10, 13, 12);
@@ -42,7 +43,7 @@ for (let tick=1; tick<=frames; tick++) {
     bytes+=size;count++;maximum=Math.max(maximum,size);
     for(const [key,value] of Object.entries(packet))add(fields,key,value);
     for(const player of packet.playersDelta?.upsert||[])
-      for(const [key,value] of Object.entries(player))add(playerFields,key,value);
+      for(const [key,value] of Object.entries(fieldsOnWire(player)))add(playerFields,key,value);
     for(const row of packet.foodDelta?.upsert||[]) if(row.length>3) {
       births++;for(const [key,value] of Object.entries(row[3]||{}))add(foodMetadata,key,value);
     }

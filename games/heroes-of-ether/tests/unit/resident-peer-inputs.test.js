@@ -58,3 +58,43 @@ test('socket load keeps moving on wall time when the room sends no new tick, and
     assert.equal(inputs.successLatencies[0],5100);
   }finally{inputs.report();}
 });
+
+test('resident browser peer confirms compact and regular state sequences over its negotiated socket', {timeout: 10000}, async t => {
+  const { fork } = require('node:child_process');
+  const { once } = require('node:events');
+  const { WebSocketServer } = require('ws');
+  const wire = require('../../public/shared/arena-wire');
+  const protocol = wire.ROOM_HEADER_PROTOCOL;
+  const server = new WebSocketServer({port:0, host:'127.0.0.1'});
+  await once(server, 'listening');
+  const peer = fork(require.resolve('../../scripts/benchmarks/resident-room-processes/peers.cjs'),
+    {env:{...process.env, ROOM_BENCH_PROTOCOL:protocol, ROOM_BENCH_DECODE:'0', ROOM_BENCH_INPUTS:''},
+      stdio:['ignore','ignore','pipe','ipc']});
+  t.after(async () => {
+    if (peer.exitCode === null && peer.signalCode === null) {
+      const exited = once(peer,'exit');
+      peer.kill();
+      await exited;
+    }
+    for (const socket of server.clients) socket.terminate();
+    await new Promise(resolve=>server.close(resolve));
+  });
+  const ready = once(peer,'message'), connected = once(server,'connection');
+  peer.send({type:'connect',urls:[`ws://127.0.0.1:${server.address().port}`]});
+  const [socket] = await connected;
+  assert.equal(socket.protocol, protocol);
+  assert.equal((await ready)[0].type, 'ready');
+  socket.send(JSON.stringify({type:'boosterResult', q:9}));
+  for (const packet of [{type:'state',q:1},{type:'state',stateSequence:2}]) {
+    const reply = once(socket,'message');
+    socket.send(JSON.stringify(packet));
+    assert.deepEqual(JSON.parse((await reply)[0]), {type:'stateAck', sequence:packet.q ?? packet.stateSequence});
+  }
+  const stopped = once(peer,'message');
+  peer.send({type:'stop'});
+  const [{report}] = await stopped;
+  assert.equal(report.protocol, protocol);
+  assert.equal(report.statePackets, 2);
+  assert.equal(report.packets, 3);
+  assert.equal(report.failures, 0);
+});
