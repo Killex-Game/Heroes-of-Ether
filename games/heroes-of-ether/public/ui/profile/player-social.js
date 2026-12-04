@@ -13,8 +13,8 @@
     b.onclick = click;
     return b;
   };
-  let own = null,
-    catalog = [], catalogStamp = null,
+  let own = null, ownerGeneration = 0,
+    catalog = [], catalogStamp = null, catalogVersion = null,
     state = { invitations: [] },
     loading = null;
   const seen = new Set(),
@@ -341,7 +341,7 @@
     );
     box.body.append(actions);
   }
-  async function request(url, body, keepalive = false) {
+  async function request(url, body, keepalive = false, headers) {
     const response = await fetch(url, {
       ...(body
         ? {
@@ -349,7 +349,7 @@
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(body),
           }
-        : {}),
+        : {headers, cache:"no-store"}),
       signal: AbortSignal.timeout(8000), keepalive,
     });
     const data = await response.json();
@@ -413,13 +413,18 @@
     if (loading) return loading;
     if (!own || document.hidden || (force !== true && document.getElementById("lobby").hidden)) return;
     acknowledgeGifts();
-    loading = request("/api/social")
+    const ownerId = own.id, generation = ownerGeneration;
+    loading = request("/api/social", undefined, false, { "X-Killex-Gift-Catalog": catalogVersion || "first" })
       .then((result) => {
-        catalog = result.catalog;
-        const stamp = catalog.map(gift => [gift.id, gift.offerRevision || 0, gift.unlocked].join("/")).join("|");
-        if (stamp !== catalogStamp) {
-          catalogStamp = stamp;
-          document.dispatchEvent(new Event("killex:gift-options"));
+        if (generation !== ownerGeneration || (result.profileId && result.profileId !== ownerId)) return;
+        if (Array.isArray(result.catalog)) {
+          catalog = result.catalog;
+          catalogVersion = result.catalogVersion || null;
+          const stamp = catalogVersion || catalog.map(gift => [gift.id, gift.offerRevision || 0, gift.unlocked].join("/")).join("|");
+          if (stamp !== catalogStamp) {
+            catalogStamp = stamp;
+            document.dispatchEvent(new Event("killex:gift-options"));
+          }
         }
         const changed = JSON.stringify(state) !== JSON.stringify(result.social);
         state = result.social;
@@ -432,6 +437,7 @@
       .catch(() => {})
       .finally(() => {
         loading = null;
+        if (own && generation !== ownerGeneration) load();
       });
     return loading;
   }
@@ -649,7 +655,11 @@
     }
   }
   document.addEventListener("killex:profile", (event) => {
-    if (own?.id !== event.detail?.id) { seen.clear(); shownGifts.clear(); giftAck = null; }
+    if (own?.id !== event.detail?.id) {
+      ownerGeneration++;
+      seen.clear(); shownGifts.clear(); giftAck = null;
+      catalog = []; catalogStamp = null; catalogVersion = null;
+    }
     own = event.detail;
     if (own.social) state = own.social;
     renderGiftEffects();

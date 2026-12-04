@@ -4,6 +4,28 @@ const {ProfileStore}=require("../../src/server/profiles/profile-store"),{tempora
   {EventManager}=require("../../src/server/events/event-manager"), E=require("../../src/server/events/easter-hunt/easter-hunt"),
   album=require("../../src/server/events/event-album"), unlocks=require("../../src/server/profiles/event-gift-unlocks");
 const at=Date.UTC(2026,10,8,12);
+test("conditional gift menus keep personal event rights separate and always include incoming gifts", () => {
+  const store = new ProfileStore({filePath:null,now:()=>at});
+  const sender = store.open(), recipient = store.open();
+  const initial = store.socialState(recipient.token, "first");
+  assert.deepEqual(initial.catalog, store.socialState(recipient.token).catalog);
+  assert.equal(store.socialState(recipient.token, initial.catalogVersion).catalog, undefined);
+  store.transact(sender.token, randomUUID(), "earned-joker-gift", hero => {
+    hero.joker = {runs:{past:{wins:100}}}; hero.wallet.crystals = 500;
+  });
+  const earned = store.socialState(sender.token, initial.catalogVersion);
+  assert.notEqual(earned.catalogVersion, initial.catalogVersion);
+  assert.equal(earned.catalog.find(g => g.id === "joker_mask").unlocked, true);
+  const locked = store.socialState(recipient.token, earned.catalogVersion);
+  assert.equal(locked.catalog.find(g => g.id === "joker_mask").unlocked, false);
+  store.socialAction(sender.token, {action:"gift-anonymous", giftId:"joker_mask", confirmed:true,
+    message:"С победой!", anonymous:true, targetId:recipient.profile.id, requestId:randomUUID()});
+  const receipt = store.socialState(recipient.token, initial.catalogVersion);
+  assert.equal(receipt.catalog, undefined);
+  assert.equal(receipt.social.giftNotices[0].message, "С победой!");
+  assert.equal(receipt.social.giftNotices[0].from, undefined);
+  assert.deepEqual(receipt.social, store.socialState(recipient.token).social);
+});
 test("Earned Easter gifts authorize the sender, survive event closure/restart and debit once",t=>{
  const filePath=path.join(temporary(t,"earned-gifts"),"profiles.json"),store=new ProfileStore({filePath,now:()=>at}),events=new EventManager({now:()=>at});
  store.events=events;events.apply("test","start",{eventId:E.manifest.id,revision:events.data.revision,requestId:randomUUID()});

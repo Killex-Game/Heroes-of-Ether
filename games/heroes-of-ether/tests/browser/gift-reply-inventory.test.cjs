@@ -2,7 +2,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { once } = require("node:events");
-const engines = require("playwright");
+const engines = require(process.env.KILLEX_PLAYWRIGHT || "playwright");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { createGameServer } = require("../../src/server/game-server");
 const { sessionCookie } = require("../../public/shared/platform-contract");
@@ -31,6 +31,13 @@ async function check(engine) {
     await page.getByRole("button", {name:"Отправить в ответ", exact:true}).click({timeout:45000});
     const picker = page.locator("dialog[open]:has(.social-gift-grid)");
     await picker.locator(".social-gift-card").first().waitFor();
+    await page.evaluate(() => window.KillexSocial.load(true));
+    const unchanged = page.waitForResponse(r => new URL(r.url()).pathname === "/api/social");
+    await page.evaluate(() => window.KillexSocial.load(true));
+    const poll = await (await unchanged).json();
+    assert.equal(poll.profileId, recipient.profile.id);
+    assert.equal(poll.catalog, undefined);
+    assert(poll.catalogVersion);
     assert((await picker.locator("h2").textContent()).includes(sender.profile.name));
     await picker.locator(".social-gift-card").filter({has:page.getByText("Череп",{exact:true})}).getByRole("button").click();
     await picker.locator(".social-gift-confirm").waitFor();

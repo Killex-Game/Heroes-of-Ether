@@ -1165,7 +1165,8 @@ function createGameServer({
         if (apiUrl.pathname === "/api/social" && req.method === "GET") {
           const token = sessionToken(req);
           requireLobby(token, { allowArena: true });
-          return reply(200, profiles.socialState(token));
+          res.setHeader("Cache-Control", "private, no-store");
+          return reply(200, profiles.socialState(token, req.headers["x-killex-gift-catalog"]));
         }
         if (apiUrl.pathname === "/api/social/gift-senders" && req.method === "GET") {
           const recipient = requireLobby(sessionToken(req), { allowArena: true });

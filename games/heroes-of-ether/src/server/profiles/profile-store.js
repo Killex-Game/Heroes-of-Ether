@@ -1416,11 +1416,13 @@ class ProfileStore {
   socialAction(token, input, batch) {
     return social.mutate(this, token, input, batch);
   }
-  socialState(token) {
+  socialState(token, knownGiftCatalog) {
     const p = this.find(token);
     if (!p) throw new BoosterError("Сначала открой лобби.", 401);
-    return { catalog: require("../shop/studio-items").giftsForShop(this.data, require("./event-gift-unlocks").catalog(p)),
-      social: social.view(this, p, true) };
+    const unlocks = require("./event-gift-unlocks");
+    const menu = typeof knownGiftCatalog === "string" ? {profileId:p.id, ...unlocks.shopView(this.data, p, knownGiftCatalog)}
+      : { catalog: require("../shop/studio-items").giftsForShop(this.data, unlocks.catalog(p)) };
+    return { ...menu, social: social.view(this, p, true) };
   }
   setPersonal(token, input) {
     const details = personalDetails.normalize(input);

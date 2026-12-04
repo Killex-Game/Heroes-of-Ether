@@ -120,6 +120,9 @@ test("custom decorative gift keeps its image, private complaint evidence, notice
   const values = {name:"Медаль друзей",description:"Памятный подарок.",iconId:"ring",currency:"coins",price:17};
   assert.throws(() => f.edit({action:"create",domain:"gift",values:{...values,iconId:"https://example.com/image"}}),{status:400});
   const id = f.edit({action:"create",domain:"gift",values}).itemId;
+  const initial = f.store.socialState(f.player.token, "first");
+  assert.deepEqual(initial.catalog, f.store.socialState(f.player.token).catalog);
+  assert.equal(f.store.socialState(f.player.token, initial.catalogVersion).catalog, undefined);
   const sale = () => f.store.socialState(f.player.token).catalog.find(g => g.id === id);
   assert.equal(sale().category,"decorative"); assert.equal(sale().name,values.name);
   assert.match(sale().icon,/ring\.webp$/); assert.equal(sale().durationMs,0);
@@ -128,10 +131,14 @@ test("custom decorative gift keeps its image, private complaint evidence, notice
   const start = f.store.find(f.player.token).wallet.coins;
   assert.equal(f.store.socialAction(f.player.token,send).replay,false);
   f.edit({action:"edit",domain:"gift",id,values:{currency:"crystals",price:1}});
+  const repriced = f.store.socialState(f.player.token, initial.catalogVersion);
+  assert.equal(repriced.catalog.find(g => g.id === id).currency, "crystals");
   assert.throws(() => f.edit({action:"edit",domain:"gift",id,values:{...values,name:"Другое имя"}}),{status:400});
   assert.throws(() => f.edit({action:"delete",domain:"gift",id}),{status:409});
   f.edit({action:"hide",domain:"gift",id});
   assert.equal(sale(),undefined);
+  const hidden = f.store.socialState(f.player.token, repriced.catalogVersion);
+  assert.equal(hidden.catalog.some(g => g.id === id), false);
   assert.throws(() => f.store.socialAction(f.player.token,{...send,requestId:randomUUID()}),{status:409});
   assert.equal(f.store.socialAction(f.player.token,send).replay,true);
   await f.store.close();
@@ -154,4 +161,5 @@ test("custom decorative gift keeps its image, private complaint evidence, notice
   const result = catalog.apply(restored,f.access,f.owner.profile,f.command({action:"restore",domain:"gift",id}));
   assert.equal(result.groups.gift.find(g => g.id === id).hidden,false);
   assert.equal(restored.socialState(f.player.token).catalog.find(g => g.id === id).currency,"crystals");
+  assert.equal(restored.socialState(f.player.token,hidden.catalogVersion).catalog.find(g => g.id === id).price,1);
 });

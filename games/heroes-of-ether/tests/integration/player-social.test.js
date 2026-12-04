@@ -189,6 +189,7 @@ function earnEventGifts({ store, a }) {
     state.fragmentCounts = Array(48).fill(0);
     state.fragmentCounts.fill(1, 0, 12);
     state.fragments = 12;
+    p.joker = { runs: { "completed-joker": { wins: 100 } } };
     for (let i = 0; i < 5; i++) days[date - i] = {
       food: 150, mass: 5000, life: 1, claimed: ["food", "mass", "life"], exchanges: { coins: 2 },
     };
