@@ -105,3 +105,47 @@ test("a staged winter cast stays unpaid across settlement and journal recovery",
   assert.equal(receipts.read(saved, cmd.requestId), receipts.MISSING);
   assert.equal(saved.winterBustle.lastResult.id, room.id);
 });
+
+test("a live boss socket answers a late booster during reward settlement", { timeout: 8000 }, async t => {
+  const { createServer } = require("node:http");
+  const { once } = require("node:events");
+  const WebSocket = require("ws");
+  let now = 10000;
+  const store = new ProfileStore({ persist: false, now: () => now }), { token } = store.open();
+  const profile = store.find(token);
+  profile.inventory.candy = 3;
+  profile.quickSlots = ["candy"];
+  const event = new JokerEvent(store, { active: () => ({ id: "run", manifest: { contentPack: "joker-v1" } }) }, () => now);
+  event.actions = new ArenaBoosterQueue(store);
+  event.join(profile, token);
+  const room = event.positions.get(profile.id), actor = room.players[0];
+  room.begin(now);
+  const http = createServer();
+  http.on("upgrade", (req, socket, head) => event.attach(req, socket, head, profile));
+  http.listen(0, "127.0.0.1");
+  await once(http, "listening");
+  const ws = new WebSocket("ws://127.0.0.1:" + http.address().port);
+  t.after(async () => { ws.terminate(); event.close(); await new Promise(resolve => http.close(resolve)); });
+  await once(ws, "open");
+  const command = { key: "A", item: "candy", x: 15, y: 10, requestId: randomUUID(), room: room.id, life: actor.life };
+  async function cast(msg) {
+    const answer = new Promise(resolve => {
+      const listener = raw => {
+        const packet = JSON.parse(raw);
+        if (packet.used !== msg.requestId) return;
+        ws.off("message", listener);
+        resolve(packet);
+      };
+      ws.on("message", listener);
+    });
+    ws.send(JSON.stringify(msg));
+    return answer;
+  }
+  assert.equal((await cast(command)).error, null);
+  now = room.fightEndsAt;
+  room.step(now);
+  assert(room.end);
+  assert.equal((await cast(command)).error, null);
+  assert((await cast({ ...command, requestId: randomUUID() })).error);
+  assert.equal(store.find(token).inventory.candy, 2);
+});
