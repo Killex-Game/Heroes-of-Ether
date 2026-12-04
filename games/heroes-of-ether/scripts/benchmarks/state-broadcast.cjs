@@ -67,7 +67,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
   if (trace && frameCount > trace.frames.length) throw Error("Trace is shorter than replay/warmup");
   const hash=createHash("sha256"), durations=[], times=[];
   const groups=Array.from({length:rooms},(_,room)=>{
-    const foodEncoder = new FoodEncoder();
+    const foodEncoder = process.env.REPLAY_MAIN_THREAD === "1" ? null : new FoodEncoder();
     return {
     food:Array.from({length:Number(process.env.REPLAY_FOOD || 300)},(_,i)=>Object.freeze({id:"f"+i,x:i*17%6000,y:i*11%4000,radius:5,value:1})),
     peers:Array.from({length:35},(_,i)=>{

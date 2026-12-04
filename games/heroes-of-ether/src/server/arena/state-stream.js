@@ -4,6 +4,7 @@
 const STATE_PROTOCOL = require("../../../public/shared/platform-contract").stateProtocol(1);
 const wire = require("../../../public/shared/arena-wire");
 const visibility = require("./visibility");
+const { immutableRecord } = require("./food-snapshot");
 const MAX_STATE_BUFFER = 64 * 1024;
 // Keep a small bounded pipeline across the network round trip. A single
 // outstanding state caps movement updates at 1 / RTT even on an idle server.
@@ -335,6 +336,10 @@ function encodeFood(orb, roomCache) {
   const birth = orb.birth;
   const key = orb.ejected ? (birth && typeof birth === "object" && Object.isFrozen(birth) ? birth : null) : orb;
   const previous = roomCache ? roomCache.previous.get(orb.id) : key && encodedFood.get(key);
+  if (key === orb && previous?.fixedSource === orb) {
+    if (roomCache) roomCache.remember(orb.id, previous, previous);
+    return previous.row;
+  }
   const keys = (roomCache || key) && Object.keys(orb);
   // Structured clone does not preserve object identity/frozen flags between
   // worker jobs. A room-local cache compares values instead. Keep nested JSON
@@ -353,6 +358,10 @@ function encodeFood(orb, roomCache) {
     meta = JSON.stringify(metadata);
   }
   const row = { id, px, py, meta };
+  // The ID and both coordinates must be part of the frozen record itself.
+  // Inherited or non-enumerable accessors still go through value comparison.
+  const fixedSource = key === orb && Object.isFrozen(orb) &&
+    keys.includes("id") && keys.includes("x") && keys.includes("y") && immutableRecord(orb, keys) ? orb : null;
   if (orb.ejected && typeof id === "string" && id[0] === "e") {
     const number = parseInt(id.slice(1), 36);
     if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36) &&
@@ -363,7 +372,10 @@ function encodeFood(orb, roomCache) {
   }
   if (roomCache) {
     let record = previous;
-    if (sameMetadata) record.row = row;
+    if (sameMetadata) {
+      record.row = row;
+      record.fixedSource = fixedSource;
+    }
     else {
       const nested = [];
       const values = keys.map((field, i) => {
@@ -374,20 +386,22 @@ function encodeFood(orb, roomCache) {
         }
         return value;
       });
-      record = { keys, values, nested, row,
+      record = { keys, values, nested, row, fixedSource,
         canonical: canonicalFoodKeys(keys) && !nested.some((_, i) => i !== 8) };
     }
     roomCache.remember(id, record, previous);
     return row;
   }
   if (!key) return row;
-  if (sameMetadata) previous.row = row;
+  if (sameMetadata) {
+    previous.row = row;
+    previous.fixedSource = fixedSource;
+  }
   else {
     const values = keys.map(field => orb[field]);
     const primitive = value => value === null || (typeof value !== "object" && typeof value !== "function");
-    if (values.every(value => primitive(value) || (value === birth && Object.isFrozen(birth) &&
-        Object.values(birth).every(primitive))))
-      encodedFood.set(key, { keys, values, row });
+    if (values.every(value => primitive(value) || (value === birth && immutableRecord(birth) && !("toJSON" in birth))))
+      encodedFood.set(key, { keys, values, row, fixedSource });
     else encodedFood.delete(key);
   }
   return row;
