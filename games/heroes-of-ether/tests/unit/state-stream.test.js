@@ -34,6 +34,20 @@ const food = (id, x = 10, value = 2) => ({
   ejected: true,
   artValue: 5,
 });
+test("Personalized packets leave the shared snapshot immutable and stay out of the shared packet cache", () => {
+  const wire = require("../../public/shared/arena-wire");
+  const first = setup(wire.PLAYER_SCHEMA_PROTOCOL), second = setup(wire.PLAYER_SCHEMA_PROTOCOL);
+  first.ws.playerId = "one";
+  second.ws.playerId = "two";
+  const snapshot = Object.freeze(state(1, [], {players:[{id:"one",x:1,y:2}, {id:"two",x:2,y:3}]}));
+  for (const peer of [first, second]) {
+    peer.stream.publish(snapshot);
+    assert.equal(peer.packets[0].selfDelta.id, peer.ws.playerId);
+    assert.equal(peer.stream.previousEncoded.wires, null);
+  }
+  assert.equal(first.packets[0].stateSequence, second.packets[0].stateSequence);
+});
+
 test("A blocked receiver does not encode discarded snapshots and resumes with the latest one", () => {
   const { ws, stream, packets } = setup();
   ws.bufferedAmount = 1024 * 1024;
