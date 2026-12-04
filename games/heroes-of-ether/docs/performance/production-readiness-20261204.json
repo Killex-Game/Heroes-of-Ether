@@ -1630,6 +1630,400 @@
     }
   },
   "postReleaseValidation": {
+    "ordinaryProjectileHistoryAndViewport": {
+      "clientProjectileHistory": {
+        "client": {
+          "publish": {
+            "files": 3,
+            "samePid": true,
+            "open": true
+          },
+          "https": {
+            "public/game-client.js": "9a2394bb2a0db478020779affae572a4a5e21ed76738d9a94a095c33795815ab",
+            "public/index.html": "0464136479739e664ad74ca19e5ea265ecfd3dccc405d165e82ff4ee98baf44e",
+            "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+            "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7"
+          },
+          "source": "d40713fc00adc96cfeb2dac6923041401a1e6a73",
+          "serverSource": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+          "manifest": "215a48b68770a210cb84ba8ee12263844393355b47c44f068de958176525b033"
+        },
+        "builtRuntimeFiles": 2728,
+        "runtimeFilesChanged": 2,
+        "grafanaUpBeforeAfter": [
+          1,
+          1
+        ],
+        "previousSecondaryRecordsInBrowser": 28,
+        "currentSecondaryRecordsInBrowser": 0,
+        "unitIntegration": 29,
+        "twoClientChrome": true,
+        "compiledTwoClientChrome": true,
+        "bothBossesEntryAndRecoveryScenarios": 7,
+        "winterArenaWidths": [
+          1440,
+          390
+        ],
+        "shopInkPixels": {
+          "glove": [
+            50,
+            51
+          ],
+          "rocket": [
+            54,
+            52
+          ],
+          "lock": [
+            44,
+            50
+          ]
+        },
+        "inventoryInkPixels": {
+          "warheads": [
+            58,
+            49
+          ],
+          "mobileWarheads": [
+            30,
+            25
+          ],
+          "mobileRocket": [
+            28,
+            26
+          ]
+        },
+        "isolatedRedundantClientStage": {
+          "chromium": [
+            {
+              "frames": 120,
+              "rows": 3260,
+              "maxRetained": 61,
+              "msPerSnapshotSamples": [
+                0.008958333333333334,
+                0.00931250000372529,
+                0.01,
+                0.008958333333333334,
+                0.009562500001241763
+              ]
+            },
+            {
+              "frames": 120,
+              "rows": 2762,
+              "maxRetained": 43,
+              "msPerSnapshotSamples": [
+                0.008249999998758237,
+                0.0077083333333333335,
+                0.00839583333581686,
+                0.008000000001241764,
+                0.008104166661699613
+              ]
+            }
+          ],
+          "firefox": [
+            {
+              "frames": 120,
+              "rows": 3260,
+              "maxRetained": 61,
+              "msPerSnapshotSamples": [
+                0.025,
+                0.021458333333333333,
+                0.023541666666666666,
+                0.027291666666666665,
+                0.02666666666666667
+              ]
+            },
+            {
+              "frames": 120,
+              "rows": 2762,
+              "maxRetained": 43,
+              "msPerSnapshotSamples": [
+                0.017708333333333333,
+                0.0175,
+                0.0175,
+                0.018541666666666668,
+                0.016875
+              ]
+            }
+          ],
+          "webkit": [
+            {
+              "frames": 120,
+              "rows": 3260,
+              "maxRetained": 61,
+              "msPerSnapshotSamples": [
+                0.009791666666666667,
+                0.010208333333333333,
+                0.010625,
+                0.009583333333333333,
+                0.008958333333333334
+              ]
+            },
+            {
+              "frames": 120,
+              "rows": 2762,
+              "maxRetained": 43,
+              "msPerSnapshotSamples": [
+                0.01,
+                0.008541666666666666,
+                0.008958333333333334,
+                0.009166666666666667,
+                0.009166666666666667
+              ]
+            }
+          ]
+        }
+      },
+      "serverResearch": {
+        "buildReleased": false,
+        "workload": {
+          "ordinary": 60,
+          "boss": 60,
+          "lobby": 15,
+          "secondsPerRun": 120,
+          "profiles": 1280,
+          "clans": 128,
+          "node": "24.22.3",
+          "ordinaryWire": "v19",
+          "bossWire": "v4-food-roster",
+          "serverAndGenerators": "disjoint CPU sets on same workstation",
+          "fixedTraceViewers": 35,
+          "traceFrames": 120
+        },
+        "sameOutputLinearReplay": [
+          {
+            "packets": 4084,
+            "hash": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+            "comparison": "wire",
+            "control": {
+              "bytes": 22995980,
+              "encodeMedianMs": 1217.086
+            },
+            "candidate": {
+              "bytes": 22995980,
+              "encodeMedianMs": 1181.727
+            }
+          },
+          {
+            "packets": 4084,
+            "hash": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+            "comparison": "wire",
+            "control": {
+              "bytes": 25388126,
+              "encodeMedianMs": 1229.293
+            },
+            "candidate": {
+              "bytes": 25388126,
+              "encodeMedianMs": 1194.258
+            }
+          }
+        ],
+        "mixed": [
+          {
+            "variant": "control",
+            "acknowledged": 4587,
+            "recovered": 4587,
+            "duplicates": 0,
+            "returns": 164,
+            "bossReplies": 1382,
+            "minutes": [
+              {
+                "tickP95Ms": 73.592,
+                "ordinaryMinHz": 12.95,
+                "bossMinHz": 13.46,
+                "outboundSocketMbps": 29.997,
+                "rssMB": 615.324
+              },
+              {
+                "tickP95Ms": 90.196,
+                "ordinaryMinHz": 11.024,
+                "bossMinHz": 11.141,
+                "outboundSocketMbps": 25.949,
+                "rssMB": 631.906
+              }
+            ]
+          },
+          {
+            "variant": "linear",
+            "acknowledged": 4684,
+            "recovered": 4684,
+            "duplicates": 0,
+            "returns": 167,
+            "bossReplies": 1404,
+            "minutes": [
+              {
+                "tickP95Ms": 75.921,
+                "ordinaryMinHz": 12.535,
+                "bossMinHz": 12.895,
+                "outboundSocketMbps": 30.024,
+                "rssMB": 622.695
+              },
+              {
+                "tickP95Ms": 80.087,
+                "ordinaryMinHz": 12.699,
+                "bossMinHz": 12.066,
+                "outboundSocketMbps": 27.54,
+                "rssMB": 626.539
+              }
+            ]
+          },
+          {
+            "variant": "linear",
+            "acknowledged": 4703,
+            "recovered": 4703,
+            "duplicates": 0,
+            "returns": 173,
+            "bossReplies": 1388,
+            "minutes": [
+              {
+                "tickP95Ms": 77.13,
+                "ordinaryMinHz": 12.302,
+                "bossMinHz": 12.409,
+                "outboundSocketMbps": 29.86,
+                "rssMB": 568.762
+              },
+              {
+                "tickP95Ms": 71.182,
+                "ordinaryMinHz": 13.979,
+                "bossMinHz": 13.09,
+                "outboundSocketMbps": 29.301,
+                "rssMB": 628.293
+              }
+            ]
+          },
+          {
+            "variant": "control",
+            "acknowledged": 4717,
+            "recovered": 4717,
+            "duplicates": 0,
+            "returns": 180,
+            "bossReplies": 1396,
+            "minutes": [
+              {
+                "tickP95Ms": 61.796,
+                "ordinaryMinHz": 14.434,
+                "bossMinHz": 14.725,
+                "outboundSocketMbps": 32.64,
+                "rssMB": 557.266
+              },
+              {
+                "tickP95Ms": 80.312,
+                "ordinaryMinHz": 13.884,
+                "bossMinHz": 13.226,
+                "outboundSocketMbps": 30.521,
+                "rssMB": 610.906
+              }
+            ]
+          }
+        ],
+        "exactPartReferencesReplay": [
+          {
+            "packets": 4084,
+            "hash": "516038fbe16eefdd133732ee307064296f0608ab4776746d89a196058ed426fa",
+            "comparison": "decoded",
+            "control": {
+              "bytes": 22995980,
+              "encodeMedianMs": 1212.377,
+              "decodeMedianMs": 1411.974
+            },
+            "candidate": {
+              "bytes": 22763665,
+              "encodeMedianMs": 1125.082,
+              "decodeMedianMs": 1274.622
+            }
+          },
+          {
+            "packets": 4084,
+            "hash": "3b220685fb7122b186708c0c194ccb4c334416423944eca69d28aacf0668d0e3",
+            "comparison": "decoded",
+            "control": {
+              "bytes": 25388126,
+              "encodeMedianMs": 1190.092,
+              "decodeMedianMs": 1468.885
+            },
+            "candidate": {
+              "bytes": 25228129,
+              "encodeMedianMs": 1173.604,
+              "decodeMedianMs": 1421.129
+            }
+          }
+        ],
+        "browserParity": {
+          "chromium": {
+            "packets": 360,
+            "events": 2234,
+            "identical": true,
+            "msPerPacket": {
+              "old": [
+                0.20305555555555554,
+                0.2609999999900659,
+                0.18822222222884497,
+                0.18783333333002197
+              ],
+              "next": [
+                0.19105555554231007,
+                0.2495000000132455,
+                0.2286666666633553,
+                0.20194444444444445
+              ]
+            }
+          },
+          "firefox": {
+            "packets": 360,
+            "events": 2234,
+            "identical": true,
+            "msPerPacket": {
+              "old": [
+                0.33055555555555555,
+                0.33666666666666667,
+                0.2411111111111111,
+                0.225
+              ],
+              "next": [
+                0.27111111111111114,
+                0.23333333333333334,
+                0.3338888888888889,
+                0.23222222222222222
+              ]
+            }
+          },
+          "webkit": {
+            "packets": 360,
+            "events": 2234,
+            "identical": true,
+            "msPerPacket": {
+              "old": [
+                0.20055555555555554,
+                0.17,
+                0.16777777777777778,
+                0.16555555555555557
+              ],
+              "next": [
+                0.195,
+                0.17944444444444443,
+                0.1661111111111111,
+                0.1688888888888889
+              ]
+            }
+          }
+        },
+        "steadyFromSixthTick": [
+          {
+            "packets": 3917,
+            "bytes": 20644352,
+            "players": 9197257,
+            "food": 4302634,
+            "playerParts": 5861471
+          },
+          {
+            "packets": 3917,
+            "bytes": 23036498,
+            "players": 10037899,
+            "food": 6328799,
+            "playerParts": 6770474
+          }
+        ]
+      }
+    },
     "ordinaryEjectedFoodMixedControl": {
       "elapsedSecondsPerTrial": 120,
       "order": "ABBA",
