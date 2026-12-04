@@ -418,3 +418,44 @@ test("Отказ сохранения замораживает обе арены
   for (const [i, auth] of [a, b].entries())
     assert.deepEqual(env.profiles.find(auth.token).progress, progress[i]);
 });
+
+test("При смене комнаты только новые соседи получают чат, личный итог получает только владелец", async (t) => {
+  // All eight placements of a sender and two observers across two rooms.
+  for (let placement = 0; placement < 8; placement++) {
+    await t.test(`расположение ${placement}`, { timeout: 10000 }, async (scenario) => {
+      const env = await setup(scenario);
+      const roomIds = [0, 1, 2].map(bit => (placement & (1 << bit)) ? "arena-2" : "arena-1");
+      const accounts = [env.player(), env.player(), env.player()];
+      const clients = [];
+      for (const [index, account] of accounts.entries()) clients.push(await env.join(account, roomIds[index]));
+
+      const departed = clients[0];
+      const serverSocket = [...env.app.wss.clients].find(socket => socket.playerId === departed.welcome.id);
+      const closed = once(serverSocket, "close");
+      departed.ws.close();
+      await closed;
+      roomIds[0] = roomIds[0] === "arena-1" ? "arena-2" : "arena-1";
+      clients[0] = await env.join(accounts[0], roomIds[0]);
+      const sender = clients[0];
+
+      const text = "Сообщение после перехода";
+      const hasChat = client => client.messages.some(m => m.type === "chatMessage" && m.message.text === text);
+      sender.ws.send(JSON.stringify({ type: "chatSend", text, requestId: randomUUID() }));
+      await until(() => hasChat(sender));
+      const entity = env.app.rooms.get(roomIds[0]).arena.players.get(sender.welcome.id);
+      sender.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: entity.spawnSerial }));
+      await until(() => sender.messages.some(m => m.type === "lifeEnded"));
+      // Pong follows any previously queued messages on that same connection.
+      await Promise.all(clients.map(client => {
+        const pong = once(client.ws, "pong");
+        client.ws.ping();
+        return pong;
+      }));
+      for (const [index, client] of clients.entries()) {
+        assert.equal(hasChat(client), roomIds[index] === roomIds[0]);
+        assert.equal(client.messages.filter(m => m.type === "lifeEnded").length, index === 0 ? 1 : 0);
+      }
+      assert.equal(hasChat(departed), false);
+    });
+  }
+});
