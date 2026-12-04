@@ -105,11 +105,11 @@
     }
     apply(orbs) {
       const next = new Map();
-      const remove = (item) => {
+      const remove = (id, item) => {
         for (const [key] of item.keys) {
           const cell = this.cells.get(key);
           if (!cell) continue;
-          cell.orbs.delete(item.orb.id);
+          cell.orbs.delete(id);
           cell.dirty = true;
           if (!cell.orbs.size) {
             this.cells.delete(key);
@@ -123,14 +123,20 @@
         }
       };
       for (const orb of orbs) {
-        const signature = [orb.x, orb.y, orb.radius, orb.value, orb.artValue, orb.color].join(",");
         const old = this.food.get(orb.id);
-        if (old?.signature === signature) {
+        if (
+          old && old.x === orb.x && old.y === orb.y && old.radius === orb.radius &&
+          old.value === orb.value && old.artValue === orb.artValue && old.color === orb.color
+        ) {
           next.set(orb.id, old);
           continue;
         }
-        if (old) remove(old);
-        const item = { orb, signature, keys: this.cellKeys(orb) };
+        if (old) remove(orb.id, old);
+        // Keep the last painted values even when a caller reuses the same orb object.
+        const item = {
+          x: orb.x, y: orb.y, radius: orb.radius, value: orb.value,
+          artValue: orb.artValue, color: orb.color, keys: this.cellKeys(orb),
+        };
         next.set(orb.id, item);
         for (const [key, x, y] of item.keys) {
           let cell = this.cells.get(key);
@@ -143,7 +149,7 @@
           cell.dirty = true;
         }
       }
-      for (const [id, item] of this.food) if (!next.has(id)) remove(item);
+      for (const [id, item] of this.food) if (!next.has(id)) remove(id, item);
       this.food = next;
     }
     drawVisible(ctx, { left, top, right, bottom, spriteDensity = 2 }) {
