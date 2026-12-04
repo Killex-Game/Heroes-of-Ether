@@ -1,22 +1,21 @@
 "use strict";
 const receiptDeltas = require("./immutable-receipt-delta");
 const tableDeltas = require("./immutable-table-delta");
-const { copyRecord } = require("./copy-record");
+const { copyRecord, setField, assignFields } = require("./copy-record");
 // The journal patch format, applied with copy-on-write. Published profiles and
 // their nested receipt buckets must remain immutable on both sides of IPC.
 function fields(previous, patch, location = "") {
-  if (!previous || !patch.set || !Array.isArray(patch.remove)) throw Error("Invalid profile transfer fields");
+  if (!previous || typeof previous !== "object" || !patch.set || !Array.isArray(patch.remove)) throw Error("Invalid profile transfer fields");
   const receiptBucket = /^quests\.session\.seenBuckets\.\d+$/.test(location);
   const next = Array.isArray(previous) ? previous.slice() : receiptBucket
     ? Object.setPrototypeOf(Object.assign(Object.create(null), previous, patch.set), Object.prototype)
     : { ...previous, ...patch.set };
-  if (Array.isArray(previous)) for (const [key, value] of Object.entries(patch.set)) {
-    if (key === "__proto__") Object.defineProperty(next, key, { value, writable: true, enumerable: true, configurable: true });
-    else next[key] = value;
-  }
+  if (Array.isArray(previous)) assignFields(next, patch.set);
   for (const key of patch.remove) delete next[key];
-  for (const [key, nested] of Object.entries(patch.nested || {}))
-    next[key] = fields(previous[key], nested, location ? location + "." + key : key);
+  for (const [key, nested] of Object.entries(patch.nested || {})) {
+    if (!Object.hasOwn(previous, key)) throw Error("Missing profile transfer field");
+    setField(next, key, fields(previous[key], nested, location ? location + "." + key : key));
+  }
   if (receiptBucket && !Object.keys(patch.nested || {}).length)
     receiptDeltas.remember(next, previous, patch.set, patch.remove);
   return next;
@@ -35,7 +34,9 @@ function applyTransfer(previous, patch) {
         next.profiles = tableDeltas.keysForCopy(previous.profiles).length >= 128
           ? copyRecord(previous.profiles) : { ...previous.profiles };
       for (const [id, edit] of edits) {
-        next.profiles[id] = fields(next.profiles[id], edit); profileKeys.add(id);
+        if (!Object.hasOwn(next.profiles, id)) throw Error("Missing profile transfer row");
+        setField(next.profiles, id, fields(next.profiles[id], edit));
+        profileKeys.add(id);
       }
     } else if (name === "profiles" || name === "clans") {
       const setKeys = Object.keys(table.set);

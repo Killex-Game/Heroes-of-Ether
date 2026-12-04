@@ -1,7 +1,7 @@
 "use strict";
 const fs = require("node:fs"), { createHash } = require("node:crypto");
 const { recover, REVISION } = require("../profiles/profile-journal");
-const { copyRecord } = require("../profiles/copy-record");
+const { copyRecord, setField, assignFields } = require("../profiles/copy-record");
 const fail = code => { throw Object.assign(Error(code), { code }); };
 // A pin contains hard links to a closed checkpoint and sealed journals. Their
 // contents never change in place. Link creation affects ctime, not these fields.
@@ -47,11 +47,11 @@ function draftWriter(base) {
     if (!patch?.set || !Array.isArray(patch.remove)) throw Error("Invalid journal fields");
     const result = own(value);
     for (const key of patch.remove) delete result[key];
-    if (Object.hasOwn(patch.set, "__proto__")) {
-      for (const [key, item] of Object.entries(patch.set)) Object.defineProperty(result, key,
-        { value: item, writable: true, enumerable: true, configurable: true });
-    } else Object.assign(result, patch.set);
-    for (const [key, nested] of Object.entries(patch.nested || {})) result[key] = fields(result[key], nested);
+    assignFields(result, patch.set);
+    for (const [key, nested] of Object.entries(patch.nested || {})) {
+      if (!Object.hasOwn(result, key)) throw Error("Missing journal patch base");
+      setField(result, key, fields(result[key], nested));
+    }
     return result;
   };
   let data = base;
@@ -61,18 +61,21 @@ function draftWriter(base) {
         throw Error("Invalid profile journal change");
       data = own(data);
       for (const key of change.remove) delete data[key];
-      Object.assign(data, change.set);
+      assignFields(data, change.set);
       for (const [key, table] of Object.entries(change.tables)) {
         if (key === "profileEdits" || key === "residentRoomEdits") {
           const name = key === "profileEdits" ? "profiles" : "residentRooms";
           data[name] = own(data[name]);
-          for (const [id, edit] of Object.entries(table)) data[name][id] = fields(data[name][id], edit);
+          for (const [id, edit] of Object.entries(table)) {
+            if (!Object.hasOwn(data[name], id)) throw Error("Missing journal patch base");
+            setField(data[name], id, fields(data[name][id], edit));
+          }
         } else {
           if (!["profiles", "clans", "achievementCounts", "messageReceipts", "roomFrames", "residentRooms"].includes(key))
             throw Error("Invalid profile journal table");
           const target = data[key] ? own(data[key]) : own({}); data[key] = target;
           for (const id of table.remove) delete target[id];
-          Object.assign(target, table.set);
+          assignFields(target, table.set);
         }
       }
     },

@@ -3,6 +3,7 @@ const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 const { difference } = require("./profile-journal");
 const { applyTransfer } = require("./profile-transfer");
+const { setField, assignFields } = require("./copy-record");
 const tableDeltas = require("./immutable-table-delta");
 const { profileKeys } = require("./profile-index");
 const physicsRules = require("../arena/physics-rules");
@@ -154,9 +155,10 @@ class ArenaProgressShards {
         if (!key) continue;
         order.add(event.profileId);
         const p = base.profiles[key], group = groups[laneFor(p.id, this.count)];
-        group.profiles[key] = p; group.progress.push(event);
-        if (p.clanId && base.clans[p.clanId])
-          group.clans[p.clanId] = { xp: base.clans[p.clanId].xp };
+        setField(group.profiles, key, p);
+        group.progress.push(event);
+        if (p.clanId && Object.hasOwn(base.clans, p.clanId))
+          setField(group.clans, p.clanId, { xp: base.clans[p.clanId].xp });
       }
       const jobs = groups.flatMap((group, index) => group.progress.length ? [this.submit(index,
         { profiles: group.profiles, clans: group.clans },
@@ -186,9 +188,9 @@ class ArenaProgressShards {
             if (assigned.has(key)) throw Error("Overlapping shard profiles");
             assigned.add(key);
           }
-          Object.assign(combined.tables.profiles.set, patch.tables.profiles?.set);
+          if (patch.tables.profiles?.set) assignFields(combined.tables.profiles.set, patch.tables.profiles.set);
           combined.tables.profiles.remove.push(...(patch.tables.profiles?.remove || []));
-          Object.assign(combined.tables.profileEdits, patch.tables.profileEdits);
+          if (patch.tables.profileEdits) assignFields(combined.tables.profileEdits, patch.tables.profileEdits);
         }
         for (const [id, amount] of result.clanXp) {
           if (!base.clans[id] || !Number.isSafeInteger(amount) || amount < 0) throw Error("Invalid clan XP delta");

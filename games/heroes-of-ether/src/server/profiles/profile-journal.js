@@ -6,6 +6,7 @@ const { createHash } = require("node:crypto");
 const { Worker } = require("node:worker_threads");
 const receiptDeltas = require("./immutable-receipt-delta");
 const tableDeltas = require("./immutable-table-delta");
+const { setField, assignFields } = require("./copy-record");
 const REVISION = "_journalRevision";
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 const walPath = (file) => file + ".wal";
@@ -53,14 +54,13 @@ function apply(data, change) {
   )
     throw Error("Invalid profile journal change");
   for (const key of change.remove) delete data[key];
-  Object.assign(data, change.set);
+  assignFields(data, change.set);
   for (const [key, table] of Object.entries(change.tables)) {
     if (key === "profileEdits" || key === "residentRoomEdits") {
       const records = key === "profileEdits" ? data.profiles : data.residentRooms;
       for (const [id, edit] of Object.entries(table)) {
-        const row = records?.[id];
-        if (!row) throw Error("Missing base profile for journal edit");
-        applyFields(row, edit);
+        if (!records || !Object.hasOwn(records, id)) throw Error("Missing base profile for journal edit");
+        applyFields(records[id], edit);
       }
       continue;
     }
@@ -68,18 +68,17 @@ function apply(data, change) {
       throw Error("Invalid profile journal table");
     const target = data[key] || (data[key] = {});
     for (const id of table.remove) delete target[id];
-    Object.assign(target, table.set);
+    assignFields(target, table.set);
   }
 }
 function applyFields(object, patch) {
-  if (!object || !patch.set || !Array.isArray(patch.remove)) throw Error("Invalid journal fields");
+  if (!object || typeof object !== "object" || !patch.set || !Array.isArray(patch.remove)) throw Error("Invalid journal fields");
   for (const key of patch.remove) delete object[key];
-  if (Object.hasOwn(patch.set, "__proto__")) {
-    for (const [key, value] of Object.entries(patch.set))
-      Object.defineProperty(object, key, { value, writable: true, enumerable: true, configurable: true });
-  } else Object.assign(object, patch.set);
-  for (const [field, nested] of Object.entries(patch.nested || {}))
+  assignFields(object, patch.set);
+  for (const [field, nested] of Object.entries(patch.nested || {})) {
+    if (!Object.hasOwn(object, field)) throw Error("Missing base field for journal edit");
     applyFields(object[field], nested);
+  }
 }
 function fieldChanges(old, next) {
   const tracked = receiptDeltas.changes(old, next);
@@ -88,7 +87,7 @@ function fieldChanges(old, next) {
     remove = [];
   for (const key of Object.keys(old)) if (!Object.hasOwn(next, key) || next[key] === undefined) remove.push(key);
   for (const [key, value] of Object.entries(next))
-    if (value !== undefined && old[key] !== value) set[key] = value;
+    if (value !== undefined && (old[key] !== value || !Object.hasOwn(old, key))) set[key] = value;
   return { set: Object.setPrototypeOf(set, Object.prototype), remove };
 }
 function recordObject(value) {
@@ -102,11 +101,11 @@ function recordObject(value) {
 function counterChanges(old, next, depth = 3) {
   const patch = fieldChanges(old, next);
   if (depth > 0) for (const [key, value] of Object.entries(patch.set)) {
-    if (!recordObject(old[key]) || !recordObject(value)) continue;
+    if (!Object.hasOwn(old, key) || !recordObject(old[key]) || !recordObject(value)) continue;
     const nested = counterChanges(old[key], value, depth - 1);
     delete patch.set[key];
     if (Object.keys(nested.set).length || nested.remove.length || nested.nested)
-      (patch.nested ||= {})[key] = nested;
+      setField(patch.nested ||= {}, key, nested);
   }
   return patch;
 }
@@ -145,8 +144,8 @@ function arenaProfileEdit(old, row) {
       delete sessionEdit.set.seenBuckets;
       const buckets = sessionEdit.nested.seenBuckets;
       for (const [id, entries] of Object.entries(buckets.set)) {
-        if (!old.quests.session.seenBuckets[id]) continue;
-        (buckets.nested ||= {})[id] = fieldChanges(old.quests.session.seenBuckets[id], entries);
+        if (!Object.hasOwn(old.quests.session.seenBuckets, id) || !old.quests.session.seenBuckets[id]) continue;
+        setField(buckets.nested ||= {}, id, fieldChanges(old.quests.session.seenBuckets[id], entries));
         delete buckets.set[id];
       }
     }
@@ -257,11 +256,11 @@ function writeCheckpoint(file, cache, selected = null) {
 function difference(next, previous) {
   const change = { set: {}, remove: [], tables: {} };
   for (const key of Object.keys(previous || {}))
-    if (key !== REVISION && !(key in next)) change.remove.push(key);
+    if (key !== REVISION && !Object.hasOwn(next, key)) change.remove.push(key);
   for (const [key, value] of Object.entries(next)) {
     if (key === REVISION) continue;
     if (value === undefined) {
-      if (key in (previous || {})) change.remove.push(key);
+      if (previous && Object.hasOwn(previous, key)) change.remove.push(key);
       continue;
     }
     if (key === "profiles" || key === "clans" || key === "residentRooms") {
@@ -273,24 +272,25 @@ function difference(next, previous) {
       for (const id of tracked || Object.keys(value)) {
         if (!Object.hasOwn(value,id)) continue;
         const row=value[id];
-        if (old[id] === row) continue;
+        const prior = Object.hasOwn(old, id) ? old[id] : undefined;
+        if (prior === row) continue;
         // Existing profiles use field patches even before their first spin or
         // when the wheel archive changes. Unchanged inventory/history need not
         // be rewritten just because a different profile field changed.
         if (
           key === "profiles" &&
-          old[id] && row &&
-          typeof old[id] === "object" && typeof row === "object"
+          prior && row &&
+          typeof prior === "object" && typeof row === "object"
         ) {
-          (change.tables.profileEdits ||= {})[id] = arenaProfileEdit(old[id], row);
-        } else if (key === "residentRooms" && old[id] && row) {
-          (change.tables.residentRoomEdits ||= {})[id] = counterChanges(old[id], row);
-        } else set[id] = row;
+          setField(change.tables.profileEdits ||= {}, id, arenaProfileEdit(prior, row));
+        } else if (key === "residentRooms" && prior && row) {
+          setField(change.tables.residentRoomEdits ||= {}, id, counterChanges(prior, row));
+        } else setField(set, id, row);
       }
-      for (const id of tracked || Object.keys(old)) if (!(id in value)) remove.push(id);
+      for (const id of tracked || Object.keys(old)) if (!Object.hasOwn(value, id)) remove.push(id);
       if (!previous?.[key] || Object.keys(set).length || remove.length)
         change.tables[key] = { set, remove };
-    } else if (!previous || previous[key] !== value) change.set[key] = value;
+    } else if (!previous || previous[key] !== value || !Object.hasOwn(previous, key)) setField(change.set, key, value);
   }
   return change;
 }

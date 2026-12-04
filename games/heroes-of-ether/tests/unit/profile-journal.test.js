@@ -135,6 +135,53 @@ test("Only changed profiles enter the WAL, including deletion and metadata remov
   assert.equal(recover(file).data.optional, undefined);
 });
 
+test("Journal and checkpoints preserve own JSON names through additions, edits and removals", async t => {
+  const { file, journal } = setup(t);
+  const { difference } = require("../../src/server/profiles/profile-journal");
+  const { draftWriter } = require("../../src/server/persistence/pinned-world-reader");
+  const { applyTransfer } = require("../../src/server/profiles/profile-transfer");
+  const names = ["constructor", "toString", "__proto__"];
+  const keyed = (keys, value) => Object.fromEntries(keys.map(key => [key, value(key)]));
+  const snapshot = (keys, amount) => ({
+    ...keyed(keys, () => amount),
+    profiles: keyed(keys, id => ({ id, progress: keyed(keys, () => ({ amount })) })),
+    residentRooms: keyed(keys, id => ({ id, occupants: amount })),
+    clans: keyed(keys, id => ({ id, coins: amount })),
+  });
+  let previous = {};
+  for (const [i, state] of [snapshot([], 0), snapshot(names, 1), snapshot(names, 2), snapshot([], 0)].entries()) {
+    const baseBytes = JSON.stringify(previous);
+    const patch = difference(state, previous);
+    const reader = draftWriter(previous);
+    reader.apply(patch);
+    assert.deepEqual(reader.finish(i + 1), { ...state, [REVISION]: i + 1 });
+    const from = { profiles: previous.profiles || {}, clans: previous.clans || {} };
+    const to = { profiles: state.profiles, clans: state.clans };
+    assert.deepEqual(applyTransfer(from, difference(to, from)), to);
+    assert.equal(JSON.stringify(previous), baseBytes);
+    journal.commit(state);
+    const expected = { ...state, [REVISION]: i + 1 };
+    assert.deepEqual(recover(file).data, expected);
+    await journal.requestCheckpoint();
+    assert.deepEqual(recover(file).data, expected);
+    previous = state;
+  }
+});
+
+test("A stale field edit cannot supply a missing row or nested record", () => {
+  const { difference } = require("../../src/server/profiles/profile-journal");
+  const { draftWriter } = require("../../src/server/persistence/pinned-world-reader");
+  const { applyTransfer } = require("../../src/server/profiles/profile-transfer");
+  const state = value => ({ profiles: { pilot: { progress: { toString: { amount: value } } } } });
+  const patch = difference(state(2), state(1));
+  for (const previous of [{ profiles: {} }, { profiles: { pilot: { progress: {} } } }]) {
+    const bytes = JSON.stringify(previous);
+    assert.throws(() => draftWriter(previous).apply(patch), /Missing journal patch base/);
+    assert.throws(() => applyTransfer(previous, patch), /Missing profile transfer/);
+    assert.equal(JSON.stringify(previous), bytes);
+  }
+});
+
 test("Arena journal edits recover receipts and inventory without copying the archive of wheel results", async (t) => {
   const { file, journal } = setup(t);
   const original = {
