@@ -9,8 +9,12 @@ const filename = require.resolve("../../src/server/arena/state-stream");
 const current = require(filename).ArenaStateStream;
 const { RoomFoodEncoder } = require(filename);
 const protocol = process.env.REPLAY_PROTOCOL || wire.PROTOCOL;
-if (!Object.entries(wire).some(([key,value]) => key.endsWith("PROTOCOL") && key !== "LIFE_PROFILE_PROTOCOL" && value === protocol))
-  throw Error("Unknown arena state protocol: " + protocol);
+const baselineProtocol = process.env.REPLAY_BASELINE_PROTOCOL || protocol;
+for (const selected of [protocol, baselineProtocol]) {
+  if (!Object.entries(wire).some(([key,value]) => key.endsWith("PROTOCOL") && key !== "LIFE_PROFILE_PROTOCOL" && value === selected))
+    throw Error("Unknown arena state protocol: " + selected);
+}
+const compareDecoded = baselineProtocol !== protocol;
 let baseline = current;
 let BaselineFoodEncoder = RoomFoodEncoder;
 if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY) {
@@ -63,7 +67,7 @@ function scene(tick, room, staticFood) {
     ...(tick%20===1?{leaderboard:players.slice(0,10).map(p=>({id:p.id,mass:p.mass}))}:{}),
   };
 }
-function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
+function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol) {
   if (trace && frameCount > trace.frames.length) throw Error("Trace is shorter than replay/warmup");
   const hash=createHash("sha256"), durations=[], times=[];
   const groups=Array.from({length:rooms},(_,room)=>{
@@ -71,14 +75,14 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
     return {
     food:Array.from({length:Number(process.env.REPLAY_FOOD || 300)},(_,i)=>Object.freeze({id:"f"+i,x:i*17%6000,y:i*11%4000,radius:5,value:1})),
     peers:Array.from({length:35},(_,i)=>{
-      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol,readyState:1,bufferedAmount:0};
+      const ws={playerId:trace ? trace.ownerIds[i] : `p${i}`,protocol:selectedProtocol,readyState:1,bufferedAmount:0};
       const packets=[];
       const stream=new Stream(ws,(_,data)=>packets.push(data),()=>times[0],foodEncoder);
-      return {ws,stream,packets};
+      return {ws,stream,packets,decoder:compareDecoded ? new wire.Decoder() : null};
     }),
     };
   });
-  let bytes=0,packets=0;
+  let bytes=0,packets=0,decodeMs=0;
   for(let tick=1;tick<=frameCount;tick++) {
     times[0]=tick*50;
     const states=groups.map((g,i)=>{
@@ -101,19 +105,26 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder) {
     }
     durations.push(performance.now()-at);
     for(const g of groups) for(const p of g.peers) for(const packet of p.packets.splice(0)) {
-      hash.update(packet);bytes+=Buffer.byteLength(packet);packets++;
+      if (compareDecoded) {
+        const start = performance.now();
+        const decoded = p.decoder.decode(JSON.parse(packet));
+        decodeMs += performance.now() - start;
+        hash.update(JSON.stringify(decoded));
+      } else hash.update(packet);
+      bytes+=Buffer.byteLength(packet);packets++;
     }
   }
   const sorted=[...durations].sort((a,b)=>a-b);
-  return {name,protocol,rooms,players:rooms*35,frames:frameCount,ms:durations.reduce((a,b)=>a+b,0),
+  return {name,protocol:selectedProtocol,rooms,players:rooms*35,frames:frameCount,ms:durations.reduce((a,b)=>a+b,0),
+    ...(compareDecoded ? {decodeMs} : {}),
     p95:sorted[Math.floor(sorted.length*.95)],bytes,packets,hash:hash.digest("hex")};
 }
 const warmup = Number(process.env.REPLAY_WARMUP || 12);
 const order = process.env.REPLAY_ORDER || "BAAB";
 if (!Number.isSafeInteger(warmup) || warmup < 1 || !/^[AB]{2,16}$/.test(order) || !order.includes("A") || !order.includes("B"))
   throw Error("Invalid replay warmup/order");
-run(baseline,"warmup",warmup,BaselineFoodEncoder); run(current,"warmup",warmup);
+run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol); run(current,"warmup",warmup);
 const results = [...order].map(variant => variant === "B"
-  ? run(baseline,"before",frames,BaselineFoodEncoder) : run(current,"after"));
-if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Wire output differs");
-console.log(JSON.stringify({identical:true,results}));
+  ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol) : run(current,"after"));
+if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
+console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",results}));

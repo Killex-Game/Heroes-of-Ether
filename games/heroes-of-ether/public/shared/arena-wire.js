@@ -19,6 +19,47 @@
   const PROJECTILE_AREA_PROTOCOL = platform.stateProtocol(16);
   const SPARSE_FRAME_PROTOCOL = platform.stateProtocol(17);
   const ROOM_HEADER_PROTOCOL = platform.stateProtocol(18);
+  const EVENT_ROW_PROTOCOL = platform.stateProtocol(19);
+  // IDs are the zero-based indices within each presentation stream. Append only.
+  const eventFields = {
+    events: [["type", "victimId", "victimPartId", "victimX", "victimY", "tick"]],
+    audioEvents: [["id", "type", "targetId", "x", "y"]],
+    visualEvents: [
+      ["type", "tick", "hold", "shot"],
+      ["type", "tick", "hold", "targets", "shot"],
+      ["type", "tick", "key", "x", "y"],
+      ["type", "reason", "tick", "key", "x", "y"],
+    ],
+  };
+  function packEventJson(kind, json) {
+    // Work from the already captured JSON, including its omission of undefined
+    // properties and any custom serializer. Never reread mutable event state.
+    if (json[0] === "[") return "[-1," + json + "]";
+    if (json[0] !== "{") return json;
+    const row = JSON.parse(json), keys = Object.keys(row);
+    const layouts = eventFields[kind];
+    for (let id = 0; id < layouts.length; id++) {
+      const fields = layouts[id];
+      if (fields.length === keys.length && fields.every((key, i) => key === keys[i]))
+        return JSON.stringify([id, ...fields.map(key => row[key])]);
+    }
+    return json;
+  }
+  function unpackEventBatch(kind, section) {
+    if (Array.isArray(section)) return section;
+    if (!Array.isArray(section?.r)) throw Error("Invalid arena event batch");
+    const layouts = eventFields[kind];
+    return section.r.map(row => {
+      if (!Array.isArray(row)) return row;
+      const id = row[0];
+      if (id === -1 && row.length === 2 && Array.isArray(row[1])) return row[1];
+      const fields = Number.isSafeInteger(id) && layouts[id];
+      if (!fields || row.length !== fields.length + 1) throw Error("Invalid arena event row");
+      const event = {};
+      for (let i = 0; i < fields.length; i++) event[fields[i]] = row[i + 1];
+      return event;
+    });
+  }
   const LIFE_PROFILE_PROTOCOL = "arena-life-profile-v1";
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
@@ -491,6 +532,9 @@
       const sparse = Object.hasOwn(packet, "q");
       if (sparse) {
         const { q, h, c, ...full } = packet;
+        if (full.events != null) full.events = unpackEventBatch("events", full.events);
+        if (full.audioEvents != null) full.audioEvents = unpackEventBatch("audioEvents", full.audioEvents);
+        if (full.visualEvents != null) full.visualEvents = unpackEventBatch("visualEvents", full.visualEvents);
         if (h !== undefined && c !== undefined) {
           if (h !== 0) this.roomHeader = h;
           else if (!this.roomHeader || full.stateReset) throw Error("Missing arena header");
@@ -610,5 +654,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEventJson, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

@@ -63,3 +63,23 @@ test("whole-room and legacy streams keep their original event contract",()=>{
     if(protocol!==wire.PROTOCOL)assert.equal(packets[0].events[0].gain,100);
   }
 });
+
+test("v19 filters against the previous and current camera before packing an absorption", () => {
+  const near = peer(wire.EVENT_ROW_PROTOCOL), far = peer(wire.EVENT_ROW_PROTOCOL);
+  const decoders = [new wire.Decoder(), new wire.Decoder()];
+  far.stream.viewport = { x: 6500, y: 500, width: 500, height: 500 };
+  const first = state(1, [body("left", 500), body("right", 6500)]);
+  const next = state(2, [], [absorbed("left"), absorbed("right"), absorbed("invisible")]);
+  for (const [i, p] of [near, far].entries()) {
+    p.stream.publish(first);
+    decoders[i].decode(p.packets[0]);
+    p.stream.acknowledge(1);
+    p.stream.viewport = { x: 3500, y: 500, width: 500, height: 500 };
+    p.stream.publish(next);
+    const [row] = decoders[i].decode(p.packets[1]).events;
+    assert.equal(p.packets[1].events.r.length, 1);
+    assert.equal(row.victimId, i ? "right" : "left");
+    assert(!Object.hasOwn(row, "victimProfileId"));
+    assert(!Object.hasOwn(row, "gain"));
+  }
+});

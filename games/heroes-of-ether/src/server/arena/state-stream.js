@@ -62,14 +62,14 @@ function rankingFor(rows) {
   }
   return ranking;
 }
-function eventPayload(batches) {
-  const payload = eventKinds.map((key) => {
+function eventPayload(batches, previous) {
+  const payload = eventKinds.map((key, index) => {
     const rows = batches[key];
+    if (previous && rows === previous[index].rows) return previous[index];
     return {
+      key,
       rows,
       ids: rows.map((row) => row.serial),
-      events: rows.map((row) => row.event),
-      wire: '"' + key + '":[' + rows.map((row) => row.json).join(",") + "]",
     };
   });
   // Split/feed bursts can carry hundreds of event IDs. The signature is a
@@ -78,13 +78,30 @@ function eventPayload(batches) {
   return payload;
 }
 const noSparseEvents = Buffer.from(',"q":');
-function eventPrefix(payload, sparse) {
+function plainEventBatch(batch) {
+  return batch.wire ??= '"' + batch.key + '":[' + batch.rows.map(row => row.json).join(",") + "]";
+}
+function packedEventBatch(batch) {
+  if (batch.packedWire !== undefined) return batch.packedWire;
+  // The {"r":...} wrapper costs six ASCII bytes. The event values are unchanged.
+  let saved = -6;
+  const rows = batch.rows.map(row => {
+    const packed = row.packedJson ??= wire.packEventJson(batch.key, row.json);
+    saved += row.json.length - packed.length;
+    return packed;
+  });
+  return batch.packedWire = saved > 0
+    ? '"' + batch.key + '":{"r":[' + rows.join(",") + "]}"
+    : plainEventBatch(batch);
+}
+function eventPrefix(payload, sparse, packed) {
   if (!sparse)
-    return payload.prefix ??= Buffer.from("," + payload.map(batch => batch.wire).join(",") + ',"stateSequence":');
-  if (payload.sparsePrefix) return payload.sparsePrefix;
+    return payload.prefix ??= Buffer.from("," + payload.map(plainEventBatch).join(",") + ',"stateSequence":');
+  const cacheKey = packed ? "packedPrefix" : "sparsePrefix";
+  if (payload[cacheKey]) return payload[cacheKey];
   let text = "";
-  for (const batch of payload) if (batch.rows.length) text += "," + batch.wire;
-  return payload.sparsePrefix = text ? Buffer.from(text + ',"q":') : noSparseEvents;
+  for (const batch of payload) if (batch.rows.length) text += "," + (packed ? packedEventBatch(batch) : plainEventBatch(batch));
+  return payload[cacheKey] = text ? Buffer.from(text + ',"q":') : noSparseEvents;
 }
 function renderEvent(event) {
   if (event.type !== "absorbed") return event;
@@ -167,7 +184,7 @@ function visibleEventPayload(payload, players, previous) {
     typeof event.victimId !== "string" || view.ids.has(event.victimId) || previous.has(event.victimId));
   const result = selected.length === rows.length ? payload : eventPayload({
     events: selected, audioEvents: payload[1].rows, visualEvents: payload[2].rows,
-  });
+  }, payload);
   view.histories.set(previous, result);
   return result;
 }
@@ -847,7 +864,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.roomHeader = ws.protocol === wire.ROOM_HEADER_PROTOCOL;
+    this.eventRows = ws.protocol === wire.EVENT_ROW_PROTOCOL;
+    this.roomHeader = this.eventRows || ws.protocol === wire.ROOM_HEADER_PROTOCOL;
     this.sparseFrame = this.roomHeader || ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
     this.projectileAreas = this.sparseFrame || ws.protocol === wire.PROJECTILE_AREA_PROTOCOL;
     this.entityOrder = this.projectileAreas || ws.protocol === wire.ENTITY_ORDER_PROTOCOL;
@@ -973,7 +991,7 @@ class ArenaStateStream {
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
         (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13) | (Number(this.sparseFrame) << 14);
-      cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0)) + ":" + (this.sequence + 1) + ":" +
+      cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0) | (Number(this.eventRows) << 17)) + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
       if (cached) {
@@ -1011,7 +1029,7 @@ class ArenaStateStream {
       }
       if (ranks[0]) tail.push('"leaderboard":' + ranks[0].json);
       if (ranks[1]) tail.push('"clanLeaderboard":' + ranks[1].json);
-      pieces.push(eventPrefix(payload, this.sparseFrame), Buffer.from(tail.join(",")));
+      pieces.push(eventPrefix(payload, this.sparseFrame, this.eventRows), Buffer.from(tail.join(",")));
       if (this.entityDeltas) {
         for (const [key, rows] of [
           ["projectiles", encoded.shots],
@@ -1036,7 +1054,10 @@ class ArenaStateStream {
       this.send(this.ws, data);
     } else {
       const legacyPacket = { ...packet };
-      eventKinds.forEach((key, index) => { legacyPacket[key] = payload[index].events; });
+      eventKinds.forEach((key, index) => {
+        const batch = payload[index];
+        legacyPacket[key] = batch.events ??= batch.rows.map(row => row.event);
+      });
       this.send(this.ws, JSON.stringify(legacyPacket));
     }
   }

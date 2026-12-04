@@ -31,6 +31,8 @@ for(const engine of ["chromium","firefox","webkit"]){
     Decoder.prototype.decode = function(packet) {
       const ids = packet.playersDelta?.refs ? [...this.players.keys()].sort() : null;
       const result = decode.call(this, packet);
+      if (packet.audioEvents?.r && result.audioEvents.some(event => event.id === "v19-contact" && event.type === "shield" && event.x === 12.5))
+        window.__wire.eventRows = true;
       const shots = result.projectiles || [];
       if (shots.some(shot => shot.boosterId === "vortex") && shots.some(shot => shot.boosterId === "mine"))
         window.__wire.initialShots = true;
@@ -54,6 +56,14 @@ for(const engine of ["chromium","firefox","webkit"]){
   assert(actor, "The client joined an arena with its own profile");
   assert.equal(room.arena,arena);
   assert.equal(arena.players.size,1);
+  const snapshot = arena.snapshot.bind(arena);
+  arena.snapshot = (...args) => {
+    const frame = snapshot(...args);
+    frame.audioEvents.push({id:"v19-contact",type:"shield",targetId:actor.id,x:12.5,y:actor.y});
+    return frame;
+  };
+  await page.waitForFunction(() => window.__wire.eventRows);
+  arena.snapshot = snapshot;
   // Keep the launch area clear so a random thorn cannot consume the mine before it is observed.
   const hazards=room.arena.hazards;
   hazards.items=hazards.items.filter(h=>Math.hypot(h.x-actor.x,h.y-actor.y)>1100);
@@ -73,7 +83,7 @@ for(const engine of ["chromium","firefox","webkit"]){
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
   await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").ROOM_HEADER_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").EVENT_ROW_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
   } finally {await app.close();}
  }

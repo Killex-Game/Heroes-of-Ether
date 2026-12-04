@@ -235,6 +235,53 @@ test("sparse frames preserve cached shots, hazards, food and reliable presentati
   assert(after.buffers.reduce((n, b) => n + b.length, 0) < before.buffers.reduce((n, b) => n + b.length, 0));
 });
 
+test("event rows preserve JSON, unknown extensions and delivery order for mixed spectators", () => {
+  for (const protocols of [[wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL], [wire.EVENT_ROW_PROTOCOL, wire.ROOM_HEADER_PROTOCOL]]) {
+    const peers = protocols.map(client);
+    const [old, modern] = protocols[0] === wire.EVENT_ROW_PROTOCOL ? [...peers].reverse() : peers;
+    for (let tick = 1; tick <= 4; tick++) {
+      const frame = {
+        ...state(tick, []),
+        events: [{ type: "absorbed", victimId: "p", victimPartId: "p1", victimX: 0, victimY: -10.125, tick }],
+        audioEvents: [{ id: String(tick), type: "contact", targetId: null, x: -0, y: 1.23456789012345, optional: undefined }],
+        visualEvents: [
+          { type: "hold", tick, hold: null, shot: { extra: ["ёж", false] } },
+          { type: "hold", tick, hold: true, targets: [], shot: {} },
+          { type: "drop", tick, key: "a", x: 1, y: 2 },
+          { type: "drop", reason: "stop", tick, key: "b", x: 0, y: 0 },
+          { type: "extension", tick, "hold,shot": 5 }, [0, "extension", tick, null, null],
+        ],
+      };
+      for (const p of peers) {
+        p.ws.bufferedAmount = tick === 2 ? 100000 : 0;
+        p.stream.publish(frame);
+        p.stream.acknowledge(p.stream.sequence);
+      }
+      assert.deepEqual(modern.packets.at(-1), old.packets.at(-1));
+      for (const section of ["events", "audioEvents", "visualEvents"]) {
+        assert(Array.isArray(JSON.parse(old.buffers.at(-1))[section]));
+        assert(Array.isArray(JSON.parse(modern.buffers.at(-1))[section].r));
+      }
+      assert(modern.buffers.at(-1).length < old.buffers.at(-1).length);
+      if (tick === 3) assert.deepEqual(modern.packets.at(-1).events.map(e => e.tick), [2, 3]);
+    }
+    const late = client(wire.EVENT_ROW_PROTOCOL);
+    const frame = { ...state(5, []), visualEvents: [[2, "literal", 5, "a", 3, 4], { extension: 1 }] };
+    late.stream.publish(frame);
+    assert.deepEqual(JSON.parse(late.buffers[0]).visualEvents, frame.visualEvents);
+    assert.deepEqual(late.packets[0].visualEvents, frame.visualEvents);
+  }
+});
+
+test("malformed event batches cannot partially replace the decoder's room header", () => {
+  const decoder = new wire.Decoder();
+  decoder.decode({ q: 1, h: { b: "original" }, c: 0 });
+  for (const r of [null, [[200]], [[0, "short"]], [[-1, "wrong"]]]) {
+    assert.throws(() => decoder.decode({ q: 2, h: { b: "changed" }, c: 0, audioEvents: { r } }), /Invalid arena event/);
+    assert.equal(decoder.decode({ q: 3, h: 0, c: 0 }).backgroundId, "original");
+  }
+});
+
 test("room headers follow the last delivered frame, including changed and removed map fields", () => {
   const legacy = client(wire.SPARSE_FRAME_PROTOCOL), modern = client(wire.ROOM_HEADER_PROTOCOL);
   const late = client(wire.ROOM_HEADER_PROTOCOL);
