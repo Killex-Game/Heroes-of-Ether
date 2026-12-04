@@ -36,6 +36,22 @@ let phase = "setup",
 const send = (c, m) => {
   if (c.ws.readyState === 1) c.ws.send(JSON.stringify({ spawnSerial: c.serial, ...m }));
 };
+function reportViewport(client, x, y) {
+  if (client.ws.readyState !== WebSocket.OPEN) return;
+  const report = { type: "viewport", x, y, width: 1800, height: 1200 };
+  const world = client.viewWorld;
+  const bounds = client.gridReports && world && wire.viewportBounds(report, world);
+  const key = bounds ? world.width + ":" + world.height + ":" + bounds.join(":") : null;
+  if (key !== null && key === client.lastViewportKey) {
+    client.viewportTraffic.skipped++;
+    return;
+  }
+  const data = JSON.stringify(report);
+  client.ws.send(data);
+  client.lastViewportKey = key;
+  client.viewportTraffic.sent++;
+  client.viewportTraffic.bytes += Buffer.byteLength(data);
+}
 function trackCast(client, type) {
   const id = randomUUID();
   client.requests.set(id, { type, at: performance.now(), connectionId: client.playerId });
@@ -53,6 +69,7 @@ const reset = (c) =>
     usedByType: {},
     failures: {},
     fieldBytes: {},
+    viewportTraffic: {sent:0, skipped:0, bytes:0},
     maxPacket: 0,
     requested: 0,
     actionLatency: [],
@@ -110,6 +127,10 @@ process.on("message", async (m) => {
         }
         if (v.type === "welcome") {
           c.playerId = v.id;
+          c.lastViewportKey = null;
+          c.viewWorld = v.world;
+          c.gridReports = process.env.LOAD_VIEWPORT_GRID !== "0" && typeof wire.viewportBounds === "function" &&
+            v.viewportGridVersion === wire.VIEWPORT_GRID_VERSION;
           if (c.lobby && voluntaryExitMs) {
             const firstOffset = c.lobby.metrics.welcomes === 1 ? m.firstExitOffsetMs || 0 : 0;
             c.nextExit = at + voluntaryExitMs + firstOffset + c.indexInRoom * 37;
@@ -140,6 +161,7 @@ process.on("message", async (m) => {
           } else c.failures[v.message] = (c.failures[v.message] || 0) + 1;
         }
         if (v.type !== "state") return;
+        if (v.world) c.viewWorld = v.world;
         if (process.env.LOAD_CAPTURE_WIRE && c === clients[0] && at >= nextWireSample && wireSamples.length < 5) {
           wireSamples.push(raw.toString());
           nextWireSample = at + 5000;
@@ -273,7 +295,7 @@ process.on("message", async (m) => {
           }
           // Fixed, explicitly reported viewport, including a generous server margin.
           if (process.env.LOAD_VISIBILITY !== "0" && beat % 3 === 0)
-            send(c, { type: "viewport", x: c.x ?? x, y: c.y ?? y, width: 1800, height: 1200 });
+            reportViewport(c, c.x ?? x, c.y ?? y);
           if ((phase === "split" || phase === "combined") && (!realistic || beat % 37 === i % 37))
             send(c, { type: "split", sequence: ++c.seq });
           if ((phase === "feed" || phase === "combined") && (realistic ? beat % 7 === i % 7 : beat % 2 === 0))
@@ -312,6 +334,7 @@ process.on("message", async (m) => {
         driver: { clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },
         connections: clients.filter((c) => c.ws.readyState === 1).length,
+        viewportTraffic: require("./merge-action-counts.cjs").mergeCounts(clients, "viewportTraffic"),
         rooms: [...new Set(clients.map((c) => c.roomId))].map((roomId) => {
           const peers = clients.filter((c) => c.roomId === roomId);
           return {

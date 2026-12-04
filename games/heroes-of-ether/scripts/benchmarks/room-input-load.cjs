@@ -743,6 +743,7 @@ if (process.env.LOAD_CLIENT === "1") {
       }
       const network = samples.length === 1 ? samples[0] : {
         connections: samples.reduce((sum, sample) => sum + sample.connections, 0),
+        viewportTraffic: require("./merge-action-counts.cjs").mergeCounts(samples, "viewportTraffic"),
         drivers: samples.map(sample => sample.driver),
         ...(process.env.LOAD_REJOIN === "lobby" ? { lobbySessions: samples.flatMap(sample => sample.lobbySessions) } : {}),
         updatesPerClient: samples.reduce((sum, sample) => sum + sample.updatesPerClient, 0) / samples.length,
