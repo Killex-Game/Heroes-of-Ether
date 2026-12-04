@@ -1630,6 +1630,166 @@
     }
   },
   "postReleaseValidation": {
+    "ordinaryEjectedFoodMixedControl": {
+      "elapsedSecondsPerTrial": 120,
+      "order": "ABBA",
+      "clients": {
+        "ordinary": 60,
+        "boss": 60,
+        "lobby": 15
+      },
+      "fixtureProfiles": 1280,
+      "productionTraffic": false,
+      "hardware": "Ryzen 5 2600; game and load on non-overlapping physical cores of the same host",
+      "scenario": "Browser-mode entry, mixed combat, independent boss lobby returns, ordinary reconnects and action-receipt recovery. Initial world identical, duration fixed; player actions vary by scheduling.",
+      "instrumentation": "No additional food encoder, boss cast, admission or booster queue probes. Standard benchmark statistics remain.",
+      "compared": "control vs. room memoization only for ejected particles with no launch record. Last live stream releases room cache on disconnect.",
+      "trials": [
+        {
+          "order": "direct-a",
+          "receipts": 4727,
+          "duplicates": 0,
+          "ordinaryReturns": 172,
+          "bossReplies": 1409,
+          "intervals": [
+            {
+              "minimumOrdinaryHz": 13.05,
+              "minimumBossHz": 13.17,
+              "tickP95Ms": 75.15,
+              "cpuPercent": 128.8,
+              "rssMiB": 606.92,
+              "websocketMbps": 30.13,
+              "ordinaryConnections": 59,
+              "bossConnections": 60
+            },
+            {
+              "minimumOrdinaryHz": 12.15,
+              "minimumBossHz": 11.55,
+              "tickP95Ms": 87.76,
+              "cpuPercent": 118.8,
+              "rssMiB": 621.77,
+              "websocketMbps": 27.25,
+              "ordinaryConnections": 59,
+              "bossConnections": 60
+            }
+          ]
+        },
+        {
+          "order": "pooled-a",
+          "receipts": 4717,
+          "duplicates": 0,
+          "ordinaryReturns": 173,
+          "bossReplies": 1399,
+          "intervals": [
+            {
+              "minimumOrdinaryHz": 12.36,
+              "minimumBossHz": 12.8,
+              "tickP95Ms": 83.25,
+              "cpuPercent": 127.9,
+              "rssMiB": 575.52,
+              "websocketMbps": 29.16,
+              "ordinaryConnections": 59,
+              "bossConnections": 60
+            },
+            {
+              "minimumOrdinaryHz": 13.1,
+              "minimumBossHz": 12.48,
+              "tickP95Ms": 71.96,
+              "cpuPercent": 120.6,
+              "rssMiB": 635.82,
+              "websocketMbps": 29.01,
+              "ordinaryConnections": 60,
+              "bossConnections": 60
+            }
+          ]
+        },
+        {
+          "order": "pooled-b",
+          "receipts": 4672,
+          "duplicates": 0,
+          "ordinaryReturns": 179,
+          "bossReplies": 1400,
+          "intervals": [
+            {
+              "minimumOrdinaryHz": 13.57,
+              "minimumBossHz": 13.71,
+              "tickP95Ms": 74.08,
+              "cpuPercent": 127.5,
+              "rssMiB": 641.88,
+              "websocketMbps": 30.22,
+              "ordinaryConnections": 56,
+              "bossConnections": 60
+            },
+            {
+              "minimumOrdinaryHz": 12.58,
+              "minimumBossHz": 11.87,
+              "tickP95Ms": 84.14,
+              "cpuPercent": 115.9,
+              "rssMiB": 652.86,
+              "websocketMbps": 28.22,
+              "ordinaryConnections": 60,
+              "bossConnections": 60
+            }
+          ]
+        },
+        {
+          "order": "direct-b",
+          "receipts": 4718,
+          "duplicates": 0,
+          "ordinaryReturns": 173,
+          "bossReplies": 1407,
+          "intervals": [
+            {
+              "minimumOrdinaryHz": 13.84,
+              "minimumBossHz": 13.85,
+              "tickP95Ms": 67.19,
+              "cpuPercent": 129.1,
+              "rssMiB": 584.53,
+              "websocketMbps": 31.66,
+              "ordinaryConnections": 59,
+              "bossConnections": 60
+            },
+            {
+              "minimumOrdinaryHz": 13.67,
+              "minimumBossHz": 12.97,
+              "tickP95Ms": 79.61,
+              "cpuPercent": 120.5,
+              "rssMiB": 631.91,
+              "websocketMbps": 28.99,
+              "ordinaryConnections": 60,
+              "bossConnections": 60
+            }
+          ]
+        }
+      ],
+      "lifecycle": {
+        "rooms": 2,
+        "connections": 4,
+        "cleanClose": true,
+        "abruptClose": true,
+        "doubleCleanup": true,
+        "independentRoom": true,
+        "freshOnReentry": true
+      },
+      "combined": {
+        "confirmedAndRestored": 18834,
+        "duplicateReceipts": 0,
+        "ordinaryReturns": 697,
+        "bossReplies": 5615
+      },
+      "failureCleanup": {
+        "researchSource": "c33993b6",
+        "tests": {
+          "tests": 40,
+          "pass": 40,
+          "fail": 0,
+          "skipped": 0
+        },
+        "redBeforeFix": true,
+        "scope": "worker termination and graceful shutdown. Transfer buffers and room slots are detached. Existing peers on the affected lane continue on the main thread. A returning socket can use a healthy lane. Late events from the terminated worker are ignored."
+      },
+      "released": false
+    },
     "ordinaryEjectedFoodEncoding": {
       "scope": "Measured on isolated ordinary and boss rooms plus lobby, 135 simulated clients and 1280 synthetic profiles; 120 s per variant. Diagnostic counters were enabled. No real-time capacity claim.",
       "arms": {
