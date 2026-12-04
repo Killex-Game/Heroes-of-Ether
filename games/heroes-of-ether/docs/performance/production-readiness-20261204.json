@@ -1675,6 +1675,146 @@
       ],
       "automaticResend": false,
       "scope": "same open tab and profile"
+    },
+    "corePartition135": {
+      "platform": "Windows, Ryzen 5 2600, one workstation, separate physical core groups on second trial",
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "minuteTargetHz": 19,
+      "repeatCountPerVariant": 1,
+      "source": "2f76c5ba",
+      "serverPhysicalCores": 3,
+      "driverPhysicalCores": 3,
+      "driverProcesses": 8,
+      "serverMask": 63,
+      "driversMask": 4032,
+      "scenarios": [
+        {
+          "name": "cores-shared-final",
+          "elapsedPerMinute": [
+            60.09,
+            60.13
+          ],
+          "roomMinHz": 10.97,
+          "bossMinHz": 10.01,
+          "minuteP95TickMs": [
+            85.45,
+            91.73
+          ],
+          "minutesAboveFloor": 0,
+          "rssMiB": [
+            617.77,
+            620.65
+          ],
+          "socketMbpsMedian": 26.86,
+          "ordinarySplit": 1127,
+          "ordinaryFeed": 9042,
+          "ordinaryBoosters": 3096,
+          "acceptedBossBoosters": 860,
+          "lobbyQueries": 362,
+          "returns": 177,
+          "results": 177,
+          "received": 4489,
+          "restored": 4489,
+          "duplicates": 0,
+          "sentBoss": 1409,
+          "answeredBoss": 1409,
+          "bossProtocol": "v4-food-roster",
+          "harnessExit": 0
+        },
+        {
+          "name": "cores-separated-final",
+          "elapsedPerMinute": [
+            60.06,
+            60.08
+          ],
+          "roomMinHz": 12.42,
+          "bossMinHz": 11.31,
+          "minuteP95TickMs": [
+            83.87,
+            83.57
+          ],
+          "minutesAboveFloor": 0,
+          "rssMiB": [
+            593.36,
+            614.88
+          ],
+          "socketMbpsMedian": 27.73,
+          "ordinarySplit": 1111,
+          "ordinaryFeed": 9146,
+          "ordinaryBoosters": 3112,
+          "acceptedBossBoosters": 796,
+          "lobbyQueries": 351,
+          "returns": 171,
+          "results": 171,
+          "received": 4412,
+          "restored": 4412,
+          "duplicates": 0,
+          "sentBoss": 1392,
+          "answeredBoss": 1392,
+          "bossProtocol": "v4-food-roster",
+          "harnessExit": 0
+        }
+      ],
+      "instrumentedSample": {
+        "scopes": [
+          {
+            "label": "tickWall",
+            "calls": 714,
+            "exclusiveMs": 23426,
+            "inclusiveMs": 40678
+          },
+          {
+            "label": "wsSend",
+            "calls": 116112,
+            "exclusiveMs": 9961,
+            "inclusiveMs": 9961
+          },
+          {
+            "label": "physics",
+            "calls": 4284,
+            "exclusiveMs": 6465,
+            "inclusiveMs": 6465
+          },
+          {
+            "label": "snapshotBuild",
+            "calls": 4554,
+            "exclusiveMs": 2244,
+            "inclusiveMs": 2244
+          },
+          {
+            "label": "profilePrepare",
+            "calls": 1156,
+            "exclusiveMs": 1281,
+            "inclusiveMs": 1281
+          },
+          {
+            "label": "roomStep",
+            "calls": 4284,
+            "exclusiveMs": 524,
+            "inclusiveMs": 6988
+          },
+          {
+            "label": "inputApply",
+            "calls": 37645,
+            "exclusiveMs": 306,
+            "inclusiveMs": 306
+          },
+          {
+            "label": "otherPostMessage",
+            "calls": 344,
+            "exclusiveMs": 18,
+            "inclusiveMs": 18
+          }
+        ],
+        "elapsedSec": 60.05714569999999,
+        "p95Tick": 85.00450000000274,
+        "acks": 2208,
+        "restored": 2208,
+        "dup": 0,
+        "skip": null
+      }
     }
   }
 }
