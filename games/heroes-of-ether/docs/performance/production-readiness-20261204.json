@@ -1630,6 +1630,190 @@
     }
   },
   "postReleaseValidation": {
+    "ordinaryEjectedFoodEncoding": {
+      "scope": "Measured on isolated ordinary and boss rooms plus lobby, 135 simulated clients and 1280 synthetic profiles; 120 s per variant. Diagnostic counters were enabled. No real-time capacity claim.",
+      "arms": {
+        "direct": {
+          "diagnostic": "Two first mixed minutes; synthetic server instrumentation, no production counters. Counts describe encoder visits, not distinct particles or wire packets.",
+          "visits": 7103446,
+          "bySourceAndOutcome": {
+            "direct/ejected-frozen-birth/coordinate": 701946,
+            "direct/ejected-frozen-birth/new": 56200,
+            "direct/ejected-frozen-birth/unchanged": 1445201,
+            "direct/ejected-no-birth/new": 1963490,
+            "direct/natural-frozen/fixed": 2929618,
+            "direct/natural-frozen/new": 6991
+          },
+          "serialized": 2026681,
+          "receipts": 4704,
+          "bossReplies": 1383,
+          "ordinaryReturns": 167,
+          "intervals": [
+            {
+              "ordinaryMinHz": 12.23,
+              "tickP95Ms": 79.22,
+              "rssMiB": 601.1
+            },
+            {
+              "ordinaryMinHz": 12.6,
+              "tickP95Ms": 82.55,
+              "rssMiB": 634.88
+            }
+          ],
+          "acceptedRocketP95Ms": 3311.6
+        },
+        "all": {
+          "diagnostic": "Two first mixed minutes; synthetic server instrumentation, no production counters. Counts describe encoder visits, not distinct particles or wire packets.",
+          "visits": 6731217,
+          "bySourceAndOutcome": {
+            "room/ejected-frozen-birth/coordinate": 633776,
+            "room/ejected-frozen-birth/new": 51965,
+            "room/ejected-frozen-birth/unchanged": 1114111,
+            "room/ejected-no-birth/coordinate": 153435,
+            "room/ejected-no-birth/new": 9119,
+            "room/ejected-no-birth/unchanged": 1881318,
+            "room/natural-frozen/fixed": 2881137,
+            "room/natural-frozen/new": 6356
+          },
+          "serialized": 67440,
+          "receipts": 4640,
+          "bossReplies": 1394,
+          "ordinaryReturns": 178,
+          "intervals": [
+            {
+              "ordinaryMinHz": 11.86,
+              "tickP95Ms": 83.08,
+              "rssMiB": 599.75
+            },
+            {
+              "ordinaryMinHz": 12.08,
+              "tickP95Ms": 90.78,
+              "rssMiB": 632.33
+            }
+          ],
+          "acceptedRocketP95Ms": 2703.4
+        },
+        "emittedWithoutBirth": {
+          "diagnostic": "Two first mixed minutes; synthetic server instrumentation, no production counters. Counts describe encoder visits, not distinct particles or wire packets.",
+          "visits": 7657753,
+          "bySourceAndOutcome": {
+            "direct/ejected-frozen-birth/coordinate": 701588,
+            "direct/ejected-frozen-birth/new": 55065,
+            "direct/ejected-frozen-birth/unchanged": 1570707,
+            "direct/natural-frozen/fixed": 2894574,
+            "direct/natural-frozen/new": 9795,
+            "room/ejected-no-birth/coordinate": 169244,
+            "room/ejected-no-birth/new": 9237,
+            "room/ejected-no-birth/unchanged": 2247543
+          },
+          "serialized": 74097,
+          "receipts": 4674,
+          "bossReplies": 1384,
+          "ordinaryReturns": 171,
+          "intervals": [
+            {
+              "ordinaryMinHz": 13.13,
+              "tickP95Ms": 70.08,
+              "rssMiB": 613.63
+            },
+            {
+              "ordinaryMinHz": 12.51,
+              "tickP95Ms": 82.33,
+              "rssMiB": 646.13
+            }
+          ],
+          "acceptedRocketP95Ms": 2764.8
+        }
+      },
+      "fullRoomReplay": [
+        {
+          "trace": 1,
+          "frames": 120,
+          "viewers": 35,
+          "bytes": 22995980,
+          "packets": 4084,
+          "sha256": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+          "samplesMs": [
+            {
+              "after": 1326.0
+            },
+            {
+              "before": 1406.5
+            },
+            {
+              "before": 956.8
+            },
+            {
+              "after": 1041.3
+            }
+          ]
+        },
+        {
+          "trace": 2,
+          "frames": 120,
+          "viewers": 35,
+          "bytes": 25388126,
+          "packets": 4084,
+          "sha256": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+          "samplesMs": [
+            {
+              "before": 1181.7
+            },
+            {
+              "after": 1066.8
+            },
+            {
+              "after": 1435.2
+            },
+            {
+              "before": 1163.4
+            }
+          ]
+        }
+      ],
+      "unit": "Eight tests cover pooled vs direct output, changed food amount, movement, disappearance, delayed ACKs and ID reuse.",
+      "released": false,
+      "emittedOnlyReplay": [
+        {
+          "trace": 1,
+          "packets": 4084,
+          "sha256": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+          "samplesMs": [
+            {
+              "after": 1403.7
+            },
+            {
+              "before": 1109.0
+            },
+            {
+              "before": 1100.7
+            },
+            {
+              "after": 900.6
+            }
+          ]
+        },
+        {
+          "trace": 2,
+          "packets": 4084,
+          "sha256": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+          "samplesMs": [
+            {
+              "before": 1229.5
+            },
+            {
+              "after": 1332.9
+            },
+            {
+              "after": 1420.7
+            },
+            {
+              "before": 1077.4
+            }
+          ]
+        }
+      ]
+    },
     "mixedFirstTwoMinutesCpu": {
       "secondsPerPhase": 60,
       "phases": 2,
