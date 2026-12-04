@@ -128,6 +128,7 @@ test("Комнаты изолируют снимки, поглощение и ч
     cb = await env.join(b, "arena-2"),
     cc = await env.join(c, "arena-1");
   assert.equal(cb.welcome.arenaId, "arena-2");
+  const globalIteration = t.mock.method(env.app.wss.clients, Symbol.iterator);
   const pa = env.app.rooms.get("arena-1").arena.players.get(ca.welcome.id);
   const pb = env.app.rooms.get("arena-2").arena.players.get(cb.welcome.id);
   Object.assign(pa, { x: 500, y: 500, mass: 1000, targetX: 500, targetY: 500 });
@@ -143,6 +144,7 @@ test("Комнаты изолируют снимки, поглощение и ч
       false,
     );
   assert.equal(pb.dead, false);
+  globalIteration.mock.resetCalls();
   ca.ws.send(
     JSON.stringify({ type: "chatSend", text: "Сообщение первой арены", requestId: randomUUID() }),
   );
@@ -152,6 +154,14 @@ test("Комнаты изолируют снимки, поглощение и ч
     false,
   );
   assert.equal(cb.messages.find((m) => m.type === "chatHistory").messages.length, 0);
+  assert.equal(globalIteration.mock.callCount(), 0);
+  cb.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: pb.spawnSerial }));
+  await until(() => cb.messages.some(m => m.type === "lifeEnded"));
+  assert.equal(ca.messages.some(m => m.type === "lifeEnded"), false);
+  assert.equal(cc.messages.some(m => m.type === "lifeEnded"), false);
+  cb.ws.close();
+  await until(() => env.app.rooms.get("arena-2").peers.size === 0);
+  assert.equal(env.app.rooms.get("arena-1").peers.size, 2);
   const profile = await env.api(a, "/api/profile");
   assert.equal(profile.body.profile.id, a.profile.id);
 });
@@ -408,4 +418,45 @@ test("Отказ сохранения замораживает обе арены
   env.app.tick();
   for (const [i, auth] of [a, b].entries())
     assert.deepEqual(env.profiles.find(auth.token).progress, progress[i]);
+});
+
+test("При смене комнаты только новые соседи получают чат, личный итог получает только владелец", async (t) => {
+  // All eight placements of a sender and two observers across two rooms.
+  for (let placement = 0; placement < 8; placement++) {
+    await t.test(`расположение ${placement}`, { timeout: 10000 }, async (scenario) => {
+      const env = await setup(scenario);
+      const roomIds = [0, 1, 2].map(bit => (placement & (1 << bit)) ? "arena-2" : "arena-1");
+      const accounts = [env.player(), env.player(), env.player()];
+      const clients = [];
+      for (const [index, account] of accounts.entries()) clients.push(await env.join(account, roomIds[index]));
+
+      const departed = clients[0];
+      const serverSocket = [...env.app.wss.clients].find(socket => socket.playerId === departed.welcome.id);
+      const closed = once(serverSocket, "close");
+      departed.ws.close();
+      await closed;
+      roomIds[0] = roomIds[0] === "arena-1" ? "arena-2" : "arena-1";
+      clients[0] = await env.join(accounts[0], roomIds[0]);
+      const sender = clients[0];
+
+      const text = "Сообщение после перехода";
+      const hasChat = client => client.messages.some(m => m.type === "chatMessage" && m.message.text === text);
+      sender.ws.send(JSON.stringify({ type: "chatSend", text, requestId: randomUUID() }));
+      await until(() => hasChat(sender));
+      const entity = env.app.rooms.get(roomIds[0]).arena.players.get(sender.welcome.id);
+      sender.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: entity.spawnSerial }));
+      await until(() => sender.messages.some(m => m.type === "lifeEnded"));
+      // Pong follows any previously queued messages on that same connection.
+      await Promise.all(clients.map(client => {
+        const pong = once(client.ws, "pong");
+        client.ws.ping();
+        return pong;
+      }));
+      for (const [index, client] of clients.entries()) {
+        assert.equal(hasChat(client), roomIds[index] === roomIds[0]);
+        assert.equal(client.messages.filter(m => m.type === "lifeEnded").length, index === 0 ? 1 : 0);
+      }
+      assert.equal(hasChat(departed), false);
+    });
+  }
 });
