@@ -1584,6 +1584,16 @@ function createGameServer({
     });
     return true;
   }
+  function declineEndedCasts(ws, lifeId, profile) {
+    if (!profile || !ws.pendingCasts?.size) return;
+    const receipts = require("./profiles/operation-receipts");
+    for (const cast of ws.pendingCasts) {
+      if (cast.lifeId !== lifeId || typeof cast.requestId !== "string") continue;
+      // Paid casts and retries keep the usual receipt and effect handling.
+      if (receipts.read(profile, cast.requestId) !== receipts.MISSING) continue;
+      cast.fail(new BoosterError("Этот заход на арену завершён. Бустер сохранён.", 409));
+    }
+  }
   wss.on("connection", (ws, req) => {
     if (closing || maintenance.active || arenaTesting.active) {
       const profile=profiles.find(sessionToken(req));
@@ -1996,10 +2006,14 @@ function createGameServer({
           message.aimX,
           message.aimY,
         ]);
-        boosterQueue.use({
+        const pendingCasts = ws.pendingCasts ??= new Set();
+        const cast = {
           owner: p.id,
+          lifeId: p.lifeId,
+          requestId: message.requestId,
           target: BOOSTERS.get(message.boosterId)?.target === "opponent" ? message.targetId : null,
           prepare(batch) {
+            if (!pendingCasts.has(cast)) return { finish() {} };
             let apply, recordedPeak;
             const validate = () => {
               if (
@@ -2061,6 +2075,7 @@ function createGameServer({
               valid:
                 !result.replay &&
                 (() => {
+                  if (!pendingCasts.has(cast)) return false;
                   try {
                     const predicted = validate();
                     // For a projectile/effect the staged peak is an already
@@ -2077,6 +2092,7 @@ function createGameServer({
                   }
                 }),
               finish() {
+                if (!pendingCasts.has(cast)) return;
                 const current = profiles.find(token);
                 result.profile ??= ws.stateStream.entityDeltas
                   ? profiles.arenaView(current)
@@ -2088,6 +2104,7 @@ function createGameServer({
                   scenarios.action("ordinary", "booster");
                   if (event) pendingInputEvents.push({ ...event, arenaId: ws.arenaId });
                 }
+                pendingCasts.delete(cast);
                 safeSend(
                   ws,
                   JSON.stringify({
@@ -2107,6 +2124,7 @@ function createGameServer({
             };
           },
           fail(error) {
+            if (!pendingCasts.delete(cast)) return;
             if (!(error instanceof BoosterError))
               console.error("Ошибка применения бустера:", error.message);
             safeSend(
@@ -2122,7 +2140,11 @@ function createGameServer({
               }),
             );
           },
-        });
+        };
+        pendingCasts.add(cast);
+        if (ws.lastLifeResult?.id === cast.lifeId && p.dead)
+          declineEndedCasts(ws, cast.lifeId, profiles.find(token));
+        if (pendingCasts.has(cast)) boosterQueue.use(cast);
         return;
       }
       if (message?.type === "setTurbo") {
@@ -2313,6 +2335,7 @@ function createGameServer({
         };
         if (ws) {
           ws.lastLifeResult = result;
+          declineEndedCasts(ws, result.id, profile);
           safeSend(
             ws,
             JSON.stringify({
