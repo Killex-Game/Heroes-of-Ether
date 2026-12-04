@@ -3,6 +3,7 @@ const WebSocket = require("ws");
 const { once } = require("node:events");
 const { setTimeout: delay } = require("node:timers/promises");
 const { randomUUID } = require("node:crypto");
+const { createHistogram } = require("node:perf_hooks");
 const { sessionCookie } = require("../../public/shared/platform-contract");
 const wire = require("../../public/shared/joker-wire");
 
@@ -59,6 +60,22 @@ async function connectParty(base, participants) {
   let bodyPackets = 0, bodyPacketBytes = 0;
   let movingFoodPackets = 0;
   let requestsSent = 0, replies = 0, rejected = 0, unexpectedReplies = 0;
+  const replyHistograms = process.env.LOAD_BOSS_CAST_TIMING === "1" ? new Map() : null;
+  function recordReply(action, failed) {
+    const key = action.type + (failed ? ".failed" : ".accepted");
+    let hist = replyHistograms.get(key);
+    if (!hist) replyHistograms.set(key, hist = createHistogram());
+    hist.record(Math.max(1, Math.round((performance.now() - action.at) * 1000)));
+  }
+  // Lifetime totals include replies received after input stops, even if a
+  // request crossed the minute boundary or the sender's life ended.
+  function replyTiming() {
+    if (!replyHistograms) return {};
+    return { actionLatencyMs: Object.fromEntries([...replyHistograms].map(([key, hist]) => [key, {
+      count: hist.count, p50Ms: hist.percentile(50) / 1000,
+      p95Ms: hist.percentile(95) / 1000, maxMs: hist.max / 1000,
+    }])) };
+  }
   let rateLimitedAtJoin = 0;
   const lease = {attempts:0, renewed:0, rejected:0, reopened:0};
   function close() {
@@ -156,7 +173,12 @@ async function connectParty(base, participants) {
           const msg=JSON.parse(bytes);
           const replyId = msg.used || (msg.type === "chatResult" && msg.requestId);
           if (replyId) {
-            if (player.pending.delete(replyId)) replies++;
+            const action = player.pending.get(replyId);
+            if (action) {
+              player.pending.delete(replyId);
+              replies++;
+              if (replyHistograms) recordReply(action, Boolean(msg.error) || msg.ok === false);
+            }
             else unexpectedReplies++;
             if (msg.error || msg.ok === false) rejected++;
           }
@@ -290,7 +312,7 @@ async function connectParty(base, participants) {
       const startedAt = performance.now();
       while (pending() && performance.now() - startedAt < 10000)
         await new Promise(resolve => setTimeout(resolve, 20));
-      return { requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending(),
+      return { ...replyTiming(), requestsSent, replies, rejected, unexpectedReplies, rateLimitedAtJoin, pending: pending(),
         ...(process.env.LOAD_ACK_DIR && {unconfirmed:people.flatMap(player=>
           Array.from(player.pending, ([id, action])=>({profileId:player.id,id,type:action.type,
             socketClosed:action.finishedAt!==undefined || player.ws.readyState===WebSocket.CLOSED,
@@ -311,7 +333,7 @@ async function connectParty(base, participants) {
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
         if (transitionError) throw transitionError;
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
-        return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,movingFoodPackets,
+        return {...replyTiming(),protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,movingFoodPackets,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
         serverSteps:{...serverSteps}, reentryQueueMs:phaseSample(queueWait), reentryCloseToFirstFrameMs:phaseSample(reentryToFrame),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
