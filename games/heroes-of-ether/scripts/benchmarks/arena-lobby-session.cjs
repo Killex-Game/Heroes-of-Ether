@@ -26,9 +26,19 @@ function lobbySession(client, setup, onFrame, onReturn) {
     preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
     compactLoadouts: 0, combinedEntries: 0, entryPostAttempts: 0, verifiedArenaProfiles: 0,
     refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0, secondWaits: 0, recoveredAfterSecondWait: 0,
-    errors: 0, lastError: null, maxResultToFrameMs: 0 };
+    errors: 0, lastError: null, returnStage: null, failedReturn: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
-  let achievementTemplate;
+  let achievementTemplate, stageStarted;
+  function stage(name) {
+    if (!returning) return;
+    metrics.returnStage = name;
+    stageStarted = performance.now();
+  }
+  function failedReturn(error) {
+    if (!returning || metrics.failedReturn) return;
+    metrics.failedReturn = { stage: metrics.returnStage, elapsedMs: performance.now() - stageStarted,
+      message: error.message };
+  }
 
   async function post(path, body) {
     if (!path.endsWith("/cancel")) metrics.entryPostAttempts++;
@@ -37,6 +47,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
   }
 
   async function prepare(profile) {
+    stage("loadout");
     const body = {skinId:profile.skinId,quickSlots:profile.quickSlots || [],requestId:randomUUID()};
     if (process.env.LOAD_ENTRY_ACK === "1") body.response = "arena-entry";
     const send = () => post("/api/profile/loadout",body);
@@ -68,6 +79,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
   async function enter() {
     const requestId = randomUUID();
     const loadAt = performance.now();
+    stage("profile");
     // Both initial entry and revealLobby() load the authenticated player first.
     const profileResponse = await fetch(origin + "/api/profile", {
       headers: { ...headers, "X-Killex-Profile": setup.profileId,
@@ -116,6 +128,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
         body.loadout = {skinId:snapshot.profile.skinId,quickSlots:snapshot.profile.quickSlots || []};
       }
       const path = combined ? "/api/arena-entry" : "/api/arena-reservations";
+      stage(combined ? "combined-entry" : "reservation");
       // Lost HTTP responses use the same request id as the browser retry.
       let response = await post(path, body).catch(() => {
         lostResponse = true;
@@ -164,6 +177,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
       client.sortedIds = client.visibleIds = client.serial = client.x = client.y = undefined;
       client.potionPending = false;
       client.potionLife = undefined;
+      stage("welcome");
       socket = new WebSocket(base.origin + seat.wsPath,
         [process.env.LOAD_PROTOCOL || wire.PROTOCOL, ...(wire.LIFE_PROFILE_PROTOCOL ? [wire.LIFE_PROFILE_PROTOCOL] : []),
           "ticket." + seat.ticket], { headers });
@@ -179,6 +193,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
           else {
             metrics.errors++;
             metrics.lastError = "Unexpected arena disconnect";
+            if (socket === client.ws) failedReturn(new Error(metrics.lastError));
           }
         });
         socket.once("error", err => { finish(); reject(err); });
@@ -191,6 +206,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
                 JSON.stringify(frame.profile.quickSlots) !== JSON.stringify(snapshot.profile.quickSlots)) {
               metrics.errors++;
               metrics.lastError = "Different first arena profile after saving a loadout";
+              failedReturn(new Error(metrics.lastError));
               socket.terminate();
               return;
             }
@@ -202,6 +218,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
             welcomedAt = performance.now();
             finish();
             metrics.welcomes++;
+            stage("first-frame");
             resolve({ playerId: frame.id, roomId: seat.arenaId });
           }
           if (welcomed && frame.type === "state" && resultAt !== undefined) {
@@ -214,11 +231,13 @@ function lobbySession(client, setup, onFrame, onReturn) {
               firstFrame: now - welcomedAt, requestToFrame: now - requestedAt, resultToFrame: now - resultAt });
             resultAt = undefined;
             returning = false;
+            metrics.returnStage = null;
           }
           onFrame(raw, frame);
         });
       });
     } catch (error) {
+      failedReturn(error);
       socket?.terminate();
       if (cancelOnError)
         await post("/api/arena-reservations/cancel", { requestId }).then(r => r.arrayBuffer()).catch(() => {});
@@ -229,6 +248,8 @@ function lobbySession(client, setup, onFrame, onReturn) {
   async function finishLife(frame) {
     if (returning || frame.result.id === lastLifeId) return;
     returning = true;
+    metrics.failedReturn = null;
+    stage("life-result");
     try {
       if (frame.profile?.id !== setup.profileId || frame.profile?.progress?.lastLife?.id !== frame.result.id)
         throw Error("Completed life and delivered profile differ");
@@ -240,12 +261,14 @@ function lobbySession(client, setup, onFrame, onReturn) {
       // result. Queued action replies can still arrive on that connection.
       await delay(1000);
       closingAfterResult = old;
+      stage("close-socket");
       const closing = once(old, "close", { signal: AbortSignal.timeout(10000) });
       old.close();
       await closing;
       resultAt = endedAt;
       await enter();
     } catch (error) {
+      failedReturn(error);
       metrics.errors++;
       metrics.lastError = error.message;
     }
