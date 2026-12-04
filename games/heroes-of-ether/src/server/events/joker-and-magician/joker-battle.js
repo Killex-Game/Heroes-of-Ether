@@ -17,6 +17,7 @@ const NEGATIVES = Object.freeze(["freeze", "poison", "stone", "web", "lock"]);
 const { deal } = require("../../arena/event-specials");
 const limit = (x,min,max) => Math.min(max,Math.max(min,x));
 const {CircleIndex}=require("../../arena/spatial-collision-index");
+const foodPickupIndex = require("../../arena/food-pickup-index");
 const within=(a,b,r)=>(a.x-b.x)**2+(a.y-b.y)**2<r*r;
 const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y);
 const massForBoss = health => Math.min(20000,Math.max(0,health)/3);
@@ -69,6 +70,7 @@ class JokerBattle {
     this.id=randomUUID(); this.rng=rng; this.start=start; this.last=start; this.fightEndsAt=start+this.fightMs;
     this.width=WIDTH;this.height=HEIGHT;
     this.physics=new parts.JokerPhysics({width:WIDTH,height:HEIGHT},rng,mechanics);
+    this.looseFoodScratch = [];
     this.physics.boosters=catalogFor(mechanics);
     this.maxHp=mechanics.jokerHealth;this.hp=this.maxHp; this.boss={x:WIDTH/2,y:HEIGHT/2}; this.castAt=start+this.castMs;this.castNumber=0;
     this.players=[];
@@ -102,16 +104,21 @@ class JokerBattle {
     const y=Math.round((Math.floor(i/ETHER_COLS)+.2+.6*this.rng())*HEIGHT/ETHER_ROWS);
     return {x,y,value:type.value,radius:type.radius,color:ETHER_COLORS[i%ETHER_COLORS.length],returnsAt:0};
   }
-  looseCandidates(cells,factor) {
+  looseFoodOrdinals(cells,factor) {
     const orbs=this.physics.ether;
-    if(orbs.length<48)return orbs;
-    if(this.etherIndexTick!==this.physics.tick || this.etherIndex?.bodies!==orbs || this.etherIndexSize!==orbs.length){
-      this.etherIndex=new CircleIndex(orbs);
+    if(orbs.length<48){
+      this.indexedLooseFood=null;
+      this.etherIndex=null;
+      return null;
+    }
+    if(this.etherIndexTick!==this.physics.tick || this.indexedLooseFood!==orbs || this.etherIndexSize!==orbs.length){
+      this.etherIndex=foodPickupIndex.forRoom(this.physics,RULES.SPATIAL_CELL_SIZE);
+      this.indexedLooseFood=orbs;
       this.etherIndexTick=this.physics.tick;
       this.etherIndexSize=orbs.length;
     }
     const areas=cells.map(c=>({x:c.x,y:c.y,radius:radius(c.mass)*Math.max(1,factor)}));
-    return this.etherIndex.queryMany(areas);
+    return this.etherIndex.queryOrdinals(areas,this.looseFoodScratch);
   }
   collectFood(p,now){
     if(p.effects.lock>now || p.pickupPending)return;
@@ -131,7 +138,11 @@ class JokerBattle {
       }
     }
     const loose=[];
-    for(const orb of this.looseCandidates(cells,pickupRadius)){
+    const orbs=this.physics.ether;
+    const ordinals=this.looseFoodOrdinals(cells,pickupRadius);
+    const count=ordinals?ordinals.length:orbs.length;
+    for(let i=0;i<count;i++){
+      const orb=orbs[ordinals?ordinals[i]:i];
       if(orb.reserved)continue;
       if(orb.ejected&&orb.sourceId===p.id&&now<orb.sourcePickupAt)continue;
       const factor=orb.ejected?1:pickupRadius;
