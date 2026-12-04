@@ -2,6 +2,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { install } = require("../../scripts/benchmarks/boss-cast-timing.cjs");
+const { ArenaBoosterQueue } = require("../../src/server/profiles/arena-booster-queue");
+const waitProbe = require("../../scripts/benchmarks/boss-queue-wait.cjs");
 
 test("boss timing attributes a retried command to its mode and completion interval", t => {
   class Queue {
@@ -57,4 +59,38 @@ test("boss timing attributes a retried command to its mode and completion interv
   assert.equal(Queue.prototype.use, prototypeUse);
   assert.equal(Queue.prototype.takeBatch, prototypeTake);
   assert.equal(Event.prototype.activate, prototypeActivate);
+});
+
+test("boss wait divides missed selections by dependency, capacity and gift policy", async t => {
+  class Queue extends ArenaBoosterQueue {
+    async commit(work) { return work(); }
+  }
+  const queue = new Queue({}, {maxBatchSize: 2});
+  let time = 0, release;
+  const probe = waitProbe.install(Queue.prototype, () => time);
+  t.after(() => probe.close());
+  const pending = queue.commit(() => queue.commit(() => new Promise(resolve => { release = resolve; })));
+  time = 3;
+  const conflict = {owner:"a"}, tail = {owner:"c"};
+  const one = probe.admit(queue, conflict, time), two = probe.admit(queue, tail, time);
+  queue.waiting.push({owner:"other",target:"a"}, conflict, {owner:"b"}, tail);
+  time = 9;
+  release();
+  await pending;
+  time = 14;
+  assert.deepEqual(queue.takeBatch().map(c=>c.owner), ["other","b"]);
+  time = 21;
+  assert.deepEqual(queue.takeBatch(), [conflict, tail]);
+  assert.deepEqual(one.ms, {arrival:11, conflict:7, full:0, policy:0, previousCommit:6});
+  assert.deepEqual(two.ms, {arrival:11, conflict:0, full:7, policy:0, previousCommit:6});
+  time = 30;
+  const later = {owner:"d"}, three = probe.admit(queue, later, time);
+  queue.waiting.push({gift:true,owner:"e"}, later);
+  time = 39;
+  assert.equal(queue.takeBatch().length, 1);
+  time = 50;
+  assert.deepEqual(queue.takeBatch(), [later]);
+  const totals = waitProbe.empty();
+  for (const state of [one,two,three]) waitProbe.add(totals, state);
+  assert.deepEqual(totals, {selected:3, ms:{arrival:31,conflict:7,full:7,policy:11,previousCommit:12},skips:{conflict:1,full:1,policy:1}});
 });

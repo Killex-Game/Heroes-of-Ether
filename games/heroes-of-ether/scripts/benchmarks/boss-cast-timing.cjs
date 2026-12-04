@@ -3,13 +3,15 @@ const { createHistogram, performance } = require("node:perf_hooks");
 
 // The benchmark owns one server process. Only commands admitted through a
 // boss's activate method are measured. Keep no player IDs or request bodies.
-function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
+function install(BossEvent, ArenaBoosterQueue, now = () => performance.now(), { queueCauses = false } = {}) {
   const activate = BossEvent.prototype.activate, use = ArenaBoosterQueue.prototype.use;
+  const waitCauses = queueCauses ? require("./boss-queue-wait.cjs") : null;
+  const causeProbe = waitCauses?.install(ArenaBoosterQueue.prototype, now);
   const takeBatch = ArenaBoosterQueue.prototype.takeBatch;
   const firstSelections = new WeakMap();
   const histograms = new Map();
   let context;
-  function record(mode, outcome, start, selection, firstPreparation, attempts) {
+  function record(mode, outcome, start, selection, firstPreparation, attempts, causes) {
     const key = mode + "." + outcome;
     let rows = histograms.get(key);
     if (!rows) {
@@ -17,6 +19,7 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
         total: createHistogram(), wait: createHistogram(), afterFirstPrepare: createHistogram(),
         beforeSelection: createHistogram(), selectionToPrepare: createHistogram(),
         retried: 0, unprepared: 0,
+        causes: waitCauses?.empty(),
       };
       histograms.set(key, rows);
     }
@@ -33,6 +36,7 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
       rows.afterFirstPrepare.record(micros(end - firstPreparation));
     }
     if (attempts > 1) rows.retried++;
+    waitCauses?.add(rows.causes, causes);
   }
   BossEvent.prototype.activate = function (...args) {
     const previous = context;
@@ -55,6 +59,7 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
   ArenaBoosterQueue.prototype.use = function (command) {
     if (!context || context.actions !== this) return use.call(this, command);
     const mode = context.rules.key, started = now();
+    const causes = causeProbe?.admit(this, command, started);
     const selection = {};
     firstSelections.set(command, selection);
     let firstPreparation, attempts = 0, completed = false;
@@ -62,7 +67,7 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
       if (completed) return;
       completed = true;
       firstSelections.delete(command);
-      record(mode, outcome, started, selection.at, firstPreparation, attempts);
+      record(mode, outcome, started, selection.at, firstPreparation, attempts, causes);
     }
     const prepare = command.prepare, fail = command.fail;
     command.prepare = function (...args) {
@@ -93,6 +98,7 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
         total: summary(row.total), wait: summary(row.wait), afterFirstPrepare: summary(row.afterFirstPrepare),
         beforeSelection: summary(row.beforeSelection), selectionToPrepare: summary(row.selectionToPrepare),
         retried: row.retried, unprepared: row.unprepared,
+        ...(row.causes && {selectionCauses: structuredClone(row.causes)}),
       }]));
     },
     reset() {
@@ -100,12 +106,14 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
         row.total.reset(); row.wait.reset(); row.afterFirstPrepare.reset();
         row.beforeSelection.reset(); row.selectionToPrepare.reset();
         row.retried = row.unprepared = 0;
+        if (row.causes) row.causes = waitCauses.empty();
       }
     },
     close() {
       BossEvent.prototype.activate = activate;
       ArenaBoosterQueue.prototype.use = use;
       ArenaBoosterQueue.prototype.takeBatch = takeBatch;
+      causeProbe?.close();
     },
   };
 }
