@@ -1630,6 +1630,959 @@
     }
   },
   "postReleaseValidation": {
+    "mixedFirstTwoMinutesCpu": {
+      "secondsPerPhase": 60,
+      "phases": 2,
+      "scope": "Local Windows main-thread V8 CPU samples while 60 ordinary, 60 boss, 15 lobby participants play. Excludes remote server, profiling initialization, and time inside writer/other worker threads.",
+      "results": [
+        {
+          "samples": 42529,
+          "idle": 754,
+          "gc": 1885,
+          "nearestGameFrame": [
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3824
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              2745
+            ],
+            [
+              "arena/state-stream.js#encodeFood",
+              1916
+            ],
+            [
+              "(garbage collector)",
+              1885
+            ],
+            [
+              "outside game JavaScript",
+              1111
+            ],
+            [
+              "arena/state-stream.js#flush",
+              781
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              761
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              742
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              714
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              662
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              608
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              563
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              547
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              484
+            ]
+          ],
+          "inclusiveGameFrames": [
+            [
+              "arena/tick-clock.js#run",
+              27867
+            ],
+            [
+              "game-server.js#tick",
+              27812
+            ],
+            [
+              "game-server.js#tickOnce",
+              27796
+            ],
+            [
+              "game-server.js#broadcast",
+              15843
+            ],
+            [
+              "arena/state-stream.js#publish",
+              14353
+            ],
+            [
+              "arena/state-stream.js#flush",
+              14127
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tick",
+              7292
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tickRoom",
+              5747
+            ],
+            [
+              "game-server.js#stepRoom",
+              5048
+            ],
+            [
+              "arena/room-step.js#stepRoom",
+              5035
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              4621
+            ],
+            [
+              "game-server.js#safeSend",
+              3962
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              3940
+            ],
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3824
+            ],
+            [
+              "profiles/arena-booster-queue.js#commit",
+              3336
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              3215
+            ],
+            [
+              "arena/state-stream.js#sectionFor",
+              3161
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              2873
+            ]
+          ],
+          "gameLeafFrames": [
+            [
+              "arena/state-stream.js#encodeFood",
+              1916
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              742
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              714
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              679
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              662
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              608
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              563
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              547
+            ],
+            [
+              "arena/state-stream.js#flush",
+              538
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              484
+            ],
+            [
+              "arena/visibility.js#visibleWords",
+              475
+            ],
+            [
+              "arena/state-stream.js#historyId",
+              463
+            ]
+          ]
+        },
+        {
+          "samples": 42068,
+          "idle": 612,
+          "gc": 2129,
+          "nearestGameFrame": [
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3770
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              2455
+            ],
+            [
+              "(garbage collector)",
+              2129
+            ],
+            [
+              "arena/state-stream.js#encodeFood",
+              1886
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              1124
+            ],
+            [
+              "outside game JavaScript",
+              950
+            ],
+            [
+              "arena/state-stream.js#flush",
+              937
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              872
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              801
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              788
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              749
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              690
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              682
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              676
+            ]
+          ],
+          "inclusiveGameFrames": [
+            [
+              "arena/tick-clock.js#run",
+              28514
+            ],
+            [
+              "game-server.js#tick",
+              28457
+            ],
+            [
+              "game-server.js#tickOnce",
+              28455
+            ],
+            [
+              "game-server.js#broadcast",
+              17328
+            ],
+            [
+              "arena/state-stream.js#publish",
+              15493
+            ],
+            [
+              "arena/state-stream.js#flush",
+              15285
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tick",
+              6848
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#tickRoom",
+              5836
+            ],
+            [
+              "game-server.js#stepRoom",
+              5647
+            ],
+            [
+              "arena/room-step.js#stepRoom",
+              5638
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              5242
+            ],
+            [
+              "game-server.js#safeSend",
+              3884
+            ],
+            [
+              "arena/socket-frames.js#sender.sendFrame",
+              3770
+            ],
+            [
+              "arena/state-stream.js#sectionFor",
+              3745
+            ],
+            [
+              "events/joker-and-magician/joker-event.js#send",
+              3664
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              3604
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              3295
+            ],
+            [
+              "profiles/arena-booster-queue.js#commit",
+              2819
+            ]
+          ],
+          "gameLeafFrames": [
+            [
+              "arena/state-stream.js#encodeFood",
+              1886
+            ],
+            [
+              "arena/arena-simulation.js#snapshot",
+              1124
+            ],
+            [
+              "arena/state-stream.js#playerDelta",
+              872
+            ],
+            [
+              "arena/arena-simulation.js#step",
+              801
+            ],
+            [
+              "arena/arena-simulation.js#moveFeed",
+              788
+            ],
+            [
+              "arena/state-stream.js#encodeShared",
+              749
+            ],
+            [
+              "arena/state-stream.js#flush",
+              718
+            ],
+            [
+              "arena/state-stream.js#encodeFields",
+              690
+            ],
+            [
+              "arena/state-stream.js#jsonField",
+              682
+            ],
+            [
+              "arena/state-stream.js#buildFoodSection",
+              592
+            ],
+            [
+              "arena/state-stream.js#historyId",
+              585
+            ],
+            [
+              "events/joker-and-magician/joker-battle.js#advance",
+              547
+            ]
+          ]
+        }
+      ],
+      "receipts": 4740,
+      "bossReplies": 1410,
+      "ordinaryReturns": 179,
+      "next": "Count encodeFood metadata misses by original natural item, ejected item, and cloned snapshot, then compare identical decoded states."
+    },
+    "bossLobbyPollAndIndependentReentry": {
+      "source": "8c226c7fec4e6860da272a0d513598f3fde60452",
+      "gameProcessSource": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "manifest": "5fc5f249b7f669e9d46bc1063264205dd80429cfa0487b24802a3f4f76b0e62e",
+      "publishedWithoutRestart": true,
+      "playerAccessOpen": true,
+      "externalSHA256": {
+        "public/ui/events/joker-and-magician/joker.js": "2cd140faf7d29d41cfb2075b336d4627db76bb381155258f1d9fd02e448961b0",
+        "public/joker.html": "7a66bceb4105502da975d9191271faaad3e2149da9359b40a165f909c9f58e5e",
+        "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+        "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7"
+      },
+      "browserScenarios": 7,
+      "grafanaUpAfterRelease": 1,
+      "workload": {
+        "clientCount": 135,
+        "ordinary": 60,
+        "boss": 60,
+        "lobby": 15,
+        "fixtureProfiles": 1280,
+        "platform": "Windows, Ryzen 5 2600; game and load on disjoint sets of three physical cores on one machine; one shared source IP",
+        "measurementDurationSeconds": 360,
+        "serverLimitChanged": false,
+        "driver": "d7b45240",
+        "returned429DuringSetupOrReentry": 42,
+        "wallClockSamples": {
+          "driver": "dfd4c08d",
+          "serial": {
+            "driverMode": "serial",
+            "outcome": 0,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 16.199,
+                  "bossMbps": 14.692,
+                  "simulationP95Ms": 64.9,
+                  "loopP95Ms": 118.88,
+                  "rssMiB": 587.8,
+                  "heapMiB": 261.41
+                },
+                "minimumWallClockHz": 14.336,
+                "withinFightGapP99Ms": 174.5,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 14.256,
+                  "bossMbps": 11.266,
+                  "simulationP95Ms": 105.81,
+                  "loopP95Ms": 170.26,
+                  "rssMiB": 641.22,
+                  "heapMiB": 143.15
+                },
+                "minimumWallClockHz": 11.25,
+                "withinFightGapP99Ms": 381.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 14.843,
+                  "bossMbps": 12.269,
+                  "simulationP95Ms": 100.07,
+                  "loopP95Ms": 164.89,
+                  "rssMiB": 666.19,
+                  "heapMiB": 207.6
+                },
+                "minimumWallClockHz": 11.731,
+                "withinFightGapP99Ms": 298.0,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.607,
+                  "bossMbps": 11.524,
+                  "simulationP95Ms": 89.17,
+                  "loopP95Ms": 157.02,
+                  "rssMiB": 650.73,
+                  "heapMiB": 287.6
+                },
+                "minimumWallClockHz": 11.928,
+                "withinFightGapP99Ms": 305.4,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": null
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 14.025,
+                  "bossMbps": 10.126,
+                  "simulationP95Ms": 100.51,
+                  "loopP95Ms": 172.36,
+                  "rssMiB": 685.21,
+                  "heapMiB": 203.52
+                },
+                "minimumWallClockHz": 10.709,
+                "withinFightGapP99Ms": 295.7,
+                "reentriesLocallyQueued": 2,
+                "maxLocalQueueMs": 1066.2,
+                "reentriesMeasured": 1,
+                "maxCloseToFirstFrameMs": 1080.9,
+                "phaseCadence": null
+              },
+              {
+                "minute": 6,
+                "server": {
+                  "ordinaryMbps": 14.475,
+                  "bossMbps": 10.433,
+                  "simulationP95Ms": 93.02,
+                  "loopP95Ms": 154.66,
+                  "rssMiB": 650.64,
+                  "heapMiB": 210.38
+                },
+                "minimumWallClockHz": 6.298,
+                "withinFightGapP99Ms": 271.8,
+                "reentriesLocallyQueued": 57,
+                "maxLocalQueueMs": 27995.9,
+                "reentriesMeasured": 58,
+                "maxCloseToFirstFrameMs": 28531.6,
+                "phaseCadence": null
+              }
+            ],
+            "received": 4043,
+            "requested": 4043,
+            "pending": 0,
+            "unexpected": 0,
+            "admissions": 491,
+            "returned": 491,
+            "returnErrors": 0,
+            "confirmed": 13709,
+            "restored": 13709,
+            "duplicates": 0,
+            "validInventoriesAndTransactions": true,
+            "settledRooms": 4,
+            "payouts": 60,
+            "reentered": 60,
+            "ordinaryMinHz": 11.932,
+            "p95AcceptedRocketMs": 947.7
+          },
+          "independent": {
+            "driverMode": "independent",
+            "outcome": 1,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 15.913,
+                  "bossMbps": 14.143,
+                  "simulationP95Ms": 80.18,
+                  "loopP95Ms": 143.52,
+                  "rssMiB": 559.22,
+                  "heapMiB": 174.69
+                },
+                "minimumWallClockHz": 12.547,
+                "withinFightGapP99Ms": 238.9,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.56,
+                  "totalFightFrames": 45240,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 15.106,
+                  "bossMbps": 12.347,
+                  "simulationP95Ms": 93.85,
+                  "loopP95Ms": 150.6,
+                  "rssMiB": 631.54,
+                  "heapMiB": 147.54
+                },
+                "minimumWallClockHz": 11.393,
+                "withinFightGapP99Ms": 241.5,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 11.393,
+                  "totalFightFrames": 41220,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 15.93,
+                  "bossMbps": 14.191,
+                  "simulationP95Ms": 81.77,
+                  "loopP95Ms": 135.79,
+                  "rssMiB": 676.7,
+                  "heapMiB": 299.54
+                },
+                "minimumWallClockHz": 12.402,
+                "withinFightGapP99Ms": 216.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.402,
+                  "totalFightFrames": 44880,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.049,
+                  "bossMbps": 11.656,
+                  "simulationP95Ms": 107.61,
+                  "loopP95Ms": 172.62,
+                  "rssMiB": 606.68,
+                  "heapMiB": 106.85
+                },
+                "minimumWallClockHz": 10.651,
+                "withinFightGapP99Ms": 325.4,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 10.651,
+                  "totalFightFrames": 38580,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 13.91,
+                  "bossMbps": 9.955,
+                  "simulationP95Ms": 111.01,
+                  "loopP95Ms": 210.89,
+                  "rssMiB": 673.19,
+                  "heapMiB": 197.88
+                },
+                "minimumWallClockHz": 8.434,
+                "withinFightGapP99Ms": 337.8,
+                "reentriesLocallyQueued": 60,
+                "maxLocalQueueMs": 0.3,
+                "reentriesMeasured": 40,
+                "maxCloseToFirstFrameMs": 972.5,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 8.714,
+                  "totalFightFrames": 30840,
+                  "totalFormationFrames": 80
+                }
+              }
+            ],
+            "error": "Synthetic Joker setup /api/joker HTTP 429",
+            "completedIntervals": 5,
+            "observedReceipts": {
+              "scope": "Successful ACKs observed before bench interruption only",
+              "observed": 13788,
+              "recovered": 13788,
+              "missing": 0,
+              "duplicate": 0
+            }
+          },
+          "independentBackoff": {
+            "driverMode": "independent",
+            "outcome": 0,
+            "samples": [
+              {
+                "minute": 1,
+                "server": {
+                  "ordinaryMbps": 15.331,
+                  "bossMbps": 13.998,
+                  "simulationP95Ms": 71.44,
+                  "loopP95Ms": 140.12,
+                  "rssMiB": 618.95,
+                  "heapMiB": 125.43
+                },
+                "minimumWallClockHz": 12.982,
+                "withinFightGapP99Ms": 246.1,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.996,
+                  "totalFightFrames": 46800,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 2,
+                "server": {
+                  "ordinaryMbps": 15.211,
+                  "bossMbps": 13.532,
+                  "simulationP95Ms": 85.72,
+                  "loopP95Ms": 149.16,
+                  "rssMiB": 644.46,
+                  "heapMiB": 334.67
+                },
+                "minimumWallClockHz": 12.025,
+                "withinFightGapP99Ms": 232.9,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.025,
+                  "totalFightFrames": 43500,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 3,
+                "server": {
+                  "ordinaryMbps": 15.677,
+                  "bossMbps": 13.578,
+                  "simulationP95Ms": 83.73,
+                  "loopP95Ms": 134.48,
+                  "rssMiB": 677.75,
+                  "heapMiB": 315.77
+                },
+                "minimumWallClockHz": 12.48,
+                "withinFightGapP99Ms": 211.1,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.48,
+                  "totalFightFrames": 45120,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 4,
+                "server": {
+                  "ordinaryMbps": 14.81,
+                  "bossMbps": 12.13,
+                  "simulationP95Ms": 95.14,
+                  "loopP95Ms": 156.89,
+                  "rssMiB": 646.68,
+                  "heapMiB": 256.05
+                },
+                "minimumWallClockHz": 12.249,
+                "withinFightGapP99Ms": 257.6,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 0,
+                "maxCloseToFirstFrameMs": 0,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.249,
+                  "totalFightFrames": 44400,
+                  "totalFormationFrames": 0
+                }
+              },
+              {
+                "minute": 5,
+                "server": {
+                  "ordinaryMbps": 15.842,
+                  "bossMbps": 11.324,
+                  "simulationP95Ms": 91.16,
+                  "loopP95Ms": 152.96,
+                  "rssMiB": 677.0,
+                  "heapMiB": 213.19
+                },
+                "minimumWallClockHz": 11.395,
+                "withinFightGapP99Ms": 261.6,
+                "reentriesLocallyQueued": 60,
+                "maxLocalQueueMs": 0.2,
+                "reentriesMeasured": 40,
+                "maxCloseToFirstFrameMs": 1613.5,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 11.793,
+                  "totalFightFrames": 41775,
+                  "totalFormationFrames": 163
+                }
+              },
+              {
+                "minute": 6,
+                "server": {
+                  "ordinaryMbps": 14.535,
+                  "bossMbps": 12.752,
+                  "simulationP95Ms": 80.73,
+                  "loopP95Ms": 134.61,
+                  "rssMiB": 686.25,
+                  "heapMiB": 283.96
+                },
+                "minimumWallClockHz": 11.411,
+                "withinFightGapP99Ms": 228.7,
+                "reentriesLocallyQueued": 0,
+                "maxLocalQueueMs": 0,
+                "reentriesMeasured": 19,
+                "maxCloseToFirstFrameMs": 5204.2,
+                "phaseCadence": {
+                  "reportedClients": 60,
+                  "atLeast30s": 60,
+                  "minHzAtLeast30s": 12.063,
+                  "totalFightFrames": 43316,
+                  "totalFormationFrames": 193
+                }
+              }
+            ],
+            "received": 4195,
+            "requested": 4195,
+            "pending": 0,
+            "unexpected": 0,
+            "admissions": 478,
+            "returned": 478,
+            "returnErrors": 0,
+            "confirmed": 13885,
+            "restored": 13885,
+            "duplicates": 0,
+            "validInventoriesAndTransactions": true,
+            "settledRooms": 4,
+            "payouts": 60,
+            "reentered": 60,
+            "ordinaryMinHz": 12.357,
+            "p95AcceptedRocketMs": 1613.8
+          }
+        },
+        "acceptedBossQueuePercentilesByMinute": [
+          {
+            "total": 2754.559,
+            "wait": 2643.967,
+            "afterFirstPrepare": 383.487,
+            "beforeSelection": 2641.919,
+            "selectionToPrepare": 10.023
+          },
+          {
+            "total": 1124.351,
+            "wait": 910.847,
+            "afterFirstPrepare": 391.679,
+            "beforeSelection": 889.343,
+            "selectionToPrepare": 9.679
+          },
+          {
+            "total": 966.655,
+            "wait": 842.751,
+            "afterFirstPrepare": 227.455,
+            "beforeSelection": 842.239,
+            "selectionToPrepare": 6.815
+          },
+          {
+            "total": 639.999,
+            "wait": 474.367,
+            "afterFirstPrepare": 204.799,
+            "beforeSelection": 471.039,
+            "selectionToPrepare": 8.051
+          },
+          {
+            "total": 519.935,
+            "wait": 385.023,
+            "afterFirstPrepare": 226.175,
+            "beforeSelection": 384.255,
+            "selectionToPrepare": 8.207
+          },
+          {
+            "total": 501.247,
+            "wait": 351.743,
+            "afterFirstPrepare": 179.327,
+            "beforeSelection": 350.719,
+            "selectionToPrepare": 6.875
+          }
+        ],
+        "queueUnit": "ms",
+        "outboundMbpsSource": "WebSocket counters; sum of ordinary and boss, excluding HTTP",
+        "goalHz": 19,
+        "goalConcurrent": 30000,
+        "goalVerified": false
+      },
+      "followUp": "Measure CPU samples during the two initial mixed minutes and time spent committing the previous queue batch."
+    },
+    "arenaCompletionRelease": {
+      "source": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "githubMainAtRelease": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+      "release": "20261204-arena-finish",
+      "admissionOpenedUtc": "2026-12-04T18:07:30Z",
+      "playersAtWarning": 0,
+      "arenaConnectionsAfterWarning": 0,
+      "gameFiles": 2728,
+      "changedRuntimeFiles": [
+        "public/joker.html",
+        "public/shared/joker-wire.js",
+        "public/ui/chat/player-chat.js",
+        "public/ui/events/joker-and-magician/joker.css",
+        "public/ui/events/joker-and-magician/joker.js",
+        "src/server/arena/arena-rooms.js",
+        "src/server/events/joker-and-magician/joker-event.js",
+        "src/server/game-server.js"
+      ],
+      "httpsVerifiedPaths": [
+        "public/assets/boosters/rocket/icon.png",
+        "public/assets/boosters/warheads/icons/256.webp",
+        "public/index.html",
+        "public/joker.html",
+        "public/shared/joker-wire.js",
+        "public/shared/projectile-renderer.js",
+        "public/ui/chat/player-chat.js",
+        "public/ui/events/joker-and-magician/joker.css",
+        "public/ui/events/joker-and-magician/joker.js"
+      ],
+      "postRestartPostgreSQL": true,
+      "restored": {
+        "revision": 10547132,
+        "profiles": 1779,
+        "clans": 138
+      },
+      "oldRuntimeVerifiedEntries": 2852,
+      "retainedRuntimeDirs": [
+        "20261204-arena-finish"
+      ],
+      "releaseTestSuite": {
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "passed": 2942,
+        "skipped": 0,
+        "seconds": 451.902,
+        "loadedGameFilesPercent": {
+          "lines": 96.72,
+          "branches": 92.51,
+          "functions": 94.77
+        },
+        "browserScenarios": 5
+      },
+      "latestVisualProof": [
+        "deliveries/new-year-preview/boosters-shop.png",
+        "deliveries/new-year-preview/boosters-inventory.png"
+      ]
+    },
     "bossQueueAndFrameDelivery": {
       "pendingArenaAdmission": {
         "code": "125e4e74",
