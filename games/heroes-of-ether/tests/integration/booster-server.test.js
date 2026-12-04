@@ -9,12 +9,13 @@ const http = require("node:http");
 const { grantCoins } = require("../../scripts/development/grant-coins");
 const { createGameServer } = require("../../src/server/game-server"),
   { Arena } = require("../../src/server/arena/arena-simulation");
-async function setup(t) {
+async function setup(t, options = {}) {
   let now = 5000;
   const app = createGameServer({
     arena: new Arena({ etherCount: 0 }),
     autoTick: false,
     now: () => now,
+    ...options,
   });
   app.httpServer.listen(0, "127.0.0.1");
   await once(app.httpServer, "listening");
@@ -539,6 +540,71 @@ test("Повтор последнего бустера успешен после
   assert.equal(player.boosterUses.meat, 1);
   assert.equal((await use(client.ws, { ...operation, requestId: randomUUID() })).ok, false);
 });
+test("Конец жизни отвечает на неоплаченные бустеры до выхода и сохраняет оплаченный повтор", { timeout: 12000 }, async t => {
+  let capture;
+  const profiles = new (require("../../src/server/profiles/profile-store").ProfileStore)();
+  const queue = { profiles, waiting: [], use(command) {
+    if (capture && command.lifeId) {
+      const receive = capture;
+      capture = null;
+      receive(command);
+    } else {
+      try { command.prepare().finish(); } catch (error) { command.fail(error); }
+    }
+  } };
+  const { app, session, buy, connect } = await setup(t, { profiles, externalBoosterQueue: queue });
+  const a = await session(), token = a.cookie.split("=")[1];
+  await buy(a.cookie, "meat");
+  await buy(a.cookie, "speed");
+  const client = await connect(a.cookie);
+  const player = app.arena.players.get(client.id), spawnSerial = player.spawnSerial;
+  const paid = { boosterId: "meat", spawnSerial, requestId: randomUUID() };
+  assert.equal((await use(client.ws, paid)).ok, true);
+  const before = structuredClone(app.profiles.find(token).inventory);
+  async function hold(payload) {
+    const queued = new Promise(resolve => { capture = resolve; });
+    const reply = use(client.ws, payload);
+    return { command: await queued, reply };
+  }
+  const staged = await hold({ boosterId: "speed", spawnSerial, requestId: randomUUID() });
+  const batch = require("../../src/server/profiles/profile-batch").createProfileBatch(app.profiles.data);
+  const draft = staged.command.prepare(batch);
+  assert.equal(draft.valid(), true);
+  assert.notStrictEqual(batch.next, app.profiles.data);
+  const waiting = await hold({ boosterId: "speed", spawnSerial, requestId: randomUUID() });
+  const repeat = await hold(paid);
+  const ended = new Promise(resolve => {
+    function receive(raw) {
+      if (JSON.parse(raw).type === "lifeEnded") {
+        client.ws.off("message", receive);
+        resolve();
+      }
+    }
+    client.ws.on("message", receive);
+  });
+  client.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial }));
+  await ended;
+  const endIndex = client.messages.findIndex(m => m.type === "lifeEnded");
+  for (const held of [staged, waiting]) {
+    assert.equal((await held.reply).ok, false);
+    const index = client.messages.findIndex(m => m.type === "boosterResult" && m.requestId === held.command.requestId);
+    assert(index >= 0 && index < endIndex);
+    held.command.prepare(batch).finish();
+    held.command.fail(Error("late queue callback"));
+  }
+  assert.equal(draft.valid(), false);
+  repeat.command.prepare().finish();
+  assert.equal((await repeat.reply).replay, true);
+  assert.equal((await use(client.ws, { boosterId: "speed", spawnSerial })).ok, false);
+  assert.equal((await use(client.ws, paid)).replay, true);
+  for (const held of [staged, waiting])
+    assert.equal(client.messages.filter(m => m.type === "boosterResult" && m.requestId === held.command.requestId).length, 1);
+  assert.deepEqual(app.profiles.find(token).inventory, before);
+  const receipts = require("../../src/server/profiles/operation-receipts");
+  assert.equal(receipts.read(app.profiles.find(token), staged.command.requestId), receipts.MISSING);
+  assert.equal(receipts.read(app.profiles.find(token), waiting.command.requestId), receipts.MISSING);
+  assert.equal(player.boosterUses.meat, 1);
+});
 test("Неудачная цель и устаревшее поколение не списывают предмет", async (t) => {
   const { app, session, buy, connect, advance } = await setup(t),
     a = await session();
@@ -828,7 +894,9 @@ test("Смена членства ждёт сохранения XP: старый
     200,
   );
   assert.equal(app.profiles.data.clans[clanId].xp, 0);
-  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 5);
+  // Holding 5,000 mass for one full interval earns 10 XP.
+  const intervalXp = 10;
+  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, intervalXp);
   await advanceTicks();
   app.profiles.save = () => {
     throw Error("TEST pending XP");
@@ -856,8 +924,8 @@ test("Смена членства ждёт сохранения XP: старый
     ).status,
     200,
   );
-  assert.equal(app.profiles.data.clans[clanId].xp, 5);
-  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 10);
+  assert.equal(app.profiles.data.clans[clanId].xp, intervalXp);
+  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, intervalXp * 2);
   assert.equal(p.clanId, null);
   assert.equal(app.arena.snapshot(125000).clanLeaderboard.length, 0);
 });

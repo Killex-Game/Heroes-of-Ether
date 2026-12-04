@@ -1,0 +1,151 @@
+"use strict";
+
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const { randomUUID } = require("node:crypto");
+const { ProfileStore } = require("../../src/server/profiles/profile-store");
+const { ArenaBoosterQueue } = require("../../src/server/profiles/arena-booster-queue");
+const { JokerEvent } = require("../../src/server/events/joker-and-magician/joker-event");
+
+test("boss settlement answers both an outstanding cast and a paid retry before finishing", t => {
+  let now = 10000;
+  const store = new ProfileStore({ persist: false, now: () => now });
+  const { token } = store.open();
+  const profile = store.find(token);
+  profile.inventory.candy = 3;
+  profile.quickSlots = ["candy"];
+  const event = new JokerEvent(store, { active: () => ({ id: "run", manifest: { contentPack: "joker-v1" } }) }, () => now);
+  t.after(() => event.close());
+  event.join(profile, token);
+  const room = event.positions.get(profile.id), actor = room.players[0];
+  const responses = [];
+  const ws = { readyState: 1, bufferedAmount: 0, send: raw => responses.push(JSON.parse(raw)), close() { this.readyState = 3; } };
+  event.peers.set(profile.id, ws);
+  room.begin(now);
+  const paid = { key: "A", item: "candy", x: 10, y: 10, requestId: randomUUID(), room: room.id, life: actor.life };
+  event.actions = new ArenaBoosterQueue(store);
+  event.activate(room, actor, paid, ws);
+  assert.equal(store.find(token).inventory.candy, 2);
+  responses.length = 0;
+
+  const queued = [];
+  event.actions = { use: command => queued.push(command) };
+  const unpaid = { ...paid, requestId: randomUUID() };
+  const conflict = { ...paid, item: "rocket" };
+  for (const msg of [unpaid, paid, conflict]) event.activate(room, actor, msg, ws);
+  const priorMass = actor.mass;
+  now = room.fightEndsAt;
+  event.tickRoom(room, now);
+  const end = responses.findIndex(r => r.finished);
+  assert(end >= 0);
+  const replies = responses.slice(0, end).filter(r => r.used);
+  assert.deepEqual(replies.map(r => r.used), [unpaid.requestId, paid.requestId, paid.requestId]);
+  assert(replies[0].error);
+  assert.equal(replies[1].error, null);
+  assert.match(replies[2].error, /другой операции/);
+  for (const command of queued) new ArenaBoosterQueue(store).use(command);
+  assert.equal(responses.filter(r => r.used).length, 3);
+  assert.equal(store.find(token).inventory.candy, 2);
+  assert.equal(actor.mass, priorMass);
+});
+
+test("a staged winter cast stays unpaid across settlement and journal recovery", { timeout: 15000 }, async t => {
+  const { join } = require("node:path");
+  const { temporary } = require("../temp");
+  const receipts = require("../../src/server/profiles/operation-receipts");
+  const winter = require("../../src/server/events/winter-bustle/winter-bustle");
+  const manifest = require("../../config/event-manifests/winter-bustle.json");
+  let now = Date.UTC(2026, 1, 1);
+  const config = { filePath: join(temporary(t, "finish-cast"), "profiles.json"), journal: true, now: () => now };
+  const store = new ProfileStore(config);
+  const { token } = store.open();
+  store.transactProfile(token, randomUUID(), "fixture", p => {
+    p.inventory.candy = 3;
+    p.quickSlots = ["candy"];
+  });
+  const run = { id: "winter-run", startsAt: now, endsAt: now + 3600000, manifest };
+  const event = new JokerEvent(store, { data: { runs: [run], revision: 0 } }, () => now, { ...winter, key: "winter" });
+  const queue = new ArenaBoosterQueue(store);
+  event.actions = queue;
+  const stage = store.journal.stage.bind(store.journal);
+  let allowStage, enteredStage;
+  const gate = new Promise(resolve => { allowStage = resolve; });
+  const entered = new Promise(resolve => { enteredStage = resolve; });
+  let closed = false;
+  t.after(async () => { allowStage(); await queue.running; event.close(); if (!closed) await store.close(); });
+  const profile = store.find(token);
+  event.join(profile, token);
+  const room = event.positions.get(profile.id), actor = room.players[0];
+  const messages = [];
+  const ws = { readyState: 1, bufferedAmount: 0, send: raw => messages.push(JSON.parse(raw)), close() { this.readyState = 3; } };
+  event.peers.set(profile.id, ws);
+  room.begin(now);
+  store.journal.stage = async (...args) => {
+    const staged = await stage(...args);
+    enteredStage();
+    await gate;
+    return staged;
+  };
+  const cmd = { key: "A", item: "candy", x: 1, y: 2, requestId: randomUUID(), room: room.id, life: actor.life };
+  event.activate(room, actor, cmd, ws);
+  await entered;
+  now = room.fightEndsAt;
+  event.tickRoom(room, now);
+  allowStage();
+  await queue.running;
+  assert(messages.find(r => r.used === cmd.requestId)?.error);
+  assert(messages.at(-1).finished);
+  assert.equal(room.pendingCastReplies.size, 0);
+  await store.close();
+  closed = true;
+  const recovered = new ProfileStore(config);
+  t.after(() => recovered.close());
+  const saved = recovered.find(token);
+  assert.equal(saved.inventory.candy, 3);
+  assert.equal(receipts.read(saved, cmd.requestId), receipts.MISSING);
+  assert.equal(saved.winterBustle.lastResult.id, room.id);
+});
+
+test("a live boss socket answers a late booster during reward settlement", { timeout: 8000 }, async t => {
+  const { createServer } = require("node:http");
+  const { once } = require("node:events");
+  const WebSocket = require("ws");
+  let now = 10000;
+  const store = new ProfileStore({ persist: false, now: () => now }), { token } = store.open();
+  const profile = store.find(token);
+  profile.inventory.candy = 3;
+  profile.quickSlots = ["candy"];
+  const event = new JokerEvent(store, { active: () => ({ id: "run", manifest: { contentPack: "joker-v1" } }) }, () => now);
+  event.actions = new ArenaBoosterQueue(store);
+  event.join(profile, token);
+  const room = event.positions.get(profile.id), actor = room.players[0];
+  room.begin(now);
+  const http = createServer();
+  http.on("upgrade", (req, socket, head) => event.attach(req, socket, head, profile));
+  http.listen(0, "127.0.0.1");
+  await once(http, "listening");
+  const ws = new WebSocket("ws://127.0.0.1:" + http.address().port);
+  t.after(async () => { ws.terminate(); event.close(); await new Promise(resolve => http.close(resolve)); });
+  await once(ws, "open");
+  const command = { key: "A", item: "candy", x: 15, y: 10, requestId: randomUUID(), room: room.id, life: actor.life };
+  async function cast(msg) {
+    const answer = new Promise(resolve => {
+      const listener = raw => {
+        const packet = JSON.parse(raw);
+        if (packet.used !== msg.requestId) return;
+        ws.off("message", listener);
+        resolve(packet);
+      };
+      ws.on("message", listener);
+    });
+    ws.send(JSON.stringify(msg));
+    return answer;
+  }
+  assert.equal((await cast(command)).error, null);
+  now = room.fightEndsAt;
+  room.step(now);
+  assert(room.end);
+  assert.equal((await cast(command)).error, null);
+  assert((await cast({ ...command, requestId: randomUUID() })).error);
+  assert.equal(store.find(token).inventory.candy, 2);
+});
