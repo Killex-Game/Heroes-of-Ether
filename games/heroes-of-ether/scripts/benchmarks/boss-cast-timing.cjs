@@ -5,14 +5,17 @@ const { createHistogram, performance } = require("node:perf_hooks");
 // boss's activate method are measured. Keep no player IDs or request bodies.
 function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
   const activate = BossEvent.prototype.activate, use = ArenaBoosterQueue.prototype.use;
+  const takeBatch = ArenaBoosterQueue.prototype.takeBatch;
+  const firstSelections = new WeakMap();
   const histograms = new Map();
   let context;
-  function record(mode, outcome, start, firstPreparation, attempts) {
+  function record(mode, outcome, start, selection, firstPreparation, attempts) {
     const key = mode + "." + outcome;
     let rows = histograms.get(key);
     if (!rows) {
       rows = {
         total: createHistogram(), wait: createHistogram(), afterFirstPrepare: createHistogram(),
+        beforeSelection: createHistogram(), selectionToPrepare: createHistogram(),
         retried: 0, unprepared: 0,
       };
       histograms.set(key, rows);
@@ -20,6 +23,10 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
     const end = now();
     const micros = ms => Math.max(1, Math.round(ms * 1000));
     rows.total.record(micros(end - start));
+    if (selection !== undefined) {
+      rows.beforeSelection.record(micros(selection - start));
+      if (firstPreparation !== undefined) rows.selectionToPrepare.record(micros(firstPreparation - selection));
+    }
     if (firstPreparation === undefined) rows.unprepared++;
     else {
       rows.wait.record(micros(firstPreparation - start));
@@ -33,14 +40,29 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
     try { return activate.apply(this, args); }
     finally { context = previous; }
   };
+  ArenaBoosterQueue.prototype.takeBatch = function (...args) {
+    const batch = takeBatch.apply(this, args);
+    let selectedAt;
+    for (const command of batch) {
+      const state = firstSelections.get(command);
+      if (state && state.at === undefined) {
+        selectedAt ??= now();
+        state.at = selectedAt;
+      }
+    }
+    return batch;
+  };
   ArenaBoosterQueue.prototype.use = function (command) {
     if (!context || context.actions !== this) return use.call(this, command);
     const mode = context.rules.key, started = now();
+    const selection = {};
+    firstSelections.set(command, selection);
     let firstPreparation, attempts = 0, completed = false;
     function complete(outcome) {
       if (completed) return;
       completed = true;
-      record(mode, outcome, started, firstPreparation, attempts);
+      firstSelections.delete(command);
+      record(mode, outcome, started, selection.at, firstPreparation, attempts);
     }
     const prepare = command.prepare, fail = command.fail;
     command.prepare = function (...args) {
@@ -69,18 +91,21 @@ function install(BossEvent, ArenaBoosterQueue, now = () => performance.now()) {
     sample() {
       return Object.fromEntries([...histograms].map(([key, row]) => [key, {
         total: summary(row.total), wait: summary(row.wait), afterFirstPrepare: summary(row.afterFirstPrepare),
+        beforeSelection: summary(row.beforeSelection), selectionToPrepare: summary(row.selectionToPrepare),
         retried: row.retried, unprepared: row.unprepared,
       }]));
     },
     reset() {
       for (const row of histograms.values()) {
         row.total.reset(); row.wait.reset(); row.afterFirstPrepare.reset();
+        row.beforeSelection.reset(); row.selectionToPrepare.reset();
         row.retried = row.unprepared = 0;
       }
     },
     close() {
       BossEvent.prototype.activate = activate;
       ArenaBoosterQueue.prototype.use = use;
+      ArenaBoosterQueue.prototype.takeBatch = takeBatch;
     },
   };
 }
