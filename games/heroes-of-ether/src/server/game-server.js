@@ -1530,7 +1530,7 @@ function createGameServer({
     try {
       if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
         throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
-      if (!valid()) return;
+      if (!valid()) throw new BoosterError("Сеанс арены завершён. Сообщение не отправлено.", 409);
       const author = profiles.byId(profileId);
       const clan = author && profiles.data.clans[author.clanId];
       const result = await chat.send(author, clan, null, message, roomId, () => {

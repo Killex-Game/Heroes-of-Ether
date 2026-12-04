@@ -155,7 +155,6 @@ class BossEvent {
       const joined=this.positions.get(id);
       ws.send(JSON.stringify({effectIcons}));
       if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
-      let chatPending=false;
       ws.on("error",()=>ws.terminate());
       const inputBudget=new ArenaInputBudget();
       this.refreshInputBudget(inputBudget);
@@ -187,16 +186,15 @@ class BossEvent {
         if(msg?.type==="chatSend"){
           const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
             !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
-          if(valid()&&!chatPending && this.sendChat){
-            chatPending=true;
-            this.sendChat(ws,id,room.id,msg,valid,packet=>{
+          if(valid()&&!ws.pendingBossChat && this.sendChat){
+            ws.pendingBossChat=this.sendChat(ws,id,room.id,msg,valid,packet=>{
               let recipients=0;
               for(const peerId of room.tokens.keys()){
                 const peer=this.peers.get(peerId);
-                if(peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
+                if(this.positions.get(peerId)===room && peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
               }
               return recipients;
-            }).finally(()=>{chatPending=false;});
+            }).finally(()=>{ws.pendingBossChat=null;});
           }
           return;
         }
@@ -277,7 +275,7 @@ class BossEvent {
       if(room.retryAt>at)return;
       try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error(this.rules.key+" reward settlement:",e.name);return;}
       if (room.pendingCastReplies) for (const reply of room.pendingCastReplies) reply();
-      this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
+      this.clean(room,{finished:true,timedOut:!!room.timedOut});this.topCache=null;
     }else{
       this.send(room,{now:room.last},true);
       for(const actor of room.players)if(!actor.bot&&!actor.abandoned)this.updateHud(room,actor,at);
@@ -444,8 +442,22 @@ class BossEvent {
     }
     if(next)room.lastWireFrame=next;
   }
-  clean(room){
-    for(const id of room.tokens.keys())if(this.positions.get(id)===room){this.positions.delete(id);this.peers.get(id)?.close(1000);}
+  clean(room,result){
+    const packet=result && JSON.stringify(result);
+    for(const id of room.tokens.keys()){
+      if(this.positions.get(id)!==room)continue;
+      this.positions.delete(id);
+      const ws=this.peers.get(id);
+      if(!ws)continue;
+      const finish=()=>{
+        if(packet && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536)ws.send(packet);
+        ws.close(1000);
+      };
+      // Release the room immediately. Only a sender awaiting a chat receipt needs
+      // its old socket until the writer reports the accepted or declined command.
+      if(packet && ws.pendingBossChat)ws.pendingBossChat.then(finish,finish);
+      else finish();
+    }
     this.formingRooms.delete(room);this.openFights.delete(room);this.rooms.delete(room);
   }
   settle(room){
