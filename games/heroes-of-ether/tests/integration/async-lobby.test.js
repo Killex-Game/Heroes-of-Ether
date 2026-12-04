@@ -114,6 +114,42 @@ test("arena entry commits equipment before granting a seat and reuses the ticket
     assert.equal((await f.post("/api/arena-entry", request)).body.code, "RESERVATION_EXPIRED");
   } finally { gate.release(); gate.restore(); }
 });
+test("one admission keeps one saved loadout across every three-step retry, cancel and lobby-read sequence", async t => {
+  const steps = ["retry", "cancel", "read"];
+  for (const first of steps) for (const second of steps) for (const third of steps) {
+    const sequence = [first, second, third];
+    await t.test(sequence.join(" / "), async sub => {
+      const f = await fixture(sub);
+      const request = {profileId:f.current().id, requestId:randomUUID(), loadout:{skinId:"forest-spirit",quickSlots:[]}};
+      const accepted = await f.post("/api/arena-entry", request);
+      assert.equal(accepted.status, 200);
+      const expected = { revision:f.current().revision, wallet:{...f.current().wallet}, receipt:structuredClone(f.current().receipts[request.requestId]) };
+      assert(expected.receipt);
+      let cancelled = false;
+      for (const step of sequence) {
+        if (step === "retry") {
+          const replay = await f.post("/api/arena-entry", request);
+          if (cancelled) assert.equal(replay.body.code, "RESERVATION_EXPIRED");
+          else assert.deepEqual(replay, accepted);
+        } else if (step === "cancel") {
+          assert.equal((await f.post("/api/arena-reservations/cancel", {requestId:request.requestId})).status, 200);
+          cancelled = true;
+        } else {
+          const response = await fetch(f.base + "/api/profile", {headers:{Cookie:"sferorumiya_session=" + f.user.token}});
+          assert.equal(response.status, 200);
+          assert.equal((await response.json()).profile.id, request.profileId);
+        }
+      }
+      const recovered = f.saved();
+      assert.equal(recovered.skinId, request.loadout.skinId);
+      assert.deepEqual(recovered.quickSlots, request.loadout.quickSlots);
+      assert.deepEqual(recovered.wallet, expected.wallet);
+      assert.deepEqual(recovered.receipts[request.requestId], expected.receipt);
+      assert.equal(recovered.revision, expected.revision);
+      assert.equal(f.app.arenaRooms.directory.players.get(request.profileId)?.state === "reserved", !cancelled);
+    });
+  }
+});
 test("arena entry rejects a changed account, invalid destination or invalid kit before issuing a ticket", async t => {
   const f = await fixture(t), revision = f.current().revision;
   const request = {profileId:f.current().id, requestId:randomUUID(), loadout:{skinId:"forest-spirit", quickSlots:[]}};
