@@ -5,6 +5,7 @@ const { BoosterError } = require("../boosters/booster-catalog");
 const REQUEST_HISTORY_MS = 90000;
 const fail = (message, code, status = 409) =>
   Object.assign(new BoosterError(message, status), { code });
+const expired = () => fail("Это подключение уже завершено. Нажми «Играть» ещё раз.", "RESERVATION_EXPIRED");
 
 class ArenaRooms {
   constructor({ policy, now = Date.now, gameNow, connections, createRoom, holdRemnants = true, levelGroups = false, profileFor = () => null }) {
@@ -17,6 +18,7 @@ class ArenaRooms {
     this.directory = new ArenaDirectory({ policy, now, levelGroups });
     this.rooms = new Map();
     this.requests = new Map();
+    this.preparing = new Map();
     this.lastRequestAt = -Infinity;
     this.unorderedThrough = -Infinity;
     this.ensureRooms();
@@ -104,11 +106,42 @@ class ArenaRooms {
     )
       throw fail("Некорректный выбор арены.", "INVALID_ARENA", 400);
   }
+  async reserveAfterLoadout(id, input, prepare) {
+    this.validateReservation(input);
+    const key = `${id}:${input.requestId}`;
+    const recorded = this.requests.get(key);
+    if (recorded?.cancelled && recorded.createdAt >= this.now() - REQUEST_HISTORY_MS) throw expired();
+    const prior = this.preparing.get(key);
+    if (prior) {
+      if (prior.cancelled) throw expired();
+      const before = prior.input;
+      if ((before.preferredArenaId ?? null) !== (input.preferredArenaId ?? null) ||
+          (before.clanMemberId ?? null) !== (input.clanMemberId ?? null) ||
+          before.loadout.skinId !== input.loadout.skinId ||
+          JSON.stringify(before.loadout.quickSlots) !== JSON.stringify(input.loadout.quickSlots))
+        throw fail("Номер подключения уже использован.", "REQUEST_CONFLICT");
+      return prior.promise;
+    }
+    const pending = {input, cancelled:false};
+    this.preparing.set(key, pending);
+    pending.promise = (async () => {
+      try {
+        await prepare();
+        if (pending.cancelled) throw expired();
+      } finally {
+        this.preparing.delete(key);
+      }
+      return this.reserve(id, input);
+    })();
+    return pending.promise;
+  }
   reserve(id, input) {
     this.validateReservation(input);
     this.enterLobby(id);
     const key = `${id}:${input.requestId}`;
     const previous = this.requests.get(key);
+    if (previous?.cancelled) throw expired();
+    if (this.preparing.has(key)) throw fail("Подключение уже выполняется.", "ARENA_ACTIVE");
     const player = this.directory.players.get(id);
     if (this.directory.levelGroups && player.state === "reserved" &&
         this.directory.rooms.get(player.arenaId)?.group !== this.group(id)) {
@@ -120,7 +153,7 @@ class ArenaRooms {
         throw fail("Номер подключения уже использован.", "REQUEST_CONFLICT");
       if (player.state === "reserved" && player.ticket === previous.result.ticket)
         return previous.result;
-      throw fail("Это подключение уже завершено. Нажми «Играть» ещё раз.", "RESERVATION_EXPIRED");
+      throw expired();
     }
     if (this.connections.has(id) || player.state === "playing")
       throw fail("Ты уже играешь в другой вкладке. Сначала выйди в лобби.", "ARENA_ACTIVE");
@@ -143,20 +176,30 @@ class ArenaRooms {
       wsPath: `/ws/${reservation.arenaId}`,
       redirected: reservation.redirected,
     };
-    const createdAt = this.now();
-    if (createdAt < this.lastRequestAt)
-      this.unorderedThrough = Math.max(this.unorderedThrough, this.lastRequestAt);
-    this.lastRequestAt = createdAt;
-    this.requests.set(key, {
+    this.rememberRequest(key, {
       preferredArenaId: input.preferredArenaId || null,
       clanMemberId: input.clanMemberId || null,
-      createdAt,
       result,
     });
     return result;
   }
+  rememberRequest(key, record) {
+    const createdAt = this.now();
+    if (createdAt < this.lastRequestAt)
+      this.unorderedThrough = Math.max(this.unorderedThrough, this.lastRequestAt);
+    this.lastRequestAt = createdAt;
+    record.createdAt = createdAt;
+    this.requests.set(key, record);
+  }
   cancel(id, requestId) {
     this.refresh();
+    if (typeof requestId !== "string" || requestId.length !== 36) return { ok: true };
+    const key = `${id}:${requestId}`;
+    const pending = this.preparing.get(key);
+    if (pending) {
+      pending.cancelled = true;
+      if (!this.requests.has(key)) this.rememberRequest(key, {cancelled:true});
+    }
     const player = this.directory.players.get(id);
     if (player?.state === "reserved" && player.requestId === requestId)
       this.directory.toLobby(player);
