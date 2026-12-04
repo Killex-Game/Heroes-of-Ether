@@ -239,3 +239,25 @@ test("Часть при делении и еда W проходят от точ�
     assert.equal(m.sample(child.key).x, 180);
   }
 });
+
+test("a delayed server tick cannot rewind the shared drawing clock", () => {
+  for (const tickMs of [1, 50]) {
+    const m = new Motion({tickMs});
+    m.sync([body(10)], 1000 / tickMs, 0);
+    m.sync([body(20)], 1050 / tickMs, 50);
+    for (let at = 60; at <= 700; at += 16) m.advance(at);
+    const before = m.cursor;
+    assert.equal(before, 1050);
+
+    m.sync([body(25)], 1100 / tickMs, 720);
+    assert.ok(m.cursor >= before && m.cursor <= m.latest);
+    assert.equal(m.sample("a:one").x, 25);
+    m.advance(740);
+    assert.ok(m.cursor >= before && m.cursor <= m.latest);
+
+    m.clear();
+    m.sync([body(5, 2)], 0, 1000);
+    assert.equal(m.cursor, -m.delayMs);
+    assert.equal(m.sample("a:one").x, 5);
+  }
+});
