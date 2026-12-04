@@ -21,12 +21,13 @@ function lobbySession(client, setup, onFrame, onReturn) {
   const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0, setupRateLimits: 0,
     profileReads: 0, catalogDownloads: 0, profileBytes: 0,
     preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
-    compactLoadouts: 0, verifiedArenaProfiles: 0,
+    compactLoadouts: 0, combinedEntries: 0, entryPostAttempts: 0, verifiedArenaProfiles: 0,
     refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
 
   async function post(path, body) {
+    if (!path.endsWith("/cancel")) metrics.entryPostAttempts++;
     return fetch(origin + path, { method: "POST", headers: { ...headers, "Content-Type": "application/json" },
       body: JSON.stringify(body), signal: AbortSignal.timeout(10000) });
   }
@@ -81,12 +82,17 @@ function lobbySession(client, setup, onFrame, onReturn) {
     }
     metrics.profileReads++;
     metrics.profileBytes += Buffer.byteLength(text);
-    const prepared = entryMode!=="baseline" && await prepare(snapshot.profile);
+    const combined = entryMode === "browser" && process.env.LOAD_COMBINED_ENTRY === "1" && snapshot.supportsArenaEntry;
+    let prepared = entryMode !== "baseline" && !combined && await prepare(snapshot.profile);
     const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
     let socket, cancelOnError = true, lostResponse = false, retriedRefusal = false;
     try {
       const body = { requestId, preferredArenaId: setup.roomId };
-      const path = "/api/arena-reservations";
+      if (combined) {
+        body.profileId = snapshot.profile.id;
+        body.loadout = {skinId:snapshot.profile.skinId,quickSlots:snapshot.profile.quickSlots || []};
+      }
+      const path = combined ? "/api/arena-entry" : "/api/arena-reservations";
       // Lost HTTP responses use the same request id as the browser retry.
       let response = await post(path, body).catch(() => {
         lostResponse = true;
@@ -121,6 +127,12 @@ function lobbySession(client, setup, onFrame, onReturn) {
       if (!response.ok) throw Error("Reservation HTTP " + response.status + ": " + (seat.code || seat.error || "unknown"));
       if (!/^arena-[1-9]\d*$/.test(seat.arenaId) || seat.wsPath !== "/ws/" + seat.arenaId || !seat.ticket)
         throw Error("Invalid arena reservation");
+      if (combined) {
+        prepared = {profileId:snapshot.profile.id, revision:snapshot.profile.revision};
+        metrics.combinedEntries++;
+        metrics.preparedLoadouts++;
+        audit(requestId, "arena:loadout");
+      }
       const reservedAt = performance.now();
       metrics.reservations++;
       client.roomId = seat.arenaId;
