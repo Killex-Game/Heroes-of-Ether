@@ -1630,6 +1630,761 @@
     }
   },
   "postReleaseValidation": {
+    "residentFoodBroadcastAndRendering": {
+      "clientRelease": {
+        "rollbackArchive": "backups/food-tiles-before-b018d944.gz",
+        "rollbackSha256": "800f8716a042bd10549457bccb22c2e46d76e415905925a9fb6a5befc14deb81",
+        "publish": {
+          "files": 4,
+          "samePid": true,
+          "open": true
+        },
+        "https": {
+          "public/arena/food-and-frame-renderer.js": "c4460d9cc01d4808fe4b56db0657dfa9bc5f3536e4ab4541a503586c16febf00",
+          "public/index.html": "3dc54f2dbb2e1e58953c1d26c86f57ca7d9c1b14cae1446a935a206164237d43",
+          "public/joker.html": "6808677270756830baac1caaf22b25809069bb4fe36c43334ad2a04d631827b8",
+          "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+          "public/assets/boosters/warheads/icons/64.webp": "31ff3e7d8803cd3eb6deee8e76cdbb616c64e24f2bea1ae9684b6c1d25edcabf",
+          "public/assets/boosters/warheads/icons/128.webp": "c53ec2aac4d1d0fa78632dab24c958f3b0180ff666e2c99f96c156e09952803d",
+          "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7",
+          "public/assets/boosters/warheads/icons/512.webp": "d67ac743728c2a9f3d1ef805e3d1b5d4fcddd8172c6b55b457e5e178898cb8e6"
+        },
+        "source": "b018d944b6eac120996d749a707a5d17077a7b70",
+        "serverSource": "dee54b04e8899a8c9bde6d961ca7081961a38b27",
+        "serverPid": 1693060,
+        "manifest": "f3151d4636bc7cae241ace832c42001bc14875dc4e9269bd00dc7645e60e7ffc"
+      },
+      "health": {
+        "query": "min(up)",
+        "values": {
+          "before": [
+            1796414886.564,
+            "1"
+          ],
+          "after": [
+            1796415156.149,
+            "1"
+          ]
+        }
+      },
+      "recordings": [
+        {
+          "chromium": {
+            "observedPackets": 360,
+            "stationaryUpdates": 188,
+            "orbVisits": 6771,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                7.799999982118607,
+                4.699999988079071,
+                4,
+                4.5
+              ],
+              "candidate": [
+                3.2000000178813934,
+                2.4000000059604645,
+                2,
+                1.4000000059604645
+              ]
+            },
+            "medianMsBefore": 4.6,
+            "medianMsAfter": 2.2
+          },
+          "firefox": {
+            "observedPackets": 360,
+            "stationaryUpdates": 188,
+            "orbVisits": 6771,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                150,
+                120,
+                113,
+                116
+              ],
+              "candidate": [
+                79,
+                97,
+                60,
+                74
+              ]
+            },
+            "medianMsBefore": 118.0,
+            "medianMsAfter": 76.5
+          },
+          "webkit": {
+            "observedPackets": 360,
+            "stationaryUpdates": 188,
+            "orbVisits": 6771,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                7,
+                4,
+                4,
+                4
+              ],
+              "candidate": [
+                5,
+                3,
+                2,
+                1
+              ]
+            },
+            "medianMsBefore": 4.0,
+            "medianMsAfter": 2.5
+          }
+        },
+        {
+          "chromium": {
+            "observedPackets": 360,
+            "stationaryUpdates": 205,
+            "orbVisits": 8470,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                7.0999999940395355,
+                5.100000023841858,
+                5.700000017881393,
+                6.899999976158142
+              ],
+              "candidate": [
+                3.9000000059604645,
+                2.699999988079071,
+                2.2999999821186066,
+                3.2000000178813934
+              ]
+            },
+            "medianMsBefore": 6.3,
+            "medianMsAfter": 2.95
+          },
+          "firefox": {
+            "observedPackets": 360,
+            "stationaryUpdates": 205,
+            "orbVisits": 8470,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                227,
+                230,
+                210,
+                208
+              ],
+              "candidate": [
+                131,
+                151,
+                129,
+                149
+              ]
+            },
+            "medianMsBefore": 218.5,
+            "medianMsAfter": 140.0
+          },
+          "webkit": {
+            "observedPackets": 360,
+            "stationaryUpdates": 205,
+            "orbVisits": 8470,
+            "pixelComparisons": 4,
+            "samples": {
+              "old": [
+                5,
+                6,
+                6,
+                5
+              ],
+              "candidate": [
+                2,
+                2,
+                2,
+                6
+              ]
+            },
+            "medianMsBefore": 5.5,
+            "medianMsAfter": 2.0
+          }
+        }
+      ],
+      "benchmark": "Three camera views per trace. Four interleaved timing samples per revision and engine. Time covers an entire sequence of stationary food updates, excluding initial sprite loading. Readback checks include nontransparent pixels.",
+      "serverCpu": {
+        "profiles": 3,
+        "totalSamplesWithStreamStack": 30049,
+        "self": [
+          [
+            "state-stream.js#buildFoodSection",
+            4294
+          ],
+          [
+            "#writev",
+            3975
+          ],
+          [
+            "state-stream.js#encodeFood",
+            1709
+          ],
+          [
+            "state-stream.js#playerDelta",
+            1704
+          ],
+          [
+            "visibility.js#visibleWords",
+            1629
+          ],
+          [
+            "state-stream.js#jsonField",
+            1242
+          ],
+          [
+            "state-stream.js#encodeFields",
+            948
+          ],
+          [
+            "state-stream.js#foodSection",
+            915
+          ],
+          [
+            "state-stream.js#flush",
+            887
+          ],
+          [
+            "state-stream.js#foodChanges",
+            721
+          ],
+          [
+            "state-stream.js#playersDelta",
+            690
+          ],
+          [
+            "state-stream.js#historyId",
+            688
+          ],
+          [
+            "state-stream.js#(inline)",
+            675
+          ],
+          [
+            "#(inline)",
+            653
+          ],
+          [
+            "state-stream.js#playerProjection",
+            597
+          ],
+          [
+            "state-stream.js#visibleRows",
+            544
+          ],
+          [
+            "visibility.js#select",
+            522
+          ],
+          [
+            "state-stream.js#sectionFor",
+            473
+          ],
+          [
+            "state-stream.js#encodeShared",
+            470
+          ],
+          [
+            "state-stream.js#encodeView",
+            443
+          ],
+          [
+            "arena-wire.js#motionDelta",
+            442
+          ],
+          [
+            "state-stream.js#entityDelta",
+            396
+          ],
+          [
+            "state-stream.js#sameFoodMetadata",
+            379
+          ],
+          [
+            "visibility.js#visibleIds",
+            346
+          ]
+        ],
+        "inclusive": [
+          [
+            "#(root)",
+            30049
+          ],
+          [
+            "state-stream.js#flush",
+            29673
+          ],
+          [
+            "timers#processTimers",
+            24232
+          ],
+          [
+            "child.cjs#(inline)",
+            24232
+          ],
+          [
+            "timers#listOnTimeout",
+            24232
+          ],
+          [
+            "state-stream.js#publish",
+            24232
+          ],
+          [
+            "room-fixture.cjs#tick",
+            24232
+          ],
+          [
+            "tick-clock.js#run",
+            23042
+          ],
+          [
+            "state-stream.js#sectionFor",
+            6586
+          ],
+          [
+            "state-stream.js#foodSection",
+            6470
+          ],
+          [
+            "writable#Writable.write",
+            5855
+          ],
+          [
+            "writable#_write",
+            5853
+          ],
+          [
+            "writable#writeOrBuffer",
+            5824
+          ],
+          [
+            "receiver.js#_write",
+            5820
+          ],
+          [
+            "receiver.js#startLoop",
+            5820
+          ],
+          [
+            "state-stream.js#acknowledge",
+            5817
+          ],
+          [
+            "readable#readableAddChunkPushByteMode",
+            5817
+          ],
+          [
+            "websocket.js#receiverOnMessage",
+            5817
+          ],
+          [
+            "websocket.js#socketOnData",
+            5817
+          ],
+          [
+            "readable#Readable.push",
+            5817
+          ],
+          [
+            "room-fixture.cjs#(inline)",
+            5817
+          ],
+          [
+            "stream_base_commons#onStreamRead",
+            5817
+          ],
+          [
+            "receiver.js#dataMessage",
+            5817
+          ],
+          [
+            "receiver.js#getData",
+            5817
+          ]
+        ],
+        "children": {
+          "state-stream.js#flush": [
+            [
+              "state-stream.js#sectionFor",
+              6586
+            ],
+            [
+              "state-stream.js#foodSection",
+              6470
+            ],
+            [
+              "room-fixture.cjs#send",
+              4867
+            ],
+            [
+              "state-stream.js#encodeShared",
+              4374
+            ],
+            [
+              "visibility.js#select",
+              3059
+            ],
+            [
+              "state-stream.js#playerDelta",
+              1161
+            ],
+            [
+              "state-stream.js#encodeView",
+              1094
+            ],
+            [
+              "self",
+              887
+            ],
+            [
+              "node:buffer#from",
+              568
+            ],
+            [
+              "node:buffer#concat",
+              194
+            ],
+            [
+              "state-stream.js#visibleEventPayload",
+              189
+            ],
+            [
+              "state-stream.js#eventPrefix",
+              93
+            ]
+          ],
+          "state-stream.js#encodeShared": [
+            [
+              "state-stream.js#encode",
+              3204
+            ],
+            [
+              "state-stream.js#playerProjection",
+              678
+            ],
+            [
+              "self",
+              470
+            ],
+            [
+              "state-stream.js#(inline)",
+              11
+            ],
+            [
+              "state-stream.js#encodeEntity",
+              10
+            ],
+            [
+              "state-stream.js#encodeFood",
+              1
+            ]
+          ],
+          "state-stream.js#playerProjection": [
+            [
+              "self",
+              597
+            ],
+            [
+              "arena-wire.js#packPlayer",
+              80
+            ],
+            [
+              "state-stream.js#encodedPlayer",
+              1
+            ]
+          ],
+          "state-stream.js#buildFoodSection": [
+            [
+              "self",
+              4294
+            ],
+            [
+              "state-stream.js#foodChanges",
+              757
+            ],
+            [
+              "node:buffer#toString",
+              241
+            ],
+            [
+              "arena-wire.js#packFoodMetadata",
+              112
+            ],
+            [
+              "arena-wire.js#writeSigned",
+              31
+            ],
+            [
+              "node:buffer#allocUnsafe",
+              7
+            ],
+            [
+              "arena-wire.js#foodCoordinateBase",
+              2
+            ]
+          ],
+          "state-stream.js#playerDelta": [
+            [
+              "state-stream.js#get fields",
+              1828
+            ],
+            [
+              "self",
+              1704
+            ],
+            [
+              "arena-wire.js#formationDelta",
+              965
+            ],
+            [
+              "state-stream.js#set",
+              290
+            ],
+            [
+              "state-stream.js#(inline)",
+              238
+            ],
+            [
+              "state-stream.js#get",
+              119
+            ],
+            [
+              "state-stream.js#add",
+              105
+            ],
+            [
+              "arena-wire.js#packEffects",
+              60
+            ],
+            [
+              "arena-wire.js#effectTimerDelta",
+              54
+            ],
+            [
+              "state-stream.js#fieldPrefix",
+              2
+            ],
+            [
+              "arena-wire.js#motionDelta",
+              1
+            ]
+          ]
+        }
+      },
+      "peerWireParity": {
+        "protocols": 19,
+        "frames": 13680,
+        "packets": 8094,
+        "bytes": 12141374,
+        "resets": 304,
+        "hashes": [
+          "a1ca5b5c32dec4c7ba59c3c4a10cb797fbd81592c30d6f60fd89a54b0b0f043a",
+          "a1ca5b5c32dec4c7ba59c3c4a10cb797fbd81592c30d6f60fd89a54b0b0f043a"
+        ]
+      },
+      "serverReplay": [
+        {
+          "trace": 1,
+          "mode": "worker",
+          "deliveries": 4084,
+          "bytes": 22995980,
+          "digest": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+          "medianEncodeMs": {
+            "control": 1039.091,
+            "candidate": 1031.753
+          }
+        },
+        {
+          "trace": 1,
+          "mode": "main",
+          "deliveries": 4084,
+          "bytes": 22995980,
+          "digest": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+          "medianEncodeMs": {
+            "control": 1157.531,
+            "candidate": 1267.756
+          }
+        },
+        {
+          "trace": 2,
+          "mode": "worker",
+          "deliveries": 4084,
+          "bytes": 25388126,
+          "digest": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+          "medianEncodeMs": {
+            "control": 1309.531,
+            "candidate": 1048.732
+          }
+        },
+        {
+          "trace": 2,
+          "mode": "main",
+          "deliveries": 4084,
+          "bytes": 25388126,
+          "digest": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+          "medianEncodeMs": {
+            "control": 1202.403,
+            "candidate": 1165.113
+          }
+        }
+      ],
+      "residentRuns": [
+        {
+          "label": "direct-a",
+          "processes": 3,
+          "seconds": 60,
+          "minimumClientHz": 16.427,
+          "minimumRoomHz": 16.436,
+          "worstRoomBroadcastP95Ms": 59.421,
+          "worstRoomPhysicsP95Ms": 24.966,
+          "roomPauses": 0,
+          "writerAckP95Ms": 119.226,
+          "writerQueueP95Ms": 99.263,
+          "writerPeakMiB": 349.844,
+          "peakRoomProcessMiB": [
+            275.195,
+            281.566,
+            329.801
+          ],
+          "completedCasts": 802,
+          "rejectedCasts": 353,
+          "lobbyActions": 360,
+          "persistedRoomSequences": 2829,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0,
+          "receivedPayloadMbps": 110.024,
+          "wholeRoomsMeanPartCount": [
+            544.949,
+            538.273,
+            540.109
+          ],
+          "castAckP95Ms": 644.667
+        },
+        {
+          "label": "runs-a",
+          "processes": 3,
+          "seconds": 60,
+          "minimumClientHz": 15.597,
+          "minimumRoomHz": 15.659,
+          "worstRoomBroadcastP95Ms": 64.671,
+          "worstRoomPhysicsP95Ms": 27.643,
+          "roomPauses": 0,
+          "writerAckP95Ms": 183.533,
+          "writerQueueP95Ms": 170.503,
+          "writerPeakMiB": 388.129,
+          "peakRoomProcessMiB": [
+            273.891,
+            275.852,
+            271.562
+          ],
+          "completedCasts": 780,
+          "rejectedCasts": 358,
+          "lobbyActions": 360,
+          "persistedRoomSequences": 2742,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0,
+          "receivedPayloadMbps": 105.611,
+          "wholeRoomsMeanPartCount": [
+            539.741,
+            509.732,
+            484.411
+          ],
+          "castAckP95Ms": 1020.823
+        },
+        {
+          "label": "runs-b",
+          "processes": 3,
+          "seconds": 60,
+          "minimumClientHz": 17.174,
+          "minimumRoomHz": 17.182,
+          "worstRoomBroadcastP95Ms": 55.426,
+          "worstRoomPhysicsP95Ms": 22.901,
+          "roomPauses": 0,
+          "writerAckP95Ms": 98.936,
+          "writerQueueP95Ms": 83.206,
+          "writerPeakMiB": 354.406,
+          "peakRoomProcessMiB": [
+            274.609,
+            376.945,
+            285.246
+          ],
+          "completedCasts": 788,
+          "rejectedCasts": 353,
+          "lobbyActions": 360,
+          "persistedRoomSequences": 2994,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0,
+          "receivedPayloadMbps": 112.291,
+          "wholeRoomsMeanPartCount": [
+            535.627,
+            514.477,
+            495.987
+          ],
+          "castAckP95Ms": 463.176
+        },
+        {
+          "label": "direct-b",
+          "processes": 3,
+          "seconds": 60,
+          "minimumClientHz": 16.649,
+          "minimumRoomHz": 16.668,
+          "worstRoomBroadcastP95Ms": 60.735,
+          "worstRoomPhysicsP95Ms": 23.533,
+          "roomPauses": 0,
+          "writerAckP95Ms": 213.031,
+          "writerQueueP95Ms": 185.256,
+          "writerPeakMiB": 380.133,
+          "peakRoomProcessMiB": [
+            274.273,
+            276.547,
+            275.832
+          ],
+          "completedCasts": 779,
+          "rejectedCasts": 354,
+          "lobbyActions": 358,
+          "persistedRoomSequences": 2859,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0,
+          "receivedPayloadMbps": 108.78,
+          "wholeRoomsMeanPartCount": [
+            517.633,
+            513.176,
+            539.45
+          ],
+          "castAckP95Ms": 893.972
+        }
+      ],
+      "conditions": "Three room processes, one load client process per room, 3 x 35 ordinary-arena clients and 30 lobby clients on one Windows workstation; v19 decoded by the real client decoder, synthetic persistent writer, no PostgreSQL or bosses in the 60 s load runs. Received rate is application payload on loopback; excludes transport headers and compression.",
+      "benchesPublished": false,
+      "checks": {
+        "tests": 64,
+        "liveHudBrowsers": [
+          "chromium",
+          "firefox",
+          "webkit"
+        ],
+        "fractionalZoom": [
+          0.37,
+          0.73,
+          1,
+          1.25,
+          1.91
+        ],
+        "winterViewWidths": [
+          390,
+          1440
+        ],
+        "nextBattleScenarios": 7
+      },
+      "next": "Следующий шаг - измерить отдельно подбор изменённых полей игроков и рассылку частей после деления. Взять те же две записи и три комнаты с полным декодированием, сравнить время работы, трафик, порядок событий и корректность возвращения в камеру. Для проверки пропускной способности разделить процессы комнат и генераторы нагрузки между машинами."
+    },
     "ordinaryFormationAndRoomProcesses": {
       "decision": "research only, no game runtime or VPS deployment",
       "mixedFixture": "60 ordinary, 60 Joker, 15 lobby, 2-minute ABBA, Windows, separate 3-core server and client masks, synthetic journal",
