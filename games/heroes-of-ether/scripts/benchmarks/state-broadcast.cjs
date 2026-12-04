@@ -1,5 +1,5 @@
 /* Deterministic presentation-only replay. No listeners, profiles or game data.
- * Optional BASELINE_STREAM points at a saved state-stream.js for byte comparison.
+ * BASELINE_STREAM, BASELINE_WIRE and BASELINE_VISIBILITY can select saved implementations.
  * Hashing is outside the timed region; no browser rendering or socket I/O here. */
 "use strict";
 const fs = require("node:fs"), path = require("node:path"), Module = require("node:module");
@@ -17,12 +17,17 @@ for (const selected of [protocol, baselineProtocol]) {
 const compareDecoded = baselineProtocol !== protocol;
 let baseline = current;
 let BaselineFoodEncoder = RoomFoodEncoder;
-if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY) {
+if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY || process.env.BASELINE_WIRE) {
   const mod = new Module(filename, module);
   mod.filename = filename; mod.paths = Module._nodeModulePaths(path.dirname(filename));
   const originalRequire = mod.require.bind(mod);
-  if (process.env.BASELINE_VISIBILITY) mod.require = id => id === "./visibility"
-    ? require(path.resolve(process.env.BASELINE_VISIBILITY)) : originalRequire(id);
+  mod.require = id => {
+    if (id === "./visibility" && process.env.BASELINE_VISIBILITY)
+      return require(path.resolve(process.env.BASELINE_VISIBILITY));
+    if (id === "../../../public/shared/arena-wire" && process.env.BASELINE_WIRE)
+      return require(path.resolve(process.env.BASELINE_WIRE));
+    return originalRequire(id);
+  };
   mod._compile(fs.readFileSync(process.env.BASELINE_STREAM || filename, "utf8"), filename);
   baseline = mod.exports.ArenaStateStream;
   BaselineFoodEncoder = mod.exports.RoomFoodEncoder || RoomFoodEncoder;
@@ -70,6 +75,7 @@ function scene(tick, room, staticFood) {
 function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol) {
   if (trace && frameCount > trace.frames.length) throw Error("Trace is shorter than replay/warmup");
   const hash=createHash("sha256"), durations=[], times=[];
+  const delivery = Buffer.allocUnsafe(16);
   const groups=Array.from({length:rooms},(_,room)=>{
     const foodEncoder = process.env.REPLAY_MAIN_THREAD === "1" ? null : new FoodEncoder();
     return {
@@ -104,13 +110,22 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, s
       p.stream.publish(states[r]);
     }
     durations.push(performance.now()-at);
-    for(const g of groups) for(const p of g.peers) for(const packet of p.packets.splice(0)) {
+    for(const [roomIndex,g] of groups.entries()) for(const [peerIndex,p] of g.peers.entries()) for(const packet of p.packets.splice(0)) {
+      let payload = packet;
       if (compareDecoded) {
         const start = performance.now();
         const decoded = p.decoder.decode(JSON.parse(packet));
         decodeMs += performance.now() - start;
-        hash.update(JSON.stringify(decoded));
-      } else hash.update(packet);
+        payload = JSON.stringify(decoded);
+      }
+      // Delivery is part of the result. The same bytes routed to another
+      // camera, delayed a tick or divided into other messages must differ.
+      delivery.writeUInt32LE(tick, 0);
+      delivery.writeUInt32LE(roomIndex, 4);
+      delivery.writeUInt32LE(peerIndex, 8);
+      delivery.writeUInt32LE(Buffer.byteLength(payload), 12);
+      hash.update(delivery);
+      hash.update(payload);
       bytes+=Buffer.byteLength(packet);packets++;
     }
   }
@@ -127,4 +142,4 @@ run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol); run(current,
 const results = [...order].map(variant => variant === "B"
   ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol) : run(current,"after"));
 if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
-console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",results}));
+console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest:"delivery-v1",results}));

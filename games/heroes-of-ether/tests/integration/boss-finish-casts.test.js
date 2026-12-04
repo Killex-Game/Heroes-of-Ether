@@ -67,6 +67,8 @@ test("a staged winter cast stays unpaid across settlement and journal recovery",
   const event = new JokerEvent(store, { data: { runs: [run], revision: 0 } }, () => now, { ...winter, key: "winter" });
   const queue = new ArenaBoosterQueue(store);
   event.actions = queue;
+  const timing = require("../../scripts/benchmarks/boss-cast-timing.cjs").install(JokerEvent, ArenaBoosterQueue);
+  t.after(() => timing.close());
   const stage = store.journal.stage.bind(store.journal);
   let allowStage, enteredStage;
   const gate = new Promise(resolve => { allowStage = resolve; });
@@ -96,6 +98,9 @@ test("a staged winter cast stays unpaid across settlement and journal recovery",
   assert(messages.find(r => r.used === cmd.requestId)?.error);
   assert(messages.at(-1).finished);
   assert.equal(room.pendingCastReplies.size, 0);
+  const timings = timing.sample();
+  assert.equal(timings["winter.failed"].total.count, 1);
+  assert.equal(timings["winter.finished"], undefined);
   await store.close();
   closed = true;
   const recovered = new ProfileStore(config);
