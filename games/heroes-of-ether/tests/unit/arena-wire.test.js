@@ -95,6 +95,64 @@ test("Projectile and hazard deltas retain exact geometry, metadata, order and ol
   assert.deepEqual(stalled.packets.at(-1).projectiles, []);
 });
 
+test("entity spans preserve ordering on births, removals, movement and reconnection", () => {
+  const old = client(wire.GROUPED_MOTION_PROTOCOL), next = client(wire.ENTITY_ORDER_PROTOCOL);
+  const rows = Array.from({length: 9}, (_, i) => ({id: "long-entity-identifier-" + i, x: i, y: 0}));
+  const reordered = [rows[5], rows[6], {...rows[1], x: 1.375}, {id: "birth", x: 8, y: 0}, rows[7], rows[8]];
+  function publish(peer, tick, values) {
+    peer.stream.publish({...state(tick, []), projectiles: values, hazards: [...values].reverse()});
+    peer.stream.acknowledge(peer.stream.sequence);
+    assert.deepEqual(peer.packets.at(-1).projectiles, values);
+    assert.deepEqual(peer.packets.at(-1).hazards, [...values].reverse());
+    return JSON.parse(peer.buffers.at(-1));
+  }
+  for (const peer of [old, next]) publish(peer, 1, rows);
+  assert(publish(old, 2, reordered).projectilesDelta.ids);
+  const packet = publish(next, 2, reordered);
+  assert(packet.projectilesDelta.spans);
+  assert(packet.projectilesDelta.moves);
+  assert(packet.hazardsDelta.spans);
+  publish(client(wire.ENTITY_ORDER_PROTOCOL), 2, reordered);
+  for (const peer of [old, next]) publish(peer, 3, rows.slice(1, 3));
+  for (const invalid of [[0, 3], [0, 1, 0, 1], [0, 2, 1, 1], [1, 1], [0, 1, 1]]) {
+    assert.throws(() => next.decoder.entities("projectiles", {removed: [], upsert: [], spans: invalid}));
+  }
+});
+
+test("projectile area references use the reordered view and preserve complete fields on fallback", () => {
+  const old = client(wire.ENTITY_ORDER_PROTOCOL), modern = client(wire.PROJECTILE_AREA_PROTOCOL);
+  const rows = Array.from({ length: 5 }, (_, i) => ({
+    id: "vortex-part-" + i, boosterId: "vortex", areaRadius: 10, x: i + 10, y: 30, power: 1,
+  }));
+  const changing = [
+    { ...rows[4], areaRadius: 14.25, x: Math.PI, y: Math.E },
+    { ...rows[2], id: "new-vortex", areaRadius: 5 },
+    { ...rows[0], areaRadius: 10.000000000001 },
+    { ...rows[1], areaRadius: 15, x: 20 },
+    { ...rows[3], areaRadius: 16, power: 2 },
+  ];
+  const publish = (peer, snapshot) => {
+    peer.stream.publish(snapshot);
+    peer.stream.acknowledge(peer.stream.sequence);
+    assert.deepEqual(peer.packets.at(-1).projectiles, snapshot.projectiles);
+    return JSON.parse(peer.buffers.at(-1)).projectilesDelta;
+  };
+  const first = { ...state(1, []), projectiles: rows }, next = { ...state(2, []), projectiles: changing };
+  for (const peer of [old, modern]) assert.equal(publish(peer, first).areas, undefined);
+  assert.equal(publish(old, next).areas, undefined);
+  const delta = publish(modern, next);
+  assert(delta.spans);
+  assert.deepEqual(delta.areas, [[0, 14.25, Math.PI, Math.E], [2, 10.000000000001]]);
+  assert.deepEqual(delta.upsert.map(r => r.id), ["new-vortex", rows[1].id, rows[3].id]);
+  assert.deepEqual(modern.packets[0].projectiles, rows);
+  assert.equal(publish(client(wire.PROJECTILE_AREA_PROTOCOL), next).areas, undefined);
+  const { power, ...withoutPower } = changing[2];
+  const last = { ...state(3, []), projectiles: [{ ...withoutPower, areaRadius: 20, label: "left" }] };
+  assert.deepEqual(publish(modern, last).upsert[0].unset, ["power"]);
+  for (const areas of [[[1, 2]], [[0, 2, 3]], [[0, Infinity]], [[0, 2, 3, NaN]]])
+    assert.throws(() => modern.decoder.entities("projectiles", { removed: [], upsert: [], areas }));
+});
+
 test("Stationary mine/web/stone and hazards are sent once, then removed on leaving the viewport", () => {
   const c = client();
   const frame = {
@@ -146,6 +204,65 @@ const state = (tick, players, ether = []) => ({
   events: [],
   audioEvents: [],
   visualEvents: [],
+});
+
+test("sparse frames preserve cached shots, hazards, food and reliable presentation changes across a stall", () => {
+  const before = client(wire.PROJECTILE_AREA_PROTOCOL);
+  const after = client(wire.SPARSE_FRAME_PROTOCOL);
+  const food = [{ id: "e1", x: 20, y: 30, value: 2 }];
+  const shot = { id: "shot", x: 12, y: 30, radius: 5 };
+  const thorn = { id: "thorn", x: 10, y: 15, radius: 3 };
+  const hero = { id: "hero", x: 10, y: 20, mass: 50, radius: 30 };
+  for (let tick = 1; tick <= 12; tick++) {
+    const frame = state(tick, [hero], tick < 8 ? food : []);
+    frame.projectiles = tick < 6 ? [shot] : [];
+    frame.hazards = tick < 10 ? [thorn] : [];
+    if (tick === 3) frame.audioEvents = [{ type: "split", id: "audio", playerId: "hero" }];
+    for (const peer of [before, after]) {
+      peer.ws.bufferedAmount = tick === 3 ? 100000 : 0;
+      peer.stream.publish(frame);
+      peer.stream.acknowledge(peer.stream.sequence);
+    }
+    assert.deepEqual(after.packets.at(-1), before.packets.at(-1));
+    if (tick === 2) {
+      const packet = JSON.parse(after.buffers.at(-1));
+      for (const key of ["projectilesDelta", "hazardsDelta", "foodDelta", "visualEvents", "events", "audioEvents"])
+        assert(!Object.hasOwn(packet, key), key);
+      assert.equal(packet.q, 2);
+    }
+  }
+  assert(after.packets.some(p => p.audioEvents.some(e => e.id === "audio")));
+  assert(after.buffers.reduce((n, b) => n + b.length, 0) < before.buffers.reduce((n, b) => n + b.length, 0));
+});
+
+test("room headers follow the last delivered frame, including changed and removed map fields", () => {
+  const legacy = client(wire.SPARSE_FRAME_PROTOCOL), modern = client(wire.ROOM_HEADER_PROTOCOL);
+  const late = client(wire.ROOM_HEADER_PROTOCOL);
+  const meta = { serverVersion: "0.6.0", backgroundId: "snow", world: { width: 4800, height: 3200 } };
+  const headers = [meta, meta, { ...meta, backgroundId: "night" }, meta, { ...meta, world: { width: 6200, height: 4200 } },
+    { world: { width: 6200, height: 4200, layers: [1, 2] }, backgroundId: null }, {}];
+  for (const [i, header] of headers.entries()) {
+    const frame = { ...state(i + 1, []), ...header, extension: { i } };
+    for (const peer of [legacy, modern]) {
+      peer.ws.bufferedAmount = i === 2 ? 100000 : 0;
+      peer.stream.publish(frame);
+      peer.stream.acknowledge(peer.stream.sequence);
+    }
+    assert.deepEqual(modern.packets.at(-1), legacy.packets.at(-1));
+    const raw = JSON.parse(modern.buffers.at(-1));
+    if (i === 1 || i === 3) assert.equal(raw.h, 0);
+    if (i === 3) {
+      late.stream.publish(frame);
+      assert.equal(late.packets[0].backgroundId, "snow");
+      assert.deepEqual(late.packets[0].world, meta.world);
+      assert.notEqual(JSON.parse(late.buffers[0]).h, 0);
+    }
+    if (i === 4) assert.equal(raw.h.w, 6200);
+  }
+  assert.deepEqual(modern.packets[0].world, meta.world);
+  assert(!Object.hasOwn(modern.packets.at(-1), "world"));
+  assert.throws(() => new wire.Decoder().decode({ q: 2, h: 0, c: 0 }), /Missing arena header/);
+  assert.throws(() => modern.decoder.decode({ q: 2, h: 0, c: 0, stateReset: true }), /Missing arena header/);
 });
 
 test("gift avatar extensions switch and expire through v8 and v10 deltas without changing equipped skin", () => {

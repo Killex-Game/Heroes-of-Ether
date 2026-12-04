@@ -11,6 +11,15 @@
   // Opt-in until the isolated load and compatibility gates are complete.
   const SCHEMA_PROTOCOL = platform.stateProtocol(9);
   const PLAYER_SCHEMA_PROTOCOL = platform.stateProtocol(10);
+  const FOOD_MOTION_PROTOCOL = platform.stateProtocol(11);
+  const PLAYER_REF_PROTOCOL = platform.stateProtocol(12);
+  const EFFECT_TIMER_PROTOCOL = platform.stateProtocol(13);
+  const GROUPED_MOTION_PROTOCOL = platform.stateProtocol(14);
+  const ENTITY_ORDER_PROTOCOL = platform.stateProtocol(15);
+  const PROJECTILE_AREA_PROTOCOL = platform.stateProtocol(16);
+  const SPARSE_FRAME_PROTOCOL = platform.stateProtocol(17);
+  const ROOM_HEADER_PROTOCOL = platform.stateProtocol(18);
+  const LIFE_PROFILE_PROTOCOL = "arena-life-profile-v1";
   const PRIVATE_STATE_PROTOCOL = platform.stateProtocol(7);
   const HUD_PROTOCOL = platform.stateProtocol(6);
   const MOTION_PROTOCOL = platform.stateProtocol(5);
@@ -27,13 +36,36 @@
     "meat", "donut", "candy", "fire", "fire_sword", "harpoon", "glove", "knuckles",
     "rocket", "warheads", "hook", "axe", "mine", "sponge", "ice_cream", "easter_egg", "awl"]);
   const effectCodes = new Map(effectIds.map((id, i) => [id, i]));
+  function isTimedEffect(row) {
+    return row && !Array.isArray(row) && typeof row.id === "string" && Number.isFinite(row.remainingMs) &&
+      Object.keys(row).length === 2 && Object.hasOwn(row, "id") && Object.hasOwn(row, "remainingMs");
+  }
+  // Only use one elapsed time when it reconstructs every timer exactly.
+  function effectTimerDelta(current, previous) {
+    if (!Array.isArray(current) || !Array.isArray(previous) || !current.length || current.length !== previous.length) return;
+    let elapsed;
+    for (let i = 0; i < current.length; i++) {
+      const next = current[i], prior = previous[i];
+      if (!isTimedEffect(next) || !isTimedEffect(prior) || next.id !== prior.id) return;
+      if (i === 0) elapsed = prior.remainingMs - next.remainingMs;
+      if (!Number.isFinite(elapsed) || prior.remainingMs - elapsed !== next.remainingMs) return;
+    }
+    return elapsed;
+  }
   function packEffects(rows) {
     if (!Array.isArray(rows) || rows.some(Array.isArray)) return [0, rows];
     return [1, rows.map(row => row && !Array.isArray(row) && Object.keys(row).length === 2 &&
       typeof row.id === "string" && Number.isFinite(row.remainingMs)
       ? [effectCodes.get(row.id) ?? row.id, row.remainingMs] : row)];
   }
-  function unpackEffects(value) {
+  function unpackEffects(value, previous) {
+    if (Number.isFinite(value)) {
+      if (!Array.isArray(previous) || !previous.length) throw Error("Missing effect timer baseline");
+      return previous.map(row => {
+        if (!isTimedEffect(row) || !Number.isFinite(row.remainingMs - value)) throw Error("Invalid effect timer baseline");
+        return { id: row.id, remainingMs: row.remainingMs - value };
+      });
+    }
     if (!Array.isArray(value) || value.length !== 2 || ![0, 1].includes(value[0])) throw Error("Invalid effect schema");
     if (value[0] === 0) return value[1];
     const rows = value[1];
@@ -46,9 +78,15 @@
       return { id, remainingMs: row[1] };
     });
   }
-  function unpackPlayerChange(row) {
+  function resolvePlayerId(value, previousIds) {
+    if (typeof value !== "number") return value;
+    if (!Number.isSafeInteger(value) || value < 0 || !previousIds || value >= previousIds.length)
+      throw Error("Invalid player reference");
+    return previousIds[value];
+  }
+  function unpackPlayerChange(row, previousIds, previousPlayers, decodeEffects = true) {
     if (!Array.isArray(row)) return row;
-    const [id, mask] = row;
+    const id = resolvePlayerId(row[0], previousIds), mask = row[1];
     if (typeof id !== "string" || !Number.isInteger(mask) || mask < 0 || mask >= 2 ** playerKeys.length)
       throw Error("Invalid player schema");
     let cursor = 2;
@@ -56,12 +94,17 @@
     for (let i = 0; i < playerKeys.length; i++) if (mask & (1 << i)) {
       if (cursor >= row.length) throw Error("Incomplete player schema");
       const key = playerKeys[i], value = row[cursor++];
-      fields[key] = key === "effects" || key === "instantEffects" ? unpackEffects(value) : value;
+      fields[key] = decodeEffects && (key === "effects" || key === "instantEffects")
+        ? unpackEffects(value, typeof value === "number" ? previousPlayers?.get(id)?.[key] : undefined) : value;
     }
     const extra = cursor < row.length ? row[cursor++] : null;
     if (cursor !== row.length || extra !== null && (typeof extra !== "object" || Array.isArray(extra) ||
       Object.keys(extra).some(key => key === "id" || playerKeys.includes(key)))) throw Error("Invalid player extensions");
     return { ...extra, id, ...fields };
+  }
+  // Movement-only consumers and wire diagnostics need no effect history.
+  function playerWireFields(row, previousIds) {
+    return unpackPlayerChange(row, previousIds, null, false);
   }
   const foodKeys = ["value", "radius", "color", "artValue", "ejected", "birth"];
   function packFoodMetadata(meta) {
@@ -171,9 +214,87 @@
     for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
     return bytes;
   }
-  function motionDelta(next, previous, ignoreBirth = false) {
+  // Food positions on the wire already have one decimal place. A position
+  // outside the compact range is an absolute origin for the next movement.
+  function foodCoordinateBase(position) {
+    const scaled = Math.round(position * 10);
+    return scaled >= 0 && scaled <= 65535 ? scaled : 0;
+  }
+  function writeSigned(buffer, offset, value) {
+    let bits = value < 0 ? -2 * value - 1 : 2 * value;
+    while (bits >= 128) {
+      buffer[offset++] = (bits % 128) + 128;
+      bits = Math.floor(bits / 128);
+    }
+    buffer[offset++] = bits;
+    return offset;
+  }
+  function readFoodMotion(data, food, upsert) {
+    const bytes = base64Bytes(data);
+    let offset = 0, numericId = 0;
+    function readSigned() {
+      let value = 0;
+      for (let factor = 1; factor <= 128 ** 4 && offset < bytes.length; factor *= 128) {
+        const byte = bytes[offset++];
+        value += (byte & 127) * factor;
+        if (byte < 128) return value % 2 ? -(value + 1) / 2 : value / 2;
+      }
+      throw Error("Invalid food movement");
+    }
+    while (offset < bytes.length) {
+      numericId += readSigned();
+      if (numericId < 0 || numericId > 0xffffffff) throw Error("Invalid food ID");
+      const id = "e" + numericId.toString(36), old = food.get(id);
+      if (!old) throw Error("Missing food baseline");
+      const x = foodCoordinateBase(old.x) + readSigned(), y = foodCoordinateBase(old.y) + readSigned();
+      if (x < 0 || x > 65535 || y < 0 || y > 65535) throw Error("Invalid food position");
+      const moved = { ...old, x: x / 10, y: y / 10 };
+      food.set(id, moved);
+      upsert.push(moved);
+    }
+  }
+  // The ordinary motion record stores one field mask and one merge countdown
+  // per part. Split formations often repeat both, even when positions differ.
+  function groupMotion(bytes, used, layout, commonMask, timerOffset, timerLength) {
+    const count = layout.length / 3;
+    let start = 0, exceptions = 0, timerCount = 0;
+    for (let i = 0; i < layout.length; i += 3) {
+      if (bytes[start] !== commonMask) exceptions++;
+      if (layout[i + 2]) timerCount++;
+      start += layout[i];
+    }
+    const bitBytes = exceptions ? Math.ceil(count / 8) : 0;
+    const shareTimer = timerCount > 1 && timerLength > 0;
+    const length = used - count + 1 + bitBytes + exceptions - (shareTimer ? (timerCount - 1) * timerLength : 0);
+    if (1 + 4 * Math.ceil(length / 3) >= 4 * Math.ceil(used / 3)) return;
+    const output = Buffer.allocUnsafe(length);
+    output[0] = commonMask | (shareTimer ? 128 : 0);
+    output.fill(0, 1, 1 + bitBytes);
+    let offset = 1 + bitBytes;
+    if (shareTimer) offset += bytes.copy(output, offset, timerOffset, timerOffset + timerLength);
+    start = 0;
+    for (let i = 0; i < count; i++) {
+      const at = i * 3, end = start + layout[at], mask = bytes[start++];
+      if (mask !== commonMask) {
+        output[1 + (i >>> 3)] |= 1 << (i & 7);
+        output[offset++] = mask;
+      }
+      if (shareTimer && layout[at + 2]) {
+        const timer = start - 1 + layout[at + 1];
+        offset += bytes.copy(output, offset, start, timer);
+        start = timer + timerLength;
+      }
+      offset += bytes.copy(output, offset, start, end);
+      start = end;
+    }
+    return (exceptions ? "!" : "~") + output.toString("base64");
+  }
+  function motionDelta(next, previous, ignoreBirth = false, group = false) {
     if (!previous || previous.length !== next.length) return;
     const bytes = Buffer.allocUnsafe(next.length * 40);
+    // Per part: record length, timer offset in record, timer length in bytes.
+    const layout = group && next.length >= 2 ? new Uint8Array(next.length * 3) : null;
+    let commonMask = 0, votes = 0, timerDelta, timerOffset, timerLength = 0;
     let offset = 0, changed = false;
     for (let i = 0; i < next.length; i++) {
       const row = next[i], old = previous[i];
@@ -193,23 +314,39 @@
         const units = fieldUnits[k], scaled = Math.round(value * units);
         const delta = scaled - Math.round(baseline * units);
         if (scaled / units !== value || Math.abs(delta) > 0x3fffffff) return;
+        const fieldStart = offset;
         let bits = delta < 0 ? -2 * delta - 1 : 2 * delta;
         while (bits >= 128) {
           bytes[offset++] = (bits & 127) | 128;
           bits >>>= 7;
         }
         bytes[offset++] = bits;
+        if (layout && k === 5) {
+          layout[i * 3 + 1] = fieldStart - maskAt;
+          layout[i * 3 + 2] = offset - fieldStart;
+          if (timerDelta === undefined) {
+            timerDelta = delta;
+            timerOffset = fieldStart;
+            timerLength = offset - fieldStart;
+          } else if (timerDelta !== delta) timerLength = 0;
+        }
       }
       bytes[maskAt] = mask;
+      if (layout) {
+        layout[i * 3] = offset - maskAt;
+        if (!votes) commonMask = mask;
+        votes += mask === commonMask ? 1 : -1;
+      }
       if (mask) changed = true;
     }
-    return changed ? bytes.toString("base64", 0, offset) : "";
+    if (!changed) return "";
+    return (layout && groupMotion(bytes, offset, layout, commonMask, timerOffset, timerLength)) || bytes.toString("base64", 0, offset);
   }
   // Splits, absorption and expiry of birth metadata must not force every
   // surviving part back to a full JSON baseline. Indices refer only to this
   // receiver's preceding formation, never to a room-global history.
-  function formationDelta(next, previous) {
-    const moving = motionDelta(next, previous);
+  function formationDelta(next, previous, group = false) {
+    const moving = motionDelta(next, previous, false, group);
     if (moving !== undefined) return moving;
     const prior = new Map((previous || []).map((row, index) => [row[0], { row, index }]));
     const order = [], aligned = [], births = [];
@@ -223,7 +360,7 @@
       const birth = row[8] ?? null, old = entry?.row[8] ?? null;
       if (birth !== old && JSON.stringify(birth) !== JSON.stringify(old)) births.push([i, birth]);
     }
-    const data = motionDelta(next, aligned, true);
+    const data = motionDelta(next, aligned, true, group);
     if (data === undefined) return;
     return { ...(reordered ? { order } : {}), data, ...(births.length ? { births } : {}) };
   }
@@ -240,11 +377,26 @@
     return parts;
   }
   function readMotion(data, previous) {
-    const bytes = base64Bytes(data);
+    const grouped = data[0] === "~" || data[0] === "!";
+    const bytes = base64Bytes(grouped ? data.slice(1) : data);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     let offset = 0;
-    return previous.map((old) => {
-      const mask = bytes[offset++];
+    function signed() {
+      let bits = 0;
+      for (let shift = 0; shift <= 28 && offset < bytes.length; shift += 7) {
+        const byte = bytes[offset++];
+        bits |= (byte & 127) << shift;
+        if (byte < 128) return (bits >>> 1) ^ -(bits & 1);
+      }
+      throw Error("Invalid part movement");
+    }
+    const mixed = data[0] === "!", header = grouped ? bytes[offset++] : 0;
+    if (mixed) offset += Math.ceil(previous.length / 8);
+    const mergeDelta = header & 128 ? signed() : undefined;
+    const result = previous.map((old, i) => {
+      const explicit = !grouped || (mixed && (bytes[1 + (i >>> 3)] & (1 << (i & 7))));
+      const mask = explicit ? bytes[offset++] : header & 127;
+      if (mask === undefined || mask > 127) throw Error("Invalid part mask");
       if (!mask) return old;
       const part = { ...old };
       for (let k = 0; k < fieldUnits.length; k++) {
@@ -255,18 +407,37 @@
           offset += 8;
           continue;
         }
-        let bits = 0, shift = 0, byte;
-        do {
-          byte = bytes[offset++];
-          bits |= (byte & 127) << shift;
-          shift += 7;
-        } while (byte & 128);
-        const delta = (bits >>> 1) ^ -(bits & 1);
+        const delta = k === 5 && mergeDelta !== undefined ? mergeDelta : signed();
         part[key] = (Math.round(old[key] * fieldUnits[k]) + delta) / fieldUnits[k];
       }
       return part;
     });
+    if (offset !== bytes.length) throw Error("Invalid part movement length");
+    return result;
   }
+  function reorderEntities(items, spans) {
+    const original = [...items.values()], ordered = new Map();
+    if (!Array.isArray(spans) || spans.length % 2 || spans.length > original.length * 2)
+      throw Error("Invalid entity order");
+    let remaining = original.length;
+    for (let i = 0; i < spans.length; i += 2) {
+      const start = spans[i], count = spans[i + 1];
+      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(count) || start < 0 ||
+          count < 1 || count > original.length - start || count > remaining)
+        throw Error("Invalid entity span");
+      remaining -= count;
+      for (let j = start; j < start + count; j++) {
+        const row = original[j];
+        ordered.set(row.id, row);
+      }
+    }
+    // At most original.length positions were read. Full size proves that each
+    // original ID occurred exactly once, including across overlapping spans.
+    if (ordered.size !== original.length) throw Error("Incomplete entity order");
+    return ordered;
+  }
+  const noChanges = Object.freeze([]);
+  const emptyDelta = Object.freeze({ removed: noChanges, upsert: noChanges });
   class Decoder {
     constructor() {
       this.players = new Map();
@@ -285,8 +456,24 @@
         items.set(change.id, value);
       }
       // Preserve snapshot/render order when shots are added before held swords.
-      if (delta.ids) this[kind] = new Map(delta.ids.map((id) => [id, items.get(id)]));
+      if (delta.spans) this[kind] = reorderEntities(items, delta.spans);
+      else if (delta.ids) this[kind] = new Map(delta.ids.map((id) => [id, items.get(id)]));
       const ordered = [...this[kind].values()];
+      if (delta.areas) {
+        let last = -1;
+        for (const area of delta.areas) {
+          const [index, radius, x, y] = area;
+          if (!Number.isSafeInteger(index) || index <= last || index >= ordered.length ||
+              !Number.isFinite(radius) || !(area.length === 2 ||
+              (area.length === 4 && Number.isFinite(x) && Number.isFinite(y))))
+            throw Error("Invalid projectile area");
+          const updated = { ...ordered[index], areaRadius: radius };
+          if (area.length === 4) { updated.x = x; updated.y = y; }
+          this[kind].set(updated.id, updated);
+          ordered[index] = updated;
+          last = index;
+        }
+      }
       if (delta.moves) {
         const bytes = base64Bytes(delta.moves);
         const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -300,8 +487,34 @@
       return ordered;
     }
     decode(packet) {
+      // q identifies a v17 frame. Empty sections still describe the current room.
+      const sparse = Object.hasOwn(packet, "q");
+      if (sparse) {
+        const { q, h, c, ...full } = packet;
+        if (h !== undefined && c !== undefined) {
+          if (h !== 0) this.roomHeader = h;
+          else if (!this.roomHeader || full.stateReset) throw Error("Missing arena header");
+          full.playerCount = c;
+          const header = this.roomHeader;
+          if (header.v !== undefined) full.serverVersion = header.v;
+          if (header.b !== undefined) full.backgroundId = header.b;
+          if (header.w !== undefined) full.world = { width: header.w, height: header.h };
+        } else {
+          if (h !== undefined) full.h = h;
+          if (c !== undefined) full.c = c;
+        }
+        full.stateSequence = q;
+        full.events ??= [];
+        full.audioEvents ??= [];
+        full.visualEvents ??= [];
+        full.foodDelta ??= emptyDelta;
+        full.projectilesDelta ??= emptyDelta;
+        full.hazardsDelta ??= emptyDelta;
+        packet = full;
+      }
       if (packet.stateReset) {
         this.players.clear(); this.food.clear(); this.projectiles.clear(); this.hazards.clear();
+        this.sortedPlayerIds = null;
         this.self = null;
       }
       if (!packet.playersDelta) return packet;
@@ -328,10 +541,19 @@
           upsert.push(orb);
         }
       }
-      for (const id of packet.playersDelta.removed) this.players.delete(id);
+      if (packet.foodDelta?.relativeMoves) readFoodMotion(packet.foodDelta.relativeMoves, this.food, upsert);
+      // Ordinals describe the visible set before this packet, including departures.
+      const previousIds = packet.playersDelta.refs ? (this.sortedPlayerIds ??= [...this.players.keys()].sort()) : null;
+      for (const value of packet.playersDelta.removed) {
+        const id = previousIds ? resolvePlayerId(value, previousIds) : value;
+        this.players.delete(id);
+        this.sortedPlayerIds = null;
+      }
       for (const row of packet.playersDelta.upsert) {
-        const change = unpackPlayerChange(row);
-        const value = { ...this.players.get(change.id), ...change };
+        const change = unpackPlayerChange(row, previousIds, this.players);
+        const prior = this.players.get(change.id);
+        if (!prior) this.sortedPlayerIds = null;
+        const value = { ...prior, ...change };
         for (const key of value.unset || []) delete value[key];
         delete value.unset;
         if (typeof change.parts === "string")
@@ -354,16 +576,13 @@
           }));
         this.players.set(change.id, value);
       }
-      return {
-        ...packet,
-        players: this.withSelf(packet),
-        ...(packet.projectilesDelta
-          ? { projectiles: this.entities("projectiles", packet.projectilesDelta) }
-          : {}),
-        ...(packet.hazardsDelta ? { hazards: this.entities("hazards", packet.hazardsDelta) } : {}),
-        ...(packet.foodDelta ? { etherDelta: { removed: packet.foodDelta.removed, upsert } } : {}),
-        ...(packet.stateReset ? { ether: [...this.food.values()] } : {}),
-      };
+      const state = sparse ? packet : { ...packet };
+      state.players = this.withSelf(packet);
+      if (packet.projectilesDelta) state.projectiles = this.entities("projectiles", packet.projectilesDelta);
+      if (packet.hazardsDelta) state.hazards = this.entities("hazards", packet.hazardsDelta);
+      if (packet.foodDelta) state.etherDelta = { removed: packet.foodDelta.removed, upsert };
+      if (packet.stateReset) state.ether = [...this.food.values()];
+      return state;
     }
   }
   // Overlay the owner's HUD without mutating the shared baseline or older
@@ -391,5 +610,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, unpackEffects, unpackPlayerChange, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

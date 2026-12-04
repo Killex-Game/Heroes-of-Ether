@@ -43,7 +43,55 @@ test("effect schema preserves known and unknown effects, extensions, null and le
   for (const value of [null, [2, []], [1, null], [1, [[1000, 2]]], [1, [[-1, 2]]], [1, [[1, "2"]]]])
     assert.throws(() => wire.unpackEffects(value));
 });
+test("shared effect countdowns preserve exact values and send full rows when the layout or precision changes", () => {
+  const before = [{ id: "shield", remainingMs: 1500.5 }, { id: "new_effect", remainingMs: 500.125 }];
+  const after = before.map(row => ({ ...row, remainingMs: row.remainingMs - 50 }));
+  const delta = wire.effectTimerDelta(after, before);
+  assert.equal(delta, 50);
+  assert.deepEqual(wire.unpackEffects(delta, before), after);
+  assert.equal(before[0].remainingMs, 1500.5);
+  for (const changed of [after.slice(1), after.toReversed(), [{ ...after[0], label: "shield" }, after[1]],
+    [after[0], { ...after[1], remainingMs: 0 }], [], null])
+    assert.equal(wire.effectTimerDelta(changed, before), undefined);
+  assert.equal(wire.effectTimerDelta(after, [{ ...before[0], extra: 0 }, before[1]]), undefined);
+  assert.equal(wire.effectTimerDelta([{ id: "speed", remainingMs: 0.01 }], [{ id: "speed", remainingMs: 1e18 }]), undefined);
+  for (const prior of [null, [], [{ id: "speed", remainingMs: 10, extra: 1 }]])
+    assert.throws(() => wire.unpackEffects(delta, prior));
+});
+test("grouped part movements restore identical positions, fractional mass and independent merge and burn timers", () => {
+  const initial = Array.from({ length: 16 }, (_, i) => ({
+    id: "part-" + i, x: 50 + i, y: 70 - i, radius: 17.25, mass: 65.0125,
+    mergeVersion: 0, mergeMs: 30000 + i * 50, burnMs: 6000,
+  }));
+  const packed = parts => wire.packPlayer({ parts }).parts;
+  const base = packed(initial);
+  for (const mode of ["uniform", "mixed", "differentTimers", "reordered"]) {
+    const next = initial.map((p,i) => ({
+      ...p, x: p.x + 3.25, y: p.y - 0.5,
+      mergeMs: p.mergeMs - (mode === "differentTimers" ? 50 + i : 50),
+      ...(mode === "mixed" && [0, 9, 15].includes(i) ? { mass: 67.0125, burnMs: p.burnMs + 0.25 } : {}),
+    }));
+    if (mode === "reordered") {
+      next.reverse();
+      next[1] = { ...next[1], id: "new-part", birth: { tick: 3, parentId: initial[0].id, x: 60, y: 70 } };
+    }
+    const compact = wire.formationDelta(packed(next), base, true);
+    const legacy = wire.formationDelta(packed(next), base);
+    const blob = typeof compact === "string" ? compact : compact.data;
+    assert.equal(blob[0], mode === "mixed" || mode === "reordered" ? "!" : "~");
+    assert(JSON.stringify(compact).length < JSON.stringify(legacy).length);
+    const d = new wire.Decoder();
+    const decode = parts => d.decode({ playersDelta: { removed: [], upsert: [{id:"p",parts}] } }).players[0].parts;
+    const previous = decode(base);
+    assert.deepEqual(decode(compact),next);
+    assert.deepEqual(previous.map(({ birth, ...part }) => part),initial);
+  }
+  assert.equal(wire.formationDelta(base,base,true),"");
+});
 test("player schema validates masks, row lengths and extension collisions", () => {
+  assert.equal(wire.resolvePlayerId(0, ["a", "z"]), "a");
+  for (const invalid of [-1, 0.5, NaN, Infinity, 2, 2 ** 54])
+    assert.throws(() => wire.resolvePlayerId(invalid, ["a", "z"]), /Invalid player reference/);
   for (const value of [["p", -1], ["p", 65536], ["p", 1], ["p", 0, 1], ["p", 0, { x: 4 }],
     ["p", 0, { id: "q" }], ["p", 0, {}, {}], [4, 0], ["p", 64, [1, [[999, 2]]]]])
     assert.throws(() => wire.unpackPlayerChange(value));
@@ -53,8 +101,8 @@ test("player schema validates masks, row lengths and extension collisions", () =
   assert.deepEqual(value.__proto__, { test: 1 }); assert.deepEqual(value.unknown, [1, null]);
   assert.equal(value.x, 0);
 });
-test("v8/v9/v10 yield exact states through splits, field deletion, view changes and backpressure", () => {
-  const peers = [peer(wire.PROTOCOL), peer(wire.SCHEMA_PROTOCOL), peer(wire.PLAYER_SCHEMA_PROTOCOL)];
+test("mixed schema versions yield exact states through splits, field deletion, view changes and backpressure", () => {
+  const peers = [wire.PROTOCOL, wire.SCHEMA_PROTOCOL, wire.PLAYER_SCHEMA_PROTOCOL, wire.FOOD_MOTION_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL].map(protocol => peer(protocol));
   let retained, original;
   for (let tick = 1; tick <= 120; tick++) {
     const frame = scene(tick);
@@ -71,13 +119,44 @@ test("v8/v9/v10 yield exact states through splits, field deletion, view changes 
   assert.deepEqual(retained, original);
   assert(peers[2].raw.some(p => p.playersDelta.upsert.some(Array.isArray)));
   assert(peers[0].raw.every(p => p.playersDelta.upsert.every(row => !Array.isArray(row))));
-  const rejoin = peer(wire.PLAYER_SCHEMA_PROTOCOL); rejoin.stream.publish(scene(121));
+  assert(peers.slice(0,-3).every(c => c.raw.every(p => !p.playersDelta.refs)));
+  assert(peers.at(-1).raw.some(p => p.playersDelta.upsert.some(row => typeof row[0] === "number")));
+  assert(peers.at(-1).raw.some(p => p.playersDelta.removed.some(ref => typeof ref === "number")));
+  const rejoin = peer(wire.EFFECT_TIMER_PROTOCOL); rejoin.stream.publish(scene(121));
+  assert(rejoin.raw[0].playersDelta.upsert.every(row => typeof row[0] === "string"));
   const fresh = peer(wire.PROTOCOL); fresh.stream.publish(scene(121));
   assert.deepEqual(rejoin.states, fresh.states);
 });
-test("v10 survives encoding worker failure and starts a complete fresh baseline", async t => {
+test("timer deltas depend on each connection's sent baseline and its negotiated protocol", () => {
+  const peers = [wire.EFFECT_TIMER_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL].map(protocol => peer(protocol));
+  for (let tick = 1; tick <= 4; tick++) {
+    const frame = scene(tick);
+    for (const p of frame.players) {
+      p.effects = [{ id: "speed", remainingMs: 1000 - 50 * tick }];
+      p.instantEffects = [{ id: "future", remainingMs: 500 - 10 * tick }];
+    }
+    for (const [i, c] of peers.entries()) {
+      c.stream.acknowledge(c.stream.sequence);
+      c.ws.bufferedAmount = i === 2 && tick === 3 ? 100000 : 0;
+      c.stream.publish(frame);
+    }
+  }
+  function lastField(c, key) {
+    const row = c.raw.at(-1).playersDelta.upsert[0];
+    const preceding = row[1] & ((1 << wire.playerKeys.indexOf(key)) - 1);
+    return row[2 + preceding.toString(2).replace(/0/g, "").length];
+  }
+  for (const [key, elapsed] of [["effects", 50], ["instantEffects", 10]]) {
+    assert.equal(lastField(peers[0], key), elapsed);
+    assert(Array.isArray(lastField(peers[1], key)));
+    assert.equal(lastField(peers[2], key), elapsed * 2);
+  }
+  for (const c of peers.slice(1)) assert.deepEqual([...c.decoder.players], [...peers[0].decoder.players]);
+});
+for (const protocol of [wire.PLAYER_SCHEMA_PROTOCOL, wire.PLAYER_REF_PROTOCOL, wire.EFFECT_TIMER_PROTOCOL, wire.GROUPED_MOTION_PROTOCOL])
+test(protocol + " survives encoding worker failure and starts a complete fresh baseline", async t => {
   const pool = new ArenaStateWorkers({ maxWorkers: 1, onError: () => {} }); t.after(() => pool.close());
-  const worker = peer(wire.PLAYER_SCHEMA_PROTOCOL, pool), legacy = peer(wire.PROTOCOL);
+  const worker = peer(protocol, pool), legacy = peer(wire.PROTOCOL);
   async function until(fn) { const end = Date.now() + 5000; while (!fn()) { if (Date.now() > end) throw Error("Worker timeout"); await delay(5); } }
   for (let tick = 1; tick < 6; tick++) {
     const frame = scene(tick); for (const c of [worker, legacy]) c.stream.publish(frame);

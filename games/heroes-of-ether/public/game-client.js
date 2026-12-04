@@ -731,7 +731,15 @@
       const scheme = location.protocol === "https:" ? "wss:" : "ws:";
       arenaChat?.start(boosterUI.profile.id);
       attempt = new WebSocket(`${scheme}//${location.host}${reservation.wsPath}`, [
+        // Older servers select the first offer, which must remain v10.
         window.KillexArenaWire.PLAYER_SCHEMA_PROTOCOL,
+        ...(window.KillexArenaWire.ROOM_HEADER_PROTOCOL ? [window.KillexArenaWire.ROOM_HEADER_PROTOCOL] : []),
+        ...(window.KillexArenaWire.SPARSE_FRAME_PROTOCOL ? [window.KillexArenaWire.SPARSE_FRAME_PROTOCOL] : []),
+        ...(window.KillexArenaWire.PROJECTILE_AREA_PROTOCOL ? [window.KillexArenaWire.PROJECTILE_AREA_PROTOCOL] : []),
+        ...(window.KillexArenaWire.ENTITY_ORDER_PROTOCOL ? [window.KillexArenaWire.ENTITY_ORDER_PROTOCOL] : []),
+        ...(window.KillexArenaWire.GROUPED_MOTION_PROTOCOL ? [window.KillexArenaWire.GROUPED_MOTION_PROTOCOL] : []),
+        ...(window.KillexArenaWire.EFFECT_TIMER_PROTOCOL ? [window.KillexArenaWire.EFFECT_TIMER_PROTOCOL] : []),
+        ...(window.KillexArenaWire.PLAYER_REF_PROTOCOL ? [window.KillexArenaWire.PLAYER_REF_PROTOCOL] : []),
         window.KillexArenaWire.PROTOCOL,
         window.KillexArenaWire.PRIVATE_STATE_PROTOCOL,
         window.KillexArenaWire.MOTION_PROTOCOL,
