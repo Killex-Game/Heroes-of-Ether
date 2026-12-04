@@ -5,6 +5,7 @@ const { EventEmitter } = require("node:events");
 const fs = require("node:fs"), path = require("node:path");
 const { RoomFixture } = require("./resident-room-processes/room-fixture.cjs");
 const wire = require("../../public/shared/arena-wire");
+const { fieldsOnWire, partFormat } = require('./wire-sample-cost.cjs');
 const protocol = process.env.PAYLOAD_PROTOCOL || wire.PROTOCOL;
 if (!Object.entries(wire).some(([key, value]) => key.endsWith("PROTOCOL") && key !== "LIFE_PROFILE_PROTOCOL" && value === protocol))
   throw Error("Unknown arena state protocol: " + protocol);
@@ -60,14 +61,13 @@ for (let tick=1; tick<=frames; tick++) {
       // Only the encoded ID size matters here. Reading the field mask does
       // not require retaining a previous player list for each camera.
       const packed = Array.isArray(row);
-      const player = packed ? wire.playerWireFields(["", ...row.slice(1)]) : row;
+      const player = fieldsOnWire(row);
       if (packed) add(playerFields, "fieldMask", row[1], ongoing && steady.playerFields);
       for (const [key,value] of Object.entries(player))
-        add(playerFields,key,packed && key === "id" ? row[0] : value,ongoing && steady.playerFields);
-      if (ongoing && player.parts !== undefined) {
+        add(playerFields,key,value,ongoing && steady.playerFields);
+      if (ongoing && player.parts != null) {
         const parts = player.parts;
-        const format = typeof parts === "string" ? (parts.startsWith("~") || parts.startsWith("!") ? "groupedMotion" : "motion")
-          : Array.isArray(parts) ? "full" : Object.hasOwn(parts, "data") ? "formation" : "fieldDeltas";
+        const format = partFormat(parts);
         add(steady.partFormats, format, parts);
         if (format === "formation") for (const [key,value] of Object.entries(parts)) add(steady.formationFields,key,value);
       }

@@ -22,11 +22,8 @@ let jsonBytes=0,msgBytes=0;for(const s of samples){s.msg=encoder.encode(s.object
 function measure(name,operation){const times=[];let checksum=0;
  for(let round=0;round<6;round++){const start=performance.now();for(const s of samples)checksum+=operation(s);if(round)times.push(performance.now()-start);}
  times.sort((a,b)=>a-b);return{name,medianMs:times[2],p95Ms:times[4],checksum};}
-const fields={},playerFields={};
-for(const s of samples) {
- for(const [key,value] of Object.entries(s.object)) fields[key]=(fields[key]||0)+Buffer.byteLength(JSON.stringify(value));
- for(const row of s.object.playersDelta?.upsert||[])for(const [key,value]of Object.entries(row))playerFields[key]=(playerFields[key]||0)+Buffer.byteLength(JSON.stringify(value));
-}
+const { analyze } = require('./wire-sample-cost.cjs');
+const { fields, playerFields } = analyze(samples.map(sample => sample.object));
 console.log(JSON.stringify({samples:samples.length,jsonBytes,msgBytes,saving:1-msgBytes/jsonBytes,fields,playerFields,exact:true,measurements:[
  measure('JSON encode',s=>Buffer.byteLength(JSON.stringify(s.object))),
  measure('MessagePack encode',s=>encoder.encode(s.object).length),

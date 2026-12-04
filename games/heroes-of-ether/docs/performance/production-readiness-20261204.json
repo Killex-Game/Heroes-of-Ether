@@ -1630,6 +1630,295 @@
     }
   },
   "postReleaseValidation": {
+    "ordinaryFormationAndRoomProcesses": {
+      "decision": "research only, no game runtime or VPS deployment",
+      "mixedFixture": "60 ordinary, 60 Joker, 15 lobby, 2-minute ABBA, Windows, separate 3-core server and client masks, synthetic journal",
+      "broadcastReplay": [
+        {
+          "controlV19": {
+            "bytes": 22995980,
+            "encodeMedianMs": 1113.099,
+            "decodeMedianMs": 1252.324
+          },
+          "candidateV20Layout": {
+            "bytes": 22099000,
+            "encodeMedianMs": 1075.616,
+            "decodeMedianMs": 1203.475
+          },
+          "packets": 4084,
+          "decodedDigest": "516038fbe16eefdd133732ee307064296f0608ab4776746d89a196058ed426fa",
+          "rawDigest": "b499a26c5fe9a3831d45a5da721e6b4a9c02a004deeb806d9df29681052f4c03",
+          "steadyFrames": 3917,
+          "steadyBytes": 20644352,
+          "steadyPartValueBytes": 5861471,
+          "partFormats": {
+            "groupedMotion": 2812222,
+            "formation": 2898101,
+            "motion": 151148
+          },
+          "formationFields": {
+            "order": 657916,
+            "data": 1076344,
+            "births": 932509
+          }
+        },
+        {
+          "controlV19": {
+            "bytes": 25388126,
+            "encodeMedianMs": 1131.159,
+            "decodeMedianMs": 1370.843
+          },
+          "candidateV20Layout": {
+            "bytes": 24399781,
+            "encodeMedianMs": 1339.613,
+            "decodeMedianMs": 1704.524
+          },
+          "packets": 4084,
+          "decodedDigest": "3b220685fb7122b186708c0c194ccb4c334416423944eca69d28aacf0668d0e3",
+          "rawDigest": "c2449af18e8f97bffb950e16cb8b4ca560703ee8dc40b9321f30e3e9c9393f86",
+          "steadyFrames": 3917,
+          "steadyBytes": 23036498,
+          "steadyPartValueBytes": 6770474,
+          "partFormats": {
+            "groupedMotion": 3343169,
+            "formation": 3311537,
+            "motion": 115768
+          },
+          "formationFields": {
+            "order": 739672,
+            "data": 1192300,
+            "births": 1155713
+          }
+        }
+      ],
+      "compatibility": {
+        "compactPackets": 516,
+        "legacyPackets": 595,
+        "reconnects": 1,
+        "backpressurePeerTicks": 6
+      },
+      "browsers": {
+        "chromium": {
+          "packets": 595,
+          "events": 5376,
+          "identical": true,
+          "controlMsPerPacket": 0.335,
+          "candidateMsPerPacket": 0.347
+        },
+        "firefox": {
+          "packets": 595,
+          "events": 5376,
+          "identical": true,
+          "controlMsPerPacket": 0.379,
+          "candidateMsPerPacket": 0.386
+        },
+        "webkit": {
+          "packets": 595,
+          "events": 5376,
+          "identical": true,
+          "controlMsPerPacket": 0.271,
+          "candidateMsPerPacket": 0.309
+        }
+      },
+      "mixed": [
+        {
+          "protocol": "v19",
+          "recovered": 4682,
+          "duplicates": 0,
+          "arenaReturns": 173,
+          "bossReplies": 1401,
+          "minutes": [
+            {
+              "minimumOrdinaryHz": 13.668,
+              "minimumBossHz": 14.027,
+              "tickWorkP95Ms": 70.689,
+              "socketMbps": 30.642,
+              "ordinarySocketMbps": 16.103,
+              "processRssMiB": 565.055
+            },
+            {
+              "minimumOrdinaryHz": 13.422,
+              "minimumBossHz": 12.675,
+              "tickWorkP95Ms": 77.636,
+              "socketMbps": 27.793,
+              "ordinarySocketMbps": 14.882,
+              "processRssMiB": 630.98
+            }
+          ]
+        },
+        {
+          "protocol": "v20",
+          "recovered": 4721,
+          "duplicates": 0,
+          "arenaReturns": 180,
+          "bossReplies": 1399,
+          "minutes": [
+            {
+              "minimumOrdinaryHz": 14.068,
+              "minimumBossHz": 14.194,
+              "tickWorkP95Ms": 65.491,
+              "socketMbps": 30.398,
+              "ordinarySocketMbps": 16.074,
+              "processRssMiB": 595.41
+            },
+            {
+              "minimumOrdinaryHz": 13.403,
+              "minimumBossHz": 12.52,
+              "tickWorkP95Ms": 72.977,
+              "socketMbps": 28.767,
+              "ordinarySocketMbps": 15.777,
+              "processRssMiB": 640.477
+            }
+          ]
+        },
+        {
+          "protocol": "v20",
+          "recovered": 4674,
+          "duplicates": 0,
+          "arenaReturns": 168,
+          "bossReplies": 1394,
+          "minutes": [
+            {
+              "minimumOrdinaryHz": 13.463,
+              "minimumBossHz": 13.556,
+              "tickWorkP95Ms": 71.124,
+              "socketMbps": 30.666,
+              "ordinarySocketMbps": 16.528,
+              "processRssMiB": 599.426
+            },
+            {
+              "minimumOrdinaryHz": 13.21,
+              "minimumBossHz": 12.586,
+              "tickWorkP95Ms": 78.916,
+              "socketMbps": 27.352,
+              "ordinarySocketMbps": 14.92,
+              "processRssMiB": 633.938
+            }
+          ]
+        },
+        {
+          "protocol": "v19",
+          "recovered": 4601,
+          "duplicates": 0,
+          "arenaReturns": 168,
+          "bossReplies": 1419,
+          "minutes": [
+            {
+              "minimumOrdinaryHz": 12.165,
+              "minimumBossHz": 12.359,
+              "tickWorkP95Ms": 84.221,
+              "socketMbps": 27.974,
+              "ordinarySocketMbps": 15.482,
+              "processRssMiB": 603.656
+            },
+            {
+              "minimumOrdinaryHz": 11.035,
+              "minimumBossHz": 10.572,
+              "tickWorkP95Ms": 99.464,
+              "socketMbps": 24.365,
+              "ordinarySocketMbps": 14.083,
+              "processRssMiB": 631.93
+            }
+          ]
+        }
+      ],
+      "roomProcessFixture": "3 rooms of 35 plus 30 lobby, full browser decoder v19, 3 load driver processes, local synthetic journal, shared host CPU scheduling, 35 seconds each, ABBA, no bosses or PostgreSQL",
+      "roomProcesses": [
+        {
+          "processes": 1,
+          "seconds": 35,
+          "minimumClientHz": 9.057,
+          "minimumRoomHz": 9.076,
+          "worstRoomBroadcastP95Ms": 36.857,
+          "worstRoomPhysicsP95Ms": 15.012,
+          "roomPauses": 350,
+          "writerAckP95Ms": 403.47,
+          "writerQueueP95Ms": 388.785,
+          "writerPeakMiB": 267.867,
+          "peakRoomProcessMiB": [
+            486.523
+          ],
+          "completedCasts": 438,
+          "rejectedCasts": 198,
+          "lobbyActions": 210,
+          "persistedRoomSequences": 889,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0
+        },
+        {
+          "processes": 3,
+          "seconds": 35,
+          "minimumClientHz": 16.036,
+          "minimumRoomHz": 16.054,
+          "worstRoomBroadcastP95Ms": 60.215,
+          "worstRoomPhysicsP95Ms": 25.86,
+          "roomPauses": 0,
+          "writerAckP95Ms": 109.324,
+          "writerQueueP95Ms": 94.673,
+          "writerPeakMiB": 326.773,
+          "peakRoomProcessMiB": [
+            265.871,
+            272.312,
+            271.535
+          ],
+          "completedCasts": 437,
+          "rejectedCasts": 192,
+          "lobbyActions": 210,
+          "persistedRoomSequences": 1536,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0
+        },
+        {
+          "processes": 3,
+          "seconds": 35,
+          "minimumClientHz": 16.169,
+          "minimumRoomHz": 16.226,
+          "worstRoomBroadcastP95Ms": 60.23,
+          "worstRoomPhysicsP95Ms": 25.583,
+          "roomPauses": 0,
+          "writerAckP95Ms": 98.866,
+          "writerQueueP95Ms": 85.918,
+          "writerPeakMiB": 326.652,
+          "peakRoomProcessMiB": [
+            276.402,
+            270.977,
+            273.379
+          ],
+          "completedCasts": 438,
+          "rejectedCasts": 192,
+          "lobbyActions": 210,
+          "persistedRoomSequences": 1556,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0
+        },
+        {
+          "processes": 1,
+          "seconds": 35,
+          "minimumClientHz": 8.32,
+          "minimumRoomHz": 8.363,
+          "worstRoomBroadcastP95Ms": 43.037,
+          "worstRoomPhysicsP95Ms": 17.53,
+          "roomPauses": 387,
+          "writerAckP95Ms": 524.73,
+          "writerQueueP95Ms": 513.094,
+          "writerPeakMiB": 243.477,
+          "peakRoomProcessMiB": [
+            322.078
+          ],
+          "completedCasts": 446,
+          "rejectedCasts": 193,
+          "lobbyActions": 210,
+          "persistedRoomSequences": 838,
+          "pending": 0,
+          "unanswered": 0,
+          "clientDecodeErrors": 0
+        }
+      ],
+      "focusedTests": 9
+    },
     "ordinaryProjectileHistoryAndViewport": {
       "clientProjectileHistory": {
         "client": {

@@ -73,7 +73,7 @@ function scene(tick, room, staticFood) {
     ...(tick%20===1?{leaderboard:players.slice(0,10).map(p=>({id:p.id,mass:p.mass}))}:{}),
   };
 }
-function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol, Decoder = wire.Decoder) {
+function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, selectedProtocol = protocol, Decoder = wire.Decoder, observePacket) {
   if (trace && frameCount > trace.frames.length) throw Error("Trace is shorter than replay/warmup");
   const hash=createHash("sha256"), durations=[], times=[];
   const delivery = Buffer.allocUnsafe(16);
@@ -112,6 +112,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, s
     }
     durations.push(performance.now()-at);
     for(const [roomIndex,g] of groups.entries()) for(const [peerIndex,p] of g.peers.entries()) for(const packet of p.packets.splice(0)) {
+      if (observePacket) observePacket(tick, packet);
       let payload = packet;
       if (compareDecoded) {
         const start = performance.now();
@@ -135,12 +136,27 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, s
     ...(compareDecoded ? {decodeMs} : {}),
     p95:sorted[Math.floor(sorted.length*.95)],bytes,packets,hash:hash.digest("hex")};
 }
-const warmup = Number(process.env.REPLAY_WARMUP || 12);
-const order = process.env.REPLAY_ORDER || "BAAB";
-if (!Number.isSafeInteger(warmup) || warmup < 1 || !/^[AB]{2,16}$/.test(order) || !order.includes("A") || !order.includes("B"))
-  throw Error("Invalid replay warmup/order");
-run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder); run(current,"warmup",warmup);
-const results = [...order].map(variant => variant === "B"
-  ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder) : run(current,"after"));
-if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
-console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest:"delivery-v1",results}));
+if (process.env.REPLAY_COMPOSITION === "1") {
+  // Attribute packets outside the timed comparison. Keep only byte counters.
+  const { PacketCost } = require("./wire-sample-cost.cjs");
+  const opening = new PacketCost(), steady = new PacketCost();
+  const afterTick = Number(process.env.REPLAY_OPENING_TICKS || 5);
+  if (!Number.isSafeInteger(afterTick) || afterTick < 0) throw Error("Invalid opening tick count");
+  const result = run(current, "composition", frames, RoomFoodEncoder, protocol, wire.Decoder, (tick, packet) => {
+    const cost = tick <= afterTick ? opening : steady;
+    cost.add(JSON.parse(packet), Buffer.byteLength(packet));
+  });
+  console.log(JSON.stringify({protocol, frames, afterTick, packets:result.packets, bytes:result.bytes,
+    digest:"delivery-v1", comparison:compareDecoded ? "decoded" : "wire", hash:result.hash,
+    opening:opening.report(), steady:steady.report()}));
+} else {
+  const warmup = Number(process.env.REPLAY_WARMUP || 12);
+  const order = process.env.REPLAY_ORDER || "BAAB";
+  if (!Number.isSafeInteger(warmup) || warmup < 1 || !/^[AB]{2,16}$/.test(order) || !order.includes("A") || !order.includes("B"))
+    throw Error("Invalid replay warmup/order");
+  run(baseline,"warmup",warmup,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder); run(current,"warmup",warmup);
+  const results = [...order].map(variant => variant === "B"
+    ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder) : run(current,"after"));
+  if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
+  console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest:"delivery-v1",results}));
+}

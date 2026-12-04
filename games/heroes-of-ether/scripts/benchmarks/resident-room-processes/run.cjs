@@ -7,6 +7,10 @@ const {freshProgress}=require('../../../src/server/progression/experience-progre
 const {RoomProgressSink}=require('./progress-sink.cjs');
 const {DurableCasts}=require('./durable-casts.cjs');
 const {BOOSTERS}=require('../../../src/server/boosters/booster-catalog');
+const wire = require('../../../public/shared/arena-wire');
+const protocol = process.env.ROOM_BENCH_PROTOCOL || wire.PROTOCOL;
+if (!Object.entries(wire).some(([name, value]) => name.endsWith('PROTOCOL') && name !== 'LIFE_PROFILE_PROTOCOL' && value === protocol))
+  throw Error('Unknown room benchmark protocol');
 const durableCasts=process.env.ROOM_BENCH_DURABLE_CASTS==='1';
 const {summary}=require('./room-fixture.cjs');
 const count=Number(process.argv[2]||3),workers=Number(process.argv[3]||3),seconds=Number(process.argv[4]||30);
