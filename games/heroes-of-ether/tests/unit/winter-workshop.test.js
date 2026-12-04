@@ -25,6 +25,91 @@ function fixture(filePath) {
   const apply = req=>winter.mutate(store,token,req,run,at);
   return {events,run,store,token,p,input,apply};
 }
+test("the winter profile and installed event pack expose 23 achievements and 99 paid degrees",()=>{
+  const f=fixture();
+  const thresholds={
+    make_ball:[5,10,15,30,50], make_snowman:[5,10,15,30,50],
+    make_gift:[5,10,15,20,30], make_berry:[5,10,15,20,30],
+    make_cane:[1,5,10,15,20], make_snowflake:[1,2,5,10,15], make_star:[1,2,3,4,5],
+    craft:[5,15,30,60,120], natural:[1000,5000,10000,25000,50000],
+    boosters:[1000,3000,5000,10000,20000], gifts:[5,10,15,30,50],
+    stage_2:[1], stage_3:[1], stage_4:[1], stage_5:[1],
+    battles:[1,3,6,10,20], wins:[1,3,6,10,20], podium:[1,2,4,8,15],
+    tokens:[100,300,600,1200,2500], picks:[3,10,30,50,100],
+    nuts:[100,300,600,1200,2500], snowballs:[100,300,600,1200,2500], mittens:[1,1,1,1,1],
+  };
+  const catalogue=require("../../src/server/events/event-packs").packs["winter-bustle-v1"].achievements;
+  const profileRows=f.store.view(f.p()).progress.achievements.filter(row=>row.id.startsWith("winter_"));
+  for (const rows of [profileRows,catalogue]) {
+    assert.deepEqual(Object.fromEntries(rows.map(row=>[row.key,row.thresholds])),thresholds);
+    assert.equal(rows.reduce((sum,row)=>sum+row.thresholds.length,0),99);
+    for (const row of rows)
+      assert.deepEqual(row.rewards,row.key.startsWith("stage_")?[250]:[25,50,75,150,300]);
+  }
+  assert(profileRows.every(row=>row.claimed===0 && row.value===0 && row.eventRunId===f.run.id));
+});
+
+test("old winter degrees retain their paid places and remainder through retries, restart and a fresh run",t=>{
+  const file=path.join(temporary(t,"winter-achievement-upgrade"),"profiles.json");
+  const f=fixture(file);
+  const legacy={stage:2,toys:{...rules.stages[2].requires},snowTokens:0,mittenUntil:0,
+    stats:{craft:300,boosters:100000,make_snowman:5,mittens:5,hang_ball:10,stage_2:1}};
+  f.store.transactProfile(f.token,randomUUID(),"legacy-winter-wallet",p=>{
+    p.wallet.bucks=500;
+    p.inventory.freeze=1400;
+    p.greatness=5000;
+    p.winterBustle={runs:{[f.run.id]:structuredClone(legacy),"old-season":structuredClone(legacy)},chests:[]};
+  });
+  const oldArchive=structuredClone(f.p().winterBustle.runs["old-season"]);
+  const row=(store,key)=>store.view(store.find(f.token)).progress.achievements.find(a=>a.id==="winter_"+key);
+  const progress=(store,key)=>{const a=row(store,key);return [a.claimed,a.value];};
+  const before=structuredClone(f.p());
+  assert.deepEqual(progress(f.store,"make_snowman"),[2,1]);
+  assert.equal(row(f.store,"mittens").claimed,3);
+  assert.equal(row(f.store,"stage_2").claimed,1);
+  assert.equal(row(f.store,"hang_ball"),undefined);
+  assert.deepEqual(f.p(),before,"reading old progress must leave the saved economy alone");
+  const large=f.input("craft",{toy:"snowman",selection:[{id:"freeze",count:1300}]});
+  const failed=t.mock.method(f.store,"save",()=>{throw Error("legacy migration write failed");});
+  assert.throws(()=>f.apply(large),/write failed/);
+  failed.mock.restore();
+  assert.deepEqual(f.p(),before);
+  f.apply(large);
+  assert.equal(f.p().greatness,before.greatness);
+  assert.deepEqual(progress(f.store,"make_snowman"),[2,14]);
+  assert.equal(row(f.store,"mittens").claimed,3,"craft never pays a newly affordable mitten degree");
+
+  const restored=new ProfileStore({filePath:file,now:()=>at});
+  restored.events=f.events;
+  const p=()=>restored.find(f.token);
+  const apply=input=>winter.mutate(restored,f.token,input,f.run,at);
+  assert.equal(apply(large).replay,true);
+  assert.deepEqual(progress(restored,"make_snowman"),[2,14]);
+  const last=f.input("craft",{toy:"snowman",selection:[{id:"freeze",count:100}]});
+  apply(last);
+  assert.equal(p().greatness,before.greatness+75);
+  assert.deepEqual(progress(restored,"make_snowman"),[3,0]);
+  const mitten=f.input("mitten");
+  apply(mitten);
+  assert.equal(row(restored,"mittens").claimed,5);
+  assert.equal(p().greatness,before.greatness+75+150+300);
+  const upgrade=f.input("upgrade",{stage:3});
+  apply(upgrade);
+  assert.equal(p().greatness,before.greatness+75+150+300+250);
+  assert.equal(row(restored,"stage_3").claimed,1);
+  assert.equal(p().winterBustle.chests.length,3);
+  assert.deepEqual(p().winterBustle.runs["old-season"],oldArchive);
+  const paid=structuredClone(p());
+  const reopened=new ProfileStore({filePath:file,now:()=>at});
+  reopened.events=f.events;
+  for(const request of [last,mitten,upgrade])
+    assert.equal(winter.mutate(reopened,f.token,request,null,at).replay,true);
+  assert.deepEqual(reopened.find(f.token),paid);
+  const next={...f.run,id:"winter-next"};
+  const newSeason=achievements.view(reopened.find(f.token),next);
+  assert(newSeason.every(a=>a.claimed===0 && a.value===0));
+  assert.equal(reopened.find(f.token).greatness,paid.greatness);
+});
 test("batch snowmen charge exactly the chosen materials, count each toy, and replay after reopening the store",t=>{
   const file=path.join(temporary(t,"winter-batch"),"profiles.json");
   const f=fixture(file);
@@ -74,14 +159,16 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   w().snowTokens=150;
   for (const toy of ["cane","snowflake"]) f.apply(f.input("craft",{toy}));
   assert.equal(w().snowTokens,0);
-  f.p().greatness=104;assert.equal(f.p().honors.claimed,1);
+  f.p().greatness=104;
+  require("../../src/server/progression/title-chest-rewards").awardTitles(f.p(),at);
+  assert.equal(f.p().honors.claimed,1);
   assert.throws(()=>f.apply(f.input("craft",{toy:"star"})),/титула/);
   f.p().greatness=105;
   const old=f.p().greatness;
   f.apply(f.input("craft",{toy:"star"}));
   assert.equal(f.p().greatness,old-5+25);
   assert.deepEqual(w().toys,Object.fromEntries(rules.recipes.map(t=>[t.id,1])));
-  assert.equal(achievements.view(f.p(),f.run).length,30);
+  assert.equal(achievements.view(f.p(),f.run).length,23);
   assert(achievements.view(f.p(),{id:"next"}).every(d=>d.claimed===0 && d.value===0));
 });
 test("four upgrades each issue three queued chests with a deadline and one permanent album image, including disk replay",t=>{

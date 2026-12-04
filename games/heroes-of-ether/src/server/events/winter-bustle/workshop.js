@@ -14,7 +14,7 @@ const runAt = (manager, at) => findRunAt(manager, at, "winter-bustle-v1");
 const integer = n => Number.isSafeInteger(n) && n >= 0;
 const object = value => !!value && typeof value === "object" && !Array.isArray(value);
 const fail = (message,status=409) => { throw new BoosterError(message,status); };
-const fresh = () => ({stage:1, toys:{}, snowTokens:0, mittenUntil:0, stats:{}});
+const fresh = () => ({stage:1, toys:{}, snowTokens:0, mittenUntil:0, stats:{}, achievementVersion:achievements.version});
 function enter(p, run) {
   if (!run?.id) fail("Событие уже завершилось.");
   p.winterBustle ||= {runs:{},chests:[]};
@@ -89,18 +89,14 @@ function upgrade(p,run,target,at=Date.now()) {
     fail("Эту стадию ёлки сейчас нельзя получить.");
   const needs = Object.entries(catalog.stages[target-1].requires);
   if (needs.some(([id,amount])=>(s.toys[id] || 0)<amount)) fail("Для украшения ёлки не хватает игрушек.");
-  const changes = {["stage_"+target]:1};
-  for (const [id,n] of needs) {
-    s.toys[id] -= n;
-    changes["hang_"+id] = n;
-  }
+  for (const [id,n] of needs) s.toys[id] -= n;
   s.stage = target;
   for (let i=0; i<3; i++) {
     const chest = {id:"winter-"+randomUUID(),runId:run.id,stage:target,at,receivedAt:at};
     treasury.queue(p,chest,at);
     p.winterBustle.chests.push(chest);
   }
-  achievements.record(p,s,changes);
+  achievements.record(p,s,{["stage_"+target]:1});
   treasury.fill(p,at);
 }
 function gift(p,manager,at) {
@@ -136,7 +132,7 @@ function validate(p) {
     if (!id || !object(s) || !Number.isInteger(s.stage) || s.stage<1 || s.stage>5 || !integer(s.snowTokens) ||
       !integer(s.mittenUntil) || !object(s.toys) || !object(s.stats) ||
       Object.entries(s.toys).some(([key,n])=>!catalog.recipes.some(r=>r.id===key) || !integer(n)) ||
-      Object.entries(s.stats).some(([key,n])=>!achievements.definitions.some(d=>d.key===key) || !integer(n))) bad();
+      !achievements.validStats(s)) bad();
     if (s.daily !== undefined) {
       if (!object(s.daily)) bad();
       const totals = {craft:0,tokens:0};
