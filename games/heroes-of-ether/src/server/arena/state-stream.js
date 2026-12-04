@@ -205,17 +205,29 @@ function foodChanges(current, previous) {
   const oldOrdinals = new Int32Array(current.rows.length).fill(-1);
   const newOrdinals = new Int32Array(previous.rows.length).fill(-1);
   const kinds = new Uint8Array(current.rows.length); // 0 unchanged, 1 moved, 2 full
+  // For aligned ordinals each camera can compare 32 visibility bits at once.
+  // Reordered records still use their translated ordinal for that recipient.
+  const alignedBefore = new Uint32Array(Math.ceil(previous.rows.length / 32));
+  const unchangedAfter = new Uint32Array(Math.ceil(current.rows.length / 32));
   for (let i = 0; i < current.rows.length; i++) {
     const row = current.rows[i], old = previous.index.get(row.id);
     if (old === undefined) continue; // a birth is always sent in full
     oldOrdinals[i] = old;
     newOrdinals[old] = i;
     const prior = previous.rows[old];
-    if (prior === row) continue;
-    if (prior.meta !== row.meta) kinds[i] = 2;
-    else if (prior.px !== row.px || prior.py !== row.py) kinds[i] = 1;
+    if (prior !== row) {
+      if (prior.meta !== row.meta) kinds[i] = 2;
+      else if (prior.px !== row.px || prior.py !== row.py) kinds[i] = 1;
+    }
+    if (old === i) {
+      alignedBefore[old >>> 5] |= 1 << (old & 31);
+      if (!kinds[i]) unchangedAfter[i >>> 5] |= 1 << (i & 31);
+    } else {
+      // Repeated IDs use the last ordinal, including a later duplicate of an aligned row.
+      alignedBefore[old >>> 5] &= ~(1 << (old & 31));
+    }
   }
-  changes = { oldOrdinals, newOrdinals, kinds };
+  changes = { oldOrdinals, newOrdinals, kinds, alignedBefore, unchangedAfter };
   current.changes.set(previous, changes);
   return changes;
 }
@@ -233,69 +245,67 @@ function buildFoodSection(current, previous, compact, binaryMoves, schema, relat
   const removed = [], upsert = [];
   let moves, used = 0, previousMovementId = 0;
   if (old) {
-    for (let i = 0; i < old.rows.length; i++) {
-      if (oldWords) {
-        i = nextVisibleOrdinal(oldWords, i);
-        if (i < 0 || i >= old.rows.length) break;
+    for (let word = 0; word < changes.alignedBefore.length; word++) {
+      const visibleBefore = oldWords ? oldWords[word] : -1;
+      const visibleNow = foodWords ? foodWords[word] : -1;
+      const candidates = visibleBefore & ~(visibleNow & changes.alignedBefore[word]);
+      for (let bits = candidates; bits; bits &= bits - 1) {
+        const i = word * 32 + 31 - Math.clz32(bits & -bits);
+        if (i >= old.rows.length) break;
+        const next = changes.newOrdinals[i];
+        if (next < 0 || (foodWords && !(foodWords[next >>> 5] & (1 << (next & 31)))))
+          removed.push(old.rows[i].id);
       }
-      const next = changes.newOrdinals[i];
-      if (next < 0 || (foodWords && !(foodWords[next >>> 5] & (1 << (next & 31)))))
-        removed.push(old.rows[i].id);
     }
   }
-  for (let i = 0; i < food.rows.length; i++) {
-    if (foodWords) {
-      i = nextVisibleOrdinal(foodWords, i);
-      if (i < 0 || i >= food.rows.length) break;
-    }
-    const prior = changes ? changes.oldOrdinals[i] : -1;
-    const visibleBefore = prior >= 0 && (!oldWords || (oldWords[prior >>> 5] & (1 << (prior & 31))));
-    const kind = visibleBefore ? changes.kinds[i] : 2;
-    if (!kind) continue;
-    const row = food.rows[i];
-    if (kind === 1 && binaryMoves && row.movementId !== undefined) {
-      // toString below copies the used bytes synchronously. One scratch
-      // buffer suffices across all recipients of this immutable room frame.
-      if (relativeMoves) {
-        // Each row needs at most 5 ID bytes and 3 bytes per coordinate.
-        moves ??= food.relativeScratch ??= Buffer.allocUnsafe(food.rows.length * 11);
-        const previousRow = old.rows[prior];
-        used = wire.writeSigned(moves, used, row.movementId - previousMovementId);
-        used = wire.writeSigned(moves, used, (row.movementXY & 65535) - wire.foodCoordinateBase(previousRow.px));
-        used = wire.writeSigned(moves, used, (row.movementXY >>> 16) - wire.foodCoordinateBase(previousRow.py));
-        previousMovementId = row.movementId;
-      } else {
-        moves ??= food.scratch ??= Buffer.allocUnsafe(food.rows.length * 8);
-        moves.writeUInt32LE(row.movementId, used);
-        moves.writeUInt32LE(row.movementXY, used + 4);
-        used += 8;
+  for (let word = 0; word * 32 < food.rows.length; word++) {
+    const visibleNow = foodWords ? foodWords[word] : -1;
+    const previousVisibility = oldWords ? oldWords[word] : -1;
+    const candidates = changes ? visibleNow & ~(previousVisibility & changes.unchangedAfter[word]) : visibleNow;
+    for (let bits = candidates; bits; bits &= bits - 1) {
+      const i = word * 32 + 31 - Math.clz32(bits & -bits);
+      if (i >= food.rows.length) break;
+      const prior = changes ? changes.oldOrdinals[i] : -1;
+      const visibleBefore = prior >= 0 && (!oldWords || (oldWords[prior >>> 5] & (1 << (prior & 31))));
+      const kind = visibleBefore ? changes.kinds[i] : 2;
+      if (!kind) continue;
+      const row = food.rows[i];
+      if (kind === 1 && binaryMoves && row.movementId !== undefined) {
+        // toString below copies the used bytes synchronously. One scratch
+        // buffer suffices across all recipients of this immutable room frame.
+        if (relativeMoves) {
+          // Each row needs at most 5 ID bytes and 3 bytes per coordinate.
+          moves ??= food.relativeScratch ??= Buffer.allocUnsafe(food.rows.length * 11);
+          const previousRow = old.rows[prior];
+          used = wire.writeSigned(moves, used, row.movementId - previousMovementId);
+          used = wire.writeSigned(moves, used, (row.movementXY & 65535) - wire.foodCoordinateBase(previousRow.px));
+          used = wire.writeSigned(moves, used, (row.movementXY >>> 16) - wire.foodCoordinateBase(previousRow.py));
+          previousMovementId = row.movementId;
+        } else {
+          moves ??= food.scratch ??= Buffer.allocUnsafe(food.rows.length * 8);
+          moves.writeUInt32LE(row.movementId, used);
+          moves.writeUInt32LE(row.movementXY, used + 4);
+          used += 8;
+        }
+      } else if (compact) {
+        // Most movement goes out as eight binary bytes. Build its JSON form
+        // only if a recipient actually needs a birth or a legacy update.
+        const prefix = row.position ??= JSON.stringify([row.id, row.px, row.py]).slice(0, -1);
+        upsert.push(kind === 1 ? (row.move ??= prefix + "]") : schema
+          ? (row.schemaFull ??= prefix + "," + JSON.stringify(wire.packFoodMetadata(JSON.parse(row.meta))) + "]")
+          : (row.full ??= prefix + "," + row.meta + "]"));
       }
-    } else if (compact) {
-      // Most movement goes out as eight binary bytes. Build its JSON form
-      // only if a recipient actually needs a birth or a legacy update.
-      const prefix = row.position ??= JSON.stringify([row.id, row.px, row.py]).slice(0, -1);
-      upsert.push(kind === 1 ? (row.move ??= prefix + "]") : schema
-        ? (row.schemaFull ??= prefix + "," + JSON.stringify(wire.packFoodMetadata(JSON.parse(row.meta))) + "]")
-        : (row.full ??= prefix + "," + row.meta + "]"));
-    }
-    else {
-      row.legacy ??= '{"id":' + JSON.stringify(row.id) + ',"x":' + row.px +
-        ',"y":' + row.py + (row.meta.length > 2 ? "," + row.meta.slice(1) : "}");
-      upsert.push(row.legacy);
+      else {
+        row.legacy ??= '{"id":' + JSON.stringify(row.id) + ',"x":' + row.px +
+          ',"y":' + row.py + (row.meta.length > 2 ? "," + row.meta.slice(1) : "}");
+        upsert.push(row.legacy);
+      }
     }
   }
   if (!compact && !old) return '"ether":[' + upsert.join(",") + "]";
   return (compact ? '"foodDelta"' : '"etherDelta"') + ':{"removed":' +
     JSON.stringify(removed) + ',"upsert":[' + upsert.join(",") + "]" +
     (moves ? (relativeMoves ? ',"relativeMoves":"' : ',"moves":"') + moves.toString("base64", 0, used) + '"' : "") + "}";
-}
-// Walk set bits in a viewport rather than every off-screen particle. Ordinals
-// remain in snapshot order; births, departures and ACK baselines are unchanged.
-function nextVisibleOrdinal(words, from) {
-  let word = from >>> 5;
-  let bits = words[word] & (-1 << (from & 31));
-  while (!bits && ++word < words.length) bits = words[word];
-  return bits ? word * 32 + 31 - Math.clz32(bits & -bits) : -1;
 }
 function canonicalFoodKeys(keys) {
   return (keys.length === 6 || keys.length === 8 || keys.length === 9) &&

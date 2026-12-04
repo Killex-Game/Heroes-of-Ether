@@ -39,6 +39,43 @@ test("unchanged camera sees sub-pixel food crossings, radius changes, removals a
   }
 });
 
+test("food deltas keep the correct visible IDs and values across 32-bit word boundaries", () => {
+  for (const protocol of [wire.LEGACY_PROTOCOL, wire.PROTOCOL, wire.ROOM_HEADER_PROTOCOL]) {
+    const c = client(protocol, new RoomFoodEncoder());
+    const near = 500, far = 3000;
+    let rows = Array.from({length: 99}, (_, i) => ({
+      id: "f" + i, x: i % 2 ? far : near, y: 500, radius: 5, value: 1
+    }));
+    let tick = 0;
+    function check(camera) {
+      c.stream.viewport = camera ? {x: camera, y: 500, width: 400, height: 400} : null;
+      c.stream.publish(frame(++tick, rows));
+      c.stream.acknowledge(c.stream.sequence);
+      const expected = rows.filter(row => !camera || row.x === camera)
+        .map(row => [row.id, row.x, row.value]).sort();
+      const actual = Array.from(c.decoder.food.values(), row => [row.id, row.x, row.value]).sort();
+      assert.deepEqual(actual, expected, protocol + " tick " + tick);
+    }
+    check(null);
+    check(near);
+    for (const i of [1, 31, 32, 63, 64, 95, 96]) {
+      const row = rows[i];
+      rows[i] = {...row, x: row.x === near ? far : near, value: i + 2};
+    }
+    check(near);
+    check(far);
+    [rows[31], rows[96]] = [rows[96], rows[31]];
+    rows.splice(63, 2);
+    rows.unshift({id: "replacement", x: far, y: 500, radius: 5, value: 9});
+    check(far);
+    check(null);
+    rows = [];
+    check(near);
+    rows = [{id: "f32", x: near, y: 500, radius: 5, value: 100}];
+    check(near);
+  }
+});
+
 test("canonical food fast path preserves scalar, nested, shape and key-order changes", () => {
   const cached = client(wire.PROTOCOL, new RoomFoodEncoder()), plain = client(wire.PROTOCOL);
   let row = {id:"e1",x:15,y:20,value:5,radius:7,color:"gold",artValue:5,ejected:true,birth:Object.freeze({x:1,y:2})};
@@ -163,5 +200,12 @@ test("frozen food retains its own coordinates after ID reuse, and getters remain
     assert.equal(publish(moving).birth.start,1);
     launch=2;
     assert.equal(publish(moving).birth.start,2);
+    // JSON reads array indices even when they are non-enumerable.
+    const launchArray = [];
+    Object.defineProperty(launchArray, 0, {get() { return launch; }});
+    const indexed = {...moving, birth:Object.freeze(launchArray)};
+    assert.deepEqual(publish(indexed).birth, [2]);
+    launch=3;
+    assert.deepEqual(publish(indexed).birth, [3]);
   }
 });

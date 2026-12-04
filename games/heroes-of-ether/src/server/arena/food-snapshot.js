@@ -4,7 +4,8 @@
 const natural=new WeakMap();
 // A frozen wrapper can still contain getters or mutable child objects.
 function immutableRecord(value, keys = Object.keys(value)) {
-  return Object.isFrozen(value) && keys.every(key => {
+  // Array JSON also reads non-enumerable indices. Only records use this path.
+  return Object.isFrozen(value) && !Array.isArray(value) && keys.every(key => {
     const descriptor = Object.getOwnPropertyDescriptor(value, key);
     const item = descriptor.value;
     return 'value' in descriptor && (item === null ||
