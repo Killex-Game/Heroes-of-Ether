@@ -45,7 +45,16 @@ for(const width of [1366,1920,390]){
 }
 await page.evaluate(()=>window.KillexEffi.hide());
 await page.setViewportSize({width:1366,height:900});report.checks.push({case:'Effi and generator do not overlap',widths:[1366,1920,390]});
-for(const id of entries){const target=page.locator('#'+id);if(await target.isDisabled())continue;await target.click();await page.waitForTimeout(120);await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close();document.querySelector('#petsDialog .pet-back')?.click()});}
+let openedMenus=0;
+for(const id of entries){
+ const target=page.locator('#'+id);
+ if(await target.isDisabled())continue;
+ await target.click();
+ await page.locator('dialog[open]').last().waitFor();
+ openedMenus++;
+ await page.evaluate(()=>{for(const d of [...document.querySelectorAll('dialog[open]')].reverse())d.close();});
+ await page.waitForFunction(()=>!document.querySelector('dialog[open]'));
+}
 await page.evaluate(()=>{for(const d of document.querySelectorAll('dialog[open]'))d.close()});
 await page.locator('#playButton').click();await page.waitForFunction(()=>document.body.dataset.screen==='arena');
 const findPlayer=()=>[...app.rooms.values()].flatMap(room=>[...room.arena.players.values()]).find(player=>player.profileId===p.id);
@@ -59,7 +68,7 @@ await page.screenshot({path:path.join(artifacts,engine+'-stone-no-spin.png')});
 await page.waitForFunction(()=>!document.body.hasAttribute('data-stone-chaos'),{},{timeout:7000});
 const stone=await page.evaluate(()=>window.__stoneCheck);assert(stone.frames>10);assert.equal(stone.rotationMax,0);report.checks.push({case:'Stone retains chaos for five seconds with no scene spin',...stone});
 await page.locator('#leaveButton').click();await page.locator('#leaveYes').click();await page.locator('#lifeLobby').click();try{await page.waitForFunction(()=>document.body.dataset.screen==='lobby'&&!document.getElementById('playButton').disabled)}catch(error){report.exit=await page.evaluate(()=>({screen:document.body.dataset.screen,play:document.getElementById('playButton').outerHTML,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>({id:d.id,text:d.textContent.slice(0,250)})),text:document.getElementById('lobbyStatus')?.textContent}));throw error;}
-assert.equal(fixture.store.find(fixture.user.token).id,p.id);report.checks.push({case:'menu navigation and arena round trip',menus:entries.length});
+assert.equal(fixture.store.find(fixture.user.token).id,p.id);report.checks.push({case:'menu navigation and arena round trip',menus:openedMenus});
 assert.deepEqual(report.errors,[]);assert.deepEqual(report.missing,[]);report.passed=true;
 }finally{fs.writeFileSync(path.join(artifacts,engine+'-pending-brand.json'),JSON.stringify(report,null,2));await browser?.close();await app.close();}console.log(JSON.stringify({engine,passed:true,checks:report.checks.length}));
 })().catch(e=>{console.error(e);process.exitCode=1});

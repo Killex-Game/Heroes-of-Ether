@@ -1,0 +1,677 @@
+{
+  "date": "2026-12-04",
+  "releaseSource": "17d9ff08",
+  "baseCheckout": "9109a9e9",
+  "candidateRuntime": "1b7d1148",
+  "tests": {
+    "unitFiles": 330,
+    "integrationFiles": 160,
+    "browserFiles": 150
+  },
+  "baseline": {
+    "node": "24.22.0",
+    "totals": {
+      "tests": 2906,
+      "pass": 2860,
+      "fail": 38,
+      "cancelled": 0,
+      "skipped": 8,
+      "todo": 0
+    },
+    "v8": {
+      "lines": 95.93,
+      "branches": 92.38,
+      "functions": 93.81
+    },
+    "listed": 330,
+    "tracked": 454,
+    "missingTracked": 124,
+    "conservativePhysicalLineEstimate": {
+      "hit": 49009,
+      "lcovLines": 51089,
+      "unloadedPhysicalLines": 30791,
+      "percent": 59.85
+    },
+    "failures": [
+      {
+        "at": "tests/integration/accessory-preview.test.js:82:1",
+        "name": "Каждый новый активный аксессуар: заряд E, направление и отсутствие расхода инвентаря"
+      },
+      {
+        "at": "tests/integration/accessory-preview.test.js:243:1",
+        "name": "Бонусы опыта прибавляются к базе, поглощение отдельно от 30-секундного пакета"
+      },
+      {
+        "at": "tests/integration/accessory-preview.test.js:270:1",
+        "name": "VIP multiplies the complete accessory, gift and potion reward once; Premium changes only natural kills"
+      },
+      {
+        "at": "tests/integration/account-currency-bonuses.test.js:62:1",
+        "name": "Все шесть бонусов независимы, сохраняются и не начисляются дважды"
+      },
+      {
+        "at": "tests/integration/account-currency-bonuses.test.js:97:1",
+        "name": "Сброс ровно в 00:00 МСК, продление и откат часов не дают лишний бонус"
+      },
+      {
+        "at": "tests/integration/booster-server.test.js:756:1",
+        "name": "Смена членства ждёт сохранения XP: старый пакет не переносится в новый клан и не теряется при исключении"
+      },
+      {
+        "at": "tests/integration/chests-server.test.js:127:1",
+        "name": "Звание от достижения бустеров сразу видит второй игрок, подмена титула игнорируется"
+      },
+      {
+        "at": "tests/integration/profile-daily.test.js:125:1",
+        "name": "Дневное величие учитывает новые награды, а киллы после предела опыта не считаются"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:218:1",
+        "name": "Предел XP обрезает награду, сохраняется после смерти/продолжения/выхода с итогом и снимается после лобби"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:270:1",
+        "name": "Сервер: масса в момент выплаты каждые 30 активных секунд, паузы не оплачиваются"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:310:1",
+        "name": "Сервер: гибель сбрасывает остаток, выход не даёт опыта вне арены"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:404:3",
+        "name": "Поглощение на 59950 мс сохраняет только выплаченные пакеты массы"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:432:1",
+        "name": "Обрыв соединения без команды выхода также зачисляет накопление"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:556:1",
+        "name": "Ошибка записи итога/продолжения: нет раннего возрождения и повторного начисления"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:603:1",
+        "name": "Сервер: успешное применение бустера сохраняет награду с расходом; повтор не увеличивает счётчик"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:699:1",
+        "name": "Выход при ошибке записи: итог только после сохранения, ожидание и отключение без удвоения"
+      },
+      {
+        "at": "tests/integration/rank-frames-receipt.test.js:37:1",
+        "name": "rank frames require an earned rank even with preview; permanent selection survives restart and account expiry"
+      },
+      {
+        "at": "tests/integration/server-resilience.test.js:194:1",
+        "name": "Остановка: повтор безопасен, итог активной жизни сохранён на диск до завершения close"
+      },
+      {
+        "at": "tests/unit/advanced-boosters.test.js:158:1",
+        "name": "Яды: сроки 15/10 с, обновление текущей базой, замена сильного слабым"
+      },
+      {
+        "at": "tests/unit/advanced-boosters.test.js:171:1",
+        "name": "Меч сохраняет массу, наложенный ранее Яд продолжает действовать"
+      },
+      {
+        "at": "tests/unit/arena-award-settlement.test.js:29:1",
+        "name": "Arena settlement retains every reward across age, account expiry, replay and life boundaries"
+      },
+      {
+        "at": "tests/unit/arena-bot-brain.test.js:81:1",
+        "name": "Every life has twenty personal supplies; all 22 personal boosters are available across loadouts"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:237:3",
+        "name": "poison: точный урон за заданный срок, интервалы 1,5 с и 15% потери превращается в еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:237:3",
+        "name": "mega_poison: точный урон за заданный срок, интервалы 1,5 с и 15% потери превращается в еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:265:1",
+        "name": "Замена яда не дублирует урон или еду, минимум массы не превращается в лишнюю еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:288:1",
+        "name": "Ядовитая еда ограничена по числу частиц без потери выброшенной массы"
+      },
+      {
+        "at": "tests/unit/control-state.test.js:41:1",
+        "name": "recovering a roulette request stays pending even after the last ticket or event expires"
+      },
+      {
+        "at": "tests/unit/database-room-fixture.test.js:5:1",
+        "name": "isolated 1280-player fixture starts all 128 clans in Bronze and reaches a legal Champion group"
+      },
+      {
+        "at": "tests/unit/fire-sword.test.js:21:1",
+        "name": "Меч в существующем слоте использует полёт Секиры и прежнюю перезарядку"
+      },
+      {
+        "at": "tests/unit/hall-owner-grant.test.js:19:1",
+        "name": "Owner grant publishes four earned Hero titles once without granting chest contents"
+      },
+      {
+        "at": "tests/unit/pets.test.js:747:1",
+        "name": "Manya reduces enemy burn/poison, VIP boosts food; ordinary players keep original damage"
+      },
+      {
+        "at": "tests/unit/progression.test.js:173:1",
+        "name": "Достижения: все пересечённые степени выдаются по одному разу; максимум не сумма жизней"
+      },
+      {
+        "at": "tests/unit/progression.test.js:240:1",
+        "name": "Успешные бустеры: расход и награда атомарны, повтор/ошибка не дают прогресса или XP"
+      },
+      {
+        "at": "tests/unit/progression.test.js:275:1",
+        "name": "Миграция v2, перезапуск и сохранение наград и ограничения жертвы"
+      },
+      {
+        "at": "tests/unit/request-identifiers.test.js:26:1",
+        "name": "Кнопки клиента не обращаются напрямую к API, недоступному по LAN HTTP"
+      },
+      {
+        "at": "tests/unit/title-balance-migration.test.js:93:1",
+        "name": "v8 → v9: пересчёт звания, блокировка старших сундуков, перезапуск и повторное достижение без дублей"
+      },
+      {
+        "at": "tests/unit/titles.test.js:28:1",
+        "name": "Звания: десять границ, Мудрец IV, Мастер V, без величия за звание, до 100 звания нет"
+      },
+      {
+        "at": "tests/unit/titles.test.js:60:1",
+        "name": "Звания: переход, промежуточные сундуки, повтор и потеря величия"
+      }
+    ]
+  },
+  "candidate": {
+    "node": "24.22.3",
+    "postgres": "17.12",
+    "totals": {
+      "tests": 2922,
+      "pass": 2886,
+      "fail": 36,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "v8": {
+      "lines": 96.68,
+      "branches": 92.48,
+      "functions": 94.66
+    },
+    "listed": 331,
+    "tracked": 454,
+    "missingTracked": 123,
+    "conservativePhysicalLineEstimate": {
+      "hit": 49429,
+      "lcovLines": 51127,
+      "unloadedPhysicalLines": 30753,
+      "percent": 60.37
+    },
+    "failures": [
+      {
+        "at": "tests/integration/accessory-preview.test.js:82:1",
+        "name": "Каждый новый активный аксессуар: заряд E, направление и отсутствие расхода инвентаря"
+      },
+      {
+        "at": "tests/integration/accessory-preview.test.js:243:1",
+        "name": "Бонусы опыта прибавляются к базе, поглощение отдельно от 30-секундного пакета"
+      },
+      {
+        "at": "tests/integration/accessory-preview.test.js:270:1",
+        "name": "VIP multiplies the complete accessory, gift and potion reward once; Premium changes only natural kills"
+      },
+      {
+        "at": "tests/integration/account-currency-bonuses.test.js:62:1",
+        "name": "Все шесть бонусов независимы, сохраняются и не начисляются дважды"
+      },
+      {
+        "at": "tests/integration/account-currency-bonuses.test.js:97:1",
+        "name": "Сброс ровно в 00:00 МСК, продление и откат часов не дают лишний бонус"
+      },
+      {
+        "at": "tests/integration/booster-server.test.js:756:1",
+        "name": "Смена членства ждёт сохранения XP: старый пакет не переносится в новый клан и не теряется при исключении"
+      },
+      {
+        "at": "tests/integration/chests-server.test.js:127:1",
+        "name": "Звание от достижения бустеров сразу видит второй игрок, подмена титула игнорируется"
+      },
+      {
+        "at": "tests/integration/profile-daily.test.js:125:1",
+        "name": "Дневное величие учитывает новые награды, а киллы после предела опыта не считаются"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:218:1",
+        "name": "Предел XP обрезает награду, сохраняется после смерти/продолжения/выхода с итогом и снимается после лобби"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:270:1",
+        "name": "Сервер: масса в момент выплаты каждые 30 активных секунд, паузы не оплачиваются"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:310:1",
+        "name": "Сервер: гибель сбрасывает остаток, выход не даёт опыта вне арены"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:404:3",
+        "name": "Поглощение на 59950 мс сохраняет только выплаченные пакеты массы"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:432:1",
+        "name": "Обрыв соединения без команды выхода также зачисляет накопление"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:556:1",
+        "name": "Ошибка записи итога/продолжения: нет раннего возрождения и повторного начисления"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:603:1",
+        "name": "Сервер: успешное применение бустера сохраняет награду с расходом; повтор не увеличивает счётчик"
+      },
+      {
+        "at": "tests/integration/progression-server.test.js:699:1",
+        "name": "Выход при ошибке записи: итог только после сохранения, ожидание и отключение без удвоения"
+      },
+      {
+        "at": "tests/integration/rank-frames-receipt.test.js:37:1",
+        "name": "rank frames require an earned rank even with preview; permanent selection survives restart and account expiry"
+      },
+      {
+        "at": "tests/integration/server-resilience.test.js:194:1",
+        "name": "Остановка: повтор безопасен, итог активной жизни сохранён на диск до завершения close"
+      },
+      {
+        "at": "tests/unit/advanced-boosters.test.js:158:1",
+        "name": "Яды: сроки 15/10 с, обновление текущей базой, замена сильного слабым"
+      },
+      {
+        "at": "tests/unit/advanced-boosters.test.js:171:1",
+        "name": "Меч сохраняет массу, наложенный ранее Яд продолжает действовать"
+      },
+      {
+        "at": "tests/unit/arena-award-settlement.test.js:29:1",
+        "name": "Arena settlement retains every reward across age, account expiry, replay and life boundaries"
+      },
+      {
+        "at": "tests/unit/arena-bot-brain.test.js:81:1",
+        "name": "Every life has twenty personal supplies; all 22 personal boosters are available across loadouts"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:237:3",
+        "name": "poison: точный урон за заданный срок, интервалы 1,5 с и 15% потери превращается в еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:237:3",
+        "name": "mega_poison: точный урон за заданный срок, интервалы 1,5 с и 15% потери превращается в еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:265:1",
+        "name": "Замена яда не дублирует урон или еду, минимум массы не превращается в лишнюю еду"
+      },
+      {
+        "at": "tests/unit/booster-document-changes.test.js:288:1",
+        "name": "Ядовитая еда ограничена по числу частиц без потери выброшенной массы"
+      },
+      {
+        "at": "tests/unit/database-room-fixture.test.js:5:1",
+        "name": "isolated 1280-player fixture starts all 128 clans in Bronze and reaches a legal Champion group"
+      },
+      {
+        "at": "tests/unit/fire-sword.test.js:21:1",
+        "name": "Меч в существующем слоте использует полёт Секиры и прежнюю перезарядку"
+      },
+      {
+        "at": "tests/unit/hall-owner-grant.test.js:19:1",
+        "name": "Owner grant publishes four earned Hero titles once without granting chest contents"
+      },
+      {
+        "at": "tests/unit/pets.test.js:747:1",
+        "name": "Manya reduces enemy burn/poison, VIP boosts food; ordinary players keep original damage"
+      },
+      {
+        "at": "tests/unit/progression.test.js:173:1",
+        "name": "Достижения: все пересечённые степени выдаются по одному разу; максимум не сумма жизней"
+      },
+      {
+        "at": "tests/unit/progression.test.js:240:1",
+        "name": "Успешные бустеры: расход и награда атомарны, повтор/ошибка не дают прогресса или XP"
+      },
+      {
+        "at": "tests/unit/progression.test.js:275:1",
+        "name": "Миграция v2, перезапуск и сохранение наград и ограничения жертвы"
+      },
+      {
+        "at": "tests/unit/title-balance-migration.test.js:93:1",
+        "name": "v8 → v9: пересчёт звания, блокировка старших сундуков, перезапуск и повторное достижение без дублей"
+      },
+      {
+        "at": "tests/unit/titles.test.js:28:1",
+        "name": "Звания: десять границ, Мудрец IV, Мастер V, без величия за звание, до 100 звания нет"
+      },
+      {
+        "at": "tests/unit/titles.test.js:60:1",
+        "name": "Звания: переход, промежуточные сундуки, повтор и потеря величия"
+      }
+    ]
+  },
+  "achievements": {
+    "module": "src/server/progression/achievement-stages.js",
+    "mutationScope": "one module",
+    "totalMutants": 73,
+    "killedBefore": 43,
+    "killedAfter": 73,
+    "survivedAfter": 0,
+    "stageBranchBefore": 88,
+    "stageBranchAfter": 100
+  },
+  "browser": [
+    {
+      "engine": "chromium",
+      "passed": true,
+      "checks": [
+        "delayed food purchase",
+        "delayed wardrobe selection",
+        "Effi and generator do not overlap",
+        "Stone retains chaos for five seconds with no scene spin",
+        "menu navigation and arena round trip"
+      ],
+      "errors": 0,
+      "missing": 0
+    },
+    {
+      "engine": "firefox",
+      "passed": true,
+      "checks": [
+        "delayed food purchase",
+        "delayed wardrobe selection",
+        "Effi and generator do not overlap",
+        "Stone retains chaos for five seconds with no scene spin",
+        "menu navigation and arena round trip"
+      ],
+      "errors": 0,
+      "missing": 0
+    },
+    {
+      "engine": "webkit",
+      "passed": true,
+      "checks": [
+        "delayed food purchase",
+        "delayed wardrobe selection",
+        "Effi and generator do not overlap",
+        "Stone retains chaos for five seconds with no scene spin",
+        "menu navigation and arena round trip"
+      ],
+      "errors": 0,
+      "missing": 0
+    }
+  ],
+  "postgres": {
+    "tests": 12,
+    "passed": 12,
+    "plan": {
+      "version": "17.12",
+      "rows": 64,
+      "scan": "Index Scan",
+      "index": "readiness_docs_pkey",
+      "executionMs": 1.048,
+      "localHitBlocks": 3
+    }
+  },
+  "npmAdvisories": {
+    "info": 0,
+    "low": 0,
+    "moderate": 0,
+    "high": 0,
+    "critical": 0,
+    "total": 0
+  },
+  "packaging": {
+    "commit": "1b7d114819c8356e932de67263caf64cdc5f9535",
+    "game": 2727,
+    "dependencies": 70,
+    "hashes": 2797
+  },
+  "load": {
+    "historicDiagnostics": {
+      "hourSource": "hour-candidate",
+      "hourSha256": "8846980c3ebdd376da66028859863bc2e46728b4063ae1826d4c1163da177d71",
+      "targetHz": 19,
+      "ordinaryMinutesBelowTarget": 2,
+      "bossMinutesBelowTarget": 21,
+      "bossMinutesWithAll60BelowTarget": 5,
+      "slowBossMinutesWithoutReentryWaitSample": [
+        1,
+        2,
+        7,
+        8,
+        9,
+        22,
+        24,
+        47,
+        51,
+        52,
+        56
+      ],
+      "noReentryWaitSample": {
+        "belowTarget": {
+          "minutes": 11,
+          "delayedSnapshots": 54075,
+          "snapshotPairs": 750555
+        },
+        "atTarget": {
+          "minutes": 29,
+          "delayedSnapshots": 90450,
+          "snapshotPairs": 2031630
+        }
+      },
+      "worstBossMinute": {
+        "minute": 21,
+        "minHz": 17.77539864644193,
+        "below19": 60,
+        "fightGapP99Ms": 97.61334899999201,
+        "reentryQueueP99Ms": 3014.6539459999185,
+        "reentryToFirstFrameP99Ms": 3120.112269999925,
+        "reentryFirstFrameIntervals": 37
+      },
+      "historicChatNoReceipt": 3,
+      "pendingReplyTypes": [
+        "joker:chat",
+        "joker:chat",
+        "joker:chat"
+      ]
+    },
+    "local": {
+      "runnerExit": 1,
+      "failedGate": "460 completed returns from 461 results",
+      "source": "b06e0599",
+      "driver": "87af8812",
+      "environment": "Windows workstation, synthetic world, local sockets. Capacity figures are scoped to this machine.",
+      "requestedSeconds": 360,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "minutes": [
+        {
+          "minute": 1,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 11.65111838511145,
+          "bossClients": 60,
+          "bossMinHz": 12.890518550565611,
+          "bossReentryWaitSamples": 0,
+          "bossReentryQueueP99Ms": null,
+          "bossReentryToFirstFrameP99Ms": null,
+          "physicsTickP95Ms": 63.304700000000594
+        },
+        {
+          "minute": 2,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 11.078956870333476,
+          "bossClients": 60,
+          "bossMinHz": 12.789042329953581,
+          "bossReentryWaitSamples": 0,
+          "bossReentryQueueP99Ms": null,
+          "bossReentryToFirstFrameP99Ms": null,
+          "physicsTickP95Ms": 68.50040000000445
+        },
+        {
+          "minute": 3,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 12.731731157103958,
+          "bossClients": 60,
+          "bossMinHz": 12.98124778579048,
+          "bossReentryWaitSamples": 0,
+          "bossReentryQueueP99Ms": null,
+          "bossReentryToFirstFrameP99Ms": null,
+          "physicsTickP95Ms": 64.94440000000759
+        },
+        {
+          "minute": 4,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 4.354006927098722,
+          "bossClients": 60,
+          "bossMinHz": 12.86686811278886,
+          "bossReentryWaitSamples": 0,
+          "bossReentryQueueP99Ms": null,
+          "bossReentryToFirstFrameP99Ms": null,
+          "physicsTickP95Ms": 52.42960000000312
+        },
+        {
+          "minute": 5,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 0,
+          "bossClients": 60,
+          "bossMinHz": 17.66696757296244,
+          "bossReentryWaitSamples": 49,
+          "bossReentryQueueP99Ms": 1165.2296999999671,
+          "bossReentryToFirstFrameP99Ms": 1180.9437000000034,
+          "physicsTickP95Ms": 39.660100000037346
+        },
+        {
+          "minute": 6,
+          "ordinaryClients": 60,
+          "ordinaryMinHz": 0,
+          "bossClients": 60,
+          "bossMinHz": 15.741542220789752,
+          "bossReentryWaitSamples": 11,
+          "bossReentryQueueP99Ms": 2804.051199999987,
+          "bossReentryToFirstFrameP99Ms": 2927.1477000000305,
+          "physicsTickP95Ms": 56.18249999999534
+        }
+      ],
+      "ordinaryReturnResults": 461,
+      "ordinaryReturns": 460,
+      "pendingReturns": 1,
+      "ordinaryReturnErrors": 1,
+      "acknowledged": 13588,
+      "recovered": 13588,
+      "bossRequests": 3005,
+      "bossReplies": 3005,
+      "bossPending": 0,
+      "peakSampledRssMiB": 829.671875,
+      "targeted": {
+        "passed": 21,
+        "failed": 0,
+        "files": [
+          "boss-chat-settlement",
+          "boss-finish-casts",
+          "arena-receipt-isolation",
+          "chat-journal",
+          "room-recovery"
+        ]
+      },
+      "browser": [
+        {
+          "engine": "chromium",
+          "cases": [
+            {
+              "event": "joker-and-magician",
+              "packed": 74,
+              "split": 1,
+              "feed": 3,
+              "sockets": 1
+            },
+            {
+              "event": "winter-bustle",
+              "packed": 43,
+              "split": 1,
+              "feed": 3,
+              "sockets": 1
+            }
+          ]
+        },
+        {
+          "engine": "firefox",
+          "cases": [
+            {
+              "event": "joker-and-magician",
+              "packed": 471,
+              "split": 1,
+              "feed": 85,
+              "sockets": 1
+            },
+            {
+              "event": "winter-bustle",
+              "packed": 53,
+              "split": 1,
+              "feed": 3,
+              "sockets": 1
+            }
+          ]
+        },
+        {
+          "engine": "webkit",
+          "cases": [
+            {
+              "event": "joker-and-magician",
+              "packed": 74,
+              "split": 1,
+              "feed": 3,
+              "sockets": 1
+            },
+            {
+              "event": "winter-bustle",
+              "packed": 68,
+              "split": 1,
+              "feed": 3,
+              "sockets": 1
+            }
+          ]
+        }
+      ],
+      "socketComparisons": [
+        {
+          "event": "joker-and-magician",
+          "connected": 8,
+          "packedFrames": 87,
+          "rosterEdits": 1,
+          "framesMatched": 102,
+          "legacyOps": 99,
+          "newOps": 93,
+          "freshMaps": 2,
+          "fullFramesAtEntry": 2
+        },
+        {
+          "event": "winter-bustle",
+          "connected": 8,
+          "packedFrames": 87,
+          "rosterEdits": 4,
+          "framesMatched": 102,
+          "legacyOps": 99,
+          "newOps": 93,
+          "freshMaps": 2,
+          "fullFramesAtEntry": 2
+        }
+      ]
+    }
+  },
+  "monitoring": {
+    "job": "killex",
+    "up": 1,
+    "observedUnix": 1796382791.535
+  }
+}
