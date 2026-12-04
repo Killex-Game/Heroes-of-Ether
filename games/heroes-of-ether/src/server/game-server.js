@@ -165,7 +165,8 @@ function createGameServer({
     profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" :
       presence.location(id)==="winter-lobby" ? "Зимняя суета" : null;
   profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
-  profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
+  profiles.clanArenasFor = (viewer, members) =>
+    inPlayerArena(viewer) ? null : arenaRooms.memberArenas(viewer, members);
   // Reads and unrelated lobby changes must not settle the day ahead of queued
   // arena progress. The ordinary flush/timer retries after durable publication.
   const clanQuestBoundary = require("./arena/clan-quest-boundary");

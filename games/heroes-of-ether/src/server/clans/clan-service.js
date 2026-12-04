@@ -285,6 +285,7 @@ class ClanService {
   details(clan, viewer) {
     if (!clan) return null;
     const rights = permissions(clan, viewer.id, this.profiles.now());
+    const memberArenas = viewer.clanId === clan.id ? this.profiles.clanArenasFor?.(viewer.id, clan.members) : null;
     return {
       ...this.publicClan(clan),
       permissions: rights,
@@ -294,7 +295,7 @@ class ClanService {
         return {
           ...this.player(this.profiles.byId(id)),
           role,
-          canJoinArena: other && viewer.clanId === clan.id && !!this.profiles.clanArenaFor?.(viewer.id, id),
+          canJoinArena: other && memberArenas?.has(id) === true,
           canKick: other && power(rights.role) > power(role),
           canTransfer: other && rights.transfer && role !== "recruit",
           assignableRoles:

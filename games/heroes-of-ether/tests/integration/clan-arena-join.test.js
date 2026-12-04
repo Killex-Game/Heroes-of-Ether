@@ -215,6 +215,36 @@ test("request id cannot be reused with another clan member", async (t) => {
   assert.equal((await follow(e, a, c, id)).body.code, "REQUEST_CONFLICT");
 });
 
+test("clan roster reads each ready room once and only includes live eligible members", async (t) => {
+  const e = await setup(t);
+  const [viewer, bot, absent, fallen, outsider, higher] = Array.from({length: 6}, e.player);
+  sameClan(e, viewer, bot, absent, fallen, higher);
+  e.profiles.find(higher.token).level = 121;
+  const first = e.app.rooms.get("arena-1").arena;
+  const second = e.app.rooms.get("arena-2").arena;
+  for (const [arena, auth, flags] of [
+    [first, bot, {isRemnant: true}],
+    [first, fallen, {dead: true}],
+    [first, higher, {}],
+    [first, outsider, {}],
+    [second, bot, {isTestBot: true}],
+  ]) Object.assign(arena.addPlayer(5000), {profileId: auth.profile.id}, flags);
+  let passes = 0;
+  for (const {arena} of e.app.rooms.values()) {
+    const original = arena.players.values;
+    t.mock.method(arena.players, "values", function () {
+      passes++;
+      return original.call(this);
+    });
+  }
+  const ids = [viewer, bot, absent, fallen, outsider, higher].map(p => p.profile.id);
+  const result = e.app.arenaRooms.memberArenas(viewer.profile.id, ids);
+  assert.deepEqual([...result], [[bot.profile.id, "arena-2"]]);
+  assert.equal(passes, e.app.rooms.size);
+  e.app.arenaRooms.directory.rooms.get("arena-2").status = "starting";
+  assert.equal(e.app.arenaRooms.memberArena(viewer.profile.id, bot.profile.id), null);
+});
+
 test("roster projection follows arena presence without a separate poll", async (t) => {
   const e = await setup(t),
     a = e.player(),

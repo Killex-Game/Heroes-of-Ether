@@ -67,15 +67,43 @@ class ArenaRooms {
   }
   memberArena(viewerId, memberId) {
     if (viewerId === memberId) return null;
-    const viewer = this.profileFor(viewerId), member = this.profileFor(memberId);
-    if (!viewer?.clanId || viewer.clanId !== member?.clanId || this.group(viewerId) !== this.group(memberId)) return null;
+    const viewer = this.profileFor(viewerId);
+    const member = this.profileFor(memberId);
+    if (!viewer?.clanId || viewer.clanId !== member?.clanId) return null;
+    const group = groupForLevel(viewer.level).id;
+    if (group !== groupForLevel(member.level).id) return null;
     for (const [id, room] of this.rooms) {
-      const entry = this.directory.rooms.get(id);
-      if (entry?.status !== "ready" || (this.directory.levelGroups && entry.group !== this.group(viewerId))) continue;
+      if (!this.joinableRoom(id, group)) continue;
       for (const player of room.arena.players.values())
         if (player.profileId === memberId && !player.dead && !player.isRemnant) return id;
     }
     return null;
+  }
+  joinableRoom(id, group) {
+    const entry = this.directory.rooms.get(id);
+    return entry?.status === "ready" && (!this.directory.levelGroups || entry.group === group);
+  }
+  memberArenas(viewerId, memberIds) {
+    const found = new Map();
+    const viewer = this.profileFor(viewerId);
+    if (!viewer?.clanId) return found;
+    const group = groupForLevel(viewer.level).id;
+    const eligible = new Set();
+    for (const id of memberIds) {
+      if (id === viewerId) continue;
+      const member = this.profileFor(id);
+      if (member?.clanId === viewer.clanId && groupForLevel(member.level).id === group) eligible.add(id);
+    }
+    if (!eligible.size) return found;
+    for (const [id, room] of this.rooms) {
+      if (!this.joinableRoom(id, group)) continue;
+      for (const player of room.arena.players.values()) {
+        if (player.dead || player.isRemnant || !eligible.delete(player.profileId)) continue;
+        found.set(player.profileId, id);
+        if (!eligible.size) return found;
+      }
+    }
+    return found;
   }
   validateReservation(input) {
     if (
