@@ -1228,7 +1228,7 @@ function createGameServer({
           } catch (_) {
             throw new BoosterError("Некорректная версия данных клана.");
           }
-          return reply(200, clans.updates(token, (q.get("parts") || "").split(","), known));
+          return reply(200, clans.updates(token, (q.get("parts") || "").split(","), known, q.get("profileClocks") === "1"));
         }
         if (
           [
