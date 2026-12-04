@@ -1,6 +1,8 @@
 "use strict";
 const http = require('node:http'), { createHmac, timingSafeEqual, randomUUID } = require('node:crypto');
 const { BoosterError } = require('../boosters/booster-catalog');
+const { ownerCookie, sessionCookie } = require('../../../public/shared/platform-contract');
+const bridgeCookies = new Set([sessionCookie, ownerCookie, ownerCookie + '_challenge']);
 const HEADER = 'x-killex-control';
 const loopback = address => ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address);
 function sign(key, scope, method, url, value, now = Date.now()) {
@@ -32,7 +34,11 @@ function request(base, url, { method='GET', headers={}, body, timeout=10000, max
       const chunks=[];let size=0;res.on('data',chunk=>{size+=chunk.length;if(size>maxBytes)res.destroy(Error('Control response too large'));else chunks.push(chunk);});
       res.on('error',reject);res.on('end',()=>resolve({status:res.statusCode,headers:res.headers,body:Buffer.concat(chunks)}));
     });
-    req.setTimeout(timeout,()=>req.destroy(Object.assign(Error('Control request timeout'),{code:'ETIMEDOUT'})));req.on('error',reject);req.end(raw);
+    // Bound the complete operation, including connection setup and response streaming.
+    const deadline=setTimeout(()=>req.destroy(Object.assign(Error('Control request timeout'),{code:'ETIMEDOUT'})),timeout);
+    deadline.unref();
+    req.once('close',()=>clearTimeout(deadline));
+    req.on('error',reject);req.end(raw);
   });
 }
 async function body(req, limit=4096) {
@@ -41,6 +47,16 @@ async function body(req, limit=4096) {
   if(!value||typeof value!=='object'||Array.isArray(value))throw new BoosterError('Нужен JSON-объект.',400);return value;
 }
 function forwardHeaders(headers) {
-  const result={};for(const key of ['host','cookie','origin','content-type','x-owner-csrf','x-forwarded-proto','x-real-ip'])if(headers[key])result[key]=headers[key];return result;
+  const result={};
+  for(const key of ['host','origin','content-type','x-owner-csrf','x-forwarded-proto','x-real-ip'])
+    if(headers[key])result[key]=headers[key];
+  if(typeof headers.cookie==='string'){
+    const cookies=headers.cookie.split(';').map(pair=>pair.trim()).filter(pair=>{
+      const equals=pair.indexOf('=');
+      return equals>0 && bridgeCookies.has(pair.slice(0,equals));
+    });
+    if(cookies.length)result.cookie=cookies.join('; ');
+  }
+  return result;
 }
 module.exports={HEADER,loopback,sign,Verifier,request,body,forwardHeaders};

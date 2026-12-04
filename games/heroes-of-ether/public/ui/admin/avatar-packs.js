@@ -91,7 +91,7 @@
     edit(pack) {
       // A list refresh that was already in flight must not close this editor.
       this.turn++;
-      const draft={id:pack?.id || "pack-"+crypto.randomUUID(),members:[...(pack?.members || [])]};
+      const draft={id:pack?.id || "pack-"+window.KillexRequestIds.create(),members:[...(pack?.members || [])]};
       this.editing=draft;
       const form=node("form"); form.className="avatar-pack-form";
       const name=node("input"), price=node("input"), unit=node("select");

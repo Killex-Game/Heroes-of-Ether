@@ -126,7 +126,7 @@
     if(sending)return null;sending=true;++rev;
     const keep= winter && ["craft","upgrade","mitten"].includes(action);
     const identity=JSON.stringify([state?.runId,action,args]);
-    const requestId=keep && pendingWinterCommands.get(identity) || crypto.randomUUID();
+    const requestId=keep && pendingWinterCommands.get(identity) || window.KillexRequestIds.create();
     if(keep)pendingWinterCommands.set(identity,requestId);
     const payload={action,runId:state?.runId,requestId,...args};
     try{
@@ -652,7 +652,7 @@
     if(key){
       const slot=hud.find(s=>s.key===key),me=battle.players.find(v=>v.id===state.id);
       if(!me||me.respawnAt>lastNow||!slot?.count||slot.unlocked===false||slot.readyAt>lastNow)return;
-      Object.assign(msg,{key,item:slot.id,requestId:crypto.randomUUID(),room:battle.id,life:me.life});
+      Object.assign(msg,{key,item:slot.id,requestId:window.KillexRequestIds.create(),room:battle.id,life:me.life});
       if(key==="T"){msg.sequence=Math.max(turboSeq+1,(slot.sequence||0)+1);turboSeq=msg.sequence;msg.active=!slot.active;}
     }
     ws.send(JSON.stringify(msg));lastInput=performance.now();}

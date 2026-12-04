@@ -2,6 +2,32 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{randomBytes}=require('node:crypto');
 const {Verifier,sign,HEADER}=require('../../src/server/admin/control-transport');
 const {ControlAccess}=require('../../src/server/admin/control-access');
+const transport=require('../../src/server/admin/control-transport');
+const {ownerCookie,sessionCookie}=require('../../public/shared/platform-contract');
+test('admin bridge forwards only game cookies and preserves their values and order',()=>{
+ const supported=[sessionCookie+'=game',ownerCookie+'=a=b',ownerCookie+'_challenge=challenge'];
+ assert.deepEqual(transport.forwardHeaders({cookie:supported.concat('analytics=other','broken').join('; '),origin:'http://localhost',authorization:'unused'}),
+   {origin:'http://localhost',cookie:supported.join('; ')});
+ assert.deepEqual(transport.forwardHeaders({cookie:'preference=yes'}),{});
+ assert.deepEqual(transport.forwardHeaders({}),{});
+});
+test('the total bridge deadline releases a pending request and clears its timer on close',async t=>{
+ const http=require('node:http'),{EventEmitter}=require('node:events');
+ t.mock.timers.enable({apis:['setTimeout']});
+ const req=new EventEmitter();
+ req.end=()=>{};
+ let destroyed=0;
+ req.destroy=error=>{destroyed++;req.emit('error',error);req.emit('close');};
+ t.mock.method(http,'request',()=>req);
+ const pending=transport.request('http://127.0.0.1','/',{timeout:100});
+ const check=assert.rejects(pending,{code:'ETIMEDOUT'});
+ t.mock.timers.tick(99);
+ assert.equal(destroyed,0);
+ t.mock.timers.tick(1);
+ await check;
+ t.mock.timers.tick(1000);
+ assert.equal(destroyed,1);
+});
 test('control signatures bind the endpoint, method, scope, time and a single loopback request',()=>{
  const key=randomBytes(32),now=100000,make=()=>({method:'GET',url:'/api/admin/players',headers:{[HEADER]:sign(key,'game','GET','/api/admin/players',{},now)},socket:{remoteAddress:'127.0.0.1'}});
  for(const mutate of [r=>r.method='POST',r=>r.url+='/other',r=>r.socket.remoteAddress='203.0.113.1',r=>r.headers[HEADER]+='x'])assert.throws(()=>{const r=make();mutate(r);new Verifier(key,()=>now).read(r,'game');},e=>e.status===403);

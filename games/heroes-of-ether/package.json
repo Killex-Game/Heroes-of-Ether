@@ -7,6 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node scripts/testing/run-tests.js",
+    "test:coverage": "node scripts/testing/run-tests.js --coverage",
+    "test:mutation": "stryker run",
     "test:events": "node scripts/testing/check-events.cjs",
     "test:browser": "node tests/browser/game-smoke.test.cjs",
     "test:browser:lan": "node tests/browser/accounts-chests.test.js --lan",
@@ -46,9 +48,18 @@
     "ws": "8.23.0"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "10.1.1",
     "acorn": "8.19.0",
     "css-tree": "3.2.1",
     "parse5": "8.1.1",
     "prettier": "3.9.10"
+  },
+  "overrides": {
+    "@stryker-mutator/core": {
+      "minimatch": "11.0.10",
+      "typed-rest-client": {
+        "qs": "6.17.1"
+      }
+    }
   }
 }

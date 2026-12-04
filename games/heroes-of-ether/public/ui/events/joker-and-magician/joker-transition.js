@@ -47,7 +47,7 @@
     }
   }
 
-  const view = crypto.randomUUID();
+  const view = window.KillexRequestIds.create();
   const hostLoader = child && winter && typeof host?.frameReady === "function";
   const signalKey = "killex.joker.view-change";
   let layer, frame, loading, blocker, opener, entering = false, leaving = false, leaseTimer, busyTimer, frameTimer;
@@ -58,7 +58,7 @@
     window.KillexActivity?.sync();
   }
   function signal() {
-    try { localStorage.setItem(signalKey, crypto.randomUUID()); } catch {}
+    try { localStorage.setItem(signalKey, window.KillexRequestIds.create()); } catch {}
   }
   async function lease(action, keepalive = false) {
     const startedAt = performance.now();

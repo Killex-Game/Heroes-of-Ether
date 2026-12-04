@@ -181,7 +181,7 @@
       const review = el("div", undefined, "studio-player-review"); form.append(review);
       form.onsubmit = e => {
         e.preventDefault();
-        const body = { requestId: crypto.randomUUID(), targetId: p.id, revision: p.revision, reason: reason.value.trim() };
+        const body = { requestId: window.KillexRequestIds.create(), targetId: p.id, revision: p.revision, reason: reason.value.trim() };
         if (body.reason.length < 3) { this.status.textContent = "Укажи причину от трёх символов."; return; }
         let next;
         if (field.id === "ban" || field.id === "unban") {

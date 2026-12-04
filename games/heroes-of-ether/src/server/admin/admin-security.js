@@ -9,6 +9,8 @@ const PASSWORD_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const passwordHash = async (password, salt) => (await derive(password, salt, 64, PASSWORD_OPTIONS)).toString("hex");
 const cookie = (req, name) => (req.headers.cookie || "").split(";").map(s => s.trim()).find(s => s.startsWith(name + "="))?.slice(name.length + 1) || "";
 const passwordValid = p => typeof p === "string" && p.length >= 12 && p.length <= 128;
+const FAILURE_WINDOW_MS = 15 * 60000;
+const MAX_FAILURE_KEYS = 4096;
 const deny = (text, status = 403) => { throw new BoosterError(text, status); };
 function identity(input, state, id) {
   const login = typeof input.login === "string" ? input.login.trim().toLowerCase() : "";
@@ -30,6 +32,8 @@ class AdminSecurity {
     this.access = access; this.now = access.now;
     this.file = access.filePath ? access.filePath + ".security.json" : null;
     this.challenges = new Map(); this.sessions = new Map(); this.enrollments = new Map(); this.failures = new Map();
+    this.failureClock = -Infinity;
+    this.newKeyCooldownUntil = -Infinity;
   }
   load() {
     if (this.state) return this.state;
@@ -67,12 +71,33 @@ class AdminSecurity {
   ownerValid(session) { return (session.factorVersion || 0) === this.ownerVersion(); }
   account(id, state = this.load()) { return id === this.access.ownerId ? state.owner : state.moderators.find(m => m.id === id); }
   failureKey(login, req) { return login + ":" + (req.socket?.remoteAddress || ""); }
-  checkLimit(key, maximum = 5) {
-    const rows = (this.failures.get(key) || []).filter(t => t > this.now() - 15 * 60000);
-    this.failures.set(key, rows); if (this.failures.size > 4096) this.failures.delete(this.failures.keys().next().value);
-    if (rows.length >= maximum) deny("Слишком много попыток. Повтори через 15 минут.", 429);
+  pruneFailures() {
+    const now = this.failureClock = Math.max(this.now(), this.failureClock);
+    // Recording a failure moves its key to the end. Only inspect the expired prefix.
+    for (const [key, rows] of this.failures) {
+      if (rows.at(-1) > now - FAILURE_WINDOW_MS) break;
+      this.failures.delete(key);
+    }
+    return now;
   }
-  failed(key) { const rows = this.failures.get(key) || []; rows.push(this.now()); this.failures.set(key, rows); }
+  checkLimit(key, maximum = 5) {
+    const now = this.pruneFailures(), rows = this.failures.get(key);
+    if (rows ? rows.filter(at => at > now - FAILURE_WINDOW_MS).length >= maximum
+             : this.failures.size >= MAX_FAILURE_KEYS || this.newKeyCooldownUntil > now)
+      deny("Слишком много попыток. Повтори через 15 минут.", 429);
+  }
+  failed(key) {
+    const now = this.pruneFailures();
+    if (!this.failures.has(key) && this.failures.size >= MAX_FAILURE_KEYS) {
+      // Another pending check may have used the last slot. Cover the untracked failure.
+      this.newKeyCooldownUntil = now + FAILURE_WINDOW_MS;
+      return;
+    }
+    const rows = (this.failures.get(key) || []).filter(at => at > now - FAILURE_WINDOW_MS);
+    rows.push(now);
+    this.failures.delete(key);
+    this.failures.set(key, rows);
+  }
   attemptLimits(login, req) { this.checkLimit(this.failureKey(login, req)); this.checkLimit("account:" + login); this.checkLimit("ip:" + (req.socket?.remoteAddress || ""), 20); }
   failedAttempt(login, req) { for (const key of [this.failureKey(login, req), "account:" + login, "ip:" + (req.socket?.remoteAddress || "")]) this.failed(key); }
   challenge(actor, req, res) {
