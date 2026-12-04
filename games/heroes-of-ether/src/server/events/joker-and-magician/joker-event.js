@@ -456,6 +456,8 @@ class BossEvent {
       this.positions.delete(id);
       const ws=this.peers.get(id);
       if(!ws)continue;
+      // A player can reserve the next room while this socket drains its reply.
+      this.peers.delete(id);
       const finish=()=>{
         if(packet && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536)ws.send(packet);
         ws.close(1000);

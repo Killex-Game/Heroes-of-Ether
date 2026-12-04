@@ -89,6 +89,21 @@ for (const committed of [true, false]) {
     const rejoined = await connect(users[1]);
     const lateMessages = [];
     rejoined.on("message", raw => { const m = JSON.parse(raw); if (m.type === "chatMessage") lateMessages.push(m); });
+    assert.equal((await join(users[0])).room, nextRoom.room);
+    const otherRoomFrames = [];
+    sender.on("message", raw => {
+      const packet = JSON.parse(raw);
+      if (packet.battle?.id === nextRoom.room) otherRoomFrames.push(packet);
+    });
+    const newFrame = waitForPacket(rejoined, m => m.battle?.id === nextRoom.room);
+    at += 100;
+    app.tick();
+    await newFrame;
+    const oldDrained = once(sender, "pong");
+    sender.ping();
+    await oldDrained;
+    assert.equal(otherRoomFrames.length, 0);
+    await connect(users[0]);
     resume();
     await senderFinished;
     // WebSocket pong follows queued data on the newly joined listener.
