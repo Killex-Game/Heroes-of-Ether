@@ -77,13 +77,13 @@ test("Все шесть бонусов независимы, сохраняют�
       assert.deepEqual(store.find(token), saved);
       assert.throws(
         () => store.claimAccountCurrencyBonus(token, order(kind, currency)),
-        /уже получен/,
+        /уже получил бонус/,
       );
       const restored = new ProfileStore({ filePath: file, now: () => NOW });
       assert.equal(restored.claimAccountCurrencyBonus(token, input).replay, true);
       assert.throws(
         () => restored.claimAccountCurrencyBonus(token, order(kind, currency)),
-        /уже получен/,
+        /уже получил бонус/,
       );
       assert.equal(
         restored.view(restored.find(token)).account.currencyBonuses[kind][currency].claimed,
@@ -100,17 +100,17 @@ test("Сброс ровно в 00:00 МСК, продление и откат ч
   const first = order("vip", "coins");
   store.claimAccountCurrencyBonus(token, first);
   activate("vip");
-  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получен/);
+  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получил бонус/);
   const reset = Date.parse("2026-10-20T21:00:00Z");
   assert.equal(store.view(store.find(token)).account.currencyBonusResetAt, reset);
   at(reset - 1);
-  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получен/);
+  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получил бонус/);
   at(reset);
   assert.equal(store.view(store.find(token)).account.currencyBonuses.vip.coins.claimed, false);
   assert.equal(store.claimAccountCurrencyBonus(token, first).replay, true);
   store.claimAccountCurrencyBonus(token, order("vip", "coins"));
   at(NOW);
-  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получен/);
+  assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /уже получил бонус/);
   at(store.find(token).account.vipUntil);
   assert.throws(() => store.claimAccountCurrencyBonus(token, order("vip", "coins")), /активный/);
 });

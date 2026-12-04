@@ -51,7 +51,7 @@ test("Звания: десять границ, Мудрец IV, Мастер V, 
     p().greatness = t.threshold;
     awardTitles(p());
     assert.equal(p().honors.claimed, i + 1);
-    assert.equal(p().greatness, t.threshold + t.reward + [0,0,10,0,30,0,0,50,0,100][i]);
+    assert.equal(p().greatness, t.threshold + t.reward + [0,0,25,0,50,0,0,75,0,150][i]);
     // Title accessories also settle the corresponding Fashionista degree.
     assert.equal(publicTitle(p()).name, t.name);
     validateHonors(p());
@@ -66,7 +66,7 @@ test("Звания: переход, промежуточные сундуки, �
   assert.deepEqual(p().honors.chests, { novice: "closed" });
   p().greatness = 2000000;
   awardTitles(p());
-  assert.equal(p().greatness, 2000190);
+  assert.equal(p().greatness, 2000300);
   assert.equal(p().activity.claimed.fashionista, 4);
   assert.equal(p().honors.claimed, 10);
   const snapshot = structuredClone(p());

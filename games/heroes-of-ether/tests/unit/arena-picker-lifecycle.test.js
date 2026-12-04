@@ -57,25 +57,28 @@ test('a first admission rate limit leaves no seat to cancel', async () => {
   assert.equal(f.timers.size, 0);
 });
 
-test('a brief admission delay retries the same seat once and stops on another refusal', async () => {
-  for (const granted of [true,false]) {
+test('brief refusals retry the same seat twice and stop at the retry limit', async () => {
+  for (const refusals of [1, 2, 3]) {
     const f=reservationFixture(), entering=f.picker.reserve();
-    f.refuse(0,429,'1');
-    await new Promise(resolve => setImmediate(resolve));
-    const [timer]=f.timers.values();
-    assert(timer.ms>=1000 && timer.ms<1500);
-    assert.equal(f.requests.length,1);
-    timer.fn();
-    await new Promise(resolve => setImmediate(resolve));
-    assert.deepEqual(f.requests.map(r=>JSON.parse(r.options.body)),[
-      {requestId:'join-1',preferredArenaId:null},{requestId:'join-1',preferredArenaId:null}]);
-    if (granted) {
-      f.reply(1);await entering;f.picker.joined();
-    } else {
-      f.refuse(1,429,'1');await assert.rejects(entering,{status:429});
+    const waits = Math.min(refusals, 2);
+    for (let attempt = 1; attempt <= waits; attempt++) {
+      f.refuse(attempt - 1, 429, '1');
+      await new Promise(resolve => setImmediate(resolve));
+      const [timer] = f.timers.values();
+      assert(timer.ms >= attempt * 1000 && timer.ms < attempt * 1500);
+      assert.equal(f.requests.length, attempt);
+      timer.fn();
+      await new Promise(resolve => setImmediate(resolve));
     }
+    if (refusals <= 2) {
+      f.reply(waits);await entering;f.picker.joined();
+    } else {
+      f.refuse(waits,429,'1');await assert.rejects(entering,{status:429});
+    }
+    for (const req of f.requests)
+      assert.deepEqual(JSON.parse(req.options.body), {requestId:'join-1',preferredArenaId:null});
     assert.equal(f.timers.size,0);
-    assert.equal(f.requests.length,2);
+    assert.equal(f.requests.length, waits + 1);
     assert.equal(f.picker.pending,null);
   }
 });

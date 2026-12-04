@@ -126,6 +126,9 @@ test("fresh profile, warmup, battle, payout, scratch and both chest routes are c
     act(idle,"boost");
     now=room.deadline;
     for(const w of service.waiting.values())w.seen=now;
+    // Both players spawn clear of the boss. Keep the field ruby there so
+    // this scenario pays just the ranked reward regardless of spawn RNG.
+    room.ruby={x:room.boss.x,y:room.boss.y};
     service.tick();
     assert.equal(room.forming,false);
     assert.equal(store.find(idle).joker.runs[run.id].achievements.joker_pursuit,0);
@@ -135,6 +138,7 @@ test("fresh profile, warmup, battle, payout, scratch and both chest routes are c
     service.settle(room);
     service.settle(room);
     assert.equal(store.find(idle).joker.runs[run.id].achievements.joker_pursuit,1);
+    assert.equal(view(winner).lastWin.fieldGems,0);
     assert.equal(view(winner).gems,8);
     assert.equal(view(idle).lastWin.rank,2);
     assert.equal(view(idle).lastWin.factor,3);

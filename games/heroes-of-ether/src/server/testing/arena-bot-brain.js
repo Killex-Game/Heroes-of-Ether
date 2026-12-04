@@ -3,7 +3,7 @@ const { BOOSTERS, BOOSTER_RULES, BoosterError } = require("../boosters/booster-c
 const { radiusForMass, canAbsorbSize, massLimitForLevel } = require("../arena/arena-simulation");
 const { intersection } = require("../arena/projectile-combat");
 const LIFE_BOOSTERS = 20;
-const PERSONAL = [...BOOSTERS.values()].filter((b) => b.ready && !["clan", "potion"].includes(b.tier));
+const PERSONAL = [...BOOSTERS.values()].filter((b) => b.ready && ["common", "advanced", "rare"].includes(b.tier));
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 

@@ -231,8 +231,8 @@ test("Указанные в документе снаряды вращаются
 });
 
 for (const [id, fraction, duration] of [
-  ["poison", 0.35, 10000],
-  ["mega_poison", 0.5, 15000],
+  ["poison", 0.15, 10000],
+  ["mega_poison", 0.25, 15000],
 ]) {
   test(
     id + ": точный урон за заданный срок, интервалы 1,5 с и 15% потери превращается в еду",
@@ -266,13 +266,13 @@ test("Замена яда не дублирует урон или еду, мин
   const { arena, a, b } = scene(1000);
   hit(arena, a, b, "mega_poison");
   arena.boosterEffects.tick(b, 6500);
-  assert.equal(b.mass, 950);
+  assert.equal(b.mass, 975);
   hit(arena, a, b, "poison", 6500);
   arena.boosterEffects.tick(b, 26500);
-  assert.equal(b.mass, 618);
+  assert.equal(b.mass, 829);
   assert.equal(
     arena.ether.reduce((sum, orb) => sum + orb.value, 0),
-    57,
+    25,
   );
   b.mass = 2;
   b.radius = radiusForMass(2);
@@ -281,7 +281,7 @@ test("Замена яда не дублирует урон или еду, мин
   assert.equal(b.mass, 2);
   assert.equal(
     arena.ether.reduce((sum, orb) => sum + orb.value, 0),
-    57,
+    25,
   );
 });
 
@@ -300,7 +300,7 @@ test("Ядовитая еда ограничена по числу частиц 
   assert.equal(arena.ether.length, 1024);
   assert.equal(
     arena.ether.reduce((sum, orb) => sum + orb.value, 0),
-    1076,
+    1046,
   );
 });
 

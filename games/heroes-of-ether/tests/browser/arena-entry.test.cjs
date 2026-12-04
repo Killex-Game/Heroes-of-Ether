@@ -99,6 +99,20 @@ async function visit(browser, mode) {
       for (let i=0; i<30 && app.arenaRooms.directory.players.get(user.profile.id)?.state === "reserved"; i++) await delay(25);
       assert.notEqual(app.arenaRooms.directory.players.get(user.profile.id)?.state, "reserved");
     }
+    if (mode === "success") {
+      await page.locator("#leaveButton").click();
+      await page.locator("#leaveYes").click();
+      const [response] = await Promise.all([
+        page.waitForResponse(r => new URL(r.url()).pathname === "/api/profile" &&
+          !!r.request().headers()["x-killex-catalog"]),
+        page.locator("#lifeLobby").click(),
+      ]);
+      const data = await response.json();
+      assert.equal(data.catalogVersion, response.request().headers()["x-killex-catalog"]);
+      assert.equal(Object.hasOwn(data, "catalog"), false);
+      assert.equal(data.profile.id, user.profile.id);
+      await page.locator("#lobby").waitFor({state:"visible"});
+    }
     assert.deepEqual(errors, []);
   } finally { release(); await context.close(); await app.close(); }
 }

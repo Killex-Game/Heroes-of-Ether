@@ -17,7 +17,7 @@ test("isolated 1280-player fixture starts all 128 clans in Bronze and reaches a 
     for (const id of c.members) assert.equal(players.find(p => p.id === id).clanId, c.id);
   }
   const result = simulateSeason(fixture);
-  assert.equal(result.firstChampionGroupWeek, 19);
+  assert.equal(result.firstChampionGroupWeek, 14);
   assert.ok(result.history.some(h => h.championsAwarded > 0));
   for (const h of result.history) {
     assert.equal(h.leagues.reduce((n, l) => n + l.clans, 0), 128);

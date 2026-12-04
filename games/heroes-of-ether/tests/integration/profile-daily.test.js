@@ -132,7 +132,7 @@ test("Дневное величие учитывает новые награды
     NOW,
   );
   assert.equal(daily.current(f.p(), NOW).kills, 0);
-  assert.equal(f.p().progress.session.kills, 2);
+  assert.equal(f.p().progress.session.kills, 0);
   const before = f.p().greatness;
   f.store.transact(f.auth.token, randomUUID(), "greatness-test", (p) => {
     p.greatness += 100;

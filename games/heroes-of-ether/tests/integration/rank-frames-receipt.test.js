@@ -44,7 +44,7 @@ test("rank frames require an earned rank even with preview; permanent selection 
   assert.throws(() => choose("title_boss"), /соответствующий титул/);
   const old = (p().greatness = 25000);
   titles.awardTitles(p(), AT);
-  assert.equal(p().greatness, old + 10); // Six earned title accessories: Fashionista I.
+  assert.equal(p().greatness, old + 25); // Six earned title accessories: Fashionista I.
   const id = randomUUID();
   choose("title_expert", "frames", id);
   assert.equal(choose("title_expert", "frames", id).replay, true);
