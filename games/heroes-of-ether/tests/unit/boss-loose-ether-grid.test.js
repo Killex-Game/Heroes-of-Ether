@@ -63,3 +63,37 @@ test("boss loose ether uses arena pickup order across splits, reservations and s
   for (const count of [0, 47, 48, 128, 400])
     assert.deepEqual(outcome(false, count), outcome(true, count), "orb count " + count);
 });
+
+test("loose ether index includes every real overlap once and preserves its original order", () => {
+  const battle = createBattle(false);
+  for (let seed = 1; seed <= 240; seed++) {
+    let state = seed;
+    function random() {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    }
+    const cells = Array.from({ length: 1 + seed % 8 }, () => ({
+      x: random() * battle.width, y: random() * battle.height, mass: 2 + random() * 9998,
+    }));
+    const factor = [0.75, 1, 1.25, 2][seed % 4];
+    const food = battle.physics.ether = Array.from({ length: 47 + seed % 160 }, (_, i) => {
+      const target = cells[i % cells.length];
+      return {
+        x: i % 5 ? random() * battle.width : target.x,
+        y: i % 5 ? random() * battle.height : target.y,
+        radius: 1 + random() * 24, ejected: i % 2 === 0,
+      };
+    });
+    battle.physics.tick++;
+    const ordinals = battle.looseFoodOrdinals(cells, factor);
+    const hits = id => cells.some(c => {
+      const f = food[id];
+      const reach = (16 + Math.sqrt(c.mass) * 2.5) * (f.ejected ? 1 : factor) + f.radius;
+      return Math.hypot(c.x - f.x, c.y - f.y) < reach;
+    });
+    const all = food.map((_, id) => id);
+    const expected = all.filter(hits);
+    assert(expected.length > 0, "expected overlap for seed " + seed);
+    assert.deepEqual((ordinals || all).filter(hits), expected, "seed " + seed);
+  }
+});
