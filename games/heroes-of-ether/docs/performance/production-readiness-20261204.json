@@ -1631,6 +1631,94 @@
   },
   "postReleaseValidation": {
     "bossQueueAndFrameDelivery": {
+      "pendingArenaAdmission": {
+        "code": "125e4e74",
+        "browserVerification": "54b90d8b",
+        "browserScenarios": 5,
+        "node": "24.22.3",
+        "postgres": "17.12",
+        "suite": {
+          "tests": 2965,
+          "pass": 2965,
+          "fail": 0,
+          "skipped": 0,
+          "cancelled": 0
+        },
+        "seconds": 462.114,
+        "loadedGameFilesPercent": {
+          "lines": 96.52,
+          "branches": 92.17,
+          "functions": 94.29
+        },
+        "isolatedEntryRetries": {
+          "published": {
+            "requests": 12,
+            "saves": 12,
+            "commands": 12,
+            "stages": 3,
+            "seats": 3
+          },
+          "candidate": {
+            "requests": 12,
+            "saves": 3,
+            "commands": 3,
+            "stages": 3,
+            "seats": 3
+          }
+        },
+        "sixMinuteRun": {
+          "outcome": 0,
+          "clients": {
+            "ordinary": 60,
+            "boss": 60,
+            "lobby": 15
+          },
+          "serverAndDrivers": "one Ryzen 5 2600; disjoint cores; no concurrent full suite",
+          "receipts": 13709,
+          "duplicates": 0,
+          "returns": {
+            "results": 491,
+            "returned": 491,
+            "pending": 0,
+            "failures": 0
+          },
+          "boss": {
+            "requests": 4043,
+            "answers": 4043,
+            "pending": 0,
+            "unexpected": 0,
+            "payout": {
+              "players": 60,
+              "rooms": 4,
+              "awards": 60,
+              "gems": 226
+            },
+            "reentered": 60,
+            "successfulRocketP95Ms": 948
+          },
+          "entryProgressThroughLastSample": {
+            "entered": 549,
+            "saves": 549,
+            "overlaps": 0,
+            "cancelled": 0,
+            "httpFinished": 554,
+            "httpClosedBeforeFinish": 0,
+            "maxHttpMs": 2299.2200999999914,
+            "maxSavingMs": 1239.4918000000034,
+            "maxAdmissionMs": 1258.4193999999989
+          },
+          "ordinaryLowestHz": 11.932450067786037,
+          "bossLowestHz": 6.298016450326155,
+          "tickWorkP95MsByMinute": [
+            64.9,
+            105.8,
+            100.1,
+            89.2,
+            100.5,
+            93.0
+          ]
+        }
+      },
       "sixMinuteQueueComparison": {
         "control-long": {
           "arm": "control-long",
