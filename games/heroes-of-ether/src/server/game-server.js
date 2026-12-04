@@ -22,6 +22,7 @@ const { BOOSTERS, BoosterError, publicCatalog } = require("./boosters/booster-ca
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
+const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL } = require("../../public/shared/arena-wire");
 const { ArenaInputBudget } = require("./arena/input-budget");
 const { serveStatic } = require("./http/static-file-server");
 const { clientAddress, secureRequest } = require("./http/trusted-proxy");
@@ -1447,6 +1448,15 @@ function createGameServer({
   });
   const wss = new WebSocket.Server({
     noServer: true,
+    handleProtocols(protocols) {
+      if (protocols.has(ROOM_HEADER_PROTOCOL)) return ROOM_HEADER_PROTOCOL;
+      if (protocols.has(SPARSE_FRAME_PROTOCOL)) return SPARSE_FRAME_PROTOCOL;
+      if (protocols.has(PROJECTILE_AREA_PROTOCOL)) return PROJECTILE_AREA_PROTOCOL;
+      if (protocols.has(ENTITY_ORDER_PROTOCOL)) return ENTITY_ORDER_PROTOCOL;
+      if (protocols.has(GROUPED_MOTION_PROTOCOL)) return GROUPED_MOTION_PROTOCOL;
+      if (protocols.has(EFFECT_TIMER_PROTOCOL)) return EFFECT_TIMER_PROTOCOL;
+      return protocols.has(PLAYER_REF_PROTOCOL) ? PLAYER_REF_PROTOCOL : protocols.values().next().value;
+    },
     maxPayload: 2048,
     perMessageDeflate: false,
   });

@@ -168,10 +168,11 @@ test("room isolation, legacy compatibility, backpressure and invalid ACKs", asyn
   assert.equal(b.raw.at(-1).tick, 104);
   assert.deepEqual(a.raw.at(-1).events.map(e => e.tick), [5, 6]);
 });
-test("worker crash resumes the same connection with a complete reset, without stale entities", async t => {
+for (const protocol of [wire.PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.ROOM_HEADER_PROTOCOL])
+test(`worker crash resumes the same connection with a complete reset, without stale entities (${protocol})`, async t => {
   const errors = [], pool = new ArenaStateWorkers({ maxWorkers: 1, packedFood: true, onError: e => errors.push(e) });
   t.after(() => pool.close());
-  const c = peer(pool, "p0");
+  const c = peer(pool, "p0", "arena-1", protocol);
   c.stream.publish(snapshot(1)); await until(() => c.raw.length === 1);
   c.stream.acknowledge(1);
   const current = snapshot(2, 1); current.ether = []; current.projectiles = [];
@@ -184,7 +185,7 @@ test("worker crash resumes the same connection with a complete reset, without st
   assert.deepEqual([...c.decoder.food], []);
   assert.deepEqual([...c.decoder.projectiles], []);
   assert.deepEqual([...c.decoder.players.keys()], ["p0"]);
-  assert.ok(c.raw.at(-1).stateSequence > 1);
+  assert.ok(c.decoded.at(-1).stateSequence > 1);
   c.stream.acknowledge(c.stream.sequence); c.stream.publish(snapshot(3, 1));
   assert.equal(c.raw.at(-1).stateReset, undefined);
   assert.equal(c.raw.at(-1).tick, 3);
