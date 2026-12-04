@@ -200,7 +200,9 @@
       // Малые колебания доставки не превращаем в ускорения каждого кадра.
       const buffered = this.latest - this.cursor;
       const correction = clamp((buffered - this.playbackDelayMs) / 1500, -0.08, 0.08);
-      const targetRate = clamp(this.serverRate + correction, 0.5, 1.1);
+      // Recover persistent excess confirmed history without skipping contact frames.
+      const recovery = clamp((buffered - this.playbackDelayMs - 300) / 1200, 0, 0.22);
+      const targetRate = clamp(this.serverRate + correction + recovery, 0.5, 1.1 + recovery);
       this.rate += (targetRate - this.rate) * (1 - Math.exp(-dt / 400));
       let next = Math.min(this.latest, this.cursor + dt * this.rate + this.contactRemainder);
       const proposed = next;

@@ -1630,6 +1630,314 @@
     }
   },
   "postReleaseValidation": {
+    "drawingHistoryRecovery": {
+      "source": "74d157ea3b3631f7ac2a1eab9349101fe44bf3ba",
+      "gameProcessSource": "c875574b636c7b687c2a3aa48b4c31877c654ff5",
+      "manifest": "2b284f283d6244ca41e7982f4f5a11b25aebdc7bb98080ddd8bde33e0742f527",
+      "livePidUnchanged": true,
+      "rollbackArchive": "backups/client-before-74d157ea.gz",
+      "rollbackSha256": "389a11f8e9f6c9fa3514687c293e64cb5a81c8cdd800f70e7124bc592dc0af5a",
+      "externalSha256": {
+        "public/shared/arena-motion.js": "4211c7e73edda3c19cfce91ca1ebf1676ca0ff911079272e77d972690e64bf41",
+        "public/index.html": "e4fb3f3e6eb1bdb6cbf4973f98a6f1a7526a73fad0eeb241388afe53404958f5",
+        "public/joker.html": "41c21371cecf858209219fab8ad180a2c7cb2b3c944dcd0d3bb21ca37ee0379a",
+        "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+        "public/assets/boosters/warheads/icons/64.webp": "31ff3e7d8803cd3eb6deee8e76cdbb616c64e24f2bea1ae9684b6c1d25edcabf",
+        "public/assets/boosters/warheads/icons/128.webp": "c53ec2aac4d1d0fa78632dab24c958f3b0180ff666e2c99f96c156e09952803d",
+        "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7",
+        "public/assets/boosters/warheads/icons/512.webp": "d67ac743728c2a9f3d1ef805e3d1b5d4fcddd8172c6b55b457e5e178898cb8e6"
+      },
+      "grafanaMinimumUp10Minutes": 1,
+      "publishedFilesCompared": 2728,
+      "changedRuntimeFiles": 3,
+      "trial": "ABBA, fresh room per trial, one browser controlling its player, 12 moving synthetic neighbours, real controls, 5 s warmup. Downstream WebSocket bytes only, no shaping of HTTP or upstream. All clients use v18. Control ed87657d and candidate differ only in playback of excessive confirmed history.",
+      "chromium16ReversalsPerRow": [
+        {
+          "client": "old",
+          "samples": [
+            {
+              "linkKbps": 0,
+              "reversals": 16,
+              "p50Ms": 206.7,
+              "p95Ms": 246.6,
+              "frameP95Ms": 3.4,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            },
+            {
+              "linkKbps": 128,
+              "reversals": 16,
+              "p50Ms": 370.1,
+              "p95Ms": 568.9,
+              "frameP95Ms": 3.5,
+              "heldMs": 20.1,
+              "heldSharePercent": 0.215
+            },
+            {
+              "linkKbps": 256,
+              "reversals": 16,
+              "p50Ms": 510,
+              "p95Ms": 1096.9,
+              "frameP95Ms": 3.5,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            }
+          ]
+        },
+        {
+          "client": "new",
+          "samples": [
+            {
+              "linkKbps": 256,
+              "reversals": 16,
+              "p50Ms": 303.5,
+              "p95Ms": 456.8,
+              "frameP95Ms": 3.4,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            },
+            {
+              "linkKbps": 128,
+              "reversals": 16,
+              "p50Ms": 357.3,
+              "p95Ms": 416.6,
+              "frameP95Ms": 3.5,
+              "heldMs": 56.4,
+              "heldSharePercent": 0.658
+            },
+            {
+              "linkKbps": 0,
+              "reversals": 16,
+              "p50Ms": 153.5,
+              "p95Ms": 180.3,
+              "frameP95Ms": 3.5,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            }
+          ]
+        },
+        {
+          "client": "new",
+          "samples": [
+            {
+              "linkKbps": 0,
+              "reversals": 16,
+              "p50Ms": 236.8,
+              "p95Ms": 273.6,
+              "frameP95Ms": 3.5,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            },
+            {
+              "linkKbps": 128,
+              "reversals": 16,
+              "p50Ms": 380.1,
+              "p95Ms": 413.3,
+              "frameP95Ms": 3.4,
+              "heldMs": 40.2,
+              "heldSharePercent": 0.46
+            },
+            {
+              "linkKbps": 256,
+              "reversals": 16,
+              "p50Ms": 290.5,
+              "p95Ms": 410.1,
+              "frameP95Ms": 3.4,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            }
+          ]
+        },
+        {
+          "client": "old",
+          "samples": [
+            {
+              "linkKbps": 256,
+              "reversals": 16,
+              "p50Ms": 564,
+              "p95Ms": 1197,
+              "frameP95Ms": 3.5,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            },
+            {
+              "linkKbps": 128,
+              "reversals": 16,
+              "p50Ms": 373.1,
+              "p95Ms": 640,
+              "frameP95Ms": 3.5,
+              "heldMs": 20.0,
+              "heldSharePercent": 0.207
+            },
+            {
+              "linkKbps": 0,
+              "reversals": 16,
+              "p50Ms": 170,
+              "p95Ms": 190,
+              "frameP95Ms": 3.4,
+              "heldMs": 0,
+              "heldSharePercent": 0.0
+            }
+          ]
+        }
+      ],
+      "chromium48ReversalsAt128Kbps": [
+        {
+          "client": "old",
+          "samples": [
+            {
+              "linkKbps": 128,
+              "reversals": 48,
+              "p50Ms": 372.7,
+              "p95Ms": 413.5,
+              "frameP95Ms": 3.5,
+              "heldMs": 123.3,
+              "heldSharePercent": 0.494,
+              "longestHoldMs": 20
+            }
+          ]
+        },
+        {
+          "client": "new",
+          "samples": [
+            {
+              "linkKbps": 128,
+              "reversals": 48,
+              "p50Ms": 334,
+              "p95Ms": 366.5,
+              "frameP95Ms": 3.5,
+              "heldMs": 143.5,
+              "heldSharePercent": 0.618,
+              "longestHoldMs": 23.4
+            }
+          ]
+        },
+        {
+          "client": "new",
+          "samples": [
+            {
+              "linkKbps": 128,
+              "reversals": 48,
+              "p50Ms": 341.6,
+              "p95Ms": 400.1,
+              "frameP95Ms": 3.5,
+              "heldMs": 109.8,
+              "heldSharePercent": 0.459,
+              "longestHoldMs": 20
+            }
+          ]
+        },
+        {
+          "client": "old",
+          "samples": [
+            {
+              "linkKbps": 128,
+              "reversals": 48,
+              "p50Ms": 353.3,
+              "p95Ms": 426.9,
+              "frameP95Ms": 3.5,
+              "heldMs": 206.6,
+              "heldSharePercent": 0.843,
+              "longestHoldMs": 23.4
+            }
+          ]
+        }
+      ],
+      "otherEngines16ReversalsAt256Kbps": {
+        "firefox": {
+          "baseline": {
+            "linkKbps": 256,
+            "reversals": 16,
+            "p50Ms": 547,
+            "p95Ms": 1218,
+            "frameP95Ms": 13.34,
+            "heldMs": 0,
+            "heldSharePercent": 0.0,
+            "pause": {
+              "pauseMs": 650,
+              "frames": 146,
+              "heldFrames": 73,
+              "backwards": 0,
+              "biggestRewindMs": 0
+            }
+          },
+          "candidate": {
+            "linkKbps": 256,
+            "reversals": 16,
+            "p50Ms": 318,
+            "p95Ms": 474,
+            "frameP95Ms": 10,
+            "heldMs": 0,
+            "heldSharePercent": 0.0,
+            "pause": {
+              "pauseMs": 650,
+              "frames": 110,
+              "heldFrames": 54,
+              "backwards": 0,
+              "biggestRewindMs": 0
+            }
+          }
+        },
+        "webkit": {
+          "baseline": {
+            "linkKbps": 256,
+            "reversals": 16,
+            "p50Ms": 623,
+            "p95Ms": 1258,
+            "frameP95Ms": 53,
+            "heldMs": 0,
+            "heldSharePercent": 0.0,
+            "pause": {
+              "pauseMs": 650,
+              "frames": 28,
+              "heldFrames": 15,
+              "backwards": 0,
+              "biggestRewindMs": 0
+            }
+          },
+          "candidate": {
+            "linkKbps": 256,
+            "reversals": 16,
+            "p50Ms": 320,
+            "p95Ms": 531,
+            "frameP95Ms": 61,
+            "heldMs": 0,
+            "heldSharePercent": 0.0,
+            "pause": {
+              "pauseMs": 650,
+              "frames": 28,
+              "heldFrames": 13,
+              "backwards": 0,
+              "biggestRewindMs": 0
+            }
+          }
+        }
+      },
+      "localGameTests": 81,
+      "packedBrowserEntryAndStall": [
+        {
+          "engine": "chromium",
+          "turns": 8,
+          "serverPauseMs": 650,
+          "clockRewinds": 0
+        },
+        {
+          "engine": "firefox",
+          "turns": 8,
+          "serverPauseMs": 650,
+          "clockRewinds": 0
+        },
+        {
+          "engine": "webkit",
+          "turns": 8,
+          "serverPauseMs": 650,
+          "clockRewinds": 0
+        }
+      ],
+      "deterministicClock": "Confirmed history burst of 22 ticks. 30, 60, 120 and 300 rendered frames/s, 1 and 50 ms server tick units. Forward only, never beyond newest confirmed tick, hook contact shown. Old client had 925-933 ms of backlog at 4 s; new client 342-373 ms. Normal-rate and jitter tests retained. The change affects display time only.",
+      "capacity30000Verified": false,
+      "next": "Winter boss on a separate synthetic event world alongside the ordinary arena and lobby, check settlement, boost consumption and recovered receipts. Separate load generator still required for server capacity measurement."
+    },
     "integerMassTransport": {
       "candidate": "f0c58504b650a6d4869a186c3f74817b8c8d44e0",
       "publicClient": "ed87657d",

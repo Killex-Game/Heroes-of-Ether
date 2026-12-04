@@ -261,3 +261,39 @@ test("a delayed server tick cannot rewind the shared drawing clock", () => {
     assert.equal(m.sample("a:one").x, 5);
   }
 });
+
+test("drawing consumes a burst of confirmed snapshots gradually at different frame rates", () => {
+  for (const tickMs of [1, 50]) {
+    for (const fps of [30, 60, 120, 300]) {
+      const motion = new Motion({ tickMs });
+      let serverTime = 1000, nextSnapshot = 0, previousCursor = -Infinity;
+      let contactShown = false;
+      function pushSnapshot(now) {
+        serverTime += 50;
+        const rows = [body(serverTime)], ends = [];
+        if (serverTime < 2000) rows.push({ ...body(150, 1, "projectile:hook"), kind: "projectile" });
+        if (serverTime === 2000) ends.push({ key: "projectile:hook", tick: serverTime / tickMs, x: 190, y: 200 });
+        motion.sync(rows, serverTime / tickMs, now, ends);
+      }
+      for (let frame = 0; frame <= 7 * fps; frame++) {
+        const now = frame * 1000 / fps;
+        while (nextSnapshot <= now + 0.001) {
+          pushSnapshot(nextSnapshot);
+          if (nextSnapshot === 200) {
+            for (let n = 0; n < 22; n++) pushSnapshot(nextSnapshot);
+          }
+          nextSnapshot += 50;
+        }
+        motion.advance(now);
+        assert.ok(motion.cursor >= previousCursor && motion.cursor <= motion.latest);
+        assert.ok(motion.rate <= 1.32);
+        const hook = motion.visible().find(item => item.key === "projectile:hook");
+        if (hook?.position.x === 190 && motion.cursor === 2000) contactShown = true;
+        previousCursor = motion.cursor;
+        if (frame === 4 * fps) assert.ok(motion.latest - motion.cursor < 450);
+      }
+      assert.ok(motion.latest - motion.cursor < 200);
+      assert.ok(contactShown, "render the point of contact even during recovery");
+    }
+  }
+});
