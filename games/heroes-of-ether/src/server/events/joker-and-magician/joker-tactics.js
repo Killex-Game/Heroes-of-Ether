@@ -1,5 +1,6 @@
 "use strict";
 const {radiusForMass,canAbsorbSize,absorptionDistance}=require("../../arena/arena-simulation");
+function circle(body,radius){return {x:body.x,y:body.y,radius};}
 function envelops(a,b){return canAbsorbSize(a,b)&&distance(a,b)<absorptionDistance(a,b);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -30,7 +31,7 @@ class JokerTactics {
   }
   radius(part){return radiusForMass(Math.min(20000,this.game.hp/3)*part.share);}
   canEat(part,cell){
-    return envelops({...part,radius:this.radius(part)},{...cell,radius:radiusForMass(cell.mass)});
+    return envelops(circle(part,this.radius(part)),circle(cell,radiusForMass(cell.mass)));
   }
   move(p,x,y,speed,dt){
     const r=this.radius(p),d=Math.hypot(x-p.x,y-p.y),f=d?Math.min(1,speed*dt/d):0;
@@ -55,7 +56,7 @@ class JokerTactics {
   }
   bite(part,p,cell=p){
     const g=this.game;
-    if(g.hp>60000 || p.effects.lock>g.last || !envelops({...cell,radius:radiusForMass(cell.mass)},{...part,radius:this.radius(part)}))return false;
+    if(g.hp>60000 || p.effects.lock>g.last || !envelops(circle(cell,radiusForMass(cell.mass)),circle(part,this.radius(part))))return false;
     if(this.parts.length===1){p.damage+=g.hp;g.hp=0;return true;}
     const taken=Math.min(g.hp,Math.ceil(g.hp*part.share));
     p.damage+=taken;g.hp-=taken;
