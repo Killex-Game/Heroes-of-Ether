@@ -150,6 +150,49 @@ test("one admission keeps one saved loadout across every three-step retry, cance
     });
   }
 });
+for (const cancel of [false, true]) {
+  test(`overlapping arena entry shares equipment preparation and honors cancellation: ${cancel}`, {timeout: 10000}, async t => {
+    const f = await fixture(t), gate = hold(t, f.store);
+    const request = {profileId:f.current().id, requestId:randomUUID(), loadout:{skinId:"forest-spirit",quickSlots:[]}};
+    const seen = Promise.withResolvers();
+    let attempts = 0;
+    const reserve = f.app.arenaRooms.reserveAfterLoadout.bind(f.app.arenaRooms);
+    t.mock.method(f.app.arenaRooms, "reserveAfterLoadout", (...args) => {
+      if (++attempts === 2) seen.resolve();
+      return reserve(...args);
+    });
+    const saved = t.mock.method(f.store, "setLoadout");
+    try {
+      const first = f.post("/api/arena-entry", request);
+      await gate.entered;
+      const duplicate = f.post("/api/arena-entry", request);
+      await seen.promise;
+      const conflict = await f.post("/api/arena-entry", {...request,preferredArenaId:"arena-1"});
+      assert.equal(conflict.body.code, "REQUEST_CONFLICT");
+      const wrongKit = await f.post("/api/arena-entry", {...request,loadout:{...request.loadout,quickSlots:["rocket"]}});
+      assert.equal(wrongKit.body.code, "REQUEST_CONFLICT");
+      const legacy = await f.post("/api/arena-reservations", {requestId:request.requestId});
+      assert.equal(legacy.body.code, "ARENA_ACTIVE");
+      if (cancel) assert.equal((await f.post("/api/arena-reservations/cancel", {requestId:request.requestId})).status, 200);
+      gate.release();
+      const [a,b] = await Promise.all([first,duplicate]);
+      assert.deepEqual(a,b);
+      assert.equal(saved.mock.callCount(), 1);
+      assert.equal(f.saved().skinId, request.loadout.skinId);
+      assert.equal(f.app.arenaRooms.preparing.size, 0);
+      if (cancel) {
+        assert.equal(a.body.code, "RESERVATION_EXPIRED");
+        assert.notEqual(f.app.arenaRooms.directory.players.get(request.profileId)?.state, "reserved");
+        assert.equal((await f.post("/api/arena-entry",request)).body.code,"RESERVATION_EXPIRED");
+        assert.equal((await f.post("/api/arena-entry",{...request,requestId:randomUUID()})).status,200);
+      } else {
+        assert.equal(a.status,200);
+        assert(a.body.ticket);
+        assert.equal(f.app.arenaRooms.directory.players.get(request.profileId).ticket, a.body.ticket);
+      }
+    } finally { gate.release(); gate.restore(); }
+  });
+}
 test("arena entry rejects a changed account, invalid destination or invalid kit before issuing a ticket", async t => {
   const f = await fixture(t), revision = f.current().revision;
   const request = {profileId:f.current().id, requestId:randomUUID(), loadout:{skinId:"forest-spirit", quickSlots:[]}};
@@ -160,6 +203,19 @@ test("arena entry rejects a changed account, invalid destination or invalid kit 
     assert.equal(f.current().revision, revision);
     assert.notEqual(f.app.arenaRooms.directory.players.get(request.profileId)?.state, "reserved");
   }
+});
+test("a failed equipment write releases the pending entry and the same request can succeed later", async t => {
+  const f = await fixture(t);
+  const request = {profileId:f.current().id,requestId:randomUUID(),loadout:{skinId:"forest-spirit",quickSlots:[]}};
+  const before = f.current().skinId;
+  const failure = t.mock.method(f.store.journal, "stage", async () => { throw Error("test disk failure"); });
+  assert.equal((await f.post("/api/arena-entry",request)).status,500);
+  assert.equal(f.app.arenaRooms.preparing.size,0);
+  assert.equal(f.saved().skinId,before);
+  assert.equal(f.current().receipts[request.requestId],undefined);
+  failure.mock.restore();
+  assert.equal((await f.post("/api/arena-entry",request)).status,200);
+  assert.equal(f.saved().skinId,request.loadout.skinId);
 });
 for (const [route, fields] of [
   ["/api/shop/buy", { boosterId: "candy" }],
