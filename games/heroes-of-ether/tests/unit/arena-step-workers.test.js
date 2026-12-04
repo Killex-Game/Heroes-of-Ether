@@ -62,6 +62,21 @@ test("Room worker step matches the common simulation for all boosters and keeps 
   assert.equal(pool.stats.completed, 160);
 });
 
+test("A room checkpoint reconstructs the remaining models that occupy seats", () => {
+  const arena = new Arena({ etherCount: 0 });
+  const player = arena.addPlayer(0, "leaving");
+  const remnant = arena.leaveRemnant(player, 0);
+  const state = structuredClone(capture(arena));
+  assert.equal(Object.hasOwn(state.arena, "departureRemnantIds"), false);
+  arena.removePlayer(remnant.id);
+  install(arena, state);
+  assert.deepEqual([...arena.departureRemnantIds], [remnant.id]);
+  const restored = restore(structuredClone(state), () => 0.5);
+  assert.deepEqual([...restored.departureRemnantIds], [remnant.id]);
+  restored.removePlayer(remnant.id);
+  assert.equal(restored.departureRemnantIds.size, 0);
+});
+
 test("Checkpoint retains Vortex captures keyed by an unsplit player's actual object", () => {
   const arena = new Arena({ etherCount: 0 }), owner = arena.addPlayer(0, "owner"), target = arena.addPlayer(0, "target");
   const shot = { vortexCaptures: new WeakMap([[target, { source: owner, target: null, elapsed: 0.3 }]]) };

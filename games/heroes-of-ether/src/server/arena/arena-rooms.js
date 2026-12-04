@@ -35,11 +35,17 @@ class ArenaRooms {
     for (const entry of this.directory.rooms.values())
       if (entry.status === "ready") entry.heartbeatAt = at;
     this.directory.remnants.clear();
-    if (this.holdRemnants)
-      for (const room of this.rooms.values())
-        for (const p of room.arena.players.values())
-          if (p.isRemnant && !p.dead && p.removeAt > this.gameNow())
-            this.directory.remnants.set(p.id, room.id);
+    if (this.holdRemnants) {
+      for (const { id, arena } of this.rooms.values()) {
+        // Older simulation checkpoints can still supply the complete player table.
+        const ids = arena.departureRemnantIds ?? arena.players.keys();
+        for (const modelId of ids) {
+          const model = arena.players.get(modelId);
+          if (model?.isRemnant && !model.dead && model.removeAt > this.gameNow())
+            this.directory.remnants.set(modelId, id);
+        }
+      }
+    }
     for (const [player, id] of this.directory.playing) {
       if (this.connections.has(id)) continue;
       this.directory.toLobby(player);

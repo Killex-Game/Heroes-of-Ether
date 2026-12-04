@@ -7,7 +7,7 @@ const { Combat } = require("../../../src/server/arena/projectile-combat");
 const { BoosterEffects } = require("../../../src/server/boosters/booster-effects");
 const { ArenaHazards } = require("../../../src/server/arena/arena-hazards");
 const { AlchemyField } = require("../../../src/server/arena/alchemy-field");
-const arenaExcluded = new Set(["random", "backgroundRandom", "players", "combat", "boosterEffects", "hazards", "alchemyField"]);
+const arenaExcluded = new Set(["random", "backgroundRandom", "players", "departureRemnantIds", "combat", "boosterEffects", "hazards", "alchemyField"]);
 const data = (object, excluded) => Object.fromEntries(Object.entries(object)
   .filter(([key, value]) => !excluded.has(key) && typeof value !== "function"));
 const contextExcluded = new Set(["arena", "hitBounds", "shots"]);
@@ -42,7 +42,12 @@ function install(arena, state) {
   }
   Object.assign(arena, state.arena);
   arena.players.clear();
-  for (const [id, p] of state.players) arena.players.set(id, p);
+  arena.departureRemnantIds ??= new Set();
+  arena.departureRemnantIds.clear();
+  for (const [id, p] of state.players) {
+    arena.players.set(id, p);
+    if (p.isRemnant) arena.departureRemnantIds.add(id);
+  }
   Object.assign(arena.combat, state.combat);
   arena.combat.hitBounds = null;
   for (const shot of arena.combat.shots) {

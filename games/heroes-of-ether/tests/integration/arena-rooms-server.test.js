@@ -229,6 +229,7 @@ test("Повторный вход в ту же комнату создаёт о�
   const active = room.players.get(current.welcome.id);
   const remnants = [...room.players.values()].filter((p) => p.isRemnant);
   assert.equal(remnants.length, 2);
+  assert.deepEqual(room.departureRemnantIds, new Set(remnants.map(p => p.id)));
   const listed = (await env.api(a, "/api/arenas")).body.arenas[0];
   assert.equal(listed.name, "Альфа");
   assert.equal(listed.playing, 3);
@@ -261,6 +262,26 @@ test("Оставшаяся модель учитывается в 30 места�
   assert.equal(next.body.redirected, true);
   assert.equal(env.app.arenaRooms.directory.players.size, 30);
   assert.equal(env.app.arenaRooms.directory.occupancy(), 31);
+});
+
+test("Свободные места совпадают у текущей и загруженной старой модели комнаты на границе срока", async (t) => {
+  const env = await setup(t);
+  const rooms = env.app.arenaRooms;
+  const current = rooms.rooms.get("arena-1").arena;
+  const legacy = rooms.rooms.get("arena-2").arena;
+  delete legacy.departureRemnantIds;
+  const active = current.leaveRemnant(current.addPlayer(5000), 5000);
+  const previous = legacy.leaveRemnant(legacy.addPlayer(5000), 5000);
+  env.advance(active.removeAt - 5000 - 1);
+  rooms.refresh();
+  assert.equal(rooms.directory.remnants.get(active.id), "arena-1");
+  assert.equal(rooms.directory.remnants.get(previous.id), "arena-2");
+  env.advance(1);
+  rooms.refresh();
+  assert.equal(rooms.directory.remnants.size, 0);
+  current.removePlayer(active.id);
+  legacy.removePlayer(previous.id);
+  assert.equal(current.departureRemnantIds.size, 0);
 });
 
 test("Заявки обновляются через присутствие без открытия клана, только для разрешённых ролей", async (t) => {
