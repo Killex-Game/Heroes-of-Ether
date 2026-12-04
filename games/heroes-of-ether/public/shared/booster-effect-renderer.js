@@ -134,13 +134,13 @@
       this.images = new Map();
       this.badges = new Map();
     }
-    setCatalog(items) {
+    setCatalog(items, { preload = true } = {}) {
       this.badges.clear();
       for (const item of items) {
         if (!item.icon) continue;
         this.icons.set(item.id, { url: item.icon, name: item.name });
         // Potion art belongs to the laboratory and is loaded only when used.
-        if (item.tier !== "potion" && item.id !== "snowball") this.loadIcon(item.icon);
+        if (preload && item.tier !== "potion" && item.id !== "snowball") this.loadIcon(item.icon);
       }
     }
     loadIcon(url) {

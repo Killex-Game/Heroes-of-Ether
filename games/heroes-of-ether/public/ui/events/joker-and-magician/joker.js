@@ -381,7 +381,7 @@
         foodRenderer.sync([]);
         return;
       }
-      if(m.effectIcons){effectArt.setCatalog(m.effectIcons);return;}
+      if(m.effectIcons){effectArt.setCatalog(m.effectIcons,{preload:false});return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
       if(m.error){warnInArena(m.error);return;}
       if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
