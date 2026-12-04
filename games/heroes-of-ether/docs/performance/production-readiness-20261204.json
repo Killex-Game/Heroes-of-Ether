@@ -1628,5 +1628,53 @@
       "testsPassed": 26,
       "method": "Один вызов обновления каталога в памяти с фиксированным состоянием. Только чтение моделей при учёте мест. Другие обходы и ёмкость сервера измеряются отдельно."
     }
+  },
+  "postReleaseValidation": {
+    "production": "50a8c075",
+    "full": {
+      "commit": "bd34e824",
+      "node": "24.22.3",
+      "postgres": "17.12",
+      "durationMs": 531372.8479,
+      "tests": 2942,
+      "passed": 2942,
+      "failed": 0,
+      "skipped": 0,
+      "coverage": {
+        "denominator": "V8 loaded included files",
+        "linesPercent": 96.71,
+        "branchesPercent": 92.5,
+        "functionsPercent": 94.78
+      }
+    },
+    "postgresLimits": {
+      "commit": "1d5bcd5b",
+      "case": "one application query, same TLS pooled session",
+      "readAndWrite": true,
+      "commitAndRollback": true,
+      "clientQueriesBefore": 6,
+      "clientQueriesAfter": 4,
+      "settingsRestored": true,
+      "tests": 19,
+      "passed": 19
+    },
+    "bossChatDraft": {
+      "commit": "2f76c5ba",
+      "viewports": [
+        390,
+        1100
+      ],
+      "engines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "bossesWithWebSocket": [
+        "Джокер",
+        "Злая белка"
+      ],
+      "automaticResend": false,
+      "scope": "same open tab and profile"
+    }
   }
 }
