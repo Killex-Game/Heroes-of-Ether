@@ -673,5 +673,211 @@
     "job": "killex",
     "up": 1,
     "observedUnix": 1796382791.535
+  },
+  "followup": {
+    "integrationSource": "683899f7c035d560999dabed7d2ed34914332bb3",
+    "capacityConfirmed": false,
+    "environment": "Windows, синтетический мир, сервер и генераторы нагрузки на одной машине",
+    "retryOnly": {
+      "seconds": 360.33,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 488,
+      "results": 488,
+      "errors": 0,
+      "pending": 0,
+      "profileReads": 548,
+      "catalogDownloads": 548,
+      "profileResponseBytes": 40193427,
+      "acknowledged": 12830,
+      "recovered": 12830,
+      "duplicate": 0,
+      "bossRequests": 2951,
+      "bossReplies": 2951,
+      "minOrdinaryRoomHz": 10.08,
+      "minBossClientHz": 6.805,
+      "lastMinute": {
+        "tickP95Ms": 110.027,
+        "loopP95Ms": 177.34,
+        "mainThreadUtilization": 1,
+        "rssMiB": 650
+      },
+      "failedStages": {}
+    },
+    "catalogAndRetryConcurrentQA": {
+      "seconds": 360.49,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 321,
+      "results": 335,
+      "errors": 14,
+      "pending": 14,
+      "profileReads": 395,
+      "catalogDownloads": 60,
+      "profileResponseBytes": 16443264,
+      "acknowledged": 9782,
+      "recovered": 9782,
+      "duplicate": 0,
+      "bossRequests": 2922,
+      "bossReplies": 2922,
+      "minOrdinaryRoomHz": 3.731,
+      "minBossClientHz": 0,
+      "lastMinute": {
+        "tickP95Ms": 242.962,
+        "loopP95Ms": 460.063,
+        "mainThreadUtilization": 1,
+        "rssMiB": 660.828125
+      },
+      "failedStages": {
+        "combined-entry": 14
+      }
+    },
+    "catalogAndRetrySeparate": {
+      "seconds": 360.52,
+      "ordinary": 60,
+      "boss": 60,
+      "lobby": 15,
+      "returned": 413,
+      "results": 413,
+      "errors": 0,
+      "pending": 0,
+      "profileReads": 473,
+      "catalogDownloads": 60,
+      "profileResponseBytes": 19245958,
+      "acknowledged": 12710,
+      "recovered": 12710,
+      "duplicate": 0,
+      "bossRequests": 2668,
+      "bossReplies": 2668,
+      "minOrdinaryRoomHz": 7.59,
+      "minBossClientHz": 4.413,
+      "lastMinute": {
+        "tickP95Ms": 122.534,
+        "loopP95Ms": 182.714,
+        "mainThreadUtilization": 1,
+        "rssMiB": 679.73828125
+      },
+      "failedStages": {}
+    },
+    "catalogPairedHTTP": {
+      "requestsPerSet": 12,
+      "fullBodyBytes": 804084,
+      "versionedBodyBytes": 354588
+    },
+    "arenaEntryBrowserCases": 27,
+    "bossPanel": {
+      "sizes": 4,
+      "themes": 11,
+      "bosses": 2,
+      "nameAndHealthContrast": 14.11,
+      "timerContrast": 12.02
+    },
+    "art": {
+      "oldBytes": 242457,
+      "newBytes": 109941,
+      "bossEntryUnusedImageLoadsRemoved": 4
+    },
+    "productionMonitoring": {
+      "egress": [
+        {
+          "at": 1796389162.974,
+          "value": "0.47931148507347476"
+        }
+      ],
+      "drops": [
+        {
+          "at": 1796389162.974,
+          "value": "0"
+        }
+      ],
+      "uptime": [
+        {
+          "at": 1796389162.973,
+          "value": "1"
+        }
+      ],
+      "tick": [
+        {
+          "at": 1796389162.974,
+          "value": "0.00114",
+          "quantile": "0.95"
+        },
+        {
+          "at": 1796389162.974,
+          "value": "0.00125",
+          "quantile": "0.99"
+        }
+      ],
+      "loop": [
+        {
+          "at": 1796389162.974,
+          "value": "0.02122",
+          "quantile": "0.95"
+        },
+        {
+          "at": 1796389162.974,
+          "value": "0.02136",
+          "quantile": "0.99"
+        }
+      ]
+    },
+    "unitIntegration": {
+      "candidateAtStart": "683899f7",
+      "tests": 2930,
+      "pass": 2930,
+      "skip": 0,
+      "fail": 0,
+      "postgres": "17.12",
+      "timeMs": 682895.3745,
+      "v8ReportedFiles": {
+        "linesPct": 94.39,
+        "branchesPct": 91.7,
+        "functionPct": 93.19
+      }
+    },
+    "mutations": {
+      "commit": "9ae07572",
+      "tool": "StrykerJS",
+      "achievementStages": {
+        "killed": 73,
+        "survived": 0
+      },
+      "rewardModifiers": {
+        "killed": 69,
+        "survived": 0
+      },
+      "timedOut": 0
+    },
+    "operations": {
+      "graphicsProduction": {
+        "source": "07a0a501c4e7e486d458bdd92bd7c17a7320ad0d",
+        "serverSource": "17d9ff08bb3aa5550da556fec8d31c24179da1e8",
+        "pidBeforeAndAfter": 1680252,
+        "verifiedHttpsFiles": 16,
+        "manifest": "5c6081e90b6567c0dd88eb4a89d33a5dc3a13fbf608b83d25ad2e978ab8c280d",
+        "maintenance": false
+      }
+    },
+    "frameEncoding": {
+      "source": "bb950fed",
+      "rooms": 2,
+      "playersPerRoom": 35,
+      "warmupFrames": 25,
+      "frames": 108,
+      "protocol": 18,
+      "baselineMedianMs": 2404.86,
+      "candidateMedianMs": 2162.72,
+      "packets": 7352,
+      "bytes": 29479414,
+      "sha256": "2413aba1673238edb8841a48e37d57062eda82750121138a29711014250dd515",
+      "baselineHistoryCaches": 277624,
+      "candidateHistoryCaches": 98222,
+      "baselineMaps": 87338,
+      "candidateMaps": 2694,
+      "order": "ABBA/BAAB",
+      "nativeTests": 55
+    }
   }
 }
