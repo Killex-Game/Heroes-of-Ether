@@ -11,6 +11,18 @@ const rankings=require("../../rankings/event-leaderboards");
 const identity=require("../../../../public/shared/player-identity");
 const wire=require("../../../../public/shared/joker-wire");
 const mechanics=require("../../runtime/game-mechanics");
+const validRequestId = id => typeof id === "string" && /^[a-zA-Z0-9_-]{16,80}$/.test(id);
+const castSignature = (mode, roomId, msg) => JSON.stringify([mode+"-use",roomId,msg.life,msg.key,msg.item]);
+function declineFinishedChat(ws,msg) {
+  if (validRequestId(msg.requestId) && ws.pendingBossChatId !== msg.requestId)
+    ws.send(JSON.stringify({type:"chatResult",requestId:msg.requestId,ok:false,error:"Сеанс арены завершён. Сообщение не отправлено."}));
+}
+function finishedCastError(store, token, requestId, signature) {
+  const profile = store.find(token);
+  const recorded = profile ? receipts.read(profile, requestId) : receipts.MISSING;
+  if (recorded === signature) return null;
+  return new BoosterError(recorded === receipts.MISSING ? "Бой завершён." : "Этот номер уже использован для другой операции.",409);
+}
 const effectIcons = [...require("../../boosters/booster-catalog").BOOSTERS.values()]
   .map(({id,name,icon}) => ({id,name,icon}));
 effectIcons.push({id:"turbo",name:"Турбо",icon:"assets/boosters/turbo/icon.svg"});
@@ -143,6 +155,7 @@ class BossEvent {
       ws.motionJoker=protocols.includes("joker-frame-v4");
       ws.indexedFoodJoker=ws.motionJoker && protocols.includes(wire.foodOrderProtocol);
       ws.packedEtherMap = protocols.includes(wire.etherMapProtocol);
+      ws.confirmBossFinish = protocols.includes(wire.finishReceiptProtocol);
       ws.editsRoster = ws.motionJoker && protocols.includes(wire.rosterEditProtocol);
       ws.sparseJoker=ws.motionJoker || protocols.includes("joker-frame-v3");
       ws.deltaJoker=ws.sparseJoker || protocols.includes("joker-frame-v2");
@@ -158,7 +171,7 @@ class BossEvent {
       this.refreshInputBudget(inputBudget);
       ws.on("message",(raw,isBinary)=>{
         const room=this.positions.get(id),now=this.clock();
-        if(ws.readyState!==WebSocket.OPEN || !room || this.peers.get(id)!==ws)return;
+        if(ws.readyState!==WebSocket.OPEN || (!ws.finishingBoss && (!room || this.peers.get(id)!==ws)))return;
         if(isBinary || this.blocked(id)){ws.terminate();return;}
         if(this.disabled?.())return;
         this.refreshInputBudget(inputBudget);
@@ -167,8 +180,13 @@ class BossEvent {
         const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
           !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
         if(!inputBudget.take(movement)){ws.terminate();return;}
+        if (ws.finishingBoss) {
+          this.replyAfterFinish(ws, msg);
+          return;
+        }
         if (room.end) {
-          if (msg?.requestId && msg.key && msg.key!=="Space" && msg.key!=="W") {
+          if (msg?.type === "chatSend") declineFinishedChat(ws,msg);
+          else if (msg?.requestId && msg.key && msg.key!=="Space" && msg.key!=="W") {
             const actor=room.players.find(player=>player.id===id);
             if (actor) this.activate(room,actor,msg,ws);
           }
@@ -185,6 +203,7 @@ class BossEvent {
           const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
             !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
           if(valid()&&!ws.pendingBossChat && this.sendChat){
+            ws.pendingBossChatId=msg.requestId;
             ws.pendingBossChat=this.sendChat(ws,id,room.id,msg,valid,packet=>{
               let recipients=0;
               for(const peerId of room.tokens.keys()){
@@ -192,7 +211,7 @@ class BossEvent {
                 if(this.positions.get(peerId)===room && peer?.readyState===WebSocket.OPEN && peer.bufferedAmount<65536){peer.send(packet);recipients++;}
               }
               return recipients;
-            }).finally(()=>{ws.pendingBossChat=null;});
+            }).finally(()=>{ws.pendingBossChat=null;ws.pendingBossChatId=null;});
           }
           return;
         }
@@ -290,8 +309,8 @@ class BossEvent {
   }
   activate(room,actor,msg,ws){
     const token=room.tokens.get(actor.id),index=keys.indexOf(msg.key),special=index<0;
-    if(typeof msg.requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(msg.requestId)||msg.room!==room.id)return;
-    const signature=JSON.stringify([this.rules.key+"-use",room.id,msg.life,msg.key,msg.item]);
+    if(!validRequestId(msg.requestId)||msg.room!==room.id)return;
+    const signature=castSignature(this.rules.key,room.id,msg);
     let answered=false;
     const notify=error=>{
       if (answered) return;
@@ -300,12 +319,7 @@ class BossEvent {
       if (ws.readyState===WebSocket.OPEN)
         ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));
     };
-    const replyAtEnd=()=>{
-      const profile=this.store.find(token);
-      const recorded=profile ? receipts.read(profile,msg.requestId) : receipts.MISSING;
-      if (recorded===signature) notify();
-      else notify(new BoosterError(recorded===receipts.MISSING ? "Бой завершён." : "Этот номер уже использован для другой операции.",409));
-    };
+    const replyAtEnd=()=>notify(finishedCastError(this.store,token,msg.requestId,signature));
     if (room.end) {replyAtEnd();return;}
     let applyCast;
     const validate=()=>{
@@ -431,8 +445,23 @@ class BossEvent {
     }
     if(next)room.lastWireFrame=next;
   }
+  replyAfterFinish(ws, msg) {
+    const end = ws.finishingBoss;
+    if (msg?.type === "bossFinishSeen" && msg.room === end.roomId && end.sent) {
+      ws.close(1000);
+      return;
+    }
+    if (!validRequestId(msg?.requestId)) return;
+    if (msg.type === "chatSend") {
+      declineFinishedChat(ws,msg);
+    } else if (msg.room === end.roomId && typeof msg.key === "string" && typeof msg.item === "string") {
+      const error = finishedCastError(this.store,end.token,msg.requestId,castSignature(this.rules.key,end.roomId,msg));
+      ws.send(JSON.stringify({used:msg.requestId,error:error?.message || null}));
+    }
+  }
   clean(room,result){
     const packet=result && JSON.stringify(result);
+    let confirmedPacket;
     for(const id of room.tokens.keys()){
       if(this.positions.get(id)!==room)continue;
       this.positions.delete(id);
@@ -440,7 +469,19 @@ class BossEvent {
       if(!ws)continue;
       // A player can reserve the next room while this socket drains its reply.
       this.peers.delete(id);
+      // The room can be reused now. The old socket can only look up this
+      // player's receipts until its ordered acknowledgement or the deadline.
+      if (packet && ws.confirmBossFinish) ws.finishingBoss = {roomId:room.id,token:room.tokens.get(id),sent:false};
       const finish=()=>{
+        if (ws.finishingBoss && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536) {
+          confirmedPacket ??= JSON.stringify({...result, confirmRoom:room.id});
+          ws.finishingBoss.sent = true;
+          ws.send(confirmedPacket);
+          const timer = setTimeout(()=>ws.close(1000),2000);
+          timer.unref();
+          ws.once("close",()=>{clearTimeout(timer);ws.finishingBoss=null;});
+          return;
+        }
         if(packet && ws.readyState===WebSocket.OPEN && ws.bufferedAmount<65536)ws.send(packet);
         ws.close(1000);
       };

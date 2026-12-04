@@ -6,6 +6,10 @@ const { randomUUID } = require("node:crypto");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { ArenaBoosterQueue } = require("../../src/server/profiles/arena-booster-queue");
 const { JokerEvent } = require("../../src/server/events/joker-and-magician/joker-event");
+const { createServer } = require("node:http");
+const { once, on } = require("node:events");
+const WebSocket = require("ws");
+const { finishReceiptProtocol } = require("../../public/shared/joker-wire");
 
 test("boss settlement answers both an outstanding cast and a paid retry before finishing", t => {
   let now = 10000;
@@ -110,3 +114,75 @@ test("a staged winter cast stays unpaid across settlement and journal recovery",
   assert.equal(receipts.read(saved, cmd.requestId), receipts.MISSING);
   assert.equal(saved.winterBustle.lastResult.id, room.id);
 });
+
+for (const mode of ["joker", "winter"]) {
+  test(`${mode} returns the outcome of casts crossing the finish frame without affecting the next room`, { timeout: 10000 }, async t => {
+    let now = Date.UTC(2026, 1, 1);
+    const store = new ProfileStore({ persist: false, now: () => now });
+    const { token } = store.open();
+    const profile = store.find(token);
+    profile.inventory.candy = 3;
+    profile.quickSlots = ["candy"];
+    const run = { id: "run", startsAt: now, endsAt: now + 3600000, manifest: require("../../config/event-manifests/winter-bustle.json") };
+    const event = mode === "winter"
+      ? new JokerEvent(store, { data: { runs: [run], revision: 0 } }, () => now, { ...require("../../src/server/events/winter-bustle/winter-bustle"), key: "winter" })
+      : new JokerEvent(store, { active: () => ({ id: "run", manifest: { contentPack: "joker-v1" } }) }, () => now);
+    event.actions = new ArenaBoosterQueue(store);
+    event.join(profile, token);
+    const room = event.positions.get(profile.id);
+    const server = createServer();
+    server.on("upgrade", (req, socket, head) => event.attach(req, socket, head, profile));
+    await new Promise(resolve => server.listen(0, "127.0.0.1", resolve));
+    t.after(async () => {
+      event.close();
+      await new Promise(resolve => server.close(resolve));
+      await store.close();
+    });
+    const address = "ws://127.0.0.1:" + server.address().port;
+    const ws = new WebSocket(address, [finishReceiptProtocol]);
+    const frames = on(ws, "message");
+    t.after(() => frames.return());
+    const until = async predicate => {
+      for (;;) {
+        const { value } = await frames.next();
+        const frame = JSON.parse(value[0]);
+        if (predicate(frame)) return frame;
+      }
+    };
+    await once(ws, "open");
+    now = room.deadline;
+    event.tickRoom(room, now);
+    const paid = { key: "A", item: "candy", x: 10, y: 10, requestId: randomUUID(), room: room.id, life: room.players[0].life };
+    ws.send(JSON.stringify(paid));
+    assert.equal((await until(frame => frame.used === paid.requestId)).error, null);
+    now = room.fightEndsAt;
+    event.tickRoom(room, now);
+    assert.equal((await until(frame => frame.finished)).confirmRoom, room.id);
+    assert.equal(event.occupied(profile.id), false);
+    event.join(store.find(token), token);
+    const nextRoom = event.positions.get(profile.id);
+    assert.notEqual(nextRoom.id, room.id);
+    const next = new WebSocket(address);
+    await once(next, "open");
+    const nextPeer = event.peers.get(profile.id);
+    const late = { ...paid, requestId: randomUUID() };
+    const chatId = randomUUID();
+    const nextCast = { ...paid, room: nextRoom.id, requestId: randomUUID(), life: nextRoom.players[0].life };
+    for (const msg of [paid, { ...paid, item: "rocket" }, late, nextCast, {type:"chatSend", requestId:chatId}])
+      ws.send(JSON.stringify(msg));
+    assert.equal((await until(frame => frame.used === paid.requestId)).error, null);
+    assert.match((await until(frame => frame.used === paid.requestId)).error, /другой операции/);
+    assert.match((await until(frame => frame.used === late.requestId)).error, /завершён/);
+    assert.equal((await until(frame => frame.type === "chatResult" && frame.requestId === chatId)).ok, false);
+    const closed = once(ws, "close");
+    ws.send(JSON.stringify({ type: "bossFinishSeen", room: mode === "joker" ? room.id : nextRoom.id }));
+    // The winter client deliberately misses the handshake and hits the deadline.
+    assert.equal((await closed)[0], 1000);
+    const receipts = require("../../src/server/profiles/operation-receipts");
+    for (const id of [late.requestId, nextCast.requestId]) assert.equal(receipts.read(store.find(token), id), receipts.MISSING);
+    assert.equal(store.find(token).inventory.candy, 2);
+    assert.equal(event.peers.get(profile.id), nextPeer);
+    assert.equal(event.positions.get(profile.id), nextRoom);
+    assert.equal(next.readyState, WebSocket.OPEN);
+  });
+}
