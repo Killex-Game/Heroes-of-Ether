@@ -45,7 +45,7 @@ test("Clan snapshots separate rankings, and unchanged update blocks are omitted"
 });
 
 test("opt-in clan polling preserves both clocks, real profile changes, and the legacy response", () => {
-  const f = setup({start: "2026-12-03T10:00:00Z"}), head = f.heads[0];
+  const f = setup({count: 2, start: "2026-12-03T10:00:00Z"}), head = f.heads[0];
   const read = (known, compact = true) => f.clans.updates(head.token, ["members"], known, compact);
   const initial = read({});
   assert.ok(initial.changes.profile.profile.arenaObjectives);
@@ -64,6 +64,13 @@ test("opt-in clan polling preserves both clocks, real profile changes, and the l
   const purchased = read(clockOnly.versions);
   assert.equal(purchased.changes.profile.profile.wallet.coins, full.wallet.coins + 1);
   assert.equal(purchased.profileClock, undefined);
+  const other = f.clans.updates(f.heads[1].token, ["members"], purchased.versions, true);
+  assert.equal(other.changes.profile.profile.id, f.heads[1].profile.id);
+  const beforeExpiry = purchased.changes.profile.profile.arenaObjectives.daily.expiresAt;
+  f.time(beforeExpiry + 1);
+  const rollover = read(purchased.versions);
+  assert.ok(rollover.changes.profile.profile.arenaObjectives.daily.expiresAt > beforeExpiry);
+  assert.equal(rollover.profileClock, undefined);
 });
 
 test("Changed identity and membership invalidate only their blocks; retries are read-only", () => {
