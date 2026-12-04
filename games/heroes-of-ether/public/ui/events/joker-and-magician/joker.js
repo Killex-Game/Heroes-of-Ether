@@ -7,6 +7,7 @@
   const winter=new URLSearchParams(location.search).get("event")==="winter";
   const eventKey=winter?"winter-bustle":"joker", bossName=winter?"Злая белка":"Джокер";
   let firstState, lastPoll;
+  let nextPollAt = 0, pollBackoffMs = 0;
   if (winter) {
     try { [firstState] = await Promise.all([api(), JokerTransition.prepareWinter()]); }
     catch(e){JokerTransition.failed(()=>location.reload(),e.message);return;}
@@ -108,6 +109,12 @@
     else headers["X-Killex-Event-State"] = prior?.tag || "v1";
     const res = await fetch("/api/"+eventKey, {cache:"no-store", headers,
       ...(body ? {method:"POST",body:JSON.stringify(body)} : {signal:AbortSignal.timeout(15000)})});
+    if (!body && res.status === 429) {
+      const seconds = Number(res.headers.get("Retry-After"));
+      const serverWait = Number.isFinite(seconds) && seconds > 0 ? seconds * 1000 : 0;
+      pollBackoffMs = Math.min(30000, Math.max(1800, pollBackoffMs * 2));
+      nextPollAt = performance.now() + Math.max(serverWait, pollBackoffMs) + Math.random() * 900;
+    }
     let data;
     try { data=await res.json(); }
     catch(error) {
@@ -120,6 +127,7 @@
       throw error;
     }
     if (!body) {
+      nextPollAt = pollBackoffMs = 0;
       const tag = res.headers.get("X-Killex-Event-State");
       if (data.unchanged === true) {
         if (!prior || tag !== prior.tag || !Number.isFinite(data.now)) {
@@ -151,7 +159,7 @@
     }finally{sending=false;++rev;}
   }
   async function refresh(){
-    if(loading||sending)return;loading=true;const before=rev;
+    if(loading||sending||performance.now()<nextPollAt)return;loading=true;const before=rev;
     try{const latest=await api();if(rev!==before)return;state=latest;render();}
     catch(e){if(!state)status.textContent=e.message;else if(!battle)status.textContent="Восстанавливаем связь…";}
     finally{loading=false;}
@@ -751,7 +759,7 @@
     JokerTransition.close();
     const chestId=new URLSearchParams(location.search).get("chest");
     if(!winter && chestId)openChest("openChest",{chestId});
-    setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);
+    setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))return refresh();},1800);
   }
   start();
 })();

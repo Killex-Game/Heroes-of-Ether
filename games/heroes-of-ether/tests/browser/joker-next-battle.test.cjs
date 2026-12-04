@@ -146,6 +146,58 @@ async function runScenario(browser, url, sockets, session, scenario) {
   }
 }
 
+async function checkLobbyPollBackoff(browser, url, session, winter) {
+  const page = await browser.newPage();
+  const endpoint = url + (winter ? "/api/winter-bustle" : "/api/joker");
+  session.room = null;
+  session.conditional = false;
+  let reads = 0, rejectNextRead = false;
+  try {
+    await page.clock.install();
+    await page.addInitScript(() => {
+      const interval = window.setInterval.bind(window);
+      window.setInterval = (call, ms, ...args) => {
+        if (ms !== 1800) return interval(call, ms, ...args);
+        window.triggerLobbyPoll = () => call(...args);
+        return 0;
+      };
+    });
+    await page.route(endpoint, async route => {
+      if (route.request().method() === "GET") {
+        reads++;
+        if (rejectNextRead) {
+          rejectNextRead = false;
+          return route.fulfill({ status: 429, headers: { "Retry-After": "15" }, json: { error: "Подожди немного." } });
+        }
+      }
+      return route.continue();
+    });
+    await page.goto(url + (winter ? "/?event=winter" : "/"));
+    const frame = page.frames().find(f => f.url().includes("/joker.html"));
+    await frame.waitForFunction(() => typeof window.triggerLobbyPoll === "function");
+    const poll = () => frame.evaluate(() => window.triggerLobbyPoll());
+    const initial = reads;
+    rejectNextRead = true;
+    await poll();
+    assert.equal(reads, initial + 1);
+    await page.clock.fastForward(11000);
+    await Promise.all([poll(), poll(), poll()]);
+    assert.equal(reads, initial + 1, "The page respects the advertised minimum");
+    await page.clock.fastForward(6000);
+    await poll();
+    assert.equal(reads, initial + 2, "The page recovers as soon as its polling window opens");
+    await poll();
+    assert.equal(reads, initial + 3, "Successful reads clear the backoff");
+
+    rejectNextRead = true;
+    await poll();
+    const join = page.waitForResponse(r => r.url() === endpoint && r.request().method() === "POST" && r.request().postDataJSON().action === "join");
+    const button = frame.getByRole("button", { name: winter ? "В бой" : "Играть", exact: true });
+    await Promise.all([join, button.click()]);
+    assert.equal(session.room, "second", "A player can still enter during the read cooldown");
+  } finally { await page.close(); }
+}
+
 async function main() {
   const store = new ProfileStore({ persist: false });
   const owner = store.open();
@@ -209,6 +261,8 @@ async function main() {
       console.log("Passed", scenario);
     }
     for (const winter of [false, true]) {
+      await checkLobbyPollBackoff(browser, url, session, winter);
+      console.log("Passed lobby poll backoff for", winter ? "squirrel" : "joker");
       await checkInterruptedChat(browser, url, sockets, session, battle, winter);
       console.log("Passed retained chat draft for", winter ? "squirrel" : "joker");
     }
