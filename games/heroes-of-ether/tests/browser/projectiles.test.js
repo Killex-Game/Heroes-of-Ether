@@ -141,6 +141,7 @@ async function observe(page) {
         samples: [...(previous?.samples || []), ...samples],
         paths: [...(previous?.paths || []), ...paths],
         curves: (previous?.curves || 0) + curves.length,
+        auxiliaryShotCount: this.motion.states.size,
         reduced: options.reducedMotion,
         loaded: [...this.images.values()].every(
           (img) => img.complete === undefined || (img.complete && img.naturalWidth),
@@ -315,6 +316,7 @@ async function observe(page) {
     assert.ok(layers[0].includes("rocket") && !layers[0].includes("fire"));
     assert.ok(layers.at(-1).includes("fire"));
     assert.ok(layers.at(-1).every((id) => ["fire", "pet_fire", "laser", "held"].includes(id)));
+    assert.equal(frame.auxiliaryShotCount, 0, "ordinary shots use a single presentation history");
     assert.equal(frame.curves, 0);
     assert.equal(new Set(frame.samples.map((s) => s.boosterId)).size, types.length);
     assert.equal(

@@ -584,7 +584,6 @@
     players = [];
     rebuildBodies();
     foodState.clear();
-    projectileView.clear();
     aimPointer = null;
     smoothPlayers.clear();
     smoothParts.clear();
@@ -939,10 +938,6 @@
           p.radius > 0 &&
           (p.eggType === null || (Number.isInteger(p.eggType) && p.eggType >= 0 && p.eggType < 4)),
       );
-    projectileView.sync(
-      Array.isArray(message.projectiles) ? message.projectiles : [],
-      performance.now(),
-    );
     const me = getMe();
     window.KillexEmoteHotkeys?.update(me?.account);
     lastStateAt = performance.now();
