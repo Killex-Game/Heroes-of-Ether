@@ -266,7 +266,7 @@ function createGameServer({
         bots.cacheLevelEligibility = true;
         bots.roomBotLimit = band?.maxBots ?? 30;
         arena.maxParts = band?.maxParts ?? 16;
-        return { id, arena, bots };
+        return { id, arena, bots, peers: new Map() };
       }
       const simulation = new Arena({ world: band?.world });
       configureArena(simulation);
@@ -274,6 +274,7 @@ function createGameServer({
       return {
         id,
         arena: simulation,
+        peers: new Map(),
         bots: new TestBots({
           arena: simulation,
           profiles,
@@ -1645,9 +1646,9 @@ function createGameServer({
       p.quickSlots = [...(profile.quickSlots || [])];
     }
     ws.playerId = p.id;
-    emotes.join(room, ws);
     ws.alive = true;
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
+    room.peers.set(p.id, ws);
     const inputBudget = new ArenaInputBudget();
     inputBudget.refresh(rateNow(), stalledAt);
     safeSend(
@@ -1728,7 +1729,7 @@ function createGameServer({
       }
       if (message?.type === "emote") {
         emotes.send(room, p, message, receivedAt, safeSend,
-          (profiles.byId(p.profileId)?.account?.premiumUntil || 0) > wallNow());
+          (profiles.byId(p.profileId)?.account?.premiumUntil || 0) > wallNow(), room.peers.values());
         return;
       }
       if (message?.type === "viewport") {
@@ -1741,8 +1742,8 @@ function createGameServer({
           () => !closing && !removed && !maintenance.active && !arenaTesting.active,
           packet => {
             let recipients = 0;
-            for (const peer of wss.clients)
-              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
+            for (const peer of room.peers.values())
+              if (arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
             return recipients;
           });
         return;
@@ -2207,7 +2208,7 @@ function createGameServer({
     const remove = () => {
       if (removed) return;
       removed = true;
-      emotes.leave(room, ws);
+      room.peers.delete(p.id);
       ws.stateStream.dispose?.();
       // Закрытие между тиками сохраняет накопление за последний активный интервал.
       const departedAt=Math.min(maintenanceFreezeAt??Infinity,arenaTestingFreezeAt??Infinity,now());
@@ -2249,24 +2250,24 @@ function createGameServer({
     const at = now(),
       includeRankings = at - lastRankingsAt >= 1000;
     if (includeRankings) lastRankingsAt = at;
-    const audiences = new Map();
-    for (const ws of wss.clients) {
-      if (!ws.arena || !ws.stateStream) continue;
-      let audience = audiences.get(ws.arenaId);
-      if (!audience) {
-        audience = { arena: ws.arena, peers: [], hudOwners: new Set() };
-        audiences.set(ws.arenaId, audience);
-      }
-      audience.peers.push(ws);
-      // Older protocols receive the full player row for everyone in this room.
-      if (!ws.stateStream.privateHud) audience.hudOwners = null;
-      else audience.hudOwners?.add(ws.playerId);
+    const roomEvents = new Map();
+    for (const event of events) {
+      const id = event.arenaId || "arena-1";
+      const group = roomEvents.get(id);
+      if (group) group.push(event);
+      else roomEvents.set(id, [event]);
     }
-    for (const [arenaId, audience] of audiences) {
-      const snapshot = arenaSnapshot(audience.arena, at,
-        events.filter(event => (event.arenaId || "arena-1") === arenaId),
-        includeRankings, audience.hudOwners);
-      for (const ws of audience.peers) ws.stateStream.publish(snapshot);
+    for (const [arenaId, room] of rooms) {
+      if (!room.peers.size) continue;
+      let hudOwners = room.peers;
+      for (const ws of room.peers.values()) {
+        if (!ws.stateStream.privateHud) {
+          hudOwners = null;
+          break;
+        }
+      }
+      const snapshot = arenaSnapshot(room.arena, at, roomEvents.get(arenaId) || [], includeRankings, hudOwners);
+      for (const ws of room.peers.values()) ws.stateStream.publish(snapshot);
     }
     stateWorkers.flush();
   }
@@ -2316,8 +2317,9 @@ function createGameServer({
         event.type === "burned"
       ) {
         const playerId = event.type === "left" ? event.playerId : event.victimId;
-        const victim = rooms.get(event.arenaId || "arena-1")?.arena.players.get(playerId);
-        const ws = [...wss.clients].find((client) => client.playerId === playerId);
+        const room = rooms.get(event.arenaId || "arena-1");
+        const victim = room?.arena.players.get(playerId);
+        const ws = room?.peers.get(playerId);
         const profile = victim?.profileId ? profiles.byId(victim.profileId) : null;
         const result = profile?.progress.lastLife || {
           id: event.lifeId,

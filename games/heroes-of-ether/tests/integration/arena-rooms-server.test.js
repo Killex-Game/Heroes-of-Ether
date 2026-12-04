@@ -128,6 +128,7 @@ test("Комнаты изолируют снимки, поглощение и ч
     cb = await env.join(b, "arena-2"),
     cc = await env.join(c, "arena-1");
   assert.equal(cb.welcome.arenaId, "arena-2");
+  const globalIteration = t.mock.method(env.app.wss.clients, Symbol.iterator);
   const pa = env.app.rooms.get("arena-1").arena.players.get(ca.welcome.id);
   const pb = env.app.rooms.get("arena-2").arena.players.get(cb.welcome.id);
   Object.assign(pa, { x: 500, y: 500, mass: 1000, targetX: 500, targetY: 500 });
@@ -152,6 +153,14 @@ test("Комнаты изолируют снимки, поглощение и ч
     false,
   );
   assert.equal(cb.messages.find((m) => m.type === "chatHistory").messages.length, 0);
+  cb.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: pb.spawnSerial }));
+  await until(() => cb.messages.some(m => m.type === "lifeEnded"));
+  assert.equal(ca.messages.some(m => m.type === "lifeEnded"), false);
+  assert.equal(cc.messages.some(m => m.type === "lifeEnded"), false);
+  assert.equal(globalIteration.mock.callCount(), 0);
+  cb.ws.close();
+  await until(() => env.app.rooms.get("arena-2").peers.size === 0);
+  assert.equal(env.app.rooms.get("arena-1").peers.size, 2);
   const profile = await env.api(a, "/api/profile");
   assert.equal(profile.body.profile.id, a.profile.id);
 });
