@@ -21,6 +21,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
   const metrics = { reservations: 0, welcomes: 0, results: 0, returned: 0, setupRateLimits: 0,
     profileReads: 0, catalogDownloads: 0, profileBytes: 0,
     preparedLoadouts: 0, prepareBytes: 0, prepareRateLimits: 0, setupPrepareRateLimits: 0,
+    compactLoadouts: 0, verifiedArenaProfiles: 0,
     refusedReturns: 0, retriesAfterRefusal: 0, recoveredAfterRefusal: 0,
     errors: 0, lastError: null, maxResultToFrameMs: 0 };
   let lastLifeId, resultAt, returning = false, closingAfterResult, catalogVersion;
@@ -32,6 +33,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
 
   async function prepare(profile) {
     const body = {skinId:profile.skinId,quickSlots:profile.quickSlots || [],requestId:randomUUID()};
+    if (process.env.LOAD_ENTRY_ACK === "1") body.response = "arena-entry";
     const send = () => post("/api/profile/loadout",body);
     let response = await send().catch(send);
     for (let retry=0; response.status===429 && !metrics.welcomes && retry<3; retry++) {
@@ -47,10 +49,15 @@ function lobbySession(client, setup, onFrame, onReturn) {
     if (response.status===429) metrics.prepareRateLimits++;
     const result=JSON.parse(text);
     if (!response.ok) throw Error("Loadout HTTP "+response.status+": "+(result.code || result.error));
-    if (result.profile?.id!==profile.id || result.profile.skinId!==body.skinId ||
+    if (result.savedLoadout) {
+      if (!body.response || result.profile || result.savedLoadout.profileId !== profile.id || !Number.isSafeInteger(result.savedLoadout.revision))
+        throw Error("Unexpected loadout acknowledgement");
+      metrics.compactLoadouts++;
+    } else if (result.profile?.id!==profile.id || result.profile.skinId!==body.skinId ||
         JSON.stringify(result.profile.quickSlots)!==JSON.stringify(body.quickSlots)) throw Error("Different prepared arena loadout");
     metrics.preparedLoadouts++;
     audit(body.requestId,"arena:loadout");
+    return result.savedLoadout;
   }
 
   async function enter() {
@@ -74,7 +81,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
     }
     metrics.profileReads++;
     metrics.profileBytes += Buffer.byteLength(text);
-    if (entryMode!=="baseline") await prepare(snapshot.profile);
+    const prepared = entryMode!=="baseline" && await prepare(snapshot.profile);
     const requestedAt = performance.now(), lobbyProfileMs = requestedAt - loadAt;
     let socket, cancelOnError = true, lostResponse = false, retriedRefusal = false;
     try {
@@ -127,7 +134,7 @@ function lobbySession(client, setup, onFrame, onReturn) {
       return await new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(Error("Arena welcome timeout")), 10000);
         const finish = () => clearTimeout(timeout);
-        let welcomed = false, welcomedAt;
+        let welcomed = false, welcomedAt, profileVerified = false;
         socket.once("close", () => {
           finish();
           if (!welcomed) reject(Error("Socket closed before welcome"));
@@ -141,6 +148,18 @@ function lobbySession(client, setup, onFrame, onReturn) {
         socket.on("message", raw => {
           if (socket !== client.ws) return;
           const frame = JSON.parse(raw);
+          if (prepared && !profileVerified && frame.type === "profile" && frame.profile) {
+            if (frame.profile.id !== prepared.profileId || frame.profile.revision < prepared.revision ||
+                frame.profile.skinId !== snapshot.profile.skinId ||
+                JSON.stringify(frame.profile.quickSlots) !== JSON.stringify(snapshot.profile.quickSlots)) {
+              metrics.errors++;
+              metrics.lastError = "Different first arena profile after saving a loadout";
+              socket.terminate();
+              return;
+            }
+            metrics.verifiedArenaProfiles++;
+            profileVerified = true;
+          }
           if (frame.type === "welcome") {
             welcomed = true;
             welcomedAt = performance.now();
