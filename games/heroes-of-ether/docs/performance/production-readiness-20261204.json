@@ -936,5 +936,318 @@
       },
       "harness": "Chrome DevTools Network.loadingFinished, отключённый HTTP-кэш и одинаковая задержка одного PNG"
     }
+  },
+  "winterWorkshopRelease": {
+    "commit": "50a8c075e5b751dff90f73ded75b5c185f36df42",
+    "githubMainAtRelease": "50a8c075",
+    "release": "20261204-winter-workshop",
+    "admissionOpened": "2026-12-04T16:38:18+03:00",
+    "arenaPlayersAtWarning": 0,
+    "postgresConfirmedAfterRestart": true,
+    "restored": {
+      "revision": 10457846,
+      "profiles": 1777,
+      "clans": 138,
+      "digest": "dd8cfda7c12a821355a7a91d1fabc965dabfd150677fd54111930b20da87aabe",
+      "worldHash": "c16841619611b5ef298d7ef79c23a4dcbd0117bc4d448357bf74ca0493bb3007"
+    },
+    "externalHttps": {
+      "public/assets/boosters/rocket/icon.png": "aa1c8b904e2459f24fa78d231a36fd9e4a63bef58c3c97932f6ff2772b3d296a",
+      "public/assets/boosters/warheads/icons/256.webp": "ea6159b728cf4bf06072b3bc8f844657be3ad0fcc45d60229f679d67884271c7",
+      "public/assets/events/winter-bustle/winter-chest.webp": "07330b89ed92f9f0ffe1f5492e8ec947174429cddda5c8e42eae8c7958c369f7",
+      "public/index.html": "98f8d7c1e2c5e00a4692fd80bb4c3473f8c5d0f2384108b594837f6e7231efa5",
+      "public/joker.html": "f27b413b845ad89e49c431c247ff6527bb8c5766d95ef5fe10936e02b1aac162",
+      "public/shared/art-revision.js": "caf4af8081941dc46fc367e35a164adb5e66da8ee344dfa1ed2ef9a9c7e988a8",
+      "public/shared/booster-effect-renderer.js": "60ad2f0cfd5ba52ce7aadd4f9cd6f0a47d56417db358c2d6ccba0653fa5d58c0",
+      "public/shared/projectile-renderer.js": "061022a8a46dc136e3167f2cf24c21cf54cc21e08e5fbaa680cebb40c1cae2e5",
+      "public/shared/winter-bustle.js": "29dfc8bddb9426fdaede067beb07250885b668a106eb68e0823ff87ef4e47339",
+      "public/ui/admin/avatar-packs.js": "e9da9d8bcc2613be646ab170ca7b86f266704b33bad65926d7de25ad738926a5",
+      "public/ui/admin/studio-players.js": "89f9fb3ad6e448b6b04cbfbb409266fcb151db6c820d17cf6de3fda39b9bd2c6",
+      "public/ui/boosters/shop-and-inventory-dialog.js": "fbc1056938354cf001041188efaabc1c50ea0f68aa3ee9e8b8f54034c23d65fb",
+      "public/ui/clans/clan-battle-and-treasury.js": "06752b2f466e61772f26c7374f672f372470d6082bc4be2c9d057c134d0537ba",
+      "public/ui/events/joker-and-magician/joker-transition.js": "ceb5edff4a1263534ce3195b9eed7156f59f2bc483e6d689f3165e4b44ccae45",
+      "public/ui/events/joker-and-magician/joker.js": "bc3827cfbbaf8110aa40908c4b0d3a3c1b56b25642a4a9dc4ea0b64d57f14102",
+      "public/ui/events/winter-bustle/decor.js": "bd50d1e13e9f245e113d8877024b188196fd9912be395e691e0ebca3ac12460c",
+      "public/ui/events/winter-bustle/winter.css": "339adca97f51f68dc3b059460a9545f2ecf40e97edb4e4530dde5d3d2f35a8a7",
+      "public/ui/events/winter-bustle/workshop.js": "cfdc393554d1c16df254ba7d3364374554248f6f5d8c794bd42c2e503fcb7a7e",
+      "public/ui/lobby/arena-picker.js": "78e1d52d2275d5880d354ec46c4bf29ba0233a29a813b2332a453f8c0798d75c",
+      "public/ui/progression/chest-opening-dialog.js": "46ba14a55dc2599364f7e8ff170b9d6f18e3d1625e813365b1c3ca2c1cb56050"
+    },
+    "runtimePid": 1686922,
+    "adminPid": 1686920,
+    "oldReleaseVerifiedEntries": 2851,
+    "retainedReleaseDirs": [
+      "20261204-winter-workshop"
+    ],
+    "prometheusAfter": {
+      "sampleEpoch": 1796391678.89,
+      "up": 1,
+      "postgresHealthy": 1,
+      "tickP95ms": 0.6,
+      "loopP95ms": 21.2,
+      "networkMbpsAvg2m": 0.235
+    },
+    "coldBossEffects": {
+      "beforeRequestsPerBoss": 46,
+      "beforeBytesPerBoss": 28862064,
+      "afterRequestsBeforeFirstUse": 0
+    }
+  },
+  "stateHistoryMixedComparison": {
+    "controlledCandidate": "bb950fed",
+    "deployed": false,
+    "protocol": "sferorumiya-state-v18 + v4-food-roster",
+    "participants": [
+      60,
+      60,
+      15
+    ],
+    "physicalHost": "Windows, игра и клиенты вместе",
+    "overlap": "Первая минута кандидата и начало второй пересеклись с локальным восстановлением до 18:34:55 +05:00.",
+    "encodingABBA": {
+      "baselineMs": 2404.86,
+      "candidateMs": 2162.72,
+      "identicalPayloads": 7352,
+      "identicalBytes": 29479414
+    },
+    "comparison": [
+      {
+        "variant": "base-six",
+        "framesProtocol": "sferorumiya-state-v18",
+        "bossProtocol": "v4-food-roster",
+        "minutes": [
+          {
+            "minute": 1,
+            "sec": 60.07,
+            "ticks": 646,
+            "medianTick": 61.71,
+            "p95Tick": 103.2,
+            "ordinaryMinHz": 9.85,
+            "ordinaryHz": 10.11,
+            "bossMinHz": 10.71,
+            "loopP95": 153.49,
+            "rssMiB": 565.57
+          },
+          {
+            "minute": 2,
+            "sec": 60.08,
+            "ticks": 541,
+            "medianTick": 73.26,
+            "p95Tick": 133.72,
+            "ordinaryMinHz": 8.88,
+            "ordinaryHz": 9.05,
+            "bossMinHz": 8.95,
+            "loopP95": 190.97,
+            "rssMiB": 635.48
+          },
+          {
+            "minute": 3,
+            "sec": 60.1,
+            "ticks": 689,
+            "medianTick": 59.16,
+            "p95Tick": 89.93,
+            "ordinaryMinHz": 11.64,
+            "ordinaryHz": 11.7,
+            "bossMinHz": 11.39,
+            "loopP95": 136.05,
+            "rssMiB": 1004.52
+          },
+          {
+            "minute": 4,
+            "sec": 60.1,
+            "ticks": 599,
+            "medianTick": 63.72,
+            "p95Tick": 119.15,
+            "ordinaryMinHz": 10.25,
+            "ordinaryHz": 10.38,
+            "bossMinHz": 9.89,
+            "loopP95": 171.44,
+            "rssMiB": 1003.79
+          },
+          {
+            "minute": 5,
+            "sec": 60.09,
+            "ticks": 682,
+            "medianTick": 57.02,
+            "p95Tick": 91.63,
+            "ordinaryMinHz": 11.53,
+            "ordinaryHz": 11.57,
+            "bossMinHz": 10.8,
+            "loopP95": 152.96,
+            "rssMiB": 961.8
+          },
+          {
+            "minute": 6,
+            "sec": 60.05,
+            "ticks": 717,
+            "medianTick": 54.64,
+            "p95Tick": 87.37,
+            "ordinaryMinHz": 12.15,
+            "ordinaryHz": 12.2,
+            "bossMinHz": 6.96,
+            "loopP95": 130.55,
+            "rssMiB": 986.36
+          }
+        ],
+        "medianOfMinuteTickP50": 60.44,
+        "medianOfMinuteTickP95": 97.41,
+        "medianLoopP95": 153.22,
+        "minOrdinaryRoomHz": 8.88,
+        "minBossClientHz": 6.96,
+        "completedOrdinaryTicks": 3874,
+        "totalSplit": 2756,
+        "totalFeed": 27518,
+        "ordinaryBoosters": 9277,
+        "bossBoosters": 2311,
+        "lobbyRequests": 1027,
+        "ordinaryMbps": 15.01,
+        "bossMbps": 11.03,
+        "acknowledged": 14240,
+        "recovered": 14240,
+        "duplicates": 0,
+        "unconfirmed": {
+          "confirmedDuringClose": 0,
+          "committedWithoutReply": 0,
+          "noReceipt": 103
+        },
+        "returns": 270,
+        "results": 270,
+        "issues": [],
+        "pending": 97,
+        "bossReplies": 4068,
+        "bossRequests": 4074,
+        "bossPending": 6,
+        "bossUnexpected": 0,
+        "roomChat": {
+          "requested": 795,
+          "acknowledged": 795,
+          "received": 7794,
+          "wrongRoom": 0,
+          "refused": 0
+        }
+      },
+      {
+        "variant": "optimized-six",
+        "framesProtocol": "sferorumiya-state-v18",
+        "bossProtocol": "v4-food-roster",
+        "minutes": [
+          {
+            "minute": 1,
+            "sec": 60.03,
+            "ticks": 580,
+            "medianTick": 68.62,
+            "p95Tick": 128.2,
+            "ordinaryMinHz": 8.89,
+            "ordinaryHz": 9.22,
+            "bossMinHz": 9.62,
+            "loopP95": 180.49,
+            "rssMiB": 590.69
+          },
+          {
+            "minute": 2,
+            "sec": 60.07,
+            "ticks": 509,
+            "medianTick": 66.69,
+            "p95Tick": 115.82,
+            "ordinaryMinHz": 5.81,
+            "ordinaryHz": 7.79,
+            "bossMinHz": 8.41,
+            "loopP95": 201.72,
+            "rssMiB": 626.48
+          },
+          {
+            "minute": 3,
+            "sec": 60.04,
+            "ticks": 699,
+            "medianTick": 59.23,
+            "p95Tick": 100.04,
+            "ordinaryMinHz": 8.21,
+            "ordinaryHz": 10.75,
+            "bossMinHz": 11.58,
+            "loopP95": 138.81,
+            "rssMiB": 650.43
+          },
+          {
+            "minute": 4,
+            "sec": 60.02,
+            "ticks": 847,
+            "medianTick": 49.21,
+            "p95Tick": 69.12,
+            "ordinaryMinHz": 10.05,
+            "ordinaryHz": 13.21,
+            "bossMinHz": 14.03,
+            "loopP95": 108.66,
+            "rssMiB": 679.86
+          },
+          {
+            "minute": 5,
+            "sec": 60.21,
+            "ticks": 679,
+            "medianTick": 58.44,
+            "p95Tick": 86.95,
+            "ordinaryMinHz": 8.14,
+            "ordinaryHz": 10.66,
+            "bossMinHz": 10.88,
+            "loopP95": 140.51,
+            "rssMiB": 608.03
+          },
+          {
+            "minute": 6,
+            "sec": 60.09,
+            "ticks": 709,
+            "medianTick": 56.35,
+            "p95Tick": 83.31,
+            "ordinaryMinHz": 8.55,
+            "ordinaryHz": 11.25,
+            "bossMinHz": 6.45,
+            "loopP95": 141.95,
+            "rssMiB": 669.43
+          }
+        ],
+        "medianOfMinuteTickP50": 58.83,
+        "medianOfMinuteTickP95": 93.5,
+        "medianLoopP95": 141.23,
+        "minOrdinaryRoomHz": 5.81,
+        "minBossClientHz": 6.45,
+        "completedOrdinaryTicks": 4023,
+        "totalSplit": 2645,
+        "totalFeed": 25257,
+        "ordinaryBoosters": 8511,
+        "bossBoosters": 2186,
+        "lobbyRequests": 1028,
+        "ordinaryMbps": 13.79,
+        "bossMbps": 11.5,
+        "acknowledged": 13258,
+        "recovered": 13258,
+        "duplicates": 0,
+        "unconfirmed": {
+          "confirmedDuringClose": 0,
+          "committedWithoutReply": 0,
+          "noReceipt": 137
+        },
+        "returns": 261,
+        "results": 266,
+        "issues": [
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout",
+          "The operation was aborted due to timeout"
+        ],
+        "pending": 128,
+        "bossReplies": 3948,
+        "bossRequests": 3962,
+        "bossPending": 14,
+        "bossUnexpected": 0,
+        "roomChat": {
+          "requested": 751,
+          "acknowledged": 751,
+          "received": 6919,
+          "wrongRoom": 0,
+          "refused": 0
+        }
+      }
+    ],
+    "decision": "Оставлен для исследования. Создание меньшего числа таблиц уменьшило время изолированной упаковки, но нет устойчивых 19 Гц и все пять тайм-аутов кандидата пришлись на повторный вход."
   }
 }
