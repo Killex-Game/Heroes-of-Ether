@@ -4,6 +4,7 @@ const {ArenaInputBudget}=require("../../arena/input-budget");
 const {JokerBattle}=require("./joker-battle");
 const rewards=require("./joker-rewards");
 const {BoosterError}=require("../../boosters/booster-catalog");
+const receipts=require("../../profiles/operation-receipts");
 const loadout=require("./joker-loadout");
 const abilities=require("./joker-abilities");
 const rankings=require("../../rankings/event-leaderboards");
@@ -160,7 +161,7 @@ class BossEvent {
       this.refreshInputBudget(inputBudget);
       ws.on("message",(raw,isBinary)=>{
         const room=this.positions.get(id),now=this.clock();
-        if(ws.readyState!==WebSocket.OPEN || !room || room.end || this.peers.get(id)!==ws)return;
+        if(ws.readyState!==WebSocket.OPEN || !room || this.peers.get(id)!==ws)return;
         if(isBinary || this.blocked(id)){ws.terminate();return;}
         if(this.disabled?.())return;
         this.refreshInputBudget(inputBudget);
@@ -169,6 +170,13 @@ class BossEvent {
         const movement = msg?.type==="stop" || (Number.isFinite(msg?.x) && Number.isFinite(msg?.y) &&
           !msg.type && (!msg.key || msg.key==="Space" || msg.key==="W"));
         if(!inputBudget.take(movement)){ws.terminate();return;}
+        if (room.end) {
+          if (msg?.requestId && msg.key && msg.key!=="Space" && msg.key!=="W") {
+            const actor=room.players.find(player=>player.id===id);
+            if (actor) this.activate(room,actor,msg,ws);
+          }
+          return;
+        }
         if(msg?.type==="clientTiming"){if(raw.length<=900)this.metrics?.client(ws.bossMode,ws,msg,now);return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
@@ -268,6 +276,7 @@ class BossEvent {
     if(room.end){
       if(room.retryAt>at)return;
       try{this.settle(room);}catch(e){room.retryAt=at+2000;console.error(this.rules.key+" reward settlement:",e.name);return;}
+      if (room.pendingCastReplies) for (const reply of room.pendingCastReplies) reply();
       this.send(room,{finished:true,timedOut:!!room.timedOut});this.clean(room);this.topCache=null;
     }else{
       this.send(room,{now:room.last},true);
@@ -285,9 +294,23 @@ class BossEvent {
   }
   activate(room,actor,msg,ws){
     const token=room.tokens.get(actor.id),index=keys.indexOf(msg.key),special=index<0;
-    const notify=(error)=>{if(ws.readyState===WebSocket.OPEN)
-      ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));};
     if(typeof msg.requestId!=="string"||!/^[a-zA-Z0-9_-]{16,80}$/.test(msg.requestId)||msg.room!==room.id)return;
+    const signature=JSON.stringify([this.rules.key+"-use",room.id,msg.life,msg.key,msg.item]);
+    let answered=false;
+    const notify=error=>{
+      if (answered) return;
+      answered=true;
+      room.pendingCastReplies?.delete(replyAtEnd);
+      if (ws.readyState===WebSocket.OPEN)
+        ws.send(JSON.stringify({used:msg.requestId,error:error instanceof BoosterError?error.message:error?"Не удалось сохранить действие.":null}));
+    };
+    const replyAtEnd=()=>{
+      const profile=this.store.find(token);
+      const recorded=profile ? receipts.read(profile,msg.requestId) : receipts.MISSING;
+      if (recorded===signature) notify();
+      else notify(new BoosterError(recorded===receipts.MISSING ? "Бой завершён." : "Этот номер уже использован для другой операции.",409));
+    };
+    if (room.end) {replyAtEnd();return;}
     let applyCast;
     const validate=()=>{
       const now=this.clock(),p=this.store.find(token);
@@ -307,7 +330,6 @@ class BossEvent {
       if(msg.key!=="T")applyCast=room.prepareUse(actor,slot.id,now,msg.x,msg.y,true);
       return slot;
     };
-    const signature=JSON.stringify([this.rules.key+"-use",room.id,msg.life,msg.key,msg.item]);
     if(msg.key==="T"){
       try{
         validate();
@@ -316,7 +338,9 @@ class BossEvent {
       }catch(e){notify(e);}
       return;
     }
+    (room.pendingCastReplies ??= new Set()).add(replyAtEnd);
     this.actions.use({owner:actor.id,prepare:batch=>{
+      if (answered) throw new BoosterError("Бой завершён.",409);
       let item;
       const check=()=>{item=validate();};
       const result=special
