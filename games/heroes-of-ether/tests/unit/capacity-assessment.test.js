@@ -39,6 +39,14 @@ test("fast snapshots cannot mask delayed booster confirmations or missing measur
   assert.ok(result.phases[4].issues.includes("successful-action-delay"));
   assert.ok(result.phases[4].issues.includes("action-latency-unverified"));
 });
+test("ordinary packet frequency is tested for every measured client",()=>{
+  const {rows,summary}=make();
+  rows[1].ordinaryCadence={clients:35,minimumHz:18.5,belowTarget:1};
+  rows[2].ordinaryCadence={clients:35,minimumHz:19,belowTarget:0};
+  const result=assessCapacity(rows,summary);
+  assert.deepEqual(result.phases[1].issues,["individual-state-frequency"]);
+  assert.deepEqual(result.phases[2].issues,[]);
+});
 test("completed short run must meet latency and throughput targets", () => {
   const { rows, summary } = make();
   assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);

@@ -26,6 +26,15 @@ test("a partial or malformed record cannot silently count as a complete interval
   assert.throws(() => summarizeArenaIntervals([{ ...interval(22, 20), elapsed: NaN }]));
 });
 
+test("one slow ordinary client remains visible behind a healthy room average", () => {
+  const slow = {...interval(24,20), ordinaryCadence:{clients:60,minimumHz:17.5,belowTarget:1}};
+  const boundary = {...interval(24,20), ordinaryCadence:{clients:60,minimumHz:19,belowTarget:0}};
+  const summary = summarizeArenaIntervals([slow,boundary,interval(24,20)]);
+  assert.equal(summary.healthyCadenceIntervals,2);
+  assert.equal(summary.ordinaryIntervalsWithClientMeasurements,2);
+  assert.throws(()=>summarizeArenaIntervals([{...slow,ordinaryCadence:{...slow.ordinaryCadence,belowTarget:0}}]));
+});
+
 test("a real lobby client records which purchase was rate limited", async () => {
   const http = require("node:http"), { once } = require("node:events"), { fork } = require("node:child_process");
   const { setTimeout: delay } = require("node:timers/promises");

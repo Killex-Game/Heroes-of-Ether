@@ -4,6 +4,13 @@ const PHASES = ["move", "split", "feed", "boosters", "combined"];
 const LOBBY_ACTIONS = ["profile", "rankings", "social-view", "loadout", "purchase"];
 const TARGETS = Object.freeze({ updatesHz: 19, tickP95Ms: 100, stateGapP99Ms: 150, lobbyP95Ms: 1000, actionP95Ms: 500 });
 
+function validOrdinaryCadence(sample) {
+  return sample && Number.isSafeInteger(sample.clients) && sample.clients > 0 &&
+    Number.isFinite(sample.minimumHz) && sample.minimumHz >= 0 &&
+    Number.isSafeInteger(sample.belowTarget) && sample.belowTarget >= 0 && sample.belowTarget <= sample.clients &&
+    (sample.minimumHz < TARGETS.updatesHz) === (sample.belowTarget > 0);
+}
+
 function assessCapacity(rows, summary) {
   const problems = [];
   if (summary.code !== 0 || summary.failure) problems.push("run-not-completed");
@@ -60,6 +67,9 @@ function assessCapacity(rows, summary) {
       if (row.connections !== summary.players) issues.push("connections");
       if (!Number.isFinite(row.updatesPerClient) || row.updatesPerClient < TARGETS.updatesHz)
         issues.push("state-frequency");
+      if (row.ordinaryCadence !== undefined && (!validOrdinaryCadence(row.ordinaryCadence) ||
+          row.ordinaryCadence.clients !== summary.players || row.ordinaryCadence.belowTarget > 0))
+        issues.push("individual-state-frequency");
       max(row.tickGaps?.p95, TARGETS.tickP95Ms, "tick-delay");
       max(row.clientGapP99Max ?? row.clientGaps?.p99, TARGETS.stateGapP99Ms, "state-delay");
       if (summary.lobby > 0) {
@@ -81,4 +91,4 @@ function assessCapacity(rows, summary) {
   return { targets: TARGETS, shortRunMeetsTargets: problems.length === 0 && phases.every(p => p.meetsTargets),
     problems, phases, scope: "Server and WebSocket clients only; no browser rendering or long-duration guarantee." };
 }
-module.exports = { assessCapacity, TARGETS };
+module.exports = { assessCapacity, TARGETS, validOrdinaryCadence };

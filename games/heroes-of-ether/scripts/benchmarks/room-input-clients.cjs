@@ -329,7 +329,15 @@ process.on("message", async (m) => {
       }
       const elapsed = performance.now() - start;
       const cpu = process.cpuUsage(driverCpu);
+      const targetHz = require("./capacity-assessment.cjs").TARGETS.updatesHz;
+      let minimumHz = Infinity, belowTarget = 0;
+      for (const client of clients) {
+        const hz = client.packets * 1000 / elapsed;
+        minimumHz = Math.min(minimumHz, hz);
+        if (hz < targetHz) belowTarget++;
+      }
       result = {
+        ordinaryCadence: { clients: clients.length, minimumHz: clients.length ? minimumHz : null, belowTarget },
         ...(process.env.LOAD_REJOIN === "lobby" ? { lobbySessions: clients.map(c => ({...c.lobby.metrics})) } : {}),
         driver: { clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },

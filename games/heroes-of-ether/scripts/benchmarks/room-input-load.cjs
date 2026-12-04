@@ -747,6 +747,11 @@ if (process.env.LOAD_CLIENT === "1") {
         drivers: samples.map(sample => sample.driver),
         ...(process.env.LOAD_REJOIN === "lobby" ? { lobbySessions: samples.flatMap(sample => sample.lobbySessions) } : {}),
         updatesPerClient: samples.reduce((sum, sample) => sum + sample.updatesPerClient, 0) / samples.length,
+        ordinaryCadence: {
+          clients: samples.reduce((sum, sample) => sum + sample.ordinaryCadence.clients, 0),
+          minimumHz: Math.min(...samples.filter(sample => sample.ordinaryCadence.clients).map(sample => sample.ordinaryCadence.minimumHz)),
+          belowTarget: samples.reduce((sum, sample) => sum + sample.ordinaryCadence.belowTarget, 0),
+        },
         clientGapP99Max: Math.max(...samples.map(sample => sample.clientGaps.p99)),
         clientGapMax: Math.max(...samples.map(sample => sample.clientGaps.max)),
         longestStateGaps: require('./state-gap-context.cjs').combine(samples),
