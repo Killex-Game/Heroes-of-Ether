@@ -49,6 +49,10 @@ async function connectParty(base, participants) {
   let timer, errors = 0, gaps = [], frames = 0, accepted = 0, chatAccepted = 0;
   let started=performance.now(), receivedBytes=0;
   let waitingGaps = [], fightGaps = [], maxParts = 0;
+  // Per received frame pair, only within the same room and battle phase.
+  const newStepSample = () => ({pairs:0, same:0, backwards:0, over50ms:0,
+    maxMs:0, clientOver100ms:0, clientOver100msWithServerAtMost50ms:0});
+  let serverSteps = newStepSample(), queueWait = [], reentryToFrame = [];
   let feedSent = 0, feedSeen = 0, foodPackets = 0, rosterPackets = 0;
   let bodyPackets = 0, bodyPacketBytes = 0;
   let requestsSent = 0, replies = 0, rejected = 0, unexpectedReplies = 0;
@@ -117,7 +121,9 @@ async function connectParty(base, participants) {
           for (const action of player.pending.values()) {
             action.finishedAt ??= player.finishedAt;
           }
+          const queuedAt = performance.now();
           transitions = transitions.then(async () => {
+            queueWait.push(performance.now() - queuedAt);
             let final;
             try { final = await request("/api/joker"); }
             catch (error) {
@@ -134,7 +140,10 @@ async function connectParty(base, participants) {
               throw Error("Boss result disagrees with the event profile");
             Object.assign(proof,{earned:final.earned,packs:final.packs,wins:final.wins});
             proof.results.push({room:r.id,rank:r.rank,gems:r.gems});
-            if (!stopping && !transitionError) await join();
+            if (!stopping && !transitionError) {
+              player.reentryStarted = queuedAt;
+              await join();
+            }
           }).catch(error => { transitionError ||= error; });
         });
         ws.on("error",()=>errors++);
@@ -186,12 +195,30 @@ async function connectParty(base, participants) {
           const self=frame.players[player.index];
           if(!self)return;
           const at=performance.now();
+          if (player.reentryStarted !== undefined) {
+            reentryToFrame.push(at - player.reentryStarted);
+            delete player.reentryStarted;
+          }
           if (repeat && !player.target && player.proof.results.length) player.reentryFrames++;
           player.times.push(at);
           if(player.previous!==undefined) {
             const gap=at-player.previous;
             gaps.push(gap);
-            if (player.forming===frame.forming) (frame.forming ? waitingGaps : fightGaps).push(gap);
+            if (player.forming===frame.forming) {
+              (frame.forming ? waitingGaps : fightGaps).push(gap);
+              if (Number.isFinite(msg.now) && Number.isFinite(player.serverNow)) {
+                const step = msg.now - player.serverNow;
+                serverSteps.pairs++;
+                if (step === 0) serverSteps.same++;
+                if (step < 0) serverSteps.backwards++;
+                if (step > 50) serverSteps.over50ms++;
+                if (step > serverSteps.maxMs) serverSteps.maxMs = step;
+                if (gap > 100) {
+                  serverSteps.clientOver100ms++;
+                  if (step >= 0 && step <= 50) serverSteps.clientOver100msWithServerAtMost50ms++;
+                }
+              }
+            }
           }
           player.forming=frame.forming;
           maxParts=Math.max(maxParts,self.parts.length);
@@ -263,7 +290,14 @@ async function connectParty(base, participants) {
         ...(repeat && {lease, settlements:people.map(p=>p.proof), reentryFrames:people.map(p=>p.reentryFrames)}),
       };
     }
-    return { close, drain, reset(){gaps=[];waitingGaps=[];fightGaps=[];bodyPackets=bodyPacketBytes=0;frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=rosterPackets=0;started=performance.now();for(const p of people){delete p.previous;p.times=[];}},
+    return { close, drain, reset(){
+        gaps=[];waitingGaps=[];fightGaps=[];
+        queueWait=[];reentryToFrame=[];serverSteps=newStepSample();
+        bodyPackets=bodyPacketBytes=0;
+        frames=accepted=errors=chatAccepted=maxParts=receivedBytes=feedSent=feedSeen=foodPackets=rosterPackets=0;
+        started=performance.now();
+        for(const p of people){delete p.previous;p.times=[];}
+      },
       sample(){const sorted=gaps.sort((a,b)=>a-b);
         const now=performance.now();
         const {cadence}=require('./resident-room-processes/client-cadence.cjs');
@@ -271,6 +305,7 @@ async function connectParty(base, participants) {
         const stateByClient=people.filter(p=>repeat || (p.finishedAt??now)>started).map(p=>cadence(p.times,started,repeat ? now : p.finishedAt??now));
         return {protocol,players:people.length,frames,receivedBytes,stateByClient,accepted,chatAccepted,errors,maxParts,feedSent,feedSeen,foodPackets,rosterPackets,bodyPackets,bodyPacketBytes,
         waiting:phaseSample(waitingGaps),fight:phaseSample(fightGaps),
+        serverSteps:{...serverSteps}, reentryQueueMs:phaseSample(queueWait), reentryCloseToFirstFrameMs:phaseSample(reentryToFrame),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
         auditVersion:1,totalAcknowledged:people.reduce((n,p)=>n+p.acknowledged,0),
         ...(repeat && {completedByClient:people.map(p=>p.proof.results.length), reentryFrames:people.map(p=>p.reentryFrames)}),
