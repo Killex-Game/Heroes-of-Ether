@@ -84,7 +84,10 @@
       this.toast.setAttribute("role", "status");
       document.body.append(this.toast);
       document.addEventListener("killex:profile", ({detail}) => {
-        if (detail?.wallet && this.data?.profile?.id === detail.id) this.data.profile.wallet = detail.wallet;
+        if (detail?.wallet && this.data?.profile?.id === detail.id) {
+          if (detail !== this.data.profile) delete this.updateVersions.profile;
+          this.data.profile.wallet = detail.wallet;
+        }
       });
       this.tops = new window.KillexTopsUI({
         game,
@@ -185,6 +188,7 @@
         const changedClan = this.data && this.data.profile.clanId !== data.profile.clanId;
         const changed = JSON.stringify(data) !== JSON.stringify(this.data);
         this.data = data;
+        if (incoming.profile) delete this.updateVersions.profile;
         const at = performance.now();
         if (scope === "rankings") this.polledAt.rankings = at;
         else {
@@ -244,14 +248,27 @@
       this.loading = true;
       let membershipChanged = false;
       try {
+        const baseProfile = this.data.profile;
         const query = new URLSearchParams({
           parts: parts.join(","),
           known: JSON.stringify(this.updateVersions),
+          profileClocks: "1",
         });
         const update = await json("/api/clans/updates?" + query);
         if (version !== (this.readVersion || 0)) return false;
         membershipChanged = update.clanId !== this.data.profile.clanId;
         if (!membershipChanged) {
+          if (update.profileClock) {
+            const clock = update.profileClock;
+            if (this.data.profile !== baseProfile || this.updateVersions.profile !== update.versions.profile) {
+              // A newer local profile arrived while this request was in flight. Fetch a full base next time.
+              delete update.versions.profile;
+              delete this.updateVersions.profile;
+            } else if (baseProfile.promotionServerTime !== clock.promotion || baseProfile.arenaObjectives.serverTime !== clock.objectives) {
+              update.changes.profile = { profile: { ...baseProfile, promotionServerTime: clock.promotion,
+                arenaObjectives: { ...baseProfile.arenaObjectives, serverTime: clock.objectives } } };
+            }
+          }
           for (const block of Object.values(update.changes))
             for (const [key, value] of Object.entries(block))
               this.data[key] =
@@ -302,6 +319,7 @@
           body: JSON.stringify(request),
         });
         this.data.profile = result.profile;
+        delete this.updateVersions.profile;
         this.game.updateProfile(result.profile);
         this.render();
         this.message(

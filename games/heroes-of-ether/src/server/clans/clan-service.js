@@ -285,6 +285,7 @@ class ClanService {
   details(clan, viewer) {
     if (!clan) return null;
     const rights = permissions(clan, viewer.id, this.profiles.now());
+    const memberArenas = viewer.clanId === clan.id ? this.profiles.clanArenasFor?.(viewer.id, clan.members) : null;
     return {
       ...this.publicClan(clan),
       permissions: rights,
@@ -294,7 +295,7 @@ class ClanService {
         return {
           ...this.player(this.profiles.byId(id)),
           role,
-          canJoinArena: other && viewer.clanId === clan.id && !!this.profiles.clanArenaFor?.(viewer.id, id),
+          canJoinArena: other && memberArenas?.has(id) === true,
           canKick: other && power(rights.role) > power(role),
           canTransfer: other && rights.transfer && role !== "recruit",
           assignableRoles:
@@ -357,7 +358,7 @@ class ClanService {
       applications: this.applications(profile),
     };
   }
-  updates(token, parts, known = {}) {
+  updates(token, parts, known = {}, compactProfileClocks = false) {
     if (
       !Array.isArray(parts) ||
       parts.some((p) => !["battle", "league", "members"].includes(p)) ||
@@ -373,12 +374,21 @@ class ClanService {
       at = this.profiles.now();
     const changes = {},
       versions = {};
-    const publish = (key, value) => {
-      const version = createHash("sha256").update(JSON.stringify(value)).digest("hex").slice(0, 16);
+    const publish = (key, value, comparable = value) => {
+      const version = createHash("sha256").update(JSON.stringify(comparable)).digest("hex").slice(0, 16);
       versions[key] = version;
       if (known[key] !== version) changes[key] = value;
     };
-    publish("profile", { profile: this.profiles.view(profile) });
+    const view = this.profiles.view(profile);
+    let profileClock;
+    if (compactProfileClocks && Number.isFinite(view.promotionServerTime) && Number.isFinite(view.arenaObjectives?.serverTime)) {
+      // The clock values are delivered separately only when all other profile fields match.
+      const comparable = { ...view, promotionServerTime: null, arenaObjectives: { ...view.arenaObjectives, serverTime: null } };
+      publish("profile", { profile: view }, { profile: comparable });
+      if (!changes.profile) profileClock = { promotion: view.promotionServerTime, objectives: view.arenaObjectives.serverTime };
+    } else {
+      publish("profile", { profile: view });
+    }
     for (const part of new Set(parts)) {
       if (part === "members") {
         const details = this.details(clan, profile);
@@ -428,7 +438,7 @@ class ClanService {
           competition: clan ? competition.publicState(this.profiles.data, clan, at, [part]) : null,
         });
     }
-    return { clanId: profile.clanId, changes, versions };
+    return { clanId: profile.clanId, changes, versions, ...(profileClock && { profileClock }) };
   }
   state(
     token,

@@ -816,6 +816,10 @@
         return;
       }
       if (message.type === "welcome" && typeof message.id === "string") {
+        useViewportGrid = typeof window.KillexArenaWire.viewportBounds === "function" &&
+          message.viewportGridVersion === window.KillexArenaWire.VIEWPORT_GRID_VERSION;
+        lastViewportKey = null;
+        lastViewportAt = -Infinity;
         arenaPicker.joined();
         if ((message.mechanicsRevision || 0) > (boosterUI?.catalog?.mechanicsRevision || 0)) boosterUI?.load(true);
         myId = message.id;
@@ -1735,6 +1739,7 @@
     ctx.restore();
   }
   let lastViewportAt = -Infinity;
+  let useViewportGrid = false, lastViewportKey = null;
   function rotateScreen() {
     if (!camera.rotation) return;
     ctx.translate(width / 2, height / 2);
@@ -1835,17 +1840,21 @@
     const top = camera.y - (viewHeight / 2 + pad) / scale;
     const right = left + (viewWidth + 2*pad) / scale;
     const bottom = top + (viewHeight + 2*pad) / scale;
-    if (
-      now - lastViewportAt >= 250 &&
-      send({
+    if (now - lastViewportAt >= 250) {
+      const report = {
         type: "viewport",
         x: camera.x,
         y: camera.y,
         width: (viewWidth + 2*pad) / scale,
         height: (viewHeight + 2*pad) / scale,
-      })
-    )
-      lastViewportAt = now;
+      };
+      const bounds = useViewportGrid && window.KillexArenaWire.viewportBounds(report, world);
+      const key = bounds ? world.width + ":" + world.height + ":" + bounds.join(":") : null;
+      if ((key !== null && key === lastViewportKey) || send(report)) {
+        lastViewportKey = key;
+        lastViewportAt = now;
+      }
+    }
     ctx.save();
     rotateScreen();
     ctx.translate(ox, oy);
