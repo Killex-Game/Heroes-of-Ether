@@ -91,12 +91,17 @@
         this.chestCategory = event.detail?.category === "treasury" ? "treasury" : "titles";
         this.open("chests");
       });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !this.game.isArena()) this.load();
-      });
-      window.addEventListener("focus", () => {
-        if (!this.game.isArena()) this.load(true);
-      });
+      // Returning to the tab can fire both events before the next paint.
+      let resumeFrame = null;
+      const refreshOnResume = () => {
+        if (resumeFrame !== null || document.hidden || this.game.isArena()) return;
+        resumeFrame = requestAnimationFrame(() => {
+          resumeFrame = null;
+          if (!document.hidden && !this.game.isArena()) this.load(true);
+        });
+      };
+      document.addEventListener("visibilitychange", refreshOnResume);
+      window.addEventListener("focus", refreshOnResume);
       // Другая вкладка того же профиля могла войти или выйти. Сервер всё равно
       // проверяет каждую покупку; опрос лишь обновляет доступность кнопок.
       window.KillexActivity.every(() => {
