@@ -759,7 +759,43 @@
         "mainThreadUtilization": 1,
         "rssMiB": 679.73828125
       },
-      "failedStages": {}
+      "failedStages": {},
+      "webSocketWriteMbps": {
+        "byMinute": [
+          {
+            "ordinary": 19.274581089817765,
+            "joker": 8.592770420797738,
+            "winter": 0
+          },
+          {
+            "ordinary": 17.87535525258531,
+            "joker": 7.548057558369261,
+            "winter": 0
+          },
+          {
+            "ordinary": 13.345622117358602,
+            "joker": 6.076522157042497,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.938466016194514,
+            "joker": 5.898184392828248,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.281245776386143,
+            "joker": 5.510418015221911,
+            "winter": 0
+          },
+          {
+            "ordinary": 16.630220673391584,
+            "joker": 5.796823122578717,
+            "winter": 0
+          }
+        ],
+        "weightedMean": 23.297,
+        "scope": "Исходящие байты сокетов обычной и событийной арен, без HTTP и внешних накладных расходов"
+      }
     },
     "catalogPairedHTTP": {
       "requestsPerSet": 12,
@@ -878,6 +914,27 @@
       "candidateMaps": 2694,
       "order": "ABBA/BAAB",
       "nativeTests": 55
+    },
+    "coldBossEffects": {
+      "source": "42c4029d",
+      "eventBosses": [
+        "joker",
+        "winter"
+      ],
+      "coldControl": {
+        "httpRequestsPerBoss": 46,
+        "encodedBytesPerBoss": 28862064
+      },
+      "coldCandidate": {
+        "httpRequestsPerBoss": 0,
+        "encodedBytesPerBoss": 0
+      },
+      "firstEffect": {
+        "itemsSpent": 1,
+        "placeholderBeforeDecode": true,
+        "texturesAfterDecode": 1
+      },
+      "harness": "Chrome DevTools Network.loadingFinished, отключённый HTTP-кэш и одинаковая задержка одного PNG"
     }
   }
 }
