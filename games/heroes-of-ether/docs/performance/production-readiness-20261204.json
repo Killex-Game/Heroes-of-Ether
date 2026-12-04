@@ -1630,6 +1630,666 @@
     }
   },
   "postReleaseValidation": {
+    "bossQueueAndFrameDelivery": {
+      "fullTestRun": {
+        "auditRevision": "d0cf5ff8",
+        "postgresql": "17.12",
+        "node": "24.22.3",
+        "total": 2955,
+        "passed": 2955,
+        "failed": 0,
+        "skipped": 0,
+        "durationMs": 452562.0451,
+        "v8LoadedGameFilesPercent": {
+          "lines": 96.72,
+          "branches": 92.5,
+          "functions": 94.77
+        }
+      },
+      "selectionTiming": {
+        "driver": "d398af48",
+        "auditHelper": "1d1de478",
+        "runs": [
+          {
+            "maxBatchSize": 32,
+            "durationSeconds": 120,
+            "receipts": 4702,
+            "bossReplies": 1397,
+            "returns": 178,
+            "rocketClientP95Ms": 1940.479,
+            "minutes": [
+              {
+                "completed": 472,
+                "p95Ms": {
+                  "beforeSelection": 2081.791,
+                  "selectionToPrepare": 12.255,
+                  "afterFirstPrepare": 363.263,
+                  "wait": 2085.887,
+                  "total": 2242.559
+                },
+                "retried": 78,
+                "peakPending": 170,
+                "minOrdinaryHz": 11.6,
+                "minBossHz": 11.79
+              },
+              {
+                "completed": 427,
+                "p95Ms": {
+                  "beforeSelection": 671.743,
+                  "selectionToPrepare": 7.195,
+                  "afterFirstPrepare": 342.271,
+                  "wait": 677.375,
+                  "total": 831.999
+                },
+                "retried": 51,
+                "peakPending": 80,
+                "minOrdinaryHz": 13.24,
+                "minBossHz": 12.56
+              }
+            ]
+          },
+          {
+            "maxBatchSize": 16,
+            "durationSeconds": 120,
+            "receipts": 4570,
+            "bossReplies": 1365,
+            "returns": 141,
+            "rocketClientP95Ms": 5783.551,
+            "minutes": [
+              {
+                "completed": 411,
+                "p95Ms": {
+                  "beforeSelection": 5283.839,
+                  "selectionToPrepare": 5.875,
+                  "afterFirstPrepare": 506.623,
+                  "wait": 5283.839,
+                  "total": 5566.463
+                },
+                "retried": 59,
+                "peakPending": 301,
+                "minOrdinaryHz": 10.65,
+                "minBossHz": 12.02
+              },
+              {
+                "completed": 434,
+                "p95Ms": {
+                  "beforeSelection": 5718.015,
+                  "selectionToPrepare": 6.239,
+                  "afterFirstPrepare": 280.831,
+                  "wait": 5722.111,
+                  "total": 5799.935
+                },
+                "retried": 41,
+                "peakPending": 280,
+                "minOrdinaryHz": 10.75,
+                "minBossHz": 11.27
+              }
+            ]
+          }
+        ]
+      },
+      "sourceServer": "387a8202",
+      "production": "50a8c075",
+      "environment": "Windows, Ryzen 5 2600, 3 physical cores server and 3 generators on same host; 60 ordinary, 60 boss, 15 lobby; no production traffic",
+      "benchmarkOnly": true,
+      "partReplay": {
+        "groupCopy": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 364.83, "candidate": 334.83},
+            "broadcastMs": {"control": 2053.11, "candidate": 2217.95}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 420.35, "candidate": 371.94},
+            "broadcastMs": {"control": 2571.65, "candidate": 2484.73}
+          }
+        ],
+        "lookup": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 360.65, "candidate": 355.29}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 432.15, "candidate": 415.36}
+          }
+        ],
+        "both": [
+          {
+            "uniqueHistoryPairs": 4872,
+            "partRows": 31918,
+            "shapes": {"initial": 545, "stable": 3598, "count": 695, "order": 10, "birth": 24},
+            "medianMsForTwelvePasses": {"control": 358.15, "candidate": 327.32}
+          },
+          {
+            "uniqueHistoryPairs": 4873,
+            "partRows": 36372,
+            "shapes": {"initial": 499, "stable": 3655, "count": 682, "order": 10, "birth": 27},
+            "medianMsForTwelvePasses": {"control": 415.38, "candidate": 370.99}
+          }
+        ]
+      },
+      "bossWrite": {
+        "standard": {
+          "minutes": [
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.81,
+              "slowestOrdinaryRoomHz": 12.72,
+              "slowestOrdinaryClientHz": 12.28,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.62,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 77.9,
+              "serverRssMiB": 577.46,
+              "ordinaryMbps": 15.82,
+              "bossMbps": 13.83,
+              "maxPending": 203,
+              "restagesCumulative": {"profile": 12, "date": 0, "validity": 75, "journal": 0}
+            },
+            {
+              "ordinaryConnected": 59,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.89,
+              "slowestOrdinaryRoomHz": 11.84,
+              "slowestOrdinaryClientHz": 11.04,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.05,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 106.94,
+              "serverRssMiB": 615.18,
+              "ordinaryMbps": 15.41,
+              "bossMbps": 11.78,
+              "maxPending": 341,
+              "restagesCumulative": {"profile": 23, "date": 0, "validity": 121, "journal": 0}
+            }
+          ],
+          "returns": 175,
+          "receiptsVerified": 4655,
+          "bossRequests": 1400,
+          "bossReplies": 1400,
+          "bossRejected": 276
+        },
+        "adapter": {
+          "minutes": [
+            {
+              "ordinaryConnected": 54,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.94,
+              "slowestOrdinaryRoomHz": 11.82,
+              "slowestOrdinaryClientHz": 11.19,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.07,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 75.09,
+              "serverRssMiB": 589.25,
+              "ordinaryMbps": 14.22,
+              "bossMbps": 13.1,
+              "maxPending": 429,
+              "restagesCumulative": {"profile": 9, "date": 0, "validity": 68, "journal": 0}
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.46,
+              "slowestOrdinaryRoomHz": 12.33,
+              "slowestOrdinaryClientHz": 11.51,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.76,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 81.06,
+              "serverRssMiB": 638.8,
+              "ordinaryMbps": 16.29,
+              "bossMbps": 13.93,
+              "maxPending": 410,
+              "restagesCumulative": {"profile": 19, "date": 0, "validity": 99, "journal": 0}
+            }
+          ],
+          "returns": 174,
+          "receiptsVerified": 4607,
+          "bossRequests": 1407,
+          "bossReplies": 1407,
+          "bossRejected": 248
+        }
+      },
+      "bossQueue": {
+        "defaultA": {
+          "minutes": [
+            {
+              "ordinaryConnected": 56,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.87,
+              "slowestOrdinaryRoomHz": 12.83,
+              "slowestOrdinaryClientHz": 12.31,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.46,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 89.88,
+              "serverRssMiB": 605.61,
+              "ordinaryMbps": 15.21,
+              "bossMbps": 13.88,
+              "maxPending": 161,
+              "restagesCumulative": {"profile": 13, "date": 0, "validity": 50, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 449, "p50Ms": 264.191, "p95Ms": 2314.239, "maxMs": 3268.607},
+                  "wait": {"count": 449, "p50Ms": 159.359, "p95Ms": 2189.311, "maxMs": 2764.799},
+                  "afterFirstPrepare": {"count": 449, "p50Ms": 70.847, "p95Ms": 624.127, "maxMs": 945.663},
+                  "retried": 54,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 98, "p50Ms": 302.335, "p95Ms": 2701.311, "maxMs": 3145.727},
+                  "wait": {"count": 98, "p50Ms": 180.223, "p95Ms": 2555.903, "maxMs": 3051.519},
+                  "afterFirstPrepare": {"count": 98, "p50Ms": 72.319, "p95Ms": 623.103, "maxMs": 952.831},
+                  "retried": 20,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.66,
+              "slowestOrdinaryRoomHz": 12.64,
+              "slowestOrdinaryClientHz": 12.48,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.68,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 85.21,
+              "serverRssMiB": 625.94,
+              "ordinaryMbps": 15.31,
+              "bossMbps": 12.94,
+              "maxPending": 78,
+              "restagesCumulative": {"profile": 32, "date": 0, "validity": 75, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 443, "p50Ms": 251.135, "p95Ms": 769.023, "maxMs": 1255.423},
+                  "wait": {"count": 443, "p50Ms": 147.839, "p95Ms": 609.279, "maxMs": 1160.191},
+                  "afterFirstPrepare": {"count": 443, "p50Ms": 77.439, "p95Ms": 301.311, "maxMs": 632.319},
+                  "retried": 48,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 125, "p50Ms": 229.887, "p95Ms": 769.535, "maxMs": 1147.903},
+                  "wait": {"count": 125, "p50Ms": 141.823, "p95Ms": 524.031, "maxMs": 1015.807},
+                  "afterFirstPrepare": {"count": 125, "p50Ms": 75.583, "p95Ms": 313.087, "maxMs": 635.903},
+                  "retried": 14,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 167,
+          "receiptsVerified": 4740,
+          "bossRequests": 1392,
+          "bossReplies": 1392,
+          "bossRejected": 225,
+          "bossClientLatencyMs": {
+            "joker:rocket.accepted": {"count": 897, "p50Ms": 322.047, "p95Ms": 1978.367, "maxMs": 3330.047},
+            "joker:chat.accepted": {"count": 270, "p50Ms": 232.703, "p95Ms": 582.143, "maxMs": 1331.199},
+            "joker:rocket.failed": {"count": 225, "p50Ms": 304.127, "p95Ms": 2385.919, "maxMs": 3149.823}
+          }
+        },
+        "fairRetries": {
+          "minutes": [
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 11.15,
+              "slowestOrdinaryRoomHz": 11.01,
+              "slowestOrdinaryClientHz": 10.48,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.29,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 97.05,
+              "serverRssMiB": 561.38,
+              "ordinaryMbps": 14.2,
+              "bossMbps": 12.9,
+              "maxPending": 379,
+              "restagesCumulative": {"profile": 0, "date": 0, "validity": 48, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 438, "p50Ms": 169.215, "p95Ms": 7389.183, "maxMs": 9183.231},
+                  "wait": {"count": 438, "p50Ms": 86.975, "p95Ms": 7065.599, "maxMs": 9068.543},
+                  "afterFirstPrepare": {"count": 438, "p50Ms": 71.231, "p95Ms": 219.775, "maxMs": 801.791},
+                  "retried": 74,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 103, "p50Ms": 208.127, "p95Ms": 8790.015, "maxMs": 9625.599},
+                  "wait": {"count": 103, "p50Ms": 125.887, "p95Ms": 7544.831, "maxMs": 8790.015},
+                  "afterFirstPrepare": {"count": 103, "p50Ms": 80.127, "p95Ms": 327.679, "maxMs": 5001.215},
+                  "retried": 22,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.51,
+              "slowestOrdinaryRoomHz": 12.46,
+              "slowestOrdinaryClientHz": 12.1,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.32,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 90.15,
+              "serverRssMiB": 627.91,
+              "ordinaryMbps": 15.37,
+              "bossMbps": 12.17,
+              "maxPending": 147,
+              "restagesCumulative": {"profile": 1, "date": 0, "validity": 78, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 415, "p50Ms": 150.527, "p95Ms": 1115.135, "maxMs": 12345.343},
+                  "wait": {"count": 415, "p50Ms": 77.119, "p95Ms": 947.199, "maxMs": 12287.999},
+                  "afterFirstPrepare": {"count": 415, "p50Ms": 70.335, "p95Ms": 158.591, "maxMs": 6950.911},
+                  "retried": 34,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 164, "p50Ms": 155.135, "p95Ms": 1723.391, "maxMs": 26804.223},
+                  "wait": {"count": 164, "p50Ms": 86.335, "p95Ms": 1301.503, "maxMs": 23576.575},
+                  "afterFirstPrepare": {"count": 164, "p50Ms": 72.191, "p95Ms": 205.951, "maxMs": 21004.287},
+                  "retried": 20,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 163,
+          "receiptsVerified": 4559,
+          "bossRequests": 1394,
+          "bossReplies": 1394,
+          "bossRejected": 268,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 271, "p50Ms": 253.567, "p95Ms": 2578.431, "maxMs": 6221.823},
+            "joker:rocket.accepted": {"count": 855, "p50Ms": 220.159, "p95Ms": 6254.591, "maxMs": 12378.111},
+            "joker:rocket.failed": {"count": 268, "p50Ms": 240.255, "p95Ms": 7491.583, "maxMs": 29360.127}
+          }
+        },
+        "defaultB": {
+          "minutes": [
+            {
+              "ordinaryConnected": 56,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.01,
+              "slowestOrdinaryRoomHz": 12.98,
+              "slowestOrdinaryClientHz": 12.64,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.8,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 81.05,
+              "serverRssMiB": 621.42,
+              "ordinaryMbps": 15.64,
+              "bossMbps": 13.76,
+              "maxPending": 92,
+              "restagesCumulative": {"profile": 15, "date": 0, "validity": 23, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 453, "p50Ms": 190.335, "p95Ms": 931.327, "maxMs": 1711.103},
+                  "wait": {"count": 453, "p50Ms": 116.927, "p95Ms": 825.855, "maxMs": 1626.111},
+                  "afterFirstPrepare": {"count": 453, "p50Ms": 70.527, "p95Ms": 286.463, "maxMs": 461.823},
+                  "retried": 39,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 99, "p50Ms": 203.391, "p95Ms": 1009.151, "maxMs": 1546.239},
+                  "wait": {"count": 99, "p50Ms": 120.127, "p95Ms": 903.167, "maxMs": 1441.791},
+                  "afterFirstPrepare": {"count": 99, "p50Ms": 74.047, "p95Ms": 356.863, "maxMs": 461.311},
+                  "retried": 9,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 59,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 12.58,
+              "slowestOrdinaryRoomHz": 12.51,
+              "slowestOrdinaryClientHz": 11.99,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 11.66,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 78.84,
+              "serverRssMiB": 628.09,
+              "ordinaryMbps": 13.68,
+              "bossMbps": 13.58,
+              "maxPending": 196,
+              "restagesCumulative": {"profile": 28, "date": 0, "validity": 57, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 434, "p50Ms": 231.295, "p95Ms": 1840.127, "maxMs": 3837.951},
+                  "wait": {"count": 434, "p50Ms": 139.519, "p95Ms": 1757.183, "maxMs": 3760.127},
+                  "afterFirstPrepare": {"count": 434, "p50Ms": 76.415, "p95Ms": 238.335, "maxMs": 497.919},
+                  "retried": 36,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 118, "p50Ms": 215.039, "p95Ms": 2414.591, "maxMs": 3766.271},
+                  "wait": {"count": 118, "p50Ms": 133.119, "p95Ms": 2334.719, "maxMs": 3688.447},
+                  "afterFirstPrepare": {"count": 118, "p50Ms": 76.863, "p95Ms": 213.887, "maxMs": 535.551},
+                  "retried": 10,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 187,
+          "receiptsVerified": 4715,
+          "bossRequests": 1379,
+          "bossReplies": 1379,
+          "bossRejected": 218,
+          "bossClientLatencyMs": {
+            "joker:rocket.accepted": {"count": 891, "p50Ms": 269.567, "p95Ms": 1239.039, "maxMs": 3907.583},
+            "joker:chat.accepted": {"count": 270, "p50Ms": 228.479, "p95Ms": 543.231, "maxMs": 1332.223},
+            "joker:rocket.failed": {"count": 218, "p50Ms": 271.871, "p95Ms": 1220.607, "maxMs": 3796.991}
+          }
+        },
+        "batch16": {
+          "minutes": [
+            {
+              "ordinaryConnected": 57,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.4,
+              "slowestOrdinaryRoomHz": 13.29,
+              "slowestOrdinaryClientHz": 12.67,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 13.29,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 71.19,
+              "serverRssMiB": 591.38,
+              "ordinaryMbps": 16.3,
+              "bossMbps": 14.14,
+              "maxPending": 125,
+              "restagesCumulative": {"profile": 14, "date": 0, "validity": 48, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 450, "p50Ms": 460.031, "p95Ms": 1815.551, "maxMs": 2314.239},
+                  "wait": {"count": 450, "p50Ms": 323.327, "p95Ms": 1670.143, "maxMs": 2027.519},
+                  "afterFirstPrepare": {"count": 450, "p50Ms": 67.263, "p95Ms": 303.359, "maxMs": 703.999},
+                  "retried": 72,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 115, "p50Ms": 568.319, "p95Ms": 1880.063, "maxMs": 2330.623},
+                  "wait": {"count": 115, "p50Ms": 369.663, "p95Ms": 1805.311, "maxMs": 1977.343},
+                  "afterFirstPrepare": {"count": 115, "p50Ms": 68.799, "p95Ms": 373.759, "maxMs": 712.191},
+                  "retried": 19,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 58,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.16,
+              "slowestOrdinaryRoomHz": 13.15,
+              "slowestOrdinaryClientHz": 12.99,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.31,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 80.47,
+              "serverRssMiB": 647.09,
+              "ordinaryMbps": 15.1,
+              "bossMbps": 13.21,
+              "maxPending": 92,
+              "restagesCumulative": {"profile": 30, "date": 0, "validity": 74, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 412, "p50Ms": 276.479, "p95Ms": 1042.943, "maxMs": 1593.343},
+                  "wait": {"count": 412, "p50Ms": 186.495, "p95Ms": 958.463, "maxMs": 1525.759},
+                  "afterFirstPrepare": {"count": 412, "p50Ms": 71.231, "p95Ms": 252.543, "maxMs": 791.551},
+                  "retried": 32,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 155, "p50Ms": 263.679, "p95Ms": 1078.271, "maxMs": 1603.583},
+                  "wait": {"count": 155, "p50Ms": 168.959, "p95Ms": 1004.031, "maxMs": 1532.927},
+                  "afterFirstPrepare": {"count": 155, "p50Ms": 67.583, "p95Ms": 251.391, "maxMs": 791.551},
+                  "retried": 12,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 181,
+          "receiptsVerified": 4659,
+          "bossRequests": 1408,
+          "bossReplies": 1408,
+          "bossRejected": 271,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 270, "p50Ms": 215.039, "p95Ms": 435.455, "maxMs": 722.943},
+            "joker:rocket.accepted": {"count": 867, "p50Ms": 396.031, "p95Ms": 1676.287, "maxMs": 2402.303},
+            "joker:rocket.failed": {"count": 271, "p50Ms": 397.311, "p95Ms": 1642.495, "maxMs": 2404.351}
+          }
+        },
+        "batch64": {
+          "minutes": [
+            {
+              "ordinaryConnected": 58,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.16,
+              "slowestOrdinaryRoomHz": 13.14,
+              "slowestOrdinaryClientHz": 12.71,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.92,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 89.14,
+              "serverRssMiB": 573.18,
+              "ordinaryMbps": 15.43,
+              "bossMbps": 14.16,
+              "maxPending": 166,
+              "restagesCumulative": {"profile": 16, "date": 0, "validity": 76, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 463, "p50Ms": 281.855, "p95Ms": 2414.591, "maxMs": 3366.911},
+                  "wait": {"count": 463, "p50Ms": 157.695, "p95Ms": 2199.551, "maxMs": 3035.135},
+                  "afterFirstPrepare": {"count": 463, "p50Ms": 78.399, "p95Ms": 540.671, "maxMs": 1467.391},
+                  "retried": 111,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 117, "p50Ms": 412.415, "p95Ms": 2441.215, "maxMs": 3969.023},
+                  "wait": {"count": 117, "p50Ms": 234.751, "p95Ms": 1760.255, "maxMs": 3756.031},
+                  "afterFirstPrepare": {"count": 117, "p50Ms": 75.967, "p95Ms": 991.231, "maxMs": 1626.111},
+                  "retried": 31,
+                  "unprepared": 0
+                }
+              }
+            },
+            {
+              "ordinaryConnected": 60,
+              "bossConnected": 60,
+              "ordinaryUpdatesPerClient": 13.3,
+              "slowestOrdinaryRoomHz": 13.25,
+              "slowestOrdinaryClientHz": 12.82,
+              "ordinaryClientsBelow19": 60,
+              "slowestBossHz": 12.32,
+              "bossClientsBelow19": 60,
+              "tickWorkP95Ms": 85.09,
+              "serverRssMiB": 634.07,
+              "ordinaryMbps": 15.17,
+              "bossMbps": 13.3,
+              "maxPending": 103,
+              "restagesCumulative": {"profile": 30, "date": 0, "validity": 122, "journal": 0},
+              "queueOutcomes": {
+                "joker.finished": {
+                  "total": {"count": 416, "p50Ms": 221.567, "p95Ms": 1473.535, "maxMs": 2613.247},
+                  "wait": {"count": 416, "p50Ms": 135.295, "p95Ms": 1238.015, "maxMs": 2533.375},
+                  "afterFirstPrepare": {"count": 416, "p50Ms": 74.943, "p95Ms": 446.719, "maxMs": 626.687},
+                  "retried": 62,
+                  "unprepared": 0
+                },
+                "joker.failed": {
+                  "total": {"count": 150, "p50Ms": 224.127, "p95Ms": 1134.591, "maxMs": 2177.023},
+                  "wait": {"count": 150, "p50Ms": 132.735, "p95Ms": 852.479, "maxMs": 2103.295},
+                  "afterFirstPrepare": {"count": 150, "p50Ms": 73.663, "p95Ms": 446.719, "maxMs": 625.663},
+                  "retried": 19,
+                  "unprepared": 0
+                }
+              }
+            }
+          ],
+          "returns": 175,
+          "receiptsVerified": 4737,
+          "bossRequests": 1418,
+          "bossReplies": 1418,
+          "bossRejected": 268,
+          "bossClientLatencyMs": {
+            "joker:chat.accepted": {"count": 271, "p50Ms": 220.543, "p95Ms": 490.751, "maxMs": 865.791},
+            "joker:rocket.accepted": {"count": 879, "p50Ms": 314.879, "p95Ms": 2129.919, "maxMs": 3459.071},
+            "joker:rocket.failed": {"count": 268, "p50Ms": 320.511, "p95Ms": 1945.599, "maxMs": 4040.703}
+          }
+        }
+      },
+      "schemaReplay": [
+        {
+          "deliverySha256": "974a468c35a3555401b534ac8890d44c91d08257fccd2cfab5fb83ff3ae90cb8",
+          "packets": 8168,
+          "medianMs": {"control": 2054.19, "candidate": 2089.21}
+        },
+        {
+          "deliverySha256": "33e8d48c1b4779bc4d006fd8b95c9f80e5b90a4f6b2c531406933666783895fe",
+          "packets": 8168,
+          "medianMs": {"control": 2141.36, "candidate": 2117.38}
+        }
+      ],
+      "v8MixedBossSamples": {
+        "allMainThread": 72308,
+        "withBossFrame": 10411,
+        "sendChildWebSocket": 3016,
+        "sendChildView": 526,
+        "sendChildPack": 299,
+        "sendChildUpdates": 251,
+        "scope": "Earlier mixed run with 60 boss peers. Counts include descendants and are not wall time."
+      },
+      "protocolDelivery": [
+        {
+          "inputSha256": "ba681094776fa2daa9351adcf60617c91b346c7908d43668c94adaf9a2654cdb",
+          "deliverySha256": "516038fbe16eefdd133732ee307064296f0608ab4776746d89a196058ed426fa",
+          "packets": 4084,
+          "bytesByProtocol": {"sferorumiya-state-v19": 22995980, "sferorumiya-state-v18": 24593727}
+        },
+        {
+          "inputSha256": "9b7803bea5e6d8edced2b6ffe08ddb784d49cc5f6c8e539466c4d894e4b5a57c",
+          "deliverySha256": "3b220685fb7122b186708c0c194ccb4c334416423944eca69d28aacf0668d0e3",
+          "packets": 4084,
+          "bytesByProtocol": {"sferorumiya-state-v18": 26715591, "sferorumiya-state-v19": 25388126}
+        }
+      ]
+    },
     "ordinaryEventRows": {
       "runtime": "a50b5c73",
       "mixedWorkerTest": "e1574dfc",
