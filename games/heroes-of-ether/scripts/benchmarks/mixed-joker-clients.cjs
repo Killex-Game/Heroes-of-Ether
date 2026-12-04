@@ -32,6 +32,25 @@ async function joinParty(base,profiles,tokens,count=15) {
   const party=await connectParty(base,prepareParty(profiles,tokens,count));
   return {...party,sample(){const {members,...sample}=party.sample();return {...sample,...resultsFor(profiles,members)};}};
 }
+// A real client can enter its next room without waiting for another player to
+// read a reward. Keep the serialized schedule for comparisons with older runs.
+function trackReentries(mode, onError) {
+  if (mode !== "serial" && mode !== "independent") throw Error("Unknown boss reentry mode");
+  const pending = new Set();
+  let tail = Promise.resolve();
+  return {
+    start(task) {
+      const previous = mode === "serial" ? tail : Promise.resolve();
+      const settled = previous.then(task).catch(onError);
+      if (mode === "serial") tail = settled;
+      pending.add(settled);
+      settled.then(() => pending.delete(settled));
+    },
+    async drain() {
+      while (pending.size) await Promise.all(pending);
+    },
+  };
+}
 async function connectParty(base, participants) {
   const repeat = process.env.LOAD_JOKER_REJOIN === "1";
   const protocol = process.env.LOAD_JOKER_PROTOCOL || (wire.etherMapProtocol ? "v4" : "v3");
@@ -48,7 +67,9 @@ async function connectParty(base, participants) {
   if (packedBodies && !wire.playerMotionProtocol) throw Error("Packed player decoder unavailable");
   if (packedFood && !wire.foodMotionProtocol) throw Error("Packed food decoder unavailable");
   const people = [];
-  let stopping = false, transitions = Promise.resolve(), transitionError;
+  const reentryMode = process.env.LOAD_JOKER_REENTRY_MODE || "serial";
+  let stopping = false, transitionError;
+  const transitions = trackReentries(reentryMode, error => { transitionError ||= error; });
   let timer, errors = 0, gaps = [], frames = 0, accepted = 0, chatAccepted = 0;
   let started=performance.now(), receivedBytes=0;
   let waitingGaps = [], fightGaps = [], maxParts = 0;
@@ -144,7 +165,7 @@ async function connectParty(base, participants) {
             action.finishedAt ??= player.finishedAt;
           }
           const queuedAt = performance.now();
-          transitions = transitions.then(async () => {
+          transitions.start(async () => {
             queueWait.push(performance.now() - queuedAt);
             let final;
             try { final = await request("/api/joker"); }
@@ -166,7 +187,7 @@ async function connectParty(base, participants) {
               player.reentryStarted = queuedAt;
               await join();
             }
-          }).catch(error => { transitionError ||= error; });
+          });
         });
         ws.on("error",()=>errors++);
         ws.on("message", bytes=>{
@@ -311,7 +332,7 @@ async function connectParty(base, participants) {
         // A finish packet and its close event can arrive in separate turns.
         await Promise.all(people.filter(p => p.finished && p.ws.readyState !== WebSocket.CLOSED)
           .map(p => once(p.ws,"close",{signal:AbortSignal.timeout(10000)})));
-        await transitions;
+        await transitions.drain();
         if (transitionError) throw transitionError;
       }
       const pending = () => people.reduce((n, player) => n + player.pending.size, 0);
@@ -323,7 +344,7 @@ async function connectParty(base, participants) {
           Array.from(player.pending, ([id, action])=>({profileId:player.id,id,type:action.type,
             socketClosed:action.finishedAt!==undefined || player.ws.readyState===WebSocket.CLOSED,
             msBeforeFinish:(action.finishedAt??player.finishedAt)===undefined?null:Math.round((action.finishedAt??player.finishedAt)-action.at)})))}),
-        ...(repeat && {lease, settlements:people.map(p=>p.proof), reentryFrames:people.map(p=>p.reentryFrames)}),
+        ...(repeat && {reentryMode, lease, settlements:people.map(p=>p.proof), reentryFrames:people.map(p=>p.reentryFrames)}),
       };
     }
     return { close, drain, reset(){
@@ -344,8 +365,8 @@ async function connectParty(base, participants) {
         serverSteps:{...serverSteps}, reentryQueueMs:phaseSample(queueWait), reentryCloseToFirstFrameMs:phaseSample(reentryToFrame),
         finishNotices:people.filter(p=>p.finished).length,members:people.map(p=>({id:p.id,room:p.room})),
         auditVersion:1,totalAcknowledged:people.reduce((n,p)=>n+p.acknowledged,0),
-        ...(repeat && {completedByClient:people.map(p=>p.proof.results.length), reentryFrames:people.map(p=>p.reentryFrames)}),
+        ...(repeat && {reentryMode, completedByClient:people.map(p=>p.proof.results.length), reentryFrames:people.map(p=>p.reentryFrames)}),
         connected:people.filter(p=>p.ws.readyState===WebSocket.OPEN).length,gapP99:sorted[Math.ceil(sorted.length*.99)-1]??null,gapMax:sorted.at(-1)??null};} };
   } catch(error) {close();throw error;}
 }
-module.exports={joinParty,prepareParty,connectParty,resultsFor};
+module.exports={joinParty,prepareParty,connectParty,resultsFor,trackReentries};
