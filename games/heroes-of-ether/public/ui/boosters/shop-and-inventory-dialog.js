@@ -318,6 +318,7 @@
         // An automatic retry must not create another guest if the browser
         // rejected the session cookie. This ID is not an authentication token.
         this.loadedProfileId = data.profile.id;
+        this.supportsArenaEntry = data.supportsArenaEntry === true;
         document.dispatchEvent(new CustomEvent("killex:server-time", { detail: data.serverNow }));
         // A rules change can arrive after this HTTP request started but before its response.
         for (const update of this.pendingCatalogUpdates) this.applyCatalogUpdate(data.catalog, update);
@@ -1030,10 +1031,12 @@
         );
       } catch (_) {}
     }
+    selectedLoadout(slots = this.slots) {
+      return { ...this.game.getAppearance(), quickSlots: [...slots] };
+    }
     async saveLoadout(slots = this.slots, arenaEntry = false) {
       const operation = {
-        ...this.game.getAppearance(),
-        quickSlots: [...slots],
+        ...this.selectedLoadout(slots),
         requestId: requestId(),
         ...(arenaEntry && {response: "arena-entry"}),
       };
@@ -1061,9 +1064,12 @@
       this.updateProfile(result.profile);
       return result.profile;
     }
-    async prepareArena(arenaEntry = false) {
+    async waitForLoadout() {
       await this.game.waitForCosmetics?.();
       if (this.slotSaving) await this.slotSaving;
+    }
+    async prepareArena(arenaEntry = false) {
+      await this.waitForLoadout();
       return this.saveLoadout(this.slots, arenaEntry);
     }
     async toggleSlot(id) {

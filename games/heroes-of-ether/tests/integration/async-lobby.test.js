@@ -90,15 +90,51 @@ test("arena entry acknowledges the saved kit after the journal write; old client
     assert.equal(f.saved().skinId, fields.skinId);
   } finally { gate.release(); gate.restore(); }
 });
+test("arena entry commits equipment before granting a seat and reuses the ticket after a lost reply", async t => {
+  const f = await fixture(t), gate = hold(t, f.store);
+  const request = { profileId: f.current().id, requestId: randomUUID(), loadout: { skinId: "forest-spirit", quickSlots: [] } };
+  try {
+    const pending = f.post("/api/arena-entry", request);
+    await gate.entered;
+    assert.notEqual(f.saved().skinId, request.loadout.skinId);
+    assert.notEqual(f.app.arenaRooms.directory.players.get(request.profileId)?.state, "reserved");
+    gate.release();
+    const result = await pending;
+    assert.equal(result.status, 200);
+    assert(result.body.ticket);
+    assert.equal(f.saved().skinId, request.loadout.skinId);
+    const revision = f.current().revision;
+    const replay = await f.post("/api/arena-entry", request);
+    assert.deepEqual(replay, result);
+    assert.equal(f.current().revision, revision);
+    const conflict = await f.post("/api/arena-entry", {...request, loadout:{...request.loadout, skinId:"moon-dragon"}});
+    assert.equal(conflict.status, 409);
+    assert.equal(f.saved().skinId, request.loadout.skinId);
+    await f.post("/api/arena-reservations/cancel", {requestId:request.requestId});
+    assert.equal((await f.post("/api/arena-entry", request)).body.code, "RESERVATION_EXPIRED");
+  } finally { gate.release(); gate.restore(); }
+});
+test("arena entry rejects a changed account, invalid destination or invalid kit before issuing a ticket", async t => {
+  const f = await fixture(t), revision = f.current().revision;
+  const request = {profileId:f.current().id, requestId:randomUUID(), loadout:{skinId:"forest-spirit", quickSlots:[]}};
+  for (const input of [{...request, profileId:"someone-else"}, {...request, preferredArenaId:"wrong"},
+    {...request, loadout:{...request.loadout,quickSlots:["missing"]}}]) {
+    const result = await f.post("/api/arena-entry", input);
+    assert(result.status >= 400 && result.status < 500);
+    assert.equal(f.current().revision, revision);
+    assert.notEqual(f.app.arenaRooms.directory.players.get(request.profileId)?.state, "reserved");
+  }
+});
 for (const [route, fields] of [
   ["/api/shop/buy", { boosterId: "candy" }],
   ["/api/profile/loadout", { skinId: "forest-spirit", quickSlots: [] }],
   ["/api/profile/loadout", { skinId: "forest-spirit", quickSlots: [], response:"arena-entry" }],
+  ["/api/arena-entry", { loadout: { skinId: "forest-spirit", quickSlots: [] } }],
 ]) test(`${route} cannot publish if the player joins the arena during the disk write`, async t => {
   const f = await fixture(t), before = structuredClone(f.current()), gate = hold(t, f.store);
   const requestId = randomUUID();
   try {
-    const request = f.post(route, { ...fields, requestId });
+    const request = f.post(route, { ...fields, requestId, ...(route === "/api/arena-entry" && { profileId: before.id }) });
     await gate.entered;
     const ws = new WebSocket(f.base.replace("http:", "ws:"), {
       headers: { Cookie: `sferorumiya_session=${f.user.token}` },

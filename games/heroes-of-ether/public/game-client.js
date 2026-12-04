@@ -689,13 +689,27 @@
         return;
       }
       if (phase !== "connecting" || generation !== joinGeneration) return;
-      deferredProfile = (await boosterUI.prepareArena(true)) === null;
-      if (phase !== "connecting" || generation !== joinGeneration) {
-        if (deferredProfile && phase === "lobby") void boosterUI.load(true);
-        return;
+      await boosterUI.waitForLoadout();
+      if (phase !== "connecting" || generation !== joinGeneration) return;
+      if (boosterUI.supportsArenaEntry) {
+        deferredProfile = true;
+        try {
+          reservation = await arenaPicker.reserve(clanMemberId, {
+            profileId: boosterUI.profile.id, loadout: boosterUI.selectedLoadout(),
+          });
+        } catch (error) {
+          if (!error.entryUnavailable) throw error;
+          boosterUI.supportsArenaEntry = false;
+        }
       }
-      setLobbyStatus("");
-      reservation = await arenaPicker.reserve(clanMemberId);
+      if (!reservation && phase === "connecting" && generation === joinGeneration) {
+        deferredProfile = (await boosterUI.saveLoadout(boosterUI.slots, true)) === null;
+        if (phase !== "connecting" || generation !== joinGeneration) {
+          if (deferredProfile && phase === "lobby") void boosterUI.load(true);
+          return;
+        }
+        reservation = await arenaPicker.reserve(clanMemberId);
+      }
     } catch (error) {
       if (phase === "connecting" && generation === joinGeneration) {
         phase = "lobby";
@@ -703,8 +717,8 @@
         setLobbyStatus(error.message, true);
         if (error.code === "ARENA_TEMPORARILY_CLOSED") arenaPicker?.showClosed(error.message);
         if (!error.serverResponse) waitForServer();
-        if (deferredProfile) void boosterUI.load(true);
       }
+      if (deferredProfile && phase === "lobby") void boosterUI.load(true);
       return;
     } finally {
       preparingJoin = false;

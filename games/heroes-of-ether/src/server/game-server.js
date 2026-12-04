@@ -1035,13 +1035,13 @@ function createGameServer({
           });
         }
         if (
-          ["/api/arena-reservations", "/api/arena-reservations/cancel"].includes(req.url) &&
+          ["/api/arena-entry", "/api/arena-reservations", "/api/arena-reservations/cancel"].includes(req.url) &&
           req.method === "POST"
         ) {
           if (!(req.headers["content-type"] || "").startsWith("application/json"))
             throw new BoosterError("Нужен JSON-запрос.", 415);
           const body = await playableBody(req);
-          const profile = profiles.find(sessionToken(req));
+          const token = sessionToken(req), profile = profiles.find(token);
           if (!profile) throw new BoosterError("Сначала открой лобби.", 401);
           if (req.url.endsWith("/cancel"))
             return reply(200, arenaRooms.cancel(profile.id, body.requestId));
@@ -1049,6 +1049,19 @@ function createGameServer({
           if (arenaTesting.active) throw arenaClosedError();
           if (!commitProgress())
             throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
+          if (req.url === "/api/arena-entry") {
+            if (body.profileId !== profile.id)
+              throw new BoosterError("Профиль изменился. Войди на арену ещё раз.", 409);
+            if (!body.loadout || typeof body.loadout !== "object" || Array.isArray(body.loadout))
+              throw new BoosterError("Выбери экипировку для входа на арену.", 400);
+            arenaRooms.validateReservation(body);
+            const fields = { skinId: body.loadout.skinId, quickSlots: body.loadout.quickSlots, requestId: body.requestId };
+            await durableLobbyAction(token, batch => profiles.setLoadout(token, fields, batch), { loadoutReceipt: true });
+            requireLobby(token);
+            if (arenaTesting.active) throw arenaClosedError();
+            if (!commitProgress())
+              throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
+          }
           return reply(200, arenaRooms.reserve(profile.id, body));
         }
         if (req.url === "/api/presence" && req.method === "GET") {
@@ -1088,6 +1101,7 @@ function createGameServer({
             );
           return reply(200, {
             profile: opened.profile,
+            supportsArenaEntry: true,
             mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
             serverNow: wallNow(),
             catalog: require("./shop/studio-items").boostersForShop(profiles.data, publicCatalog(catalogFor(mechanicsRules.values(profiles.data)))),

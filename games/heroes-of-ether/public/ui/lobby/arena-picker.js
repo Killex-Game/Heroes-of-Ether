@@ -250,17 +250,18 @@
         pending.endWait = finish;
       });
     }
-    async reserve(clanMemberId = null) {
+    async reserve(clanMemberId = null, entry = null) {
       const pending = {
         requestId: window.KillexRequestIds.create(),
         preferredArenaId: clanMemberId ? null : this.preferred(),
         ...(clanMemberId ? { clanMemberId } : {}),
+        ...(entry && { profileId: entry.profileId, loadout: entry.loadout }),
       };
       this.pending = pending;
       let result, waited = false, lostReply = false;
       for (;;) {
         try {
-          result = await this.post("/api/arena-reservations", pending);
+          result = await this.post(entry ? "/api/arena-entry" : "/api/arena-reservations", pending);
           break;
         } catch (error) {
           if (!lostReply && !waited && !pending.cancelled && !document.hidden &&
@@ -273,9 +274,10 @@
             }
           }
           if (error.serverResponse || lostReply || pending.cancelled) {
-            // A first-attempt 429 is returned before a seat can be reserved.
+            // A refusal from the limiter or an older server has not reserved a seat.
             // After a lost response the earlier request may still own a seat.
-            if (!lostReply && error.status === 429) {
+            error.entryUnavailable = !!entry && !lostReply && error.status === 404;
+            if (!lostReply && (error.status === 429 || (entry && error.status === 404))) {
               if (this.pending === pending) this.pending = null;
             } else if (!pending.cancelled) {
               this.cancelPending(pending);

@@ -77,7 +77,7 @@ class ArenaRooms {
     }
     return null;
   }
-  reserve(id, input) {
+  validateReservation(input) {
     if (
       !input ||
       (input.clanMemberId != null && (typeof input.clanMemberId !== "string" || input.clanMemberId.length > 64 || !input.clanMemberId)) ||
@@ -89,6 +89,9 @@ class ArenaRooms {
           Number(input.preferredArenaId.slice(6)) > this.directory.policy.maximumArenas))
     )
       throw fail("Некорректный выбор арены.", "INVALID_ARENA", 400);
+  }
+  reserve(id, input) {
+    this.validateReservation(input);
     this.enterLobby(id);
     const key = `${id}:${input.requestId}`;
     const previous = this.requests.get(key);
