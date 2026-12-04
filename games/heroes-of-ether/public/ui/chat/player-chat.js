@@ -78,7 +78,10 @@
       this.generation++;
       this.messages = [];
       this.log.replaceChildren(this.empty);
-      if (!preserveDraft) this.input.value = "";
+      if (!preserveDraft) {
+        this.input.value = "";
+        this.input.removeAttribute("aria-invalid");
+      }
       this.retry = null;
       this.busy = false;
       this.lock();
@@ -216,7 +219,7 @@
     }
   }
   class ArenaChat {
-    constructor(send, onFocus) {
+    constructor(send, onFocus, { keepBattleDraft = false } = {}) {
       this.panel = new Panel({
         title: "Чат арены",
         send: (request) => this.post(request),
@@ -233,6 +236,13 @@
       chatIcon.classList.add("mobile-control-icon");
       chatIcon.innerHTML = '<path d="M5 4h18a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H11l-6 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 10h12M8 15h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
       this.toggle.append(chatIcon);
+      this.keepBattleDraft = keepBattleDraft;
+      if (keepBattleDraft) this.panel.input.addEventListener("input", () => {
+        if (!this.draft) return;
+        if (this.panel.input.value) this.draft.edited = true;
+        else this.draft = null;
+        this.paintToggle();
+      });
       this.toggle.type = "button";
       this.toggle.addEventListener("pointerdown", event => {
         if (event.pointerType === "mouse") event.preventDefault();
@@ -262,12 +272,17 @@
     expand(open) {
       this.panel.root.hidden = !open;
       this.toggle.setAttribute("aria-expanded", String(open));
-      this.toggleLabel.textContent = open ? "Свернуть чат" : "Чат арены";
+      this.paintToggle();
       if (open) {
         this.unread = false;
         this.panel.log.scrollTop = this.panel.log.scrollHeight;
       }
       this.paintUnread();
+    }
+    paintToggle() {
+      const closed = this.panel.root.hidden;
+      this.toggleLabel.textContent = closed ? (this.draft ? "Черновик сообщения" : "Чат арены") : "Свернуть чат";
+      this.toggle.classList.toggle("has-chat-draft", closed && !!this.draft);
     }
     paintUnread() {
       this.toggle.querySelector(".menu-notification-dot")?.remove();
@@ -279,7 +294,9 @@
     }
     start(profileId) {
       this.disconnect();
-      this.panel.reset(!!profileId && profileId === this.draftOwner);
+      const sameOwner = !!profileId && profileId === this.draftOwner;
+      if (!sameOwner) this.draft = null;
+      this.panel.reset(sameOwner);
       this.draftOwner = profileId;
       this.unread = false;
       this.expand(false);
@@ -291,10 +308,28 @@
       clearTimeout(this.panel.muteTimer);
       this.panel.enable(false);
       if (this.pending) {
+        this.keepUnconfirmed(this.pending);
         clearTimeout(this.pending.timer);
         this.pending.reject(Error("Связь потеряна. Сообщение не подтверждено."));
         this.pending = null;
       }
+    }
+    keepUnconfirmed(request) {
+      if (!this.keepBattleDraft || !this.draftOwner || !this.panel.input.value) return;
+      this.draft = { requestId: request.requestId, text: request.text, edited: this.panel.input.value !== request.text };
+      this.paintToggle();
+    }
+    confirmDraft(packet, owner) {
+      const draft = this.draft;
+      if (!draft || owner !== this.draftOwner || packet.type !== "chatResult" || !packet.ok ||
+          packet.requestId !== draft.requestId) return;
+      if (!draft.edited && !this.pending && this.panel.input.value === draft.text) {
+        this.panel.input.value = "";
+        this.panel.input.removeAttribute("aria-invalid");
+        this.panel.lock();
+      }
+      this.draft = null;
+      this.paintToggle();
     }
     post(request) {
       return new Promise((resolve, reject) => {
@@ -303,6 +338,7 @@
           resolve,
           reject,
           timer: setTimeout(() => {
+            this.keepUnconfirmed(request);
             this.pending = null;
             reject(Error("Ответ задерживается. Повтори отправку."));
           }, 8000),
@@ -323,12 +359,17 @@
           this.paintUnread();
         }
       }
-      if (packet.type === "chatResult" && packet.requestId === this.pending?.requestId) {
+      if (packet.type === "chatResult" && this.pending && packet.requestId === this.pending.requestId) {
         clearTimeout(this.pending.timer);
-        if (packet.ok) this.pending.resolve(packet);
-        else this.pending.reject(Object.assign(Error(packet.error), { code: packet.code, chatModeration: packet.chatModeration }));
+        if (packet.ok) {
+          if (this.draft) {
+            this.draft = null;
+            this.paintToggle();
+          }
+          this.pending.resolve(packet);
+        } else this.pending.reject(Object.assign(Error(packet.error), { code: packet.code, chatModeration: packet.chatModeration }));
         this.pending = null;
-      }
+      } else if (packet.type === "chatResult") this.confirmDraft(packet, this.draftOwner);
     }
   }
   class ClanChat {

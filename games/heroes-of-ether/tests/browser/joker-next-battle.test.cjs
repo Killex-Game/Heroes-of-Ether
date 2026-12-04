@@ -1,7 +1,7 @@
 "use strict";
 
 const assert = require("node:assert/strict");
-const { once } = require("node:events");
+const { on, once } = require("node:events");
 const fs = require("node:fs/promises");
 const http = require("node:http");
 const path = require("node:path");
@@ -14,9 +14,60 @@ const { JokerEvent } = require("../../src/server/events/joker-and-magician/joker
 const publicDir = path.resolve(__dirname, "../../public");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
   ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml" };
-const fixture = '<!doctype html><style>iframe{width:1100px;height:700px}</style>' +
+const fixture = winter => '<!doctype html><style>iframe{width:1100px;height:700px}</style>' +
   '<script>window.JokerTransition={view:"test-window",ownsFrame:()=>true,leave(){}}</script>' +
-  '<iframe src="/joker.html"></iframe>';
+  '<iframe src="/joker.html' + (winter ? '?event=winter' : '') + '"></iframe>';
+
+async function checkInterruptedChat(browser, url, sockets, session, battle, winter) {
+  const page = await browser.newPage({ viewport: { width: 1200, height: 850 } });
+  const connections = [];
+  const track = socket => connections.push(socket);
+  sockets.on("connection", track);
+  session.room = "first";
+  session.conditional = false;
+  const nextConnection = () => once(sockets, "connection", { signal: AbortSignal.timeout(10000) });
+  try {
+    const connecting = nextConnection();
+    await page.goto(url + (winter ? "/?event=winter" : "/"));
+    const [first] = await connecting;
+    const frame = page.frames().find(frame => frame.url().includes("/joker.html"));
+    const showBattle = ws => ws.send(JSON.stringify({ battle, now: Date.now() }));
+    showBattle(first);
+    await frame.locator(".arena-chat-toggle").click();
+    const text = "  Атакуем вместе!  ";
+    await frame.locator(".chat-input").fill(text);
+    const incoming = (async () => {
+      for await (const [raw] of on(first, "message", { signal: AbortSignal.timeout(5000) })) {
+        const packet = JSON.parse(raw);
+        if (packet.type === "chatSend") return packet;
+      }
+    })();
+    await frame.locator(".chat-send").click();
+    assert.equal((await incoming).text, text);
+    session.room = null;
+    first.send(JSON.stringify({ finished: true }));
+    await frame.locator("#lobby").waitFor({ state: "visible" });
+    const closed = once(first, "close");
+    first.close();
+    await closed;
+    const opening = nextConnection();
+    await frame.locator("#play").click();
+    const [second] = await opening;
+    const sent = [];
+    second.on("message", raw => { const m = JSON.parse(raw); if (m.type === "chatSend") sent.push(m); });
+    showBattle(second);
+    await frame.getByRole("button", { name: "Черновик сообщения" }).click();
+    assert.equal(await frame.locator(".chat-input").inputValue(), text);
+    await frame.locator(".chat-input").fill("");
+    await frame.locator(".arena-chat-toggle").click();
+    assert.equal(await frame.locator(".arena-chat-label").textContent(), "Чат арены");
+    assert.equal(sent.length, 0);
+  } finally {
+    sockets.off("connection", track);
+    await page.close();
+    for (const ws of connections) ws.terminate();
+  }
+}
 
 async function runScenario(browser, url, sockets, session, scenario) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 850 } });
@@ -91,16 +142,21 @@ async function main() {
   const owner = store.open();
   const run = { id: "test", startsAt: Date.now() - 360000, manifest: { contentPack: "joker-v1" } };
   const event = new JokerEvent(store, { active: () => run }, Date.now);
-  const state = event.state(store.find(owner.token));
+  const profile = store.find(owner.token);
+  const state = event.state(profile);
+  const winterState = { ...state, ...require("../../src/server/events/winter-bustle/workshop").view(
+    profile, { ...run, endsAt: Date.now() + 3600000 }, store, Date.now()) };
+  event.join(profile, owner.token);
+  const battle = event.positions.get(profile.id).view(Date.now());
   event.close();
   const session = { room: null };
   const server = http.createServer(async (req, res) => {
     try {
-      const { pathname } = new URL(req.url, "http://127.0.0.1");
+      const { pathname, searchParams } = new URL(req.url, "http://127.0.0.1");
       if (pathname === "/") {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(fixture);
-      } else if (pathname === "/api/joker") {
+        res.end(fixture(searchParams.get("event") === "winter"));
+      } else if (pathname === "/api/joker" || pathname === "/api/winter-bustle") {
         if (req.method === "POST") {
           let body = "";
           for await (const chunk of req) body += chunk;
@@ -116,7 +172,8 @@ async function main() {
             return;
           }
         }
-        res.end(JSON.stringify({ ...state, room: session.room, queued: false, now: Date.now() }));
+        const selected = pathname === "/api/winter-bustle" ? winterState : state;
+        res.end(JSON.stringify({ ...selected, room: session.room, queued: false, now: Date.now() }));
       } else if (pathname.startsWith("/api/")) {
         res.setHeader("Content-Type", "application/json");
         res.end("{}");
@@ -131,7 +188,7 @@ async function main() {
       res.writeHead(error.code === "ENOENT" ? 404 : 500).end();
     }
   });
-  const sockets = new WebSocketServer({ server, path: "/ws/joker" });
+  const sockets = new WebSocketServer({ server });
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   let browser;
@@ -141,6 +198,10 @@ async function main() {
     for (const scenario of ["already-closed", "late-close", "lost-connection"]) {
       await runScenario(browser, url, sockets, session, scenario);
       console.log("Passed", scenario);
+    }
+    for (const winter of [false, true]) {
+      await checkInterruptedChat(browser, url, sockets, session, battle, winter);
+      console.log("Passed retained chat draft for", winter ? "squirrel" : "joker");
     }
   } finally {
     await browser?.close();

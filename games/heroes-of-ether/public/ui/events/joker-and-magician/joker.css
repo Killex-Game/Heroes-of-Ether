@@ -217,6 +217,9 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
   #arenaChat .arena-chat-toggle {width:44px;height:44px;padding:9px;}
   #arenaChat .mobile-control-icon{display:block;width:26px;height:26px;}
   #arenaChat .arena-chat-label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+  #arenaChat .arena-chat-toggle.has-chat-draft{width:auto;max-width:9rem;padding:4px 8px;}
+  #arenaChat .has-chat-draft .arena-chat-label{position:static;width:auto;height:auto;overflow:visible;clip-path:none;font-size:12px;line-height:1.15;}
+  #arenaChat .has-chat-draft .mobile-control-icon{display:none;}
 }
 
 @media (pointer:coarse) {
