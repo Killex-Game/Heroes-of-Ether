@@ -83,7 +83,12 @@ test("Два настоящих WebSocket-клиента получают оди
   app.tick();
   const [sa, sb] = await Promise.all(waits);
   assert.equal(sa.players.find((p) => p.id === a.id).mass, 445);
-  assert.deepEqual(sa, sb);
+  const { players: playersA, ...worldA } = sa, { players: playersB, ...worldB } = sb;
+  assert.deepEqual(worldA, worldB);
+  const bodies = rows => rows.map(({ id, x, y, mass, radius, parts }) => ({ id, x, y, mass, radius, parts }));
+  assert.deepEqual(bodies(playersA), bodies(playersB));
+  for (const [rows, owner] of [[playersA, a.id], [playersB, b.id]])
+    for (const row of rows) assert.equal(Object.hasOwn(row, "boosterUses"), row.id === owner);
   assert.equal(
     sa.players.some((p) => p.id === b.id),
     false,
