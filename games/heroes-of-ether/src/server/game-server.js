@@ -1071,13 +1071,14 @@ function createGameServer({
             if (!body.loadout || typeof body.loadout !== "object" || Array.isArray(body.loadout))
               throw new BoosterError("Выбери экипировку для входа на арену.", 400);
             const fields = { skinId: body.loadout.skinId, quickSlots: body.loadout.quickSlots, requestId: body.requestId };
-            const seat = await arenaRooms.reserveAfterLoadout(profile.id, body, async () => {
-              await durableLobbyAction(token, batch => profiles.setLoadout(token, fields, batch), { loadoutReceipt: true });
-              requireLobby(token);
-              if (arenaTesting.active) throw arenaClosedError();
-              if (!commitProgress())
-                throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
-            });
+            const seat = await arenaRooms.reserveAfterLoadout(profile.id, body,
+              () => durableLobbyAction(token, batch => profiles.setLoadout(token, fields, batch), { loadoutReceipt: true }),
+              () => {
+                requireLobby(token);
+                if (arenaTesting.active) throw arenaClosedError();
+                if (!commitProgress())
+                  throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
+              });
             return reply(200, seat);
           }
           return reply(200, arenaRooms.reserve(profile.id, body));

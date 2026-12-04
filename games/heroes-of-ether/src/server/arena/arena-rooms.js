@@ -100,7 +100,7 @@ class ArenaRooms {
     )
       throw fail("Некорректный выбор арены.", "INVALID_ARENA", 400);
   }
-  async reserveAfterLoadout(id, input, prepare) {
+  async reserveAfterLoadout(id, input, saveLoadout, checkAdmission) {
     this.validateReservation(input);
     const key = `${id}:${input.requestId}`;
     const recorded = this.requests.get(key);
@@ -120,8 +120,9 @@ class ArenaRooms {
     this.preparing.set(key, pending);
     pending.promise = (async () => {
       try {
-        await prepare();
+        await saveLoadout();
         if (pending.cancelled) throw expired();
+        checkAdmission();
       } finally {
         this.preparing.delete(key);
       }
