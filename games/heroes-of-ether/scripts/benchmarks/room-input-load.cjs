@@ -14,6 +14,10 @@ if (process.env.LOAD_CLIENT === "1") {
 } else {
   const { createGameServer } = require("../../src/server/game-server");
   const { ProfileStore } = require("../../src/server/profiles/profile-store");
+  const bossTiming = process.env.LOAD_BOSS_CAST_TIMING === "1" ? require("./boss-cast-timing.cjs").install(
+    require("../../src/server/events/joker-and-magician/joker-event").BossEvent,
+    require("../../src/server/profiles/arena-booster-queue").ArenaBoosterQueue,
+  ) : null;
   let queueTiming = {};
   let profileTiming = {};
   const ioProbe = process.env.LOAD_SYNC_IO_PROBE === "1" ? require("./slow-io-probe.cjs").install() : null;
@@ -625,6 +629,7 @@ if (process.env.LOAD_CLIENT === "1") {
       ioProbe?.reset();
       queueTiming = {};
       profileTiming = {};
+      bossTiming?.reset();
       persistence = {};
       applied = {};
       botUses = {};
@@ -742,6 +747,7 @@ if (process.env.LOAD_CLIENT === "1") {
         persistence,
         ...(process.env.LOAD_QUEUE_TIMING === "1" ? { queueTiming } : {}),
         ...(process.env.LOAD_PROFILE_TIMING === "1" ? { profileTiming } : {}),
+        ...(bossTiming ? { bossCastTiming: bossTiming.sample() } : {}),
         ...(database ? { database: database.samples.slice() } : {}),
         stateWorkers: { ...app.stateWorkers.stats, lanes: app.stateWorkers.lanes.length },
         profileWorker: profiles.arenaPreparer ? { ...profiles.arenaPreparer.stats } : null,
