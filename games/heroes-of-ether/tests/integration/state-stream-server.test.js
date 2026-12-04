@@ -170,7 +170,7 @@ test("arena selects compact player references only when offered and falls back o
   assert.equal((await connect(offers)).ws.protocol, wire.PLAYER_SCHEMA_PROTOCOL);
 });
 
-test("room snapshots include owners' HUDs and switch back to full rows for a legacy peer", async (t) => {
+test("room snapshots build HUDs only for connected owners on current and older clients", async (t) => {
   const { app, connect } = await setup(t);
   const first = await connect(wire.PROTOCOL), second = await connect(wire.HUD_PROTOCOL);
   const snapshot = t.mock.method(app.arena, "snapshot");
@@ -179,7 +179,7 @@ test("room snapshots include owners' HUDs and switch back to full rows for a leg
   assert.deepEqual(snapshot.mock.calls[0].arguments[3], new Set([first.player.id, second.player.id]));
   const legacy = await connect(wire.MOTION_PROTOCOL);
   app.broadcast();
-  assert.equal(snapshot.mock.calls.at(-1).arguments[3], null);
+  assert.deepEqual(snapshot.mock.calls.at(-1).arguments[3], new Set([first.player.id, second.player.id, legacy.player.id]));
   const disconnected = once(legacy.server, "close");
   legacy.ws.close();
   await disconnected;

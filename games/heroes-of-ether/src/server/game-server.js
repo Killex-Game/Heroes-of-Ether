@@ -2296,8 +2296,7 @@ function createGameServer({
       }
       audience.peers.push(ws);
       // Older protocols receive the full player row for everyone in this room.
-      if (!ws.stateStream.privateHud) audience.hudOwners = null;
-      else audience.hudOwners?.add(ws.playerId);
+      if (ws.playerId) audience.hudOwners.add(ws.playerId);
     }
     for (const [arenaId, audience] of audiences) {
       const snapshot = arenaSnapshot(audience.arena, at,
