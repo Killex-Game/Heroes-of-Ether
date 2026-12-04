@@ -127,6 +127,27 @@ test("invalid transport reference fails without changing a published list", () =
   assert.strictEqual(decoder.rows, old);
 });
 
+test("worker reference ranges retain earlier snapshots across collection, motion and insertion", () => {
+  const encoder = new FoodTransferEncoder(), decoder = new FoodTransferDecoder();
+  const original = Array.from({ length: 80 }, (_, id) => ({ id, x: id, y: -id }));
+  const first = decoder.decode(structuredClone(encoder.encode(original)));
+  const moved = { ...original[41], x: -0 };
+  const fresh = { ...original[0], id: 90 };
+  const next = [...original.slice(20, 41), moved, fresh, ...original.slice(1, 16)];
+  const packet = structuredClone(encoder.encode(next));
+  assert.deepEqual(packet.runs, [-21, 20, [41, -0, -41], fresh, -15, 1]);
+  const decoded = decoder.decode(packet);
+  assert.deepEqual(decoded, next);
+  assert.strictEqual(decoded[0], first[20]);
+  assert.deepEqual(first, original);
+  assert.equal(encoder.encode(next), null);
+  for (const runs of [[-2], [-5, -1], [-10, first.length], [-Infinity, 0], [-1.5, 0]]) {
+    assert.throws(() => decoder.decode({ runs }), /Invalid worker food range/);
+    assert.strictEqual(decoder.rows, decoded);
+  }
+  assert.deepEqual(decoder.decode(encoder.encode([])), []);
+});
+
 test("packed food buffers transfer exact coordinates and keep older snapshots intact", () => {
   const encoder = new FoodTransferEncoder({ packed: true }), decoder = new FoodTransferDecoder();
   const legacy = new FoodTransferEncoder(), legacyDecoder = new FoodTransferDecoder();

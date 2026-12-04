@@ -65,6 +65,37 @@ function sameMetadata(row, prior) {
   }
   return true;
 }
+// Unchanged neighbours retain consecutive ordinals even when earlier food was
+// collected. Compact only this newly built packet; snapshots and ACK state may
+// still be in use by another recipient.
+function compactReferences(entries) {
+  if (entries.length < 32) return entries;
+  let write = 0;
+  for (let read = 0; read < entries.length;) {
+    const first = entries[read];
+    if (typeof first === "number") {
+      let end = read + 1;
+      while (end < entries.length && entries[end] === first + (end - read)) end++;
+      const count = end - read;
+      if (count >= 8) {
+        entries[write++] = -count;
+        entries[write++] = first;
+      } else if (write === read) {
+        write = end;
+      } else {
+        for (let i = read; i < end; i++) entries[write++] = entries[i];
+      }
+      read = end;
+    } else {
+      if (write !== read) entries[write] = first;
+      write++;
+      read++;
+    }
+  }
+  if (write === entries.length) return entries;
+  entries.length = write;
+  return { runs: entries };
+}
 class FoodTransferEncoder {
   constructor({ packed = false } = {}) { this.rows = []; this.index = new Map(); this.packed = packed; }
   encode(rows) {
@@ -111,7 +142,9 @@ class FoodTransferEncoder {
     }
     this.rows = next;
     if (index) this.index = index;
-    return identical ? null : refs ? { refs, positions: Float64Array.from(positions), added } : entries;
+    if (identical) return null;
+    if (refs) return { refs, positions: Float64Array.from(positions), added };
+    return compactReferences(entries);
   }
 }
 class FoodTransferDecoder {
@@ -119,7 +152,8 @@ class FoodTransferDecoder {
   decode(entries) {
     if (entries === null) return this.rows;
     const previous = this.rows;
-    if (!Array.isArray(entries)) {
+    const runs = Array.isArray(entries?.runs);
+    if (!Array.isArray(entries) && !runs) {
       const { refs, positions, added } = entries || {};
       if (!(refs instanceof Int32Array) || !(positions instanceof Float64Array) || !Array.isArray(added))
         throw Error("Invalid packed worker food");
@@ -140,15 +174,24 @@ class FoodTransferDecoder {
       this.rows = rows;
       return rows;
     }
-    const rows = entries.map(entry => {
+    const list = runs ? entries.runs : entries;
+    const rows = [];
+    for (let i = 0; i < list.length; i++) {
+      const entry = list[i];
+      if (runs && typeof entry === "number" && entry < 0) {
+        const start = list[++i], count = -entry;
+        if (!Number.isSafeInteger(start) || start < 0 || !Number.isSafeInteger(count) ||
+            count > previous.length - start) throw Error("Invalid worker food range");
+        for (let k = start; k < start + count; k++) rows.push(previous[k]);
+        continue;
+      }
       if (typeof entry === "number" || Array.isArray(entry)) {
         const index = Array.isArray(entry) ? entry[0] : entry;
         if (!Number.isSafeInteger(index) || index < 0 || index >= previous.length)
           throw Error("Invalid worker food reference");
-        return Array.isArray(entry) ? { ...previous[index], x: entry[1], y: entry[2] } : previous[index];
-      }
-      return entry;
-    });
+        rows.push(Array.isArray(entry) ? { ...previous[index], x: entry[1], y: entry[2] } : previous[index]);
+      } else rows.push(entry);
+    }
     this.rows = rows;
     return rows;
   }
