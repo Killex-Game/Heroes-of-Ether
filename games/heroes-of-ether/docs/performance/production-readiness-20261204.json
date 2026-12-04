@@ -2098,7 +2098,81 @@
           }
         ]
       ],
-      "timingScope": "Wall clock on one Windows machine, 35 clients per tick, real publication and full JSON+client decode in process, 20 frame warmup per protocol, ABBA/BAAB; no socket I/O. Durations are not FPS. Each measured pass begins with a fresh parse of the entire recording so snapshot encoding caches cannot carry over between variants."
+      "timingScope": "Wall clock on one Windows machine, 35 clients per tick, real publication and full JSON+client decode in process, 20 frame warmup per protocol, ABBA/BAAB; no socket I/O. Durations are not FPS. Each measured pass begins with a fresh parse of the entire recording so snapshot encoding caches cannot carry over between variants.",
+      "deployedV18EncoderProfile": {
+        "fixture": "35 cameras, 120 ticks per trace, three profile passes per trace, Node CPU profiler sampling at 500us inside encoding only. Follow-up timed identical live v18 frames without profiler, three runs per variant, fresh parses for each trial, independent SHA-256 comparison of full raw outbound messages. No sockets or disk I/O in timings.",
+        "decision": "Both alternative viewport loops have mixed results across recordings; retain released code.",
+        "recordings": [
+          {
+            "recording": "01",
+            "topGameStacksMs": [
+              [
+                "buildFoodSection@arena/state-stream.js:212",
+                402
+              ],
+              [
+                "playerDelta@arena/state-stream.js:611",
+                262
+              ],
+              [
+                "flush@arena/state-stream.js:927",
+                254
+              ],
+              [
+                "jsonField@arena/state-stream.js:16",
+                235
+              ],
+              [
+                "sectionFor@arena/state-stream.js:810",
+                177
+              ]
+            ],
+            "medianReplayMs": {
+              "liveV18": 1124.81,
+              "immediateVisibleCheck": 1135.89,
+              "walkSetBits": 1155.18
+            },
+            "allWireBytesEqual": true,
+            "sha256": "de99a3ab88acd391fa9e8a2f197ee3daf13711e0072565eb10ea92024f30d53e",
+            "packets": 4200,
+            "bytes": 28435625
+          },
+          {
+            "recording": "02",
+            "topGameStacksMs": [
+              [
+                "buildFoodSection@arena/state-stream.js:212",
+                446
+              ],
+              [
+                "flush@arena/state-stream.js:927",
+                283
+              ],
+              [
+                "jsonField@arena/state-stream.js:16",
+                254
+              ],
+              [
+                "playerDelta@arena/state-stream.js:611",
+                244
+              ],
+              [
+                "sectionFor@arena/state-stream.js:810",
+                183
+              ]
+            ],
+            "medianReplayMs": {
+              "liveV18": 1165.64,
+              "immediateVisibleCheck": 1151.83,
+              "walkSetBits": 1149.13
+            },
+            "allWireBytesEqual": true,
+            "sha256": "9f88d43227fd5211c935cec5ef34736a859fa5f4c5a08326a3be85224d32bd59",
+            "packets": 4200,
+            "bytes": 29266544
+          }
+        ]
+      }
     },
     "oldClientHudPrivacyAndTransport": {
       "source": "c875574b636c7b687c2a3aa48b4c31877c654ff5",
