@@ -342,6 +342,7 @@
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     if(JokerWire.playerMotionProtocol)protocols.push(JokerWire.playerMotionProtocol);
+    if(JokerWire.foodMotionProtocol)protocols.push(JokerWire.foodMotionProtocol);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     chat.start(state.id);

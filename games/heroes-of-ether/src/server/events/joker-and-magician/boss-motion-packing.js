@@ -50,4 +50,36 @@ function packPlayerMotion(update, previousParts) {
   return fields;
 }
 
-module.exports = { packPlayerMotion };
+// Negative runs replace consecutive moving points in the existing ordered operations.
+// Seeks, unchanged runs and new point tuples keep their original cursor semantics.
+function packFoodMotion(update, previousFood) {
+  const ops = update.foodOps;
+  if (!Array.isArray(ops) || ops.length < 8) return update;
+  const bytes = [], packed = [];
+  let cursor = 0, moved = 0, run = 0, runBytes = 0;
+  function flush() {
+    if (!run) return;
+    packed.push(-run);
+    runBytes += String(run).length + 2;
+    run = 0;
+  }
+  for (const op of ops) {
+    if (Array.isArray(op) && op.length === 2) {
+      const old = previousFood[cursor++];
+      if (!old || !appendDifference(bytes,op[0],old[0]) || !appendDifference(bytes,op[1],old[1])) return update;
+      run++; moved++;
+      continue;
+    }
+    flush();
+    packed.push(op);
+    if (typeof op === "number") cursor += op;
+    else if (op.length === 1) cursor = op[0];
+    else cursor++;
+  }
+  flush();
+  // Even [0,0] plus its separator costs six bytes. Cover the extra JSON field
+  // and base64 padding before paying to construct the alternate packet.
+  if (moved < 8 || 4 * Math.ceil(bytes.length / 3) + runBytes + 20 >= 6 * moved) return update;
+  return { ...update, foodOps: packed, foodDeltas: Buffer.from(bytes).toString("base64") };
+}
+module.exports = { packPlayerMotion, packFoodMotion };

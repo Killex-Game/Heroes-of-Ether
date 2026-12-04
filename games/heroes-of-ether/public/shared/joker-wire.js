@@ -8,6 +8,7 @@
   const etherMapProtocol = "boss-ether-map-v1";
   const foodOrderProtocol = "boss-food-order-v1";
   const playerMotionProtocol = "boss-player-motion-v1";
+  const foodMotionProtocol = "boss-food-motion-v1";
   function unpackEtherMap({styles, points}) {
     const bytes = atob(points);
     if (bytes.length % 5 !== 0) throw new Error("Incomplete boss ether map");
@@ -180,12 +181,23 @@
     if (unchanged) ops.push(unchanged);
     return ops;
   }
-  function restoreFood(ops, previous) {
+  function restoreFood(ops, previous, encoded) {
     if (!Array.isArray(ops)) return null;
+    const stream = encoded === undefined ? null : motionBytes(encoded);
+    if (encoded !== undefined && !stream) return null;
     const food = [];
     let cursor = 0;
     for (const op of ops) {
-      if (Number.isSafeInteger(op) && op > 0) {
+      if (stream && Number.isSafeInteger(op) && op < 0) {
+        const end = cursor - op;
+        if (end > previous.length || end - cursor > (stream.bytes.length - stream.offset) / 2) return null;
+        while (cursor < end) {
+          const old = previous[cursor++];
+          const x = motionCoordinate(stream, old[0]), y = motionCoordinate(stream, old[1]);
+          if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+          food.push([x,y,...old.slice(2)]);
+        }
+      } else if (Number.isSafeInteger(op) && op > 0) {
         if (cursor + op > previous.length) return null;
         for (let i = 0; i < op; i++) food.push(previous[cursor++]);
       } else if (Array.isArray(op) && op.length === 1) {
@@ -198,7 +210,7 @@
         food.push(point);
       }
     }
-    return food;
+    return stream && stream.offset !== stream.bytes.length ? null : food;
   }
   function motionUpdate(update, base, order, oldOrder) {
     const players=update.players.map((row,i)=>{
@@ -226,45 +238,48 @@
     if(!Array.isArray(tuple))return null;
     return tuple.length===2 ? old && [tuple[0],tuple[1],...old.slice(2)] : tuple;
   }
+  function motionBytes(text) {
+    if (typeof text !== "string") return null;
+    try { return {bytes:atob(text),offset:0}; } catch { return null; }
+  }
+  function motionUnsigned(stream) {
+    let result = 0, scale = 1;
+    while (stream.offset < stream.bytes.length && scale <= 268435456) {
+      const byte = stream.bytes.charCodeAt(stream.offset++);
+      result += (byte & 127) * scale;
+      if (byte < 128) return result;
+      scale *= 128;
+    }
+    return NaN;
+  }
+  function motionCoordinate(stream, base = 0) {
+    const value = motionUnsigned(stream);
+    const delta = value % 2 ? -(value + 1) / 2 : value / 2;
+    return (Math.round(base * 10) + delta) / 10;
+  }
   function readPlayerMotion(update, previous) {
-    if (!previous || typeof update.bodies !== "string") return null;
+    const stream = motionBytes(update.bodies);
+    if (!previous || !stream) return null;
     const statuses = update.bodyStatuses ?? [];
     if (!Array.isArray(statuses) || statuses.length % 2 !== 0) return null;
-    let bytes;
-    try { bytes = atob(update.bodies); } catch { return null; }
-    let offset = 0, status = 0;
-    function unsigned() {
-      let result = 0, scale = 1;
-      while (offset < bytes.length && scale <= 268435456) {
-        const byte = bytes.charCodeAt(offset++);
-        result += (byte & 127) * scale;
-        if (byte < 128) return result;
-        scale *= 128;
-      }
-      return NaN;
-    }
-    function coordinate(base = 0) {
-      const value = unsigned();
-      const delta = value % 2 ? -(value + 1) / 2 : value / 2;
-      return (Math.round(base * 10) + delta) / 10;
-    }
-    const playerCount = unsigned();
-    if (!Number.isSafeInteger(playerCount) || playerCount < 2 || playerCount > bytes.length - offset) return null;
+    let status = 0;
+    const playerCount = motionUnsigned(stream);
+    if (!Number.isSafeInteger(playerCount) || playerCount < 2 || playerCount > stream.bytes.length - stream.offset) return null;
     const rows = [];
     while (rows.length < playerCount) {
-      const i = rows.length, header = unsigned(), count = Math.floor(header / 2);
+      const i = rows.length, header = motionUnsigned(stream), count = Math.floor(header / 2);
       const centered = header % 2 === 0, old = previous.players[i]?.parts || [];
-      if (!Number.isSafeInteger(count) || count > bytes.length - offset || (centered && count !== 1)) return null;
-      const row = centered ? [] : [coordinate(old[0]?.[0]), coordinate(old[0]?.[1])];
+      if (!Number.isSafeInteger(count) || count > stream.bytes.length - stream.offset || (centered && count !== 1)) return null;
+      const row = centered ? [] : [motionCoordinate(stream,old[0]?.[0]), motionCoordinate(stream,old[0]?.[1])];
       if (!centered && (!Number.isFinite(row[0]) || !Number.isFinite(row[1]))) return null;
       const cells = [];
       for (let j = 0; j < count; j++) {
-        const tag = bytes.charCodeAt(offset++);
+        const tag = stream.bytes.charCodeAt(stream.offset++);
         if (tag === 0) { cells.push(0); continue; }
         if (tag !== 1 && tag !== 2) return null;
         const cell = [];
         for (let k = 0; k < tag * 2; k++) {
-          const number = coordinate(old[j]?.[k]);
+          const number = motionCoordinate(stream,old[j]?.[k]);
           if (!Number.isFinite(number)) return null;
           cell.push(number);
         }
@@ -277,7 +292,7 @@
       }
       rows.push(row);
     }
-    return offset === bytes.length && status === statuses.length ? rows : null;
+    return stream.offset === stream.bytes.length && status === statuses.length ? rows : null;
   }
 
   function restoreMotion(update,previous) {
@@ -297,8 +312,9 @@
       if(id==null)return null;
       shots.push([id,...shot]);
     }
-    const {motion,foodOps,bodies,bodyStatuses,...fields}=update;
-    const food=foodOps!==undefined ? restoreFood(foodOps,previous.food) :
+    const {motion,foodOps,foodDeltas,bodies,bodyStatuses,...fields}=update;
+    if (foodDeltas!==undefined && foodOps===undefined) return null;
+    const food=foodOps!==undefined ? restoreFood(foodOps,previous.food,foodDeltas) :
       update.food===undefined?previous.food:update.food.map((item,i)=>restoreTuple(item,previous.food[i]));
     if(!food || food.some(item=>!item))return null;
     return {...fields,players,shots,food};
@@ -323,5 +339,5 @@
     return { context, statuses, shotProperties, frame: { ...context, ...moving, players, shots } };
   }
   return {pack,expand,updates,sparseUpdate,motionBase,motionUpdate,readUpdate,etherMapProtocol,unpackEtherMap,foodOrderProtocol,
-    rosterEditProtocol,rosterEdit,applyRosterEdit,playerMotionProtocol};
+    rosterEditProtocol,rosterEdit,applyRosterEdit,playerMotionProtocol,foodMotionProtocol};
 });
