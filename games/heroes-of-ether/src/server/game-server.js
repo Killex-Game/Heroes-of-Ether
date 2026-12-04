@@ -19,6 +19,7 @@ const rouletteService = require("./roulette/roulette-service");
 const arenaPets = require("./pets/arena-pets");
 const accessoryAbilities = require("./arena/accessory-abilities");
 const { BOOSTERS, BoosterError, publicCatalog } = require("./boosters/booster-catalog");
+const studioItems = require("./shop/studio-items");
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
@@ -116,6 +117,21 @@ function createGameServer({
     simulation.boosters = catalogFor(settings);
   }
   configureArena(arena);
+  let shopSnapshot;
+  function profileCatalog(knownVersion) {
+    const world = profiles.data;
+    const shop = studioItems.state(world);
+    const boosters = catalogFor(mechanicsRules.values(world));
+    const mechanics = world.administration?.studioMechanics?.revision ?? 0;
+    if (!shopSnapshot || shopSnapshot.shop !== shop || shopSnapshot.boosters !== boosters ||
+        shopSnapshot.revision !== shop.revision || shopSnapshot.mechanics !== mechanics) {
+      const catalog = studioItems.boostersForShop(world, publicCatalog(boosters));
+      const version = createHash("sha256").update(JSON.stringify(catalog)).digest("base64url");
+      shopSnapshot = { shop, boosters, revision: shop.revision, mechanics, catalog, version };
+    }
+    return { catalogVersion: shopSnapshot.version,
+      catalog: knownVersion === shopSnapshot.version ? undefined : shopSnapshot.catalog };
+  }
   if (!Number.isFinite(shutdownGraceMs) || shutdownGraceMs < 0)
     throw new RangeError("Invalid shutdown grace period");
   if (!Number.isInteger(arenaProgressGroupSize) || arenaProgressGroupSize < 1 || arenaProgressGroupSize > 16)
@@ -1105,7 +1121,7 @@ function createGameServer({
             supportsArenaEntry: true,
             mechanicsRevision: profiles.data.administration?.studioMechanics?.revision ?? 0,
             serverNow: wallNow(),
-            catalog: require("./shop/studio-items").boostersForShop(profiles.data, publicCatalog(catalogFor(mechanicsRules.values(profiles.data)))),
+            ...profileCatalog(req.headers["x-killex-catalog"]),
             inArena: inPlayerArena(opened.profile.id),
           });
         }
