@@ -9,7 +9,7 @@ function build(destination) {
   if (target === root || root.startsWith(target + path.sep) || fs.existsSync(target))
     throw Error('Production destination must be a NEW separate directory');
   // The reverse proxy reads these from the selected release even when Node is stopped.
-  const offlineFiles = ['deployment/maintenance/maintenance.html', 'deployment/maintenance/nginx-offline-status.conf', 'deployment/admin/nginx-admin.conf'];
+  const offlineFiles = ['deployment/maintenance/maintenance.html', 'deployment/maintenance/nginx-offline-status.conf', 'deployment/nginx/game-static-compression.conf', 'deployment/admin/nginx-admin.conf'];
   const tracked = cp.execFileSync('git', ['ls-files', '-z', '--', 'public', 'src', 'config', 'server.js', 'admin-control.js', 'package.json', 'package-lock.json', ...offlineFiles], { cwd: root }).toString().split('\0').filter(Boolean);
   // New runtime files are included only from the explicit source trees.
   function enumerate(directory) {
