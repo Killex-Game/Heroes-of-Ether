@@ -182,6 +182,9 @@
       this.root.replaceChildren(grid);
     }
     title(id) {
+      const winter = this.owner.profile?.winterBustle?.chests?.find(c => c.id === id);
+      if (winter) return {...winter,source:"winter",chestName:"Зимний сундук",name:"Зимняя суета",
+        icon:"assets/events/winter-bustle/winter-chest.webp"};
       const friday = this.owner.profile?.fridayChests?.find((c) => c.id === id);
       if (friday)
         return {
@@ -221,9 +224,8 @@
       return this.owner.profile?.honors?.tiers.find((t) => t.id === id);
     }
     pendingReward() {
-      if (this.title(this.selected)?.source === "friday") return this.title(this.selected).reward;
-      if (this.title(this.selected)?.source === "easter") return this.title(this.selected).reward;
-      if (this.title(this.selected)?.source === "quest") return this.title(this.selected).reward;
+      const chest = this.title(this.selected);
+      if (["winter","friday","easter","quest"].includes(chest?.source)) return chest.reward;
       return this.selected?.startsWith("clan-")
         ? this.title(this.selected)?.reward
         : this.owner.profile?.honors?.pending;
@@ -346,7 +348,7 @@
         : this.title(r.id);
       this.reward.dataset.chestTheme = offer?.theme || (title.tier==="secret" ? "secret" : title.art || r.id);
       this.reward.dataset.state = "opened";
-      this.rewardRank.textContent = ["easter", "friday"].includes(title.source)
+      this.rewardRank.textContent = ["easter", "friday", "winter"].includes(title.source)
         ? title.name
         : title.source === "quest"
           ? `За задание «${title.name}»`

@@ -25,6 +25,34 @@ function fixture(filePath) {
   const apply = req=>winter.mutate(store,token,req,run,at);
   return {events,run,store,token,p,input,apply};
 }
+test("batch snowmen charge exactly the chosen materials, count each toy, and replay after reopening the store",t=>{
+  const file=path.join(temporary(t,"winter-batch"),"profiles.json");
+  const f=fixture(file);
+  Object.assign(f.p().inventory,{freeze:420,alchemy_strength:8});
+  const request = f.input("craft",{toy:"snowman",selection:[{id:"freeze",count:420},{id:"alchemy_strength",count:8}]});
+  const before = structuredClone(f.p());
+  for (const selection of [[],[{id:"freeze",count:410}],[{id:"freeze",count:500}],
+    [{id:"freeze",count:300},{id:"freeze",count:100}],[{id:"freeze",count:-100}],
+    [{id:"alchemy_strength",count:Number.MAX_SAFE_INTEGER}]]) {
+    assert.throws(()=>f.apply({...request,selection}));
+    assert.deepEqual(f.p(),before);
+  }
+  const save = t.mock.method(f.store,"save",()=>{throw Error("disk full");});
+  assert.throws(()=>f.apply(request),/disk full/);
+  assert.deepEqual(f.p(),before);
+  save.mock.restore();
+  f.apply(request);
+  const result=f.p().winterBustle.runs[f.run.id], totalGreatness=f.p().greatness;
+  assert.equal(f.p().inventory.freeze,0);
+  assert.equal(f.p().inventory.alchemy_strength,0);
+  assert.equal(result.toys.snowman,5);
+  assert.deepEqual(result.stats,{craft:5,make_snowman:5,boosters:500});
+  const restored=new ProfileStore({filePath:file,now:()=>at});
+  assert(winter.mutate(restored,f.token,{...request,selection:request.selection.slice().reverse()},null,at).replay);
+  assert.throws(()=>winter.mutate(restored,f.token,{...request,selection:[{id:"freeze",count:100}]},f.run,at),/другой операции/);
+  assert.deepEqual(restored.find(f.token).winterBustle.runs[f.run.id],result);
+  assert.equal(restored.find(f.token).greatness,totalGreatness);
+});
 test("recipes debit shared generator, exchange inventory, coins and tokens exactly once; title floor is inclusive",()=>{
   const f=fixture(), w=()=>f.p().winterBustle.runs[f.run.id];
   require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(f.p(),200);
@@ -56,7 +84,7 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   assert.equal(achievements.view(f.p(),f.run).length,30);
   assert(achievements.view(f.p(),{id:"next"}).every(d=>d.claimed===0 && d.value===0));
 });
-test("four upgrades each issue three permanent sealed chests and one album image, including full treasury and disk replay",t=>{
+test("four upgrades each issue three queued chests with a deadline and one permanent album image, including disk replay",t=>{
   const file=path.join(temporary(t,"winter-progress"),"profiles.json");
   const f=fixture(file);
   for (let i=0;i<7;i++) treasury.receive(f.p(),clan.grant(f.p(),"low",at).id,at);
@@ -72,13 +100,16 @@ test("four upgrades each issue three permanent sealed chests and one album image
     assert.throws(()=>f.apply(f.input("upgrade",{stage:stage.stage})),/стадию/);
     assert.equal(winter.albumPictures(f.p()).filter(p=>p.progress>=p.target).length,stage.stage-1);
   }
-  assert(f.p().winterBustle.chests.every(c=>!c.stored && c.expiresAt===null));
-  assert.equal(treasury.needsFill(f.p(),at+800*HOUR),false);
+  assert(f.p().winterBustle.chests.every(c=>!c.stored && c.expiresAt===at+3*HOUR));
+  assert.equal(treasury.needsFill(f.p(),at+3*HOUR-1),false);
+  assert.equal(treasury.needsFill(f.p(),at+3*HOUR),true);
   const archive=f.p().winterBustle;
   const cast=arenaCastDraft(f.p());
   assert.equal(cast.winterBustle,archive);
-  cast.clanChests.items.shift();treasury.fill(cast,at+800*HOUR);
+  cast.clanChests.items.shift();treasury.fill(cast,at+3*HOUR-1);
   assert(cast.winterBustle.chests.some(c=>c.stored));assert(archive.chests.every(c=>!c.stored));
+  treasury.fill(cast,at+3*HOUR);
+  assert.equal(cast.winterBustle.chests.length,1);assert.equal(cast.winterBustle.chests[0].expiresAt,null);
   const claim={eventId:"winter-bustle",requestId:randomUUID()},before=f.p().wallet.bucks;
   album.claim(f.store,f.token,claim); assert(album.claim(f.store,f.token,claim).replay);
   assert.equal(f.p().wallet.bucks,before+200);
@@ -87,6 +118,100 @@ test("four upgrades each issue three permanent sealed chests and one album image
   const closed=restored.view(restored.find(f.token));
   assert.equal(closed.winterBustle.active,false);assert.equal(closed.winterBustle.chests.length,12);
   assert.equal(closed.eventAlbum.find(s=>s.id==="winter-bustle").available,0);
+});
+test("winter chest grants both booster tiers and the four currencies at both endpoints for every status",()=>{
+  const {draw,validReward}=require("../../src/server/events/winter-bustle/winter-chests");
+  const {BOOSTERS}=require("../../src/server/boosters/booster-catalog");
+  for (const vip of [false,true]) for (const premium of [false,true]) {
+    const f=fixture(),p=f.p(), factor=vip?2:1, greatness=premium?10:5;
+    p.account={...require("../../src/server/accounts/account-benefits").fresh(),
+      vipUntil:vip?at+HOUR:0,premiumUntil:premium?at+HOUR:0};
+    for (const max of [false,true]) {
+      const r=draw(p,at,n=>max?n-1:0);
+      assert(validReward(r));
+      const counts={clan:0,rare:0};
+      for (const [id,count] of Object.entries(r.items)) counts[BOOSTERS.get(id).tier]+=count;
+      assert.deepEqual(counts,{clan:(max?10:5)*factor,rare:(max?50:30)*factor});
+      assert.equal(r.coins,(max?50:30)*factor);assert.equal(r.crystals,(max?10:5)*factor);
+      assert.equal(r.bucks,factor);assert.equal(r.greatness,greatness);
+      assert(!validReward({...r,items:{...r.items,freeze:1}}));
+    }
+  }
+});
+test("formerly endless winter queue gets one full waiting period; status changes reuse the waiting origin and caches honor expiry",()=>{
+  const f=fixture(),p=f.p(),later=at+9*HOUR;
+  p.account={...require("../../src/server/accounts/account-benefits").fresh(),vipUntil:later+50*HOUR,premiumUntil:later+50*HOUR};
+  for(let i=0;i<12;i++) treasury.receive(p,clan.grant(p,"low",at).id,at);
+  const s=winter.enter(p,f.run);s.stage=2;
+  const chest={id:"winter-"+randomUUID(),runId:f.run.id,stage:2,at,receivedAt:at,stored:false,waitingSince:at,expiresAt:null};
+  p.winterBustle.chests.push(chest);winter.validate(p);
+  treasury.fill(p,later);
+  assert.equal(p.winterBustle.chests[0].waitingSince,later);
+  assert.equal(p.winterBustle.chests[0].expiresAt,later+48*HOUR);
+  p.account.vipUntil=0;treasury.fill(p,later+HOUR);
+  assert.equal(p.winterBustle.chests[0].expiresAt,later+24*HOUR);
+  p.account.premiumUntil=0;treasury.fill(p,later+2*HOUR);
+  const until=later+3*HOUR;
+  assert.equal(p.winterBustle.chests[0].expiresAt,until);
+  const {SettlementCache}=require("../../src/server/profiles/settlement-cache");
+  const cache=new SettlementCache(),clean={...p,winterBustle:{...p.winterBustle,chests:[]}};
+  assert.equal(cache.chestExpiryDue(clean,later+2*HOUR,treasury.needsFill),false);
+  assert.equal(cache.chestExpiryDue(p,later+2*HOUR,treasury.needsFill),false);
+  assert.equal(cache.chestExpiryDue(p,until-1,treasury.needsFill),false);
+  assert.equal(cache.chestExpiryDue(p,until,treasury.needsFill),true);
+  treasury.fill(p,until);assert.equal(p.winterBustle.chests.length,0);
+});
+test("winter chest preview survives restart and status expiry; claiming after the event credits the saved contents once",t=>{
+  const file=path.join(temporary(t,"winter-chest"),"profiles.json"), f=fixture(file);
+  f.p().account={...require("../../src/server/accounts/account-benefits").fresh(),vipUntil:at+HOUR,premiumUntil:at+HOUR};
+  Object.assign(winter.enter(f.p(),f.run).toys,rules.stages[1].requires);
+  f.apply(f.input("upgrade",{stage:2}));
+  const id=f.p().winterBustle.chests[0].id;
+  assert.throws(()=>f.store.openChest(f.token,id,randomUUID()),/Сначала/);
+  const prep=randomUUID(),identity=f.store.prepareChest(f.token,id,prep);
+  assert(identity.profile.winterBustle.chests[0].reward.winterGifts);
+  assert(f.store.prepareChest(f.token,id,prep).replay);
+  const old=structuredClone(f.p().winterBustle.chests[0].reward);
+  const store=new ProfileStore({filePath:file,now:()=>at+362*HOUR});
+  const current=()=>store.find(f.token);
+  const second=store.prepareChest(f.token,id,randomUUID());
+  assert.deepEqual(current().winterBustle.chests[0].reward,old);
+  assert.equal(second.profile.winterBustle.chests[0].reward.winterGifts,undefined);
+  const request=randomUUID(),originalGreatness=current().greatness, inventory={...current().inventory},balance={...current().wallet};
+  const failWrite=t.mock.method(store,"save",()=>{throw Error("disk full");});
+  assert.throws(()=>store.openChest(f.token,id,request),/disk full/);
+  assert.deepEqual(current().wallet,balance);
+  assert(current().winterBustle.chests.find(c=>c.id===id));failWrite.mock.restore();
+  store.openChest(f.token,id,request);
+  assert.equal(current().greatness,originalGreatness+old.greatness);
+  for (const [k,v] of Object.entries(balance)) assert.equal(current().wallet[k],v+old[k]);
+  for (const [k,v] of Object.entries(old.items)) assert.equal(current().inventory[k],(inventory[k] || 0)+v);
+  assert.equal(current().winterBustle.chests.some(c=>c.id===id),false);
+  const final=new ProfileStore({filePath:file,now:()=>at+362*HOUR});
+  assert(final.openChest(f.token,id,request).replay);
+  assert.deepEqual(final.find(f.token).inventory,current().inventory);
+  assert.throws(()=>final.openChest(f.token,id,randomUUID()),/недоступен/);
+});
+test("winter chest grants one event gift or one active Lite ticket in the appropriate event, including with both statuses",()=>{
+  const f=fixture(),p=f.p();
+  p.account={...require("../../src/server/accounts/account-benefits").fresh(),vipUntil:at+HOUR,premiumUntil:at+HOUR};
+  Object.assign(winter.enter(p,f.run).toys,rules.stages[1].requires);
+  f.apply(f.input("upgrade",{stage:2}));
+  const [first,second]=f.p().winterBustle.chests.map(c=>c.id);
+  f.store.prepareChest(f.token,first,randomUUID());
+  const firstRequest=randomUUID();
+  f.store.openChest(f.token,first,firstRequest);f.store.openChest(f.token,first,firstRequest);
+  assert.equal(f.p().winterBustle.runs[f.run.id].toys.gift,1);
+  const next={...f.run,id:randomUUID(),manifest:require("../../config/event-manifests/lucky-week.json")};
+  f.events.data={...f.events.data,runs:[{...f.run,stoppedAt:at},next]};
+  require("../../src/server/accounts/lite-account").activate(f.p(),f.store.rouletteConfig,at,next.id);
+  const tickets=f.p().roulette.tickets;
+  const preview=f.store.prepareChest(f.token,second,randomUUID()).profile.winterBustle.chests.find(c=>c.id===second).reward;
+  assert.equal(preview.tickets,1);assert.equal(preview.winterGifts,undefined);
+  const secondRequest=randomUUID();
+  f.store.openChest(f.token,second,secondRequest);f.store.openChest(f.token,second,secondRequest);
+  assert.equal(f.p().roulette.tickets,tickets+1);
+  assert.equal(f.p().winterBustle.runs[f.run.id].toys.gift,1);
 });
 test("each real title/secret chest gives one gift only at opening, regardless of VIP/Premium; new launches start clean",()=>{
   const f=fixture(), p=f.p;

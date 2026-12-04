@@ -518,6 +518,10 @@ body[data-screen="lobby"] #settingsButton:hover,
 .booster-art-slot,
 .booster-slot {
   --slot: url("../../assets/ui/svg/surfaces/item_slot_common.svg?art=20261123-interface-art");
+}
+.booster-art-slot,
+.booster-slot,
+.joker-slots .booster-slot {
   background: var(--slot) center/100% 100% no-repeat;
 }
 [data-tier="advanced"] {
@@ -548,6 +552,17 @@ body[data-screen="lobby"] #settingsButton:hover,
   font-weight: 700;
   font-size: 16px;
   color: var(--sf-ink);
+}
+#boosterDialog[data-mode="inventory"] .booster-card > .booster-art-slot:not([data-tier="potion"]) {
+  margin-block-end: 1.2em;
+}
+.booster-card > .booster-art-slot:not([data-tier="potion"]) > .booster-art-count {
+  top: 100%;
+  bottom: auto;
+  inset-inline: 0;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .booster-art-slot::after,
 .booster-slot::after {
@@ -655,9 +670,12 @@ body[data-screen="lobby"] #settingsButton:hover,
   left: 19.6%;
   top: 17%;
 }
-/* Apply the same smaller snowball silhouette in loadout and item previews. */
+/* Normalize the painted silhouettes without moving counts, hotkeys or click targets. */
 img[src*="events/winter-bustle/snowball.webp"] {
-  scale: 0.68;
+  scale: 0.45;
+}
+img[src*="boosters/warheads/icons/"] {
+  scale: 1.08;
 }
 .booster-slot-count {
   background: none;

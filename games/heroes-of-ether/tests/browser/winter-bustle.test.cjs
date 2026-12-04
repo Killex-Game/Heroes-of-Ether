@@ -44,7 +44,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     hero.inventory.hook = 100;
     hero.inventory.snowball = 10;
     hero.inventory.rocket = 741001;
-    hero.quickSlots = ["snowball", "rocket", "fire", "glove", "web", "cake"];
+    hero.quickSlots = ["snowball", "rocket", "warheads", "glove", "web", "cake"];
     Object.assign(workshop.enter(hero, run).toys, { ball: 10, snowman: 10, gift: 10 });
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
     // A sparse checkout can read pre-existing art from the developer's full checkout.
@@ -62,10 +62,17 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       });
     }
     await context.addInitScript(() => {
-      const drawn = new WeakSet(), draw = CanvasRenderingContext2D.prototype.drawImage;
+      const drawn = new WeakSet(), sprigs = new WeakMap(), draw = CanvasRenderingContext2D.prototype.drawImage;
       window.winterRimDrewArt = canvas => drawn.has(canvas);
+      window.winterRimSprigs = canvas => sprigs.get(canvas);
       CanvasRenderingContext2D.prototype.drawImage = function(image, ...args) {
         if (this.canvas.classList.contains("winter-edges") && /\/(sprig-|drift\d)/.test(image.src || "")) drawn.add(this.canvas);
+        const name = this.canvas.classList.contains("winter-edges") && image.src?.match(/\/(sprig-[\w-]+)\.webp/)?.[1];
+        if (name && args.length === 4) {
+          const [x,y,w,h] = args, matrix = this.getTransform();
+          if (!sprigs.has(this.canvas)) sprigs.set(this.canvas, new Map());
+          sprigs.get(this.canvas).set(name, {x:matrix.e+x*matrix.a, y:matrix.f+y*matrix.d, w:w*matrix.a, h:h*matrix.d});
+        }
         return draw.call(this, image, ...args);
       };
     });
@@ -83,7 +90,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       sockets = [];
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("response", (r) => {
-      if (r.status() >= 400 && r.url().includes("/winter-bustle/"))
+      if (r.status() >= 400 && (r.url().includes("/winter-bustle/") || r.url().includes("/item_slot_")))
         missing.push(new URL(r.url()).pathname);
     });
     let rosterEdits = 0;
@@ -135,7 +142,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await statuses.locator(":scope > canvas.winter-edges").waitFor();
     assert(await statuses.locator(".account-plan").count() >= 2);
     assert(await statuses.locator(".account-plan").evaluateAll(cards =>
-      cards.every(card => getComputedStyle(card, "::after").backgroundImage === "none")));
+      cards.every(card => !/sprig-|drift[0-9]/.test(getComputedStyle(card, "::after").backgroundImage))));
     await statuses.getByRole("button", {name:"Закрыть статусы"}).click();
     await page.locator("#petsSection").click();
     const pets = page.locator("#petsDialog[open]");
@@ -146,8 +153,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       const panel = pets.locator(selector).first();
       assert(await panel.evaluate(el => {
         const edge = getComputedStyle(el, "::after");
-        return edge.pointerEvents === "none" && edge.borderImageSource.includes("svg") &&
-          edge.backgroundImage === "none";
+        return edge.pointerEvents === "none" && edge.borderImageSource === "none" &&
+          edge.backgroundImage.includes("svg") && edge.boxShadow.includes("inset") &&
+          edge.borderRadius === getComputedStyle(el).borderRadius;
       }), selector);
     }
     await pets.getByRole("button", {name:"Развитие", exact:true}).click();
@@ -219,6 +227,25 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       return result;
     });
     assert.deepEqual(obscured, [], "Spruce artwork must leave lobby text readable");
+    if (width > 900) {
+      for (const [selector, name, side, axis] of [
+        [".profile-card", "sprig-gift-medium", "bottom", .48],
+        [".progress-experience", "sprig-cane-medium", "top", .44],
+        [".promo-products", "sprig-left-short", "left", .42],
+      ]) {
+        assert(await page.locator(selector).evaluate((panel, [name,side,axis]) => {
+          const border = panel.getBoundingClientRect()[side];
+          return [...document.querySelectorAll(".winter-edges")].some(canvas => {
+            const pos = window.winterRimSprigs(canvas)?.get(name);
+            if (!pos) return false;
+            const rect = canvas.getBoundingClientRect();
+            const stem = side === "left" ? rect.left+(pos.x+axis*pos.w)*rect.width/canvas.width :
+              rect.top+(pos.y+axis*pos.h)*rect.height/canvas.height;
+            return Math.abs(stem-border) <= 2;
+          });
+        }, [name,side,axis]), name + " stem lies on " + side + " border");
+      }
+    }
     const coversGarland = await page.locator(".progress-experience").evaluate(node => {
       const edge = node.getBoundingClientRect();
       const from = edge.left + edge.width * .72, to = edge.left + edge.width * .9;
@@ -286,6 +313,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await expectLightsOnly(frame.locator("#lobby"));
     assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
     await frame.locator("#winterFir").evaluate((image) => image.decode());
+    assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
     await page.locator(".winter-entry[open]").waitFor({state:"hidden"});
     await frame.locator(".winter-recipes").evaluate(recipes => {
       const queue = document.querySelector("#queue");
@@ -324,8 +352,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       assert(left.x + left.width <= tree.x + 1 && tree.x + tree.width <= right.x + 1);
       await frame.locator(".winter-craft .winter-portal").click();
     }
-    const craft = frame.locator("#winterCraft"),
-      say = frame.locator("#winterStatus");
+    const craft = frame.locator("#winterCraft");
     for (const [toy, price] of Object.entries({ball:"100 природного эфира",snowman:"1 зелье - 10 очков",
       gift:"при открытии сундука",berry:"100 природного эфира",cane:"50 снежных жетонов",
       snowflake:"100 снежных жетонов",star:"5 величия"})) {
@@ -337,7 +364,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await frame.locator('[data-toy="' + id + '"]').click();
       if (id === "star") assert.match(await frame.locator("#winterHint").innerText(), /^Доступно [\d\s]+ величия\.$/);
       await craft.click();
-      await say.getByText(id === "ball" ? /Ёлочный шар/ : /Звезда/).waitFor();
+      await frame.locator('[data-toy="' + id + '"] small')
+        .filter({hasText:id === "ball" ? /^×11$/ : /^×1$/}).waitFor();
       if (id === "ball") assert(await craft.isDisabled());
       else {
         const player = app.profiles.find(session.token),
@@ -370,8 +398,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       assert(layout.fits && layout.reachable, JSON.stringify({size,layout}));
       assert.equal(layout.columns, size.width < 575 ? 1 : size.width < 900 ? 2 : 3);
     }
-    for (let i = 0; i < 10; i++) await frame.getByRole("button", { name: "Добавить Крюк" }).click();
-    await frame.getByRole("button", { name: "Создать снеговика" }).click();
+    const hook = picker.getByRole("spinbutton",{name:"Количество: Крюк",exact:true});
+    await hook.fill("101");
+    assert(await picker.locator("footer button").isDisabled());
+    await hook.fill("90");
+    await picker.getByRole("button", {name:"Добавить Крюк",exact:true}).click();
+    assert.equal(await hook.inputValue(),"100");
+    await picker.getByRole("spinbutton",{name:"Количество: Зелье силы",exact:true}).fill("10");
+    await picker.getByRole("button",{name:"Создать ×2",exact:true}).click();
     await frame.locator("#winterIngredients").waitFor({ state: "hidden" });
     if (compact) await frame.locator("#winterCraftSheet .winter-close").click();
     await frame.locator("#winterUpgrade").click();
@@ -385,10 +419,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(progress.stage, 2);
     assert.equal(progress.chests.length, 3);
     assert.equal(progress.toys.gift, 0);
-    assert.equal(progress.toys.snowman, 1);
+    assert.equal(progress.toys.snowman, 2);
     if (compact) await frame.locator(".winter-boss .winter-portal").click();
     const inventorySlots = frame.locator("#equipment");
     await inventorySlots.getByText("741001", {exact:true}).waitFor();
+    const slotImage = await inventorySlots.locator(".booster-slot").first()
+      .evaluate(slot => getComputedStyle(slot).backgroundImage);
+    assert.match(slotImage, /\/assets\/ui\/svg\/surfaces\/item_slot_/);
+    assert(!slotImage.includes("/ui/assets/"));
     const fits = await inventorySlots.evaluate(row => {
       const panel = row.closest(".winter-card-body"), bounds = panel.getBoundingClientRect();
       return [...row.querySelectorAll(".booster-slot-count")].every(label => {
@@ -404,6 +442,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterMitten:disabled").waitFor();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {
+      window.bossCombatOpenedAt = performance.now();
       const readUpdate = JokerWire.readUpdate;
       JokerWire.readUpdate = (packet, previous) => {
         const decoded = readUpdate(packet, previous);
@@ -419,9 +458,16 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     });
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
+    assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
     assert(sockets.includes("/ws/winter-bustle"));
     const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
     const map = await (await arenaFrame.waitForFunction(() => window.decodedWinterEtherMap)).jsonValue();
+    const eagerWeapons = await arenaFrame.evaluate(() => performance.getEntriesByType("resource")
+      .filter(entry => entry.startTime >= window.bossCombatOpenedAt)
+      .map(entry => new URL(entry.name))
+      .filter(url => !url.search && /\/assets\/boosters\/(?:(?:rocket|axe|hook)\/icon\.png|fire\/icons\/64\.webp)$/.test(url.pathname))
+      .map(url => url.pathname));
+    assert.deepEqual(eagerWeapons, [], "Entering a boss arena must not fetch extra weapon art");
     assert.equal(map.length, 200);
     assert(map.every(orb => Number.isInteger(orb.x) && Number.isInteger(orb.y) &&
       orb.radius > 0 && orb.value > 0 && /^#[0-9a-f]{6}$/i.test(orb.color)));
@@ -442,6 +488,41 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
     await frame.locator("#arena canvas").first().press("w");
     await arenaFrame.waitForFunction(() => window.receivedLooseFood);
+    // Sample the real canvas and live room snapshots after using both equipped weapons.
+    await arenaFrame.evaluate(() => {
+      const prototype = KillexProjectiles.Renderer.prototype, draw = prototype.draw;
+      window.bossRocketFlight = {};
+      prototype.draw = function(ctx, options) {
+        const weapons = options.shots.filter(s => s.boosterId === "rocket" || s.boosterId === "warheads");
+        if (!weapons.length) return draw.call(this, ctx, options);
+        const tile = this.images.get(this.icons.get("rocket"));
+        const drawImage = ctx.drawImage;
+        const sizes = [];
+        ctx.drawImage = function(image, ...args) {
+          if (image === tile && image instanceof HTMLCanvasElement) sizes.push(args[2]*options.scale);
+          return drawImage.call(this, image, ...args);
+        };
+        try { return draw.call(this, ctx, options); }
+        finally {
+          ctx.drawImage = drawImage;
+          if (sizes.length) for (const id of new Set(weapons.map(w => w.boosterId))) {
+            const count = weapons.filter(w => w.boosterId === id).length;
+            if (!window.bossRocketFlight[id] || count > window.bossRocketFlight[id].count) {
+              window.bossRocketFlight[id] = {count, size:sizes[0]};
+            }
+          }
+        }
+      };
+    });
+    for (const [key, id, count] of [["S","rocket",1], ["D","warheads",BOOSTERS.get("warheads").fan]]) {
+      await frame.locator('#weapons button[data-key="'+key+'"]').click();
+      const sample = await (await arenaFrame.waitForFunction(({id,count}) => {
+        const seen = window.bossRocketFlight[id];
+        return seen?.count === count && seen;
+      }, {id,count})).jsonValue();
+      assert(sample.size > 24 && sample.size < 85, "Rocket size at the boss camera zoom");
+      console.log("Boss flight", width, id, sample.count, sample.size);
+    }
     const contrast = await frame.locator(".arena-head .health").evaluate(panel => {
       function luminance(color) {
         const [r, g, b] = color.match(/[\d.]+/g).map(Number).map(value => value / 255)

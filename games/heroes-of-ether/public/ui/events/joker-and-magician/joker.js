@@ -74,18 +74,20 @@
     for (const link of document.querySelectorAll("link[data-combat-style]")) link.media = active ? "all" : "not all";
     window.KillexUITheme.apply(active ? state?.uiTheme : "default");
   }
-  let soundtrackReady = !winter;
   function music(mode){
+    if(winter)return;
     musicMode = mode;
     const a=$("music");a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;
-    if(!soundtrackReady || document.hidden || prefs.music===false || !a.volume){a.pause();return;}
+    if(document.hidden || prefs.music===false || !a.volume){a.pause();return;}
     if(a.dataset.mode!==mode){a.dataset.mode=mode;a.src=asset+mode+".wav";}
     if(a.paused)a.play().catch(()=>{});
   }
-  const resumeMusic=()=>music(musicMode||"lobby");
-  for(const event of ["pointerdown","click","keydown","visibilitychange"])
-    document.addEventListener(event,resumeMusic,{capture:true});
-  window.addEventListener("pageshow",resumeMusic);
+  if(!winter){
+    const resumeMusic=()=>music(musicMode||"lobby");
+    for(const event of ["pointerdown","click","keydown","visibilitychange"])
+      document.addEventListener(event,resumeMusic,{capture:true});
+    window.addEventListener("pageshow",resumeMusic);
+  }
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons){
@@ -439,7 +441,7 @@
     ground = new KillexArenaBackgrounds.Renderer([terrain]);
     ground.select(terrain);
     const images = {joker:winter?KillexWinterBustle.asset("boss-ready"):"assets/characters/joker/arena.webp",wounded:winter?KillexWinterBustle.asset("boss-weakened"):"assets/characters/joker/arena-wounded.webp",ruby:tokenArt,elixir:"assets/boosters/alchemy_strength/icon.webp",
-      shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg",hook:"assets/boosters/hook/icon.png",rocket:"assets/boosters/rocket/icon.png",axe:"assets/boosters/axe/icon.png",fire:"assets/boosters/fire/icons/64.webp"};
+      shell:"assets/events/ether-alchemy/v1/ingredient-shell.svg"};
     for (const [key, path] of Object.entries(images)) {
       const image=new Image();
       if (winter && (key === "joker" || key === "wounded")) {
@@ -486,7 +488,8 @@
     for(const s of shots){
       if(!s.icon||knownIcons.has(s.boosterId))continue;
       knownIcons.add(s.boosterId);
-      projectileRenderer.setCatalog([{id:"rocket",target:"direction",icon:rocket},{id:s.boosterId,target:"direction",icon:s.icon}]);
+      const item={id:s.boosterId,target:"direction",icon:s.icon};
+      projectileRenderer.setCatalog(s.boosterId==="warheads" ? [{id:"rocket",target:"direction",icon:rocket},item] : [item]);
     }
     projectileRenderer.sync(shots,time);
   }
@@ -723,12 +726,6 @@
       if(duo)await Promise.race([duo.decode().catch(()=>{}),sleep(1800)]);
     }catch(e){JokerTransition.failed(start,e.message);return;}
     JokerTransition.close();
-    if (winter) {
-      const fir = $("winterFir");
-      const resume = () => { soundtrackReady=true; music(battle ? "battle" : "lobby"); };
-      if (fir?.src) fir.decode().catch(()=>{}).then(resume);
-      else resume();
-    }
     const chestId=new URLSearchParams(location.search).get("chest");
     if(!winter && chestId)openChest("openChest",{chestId});
     setInterval(()=>{if(!document.hidden && (!battle||!ws||ws.readyState!==1))refresh();},1800);

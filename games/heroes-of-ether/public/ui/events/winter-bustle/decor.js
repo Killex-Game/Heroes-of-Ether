@@ -101,29 +101,54 @@
       if (host.getClientRects().length) requestArt(assets);
     }
   }
-  function edgePoint(distance, w, h, r) {
-    const lengths = [
-      w - 2 * r,
-      (Math.PI * r) / 2,
-      h - 2 * r,
-      (Math.PI * r) / 2,
-      w - 2 * r,
-      (Math.PI * r) / 2,
-      h - 2 * r,
-      (Math.PI * r) / 2,
-    ];
-    let k = 0;
-    while (k < 7 && distance > lengths[k]) distance -= lengths[k++];
-    if (k === 0) return [r + distance, 0, 0];
-    if (k === 2) return [w, r + distance, Math.PI / 2];
-    if (k === 4) return [w - r - distance, h, Math.PI];
-    if (k === 6) return [0, h - r - distance, -Math.PI / 2];
-    const corner = (k - 1) / 2,
-      angle = ((corner - 1) * Math.PI) / 2 + distance / r;
-    const cx = corner < 2 ? w - r : r,
-      cy = corner === 0 || corner === 3 ? r : h - r;
-    return [cx + Math.cos(angle) * r, cy + Math.sin(angle) * r, angle + Math.PI / 2];
+  // Match CSS corner radii including square corners, percentages and asymmetric panels.
+  function rimGeometry(style, w, h, lobby) {
+    const inset = side => lobby ? 8 : Math.max(0.75, parseFloat(style[side]) / 2);
+    const left = inset("borderLeftWidth"), top = inset("borderTopWidth");
+    const right = inset("borderRightWidth"), bottom = inset("borderBottomWidth");
+    const width = w - left - right, height = h - top - bottom;
+    const px = (value, axis) => parseFloat(value) * (value.endsWith("%") ? axis / 100 : 1);
+    const corner = (value, dx, dy) => {
+      const [x,y = x] = value.split(" ");
+      return {x:Math.max(0, px(x,w) - dx), y:Math.max(0, px(y,h) - dy)};
+    };
+    const radii = [corner(style.borderTopLeftRadius,left,top), corner(style.borderTopRightRadius,right,top),
+      corner(style.borderBottomRightRadius,right,bottom), corner(style.borderBottomLeftRadius,left,bottom)];
+    const [tl,tr,br,bl] = radii;
+    const fit = Math.min(1, width/(tl.x+tr.x), width/(bl.x+br.x), height/(tl.y+bl.y), height/(tr.y+br.y));
+    for (const point of radii) {
+      point.x *= fit;
+      point.y *= fit;
+      if (!point.x || !point.y) point.x = point.y = 0;
+    }
+    const sides = [width-tl.x-tr.x, height-tr.y-br.y, width-br.x-bl.x, height-bl.y-tl.y];
+    const corners = [tr,br,bl,tl];
+    // Quarter ellipse lengths set lamp spacing. Their centers follow the exact CSS ellipse.
+    const arcs = corners.map(({x,y}) => Math.PI / 4 * (3*(x+y) - Math.sqrt((3*x+y)*(x+3*y))));
+    const perimeter = sides.reduce((total,len,i) => total + len + arcs[i], 0);
+    function pointAt(distance) {
+      for (let i=0; i<4; i++) {
+        if (distance <= sides[i]) {
+          if (i===0) return [tl.x + distance, 0, 0];
+          if (i===1) return [width, tr.y + distance, Math.PI/2];
+          if (i===2) return [width - br.x - distance, height, Math.PI];
+          return [0, height - bl.y - distance, -Math.PI/2];
+        }
+        distance -= sides[i];
+        if (arcs[i] > 0 && distance <= arcs[i]) {
+          const {x,y} = corners[i];
+          const angle = (i-1 + distance/arcs[i]) * Math.PI/2;
+          const cx = i < 2 ? width-x : x, cy = i===0 || i===3 ? y : height-y;
+          return [cx+x*Math.cos(angle), cy+y*Math.sin(angle), Math.atan2(y*Math.cos(angle), -x*Math.sin(angle))];
+        }
+        distance -= arcs[i];
+      }
+      return [tl.x, 0, 0];
+    }
+    return {left, top, width, height, radii, perimeter, pointAt};
   }
+  // Fraction through the short axis at the center of the needles. Fruit and ribbons hang off-axis.
+  const needleAxis = {baubles:.45, berries:.52, bottom:.57, cane:.44, gift:.48, left:.41, right:.41, top:.58};
   function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow) {
     if (w <= 4 || h <= 4) return;
     // Bound the backing store of large top-layer windows on high-density screens.
@@ -134,28 +159,21 @@
     canvas.height = Math.round((h + 2 * gutter) * density);
     const ctx = canvas.getContext("2d");
     ctx.scale(density, density);
-    const inset = host.id === "lobby" ? 8 : 2,
-      r = Math.min(
-        Math.max(5, parseFloat(getComputedStyle(host).borderTopLeftRadius) || 12),
-        w / 3,
-        h / 3,
-      );
-    ctx.translate(inset + gutter, inset + gutter);
-    const width = w - 2 * inset,
-      height = h - 2 * inset;
+    const rim = rimGeometry(getComputedStyle(host), w, h, host.id === "lobby");
+    const {width, height, perimeter, radii} = rim;
+    ctx.translate(rim.left + gutter, rim.top + gutter);
     ctx.beginPath();
-    ctx.roundRect(0, 0, width, height, r);
+    ctx.roundRect(0, 0, width, height, radii);
     ctx.lineWidth = 2.2 * scale;
     ctx.strokeStyle = "#294a36";
     ctx.stroke();
     ctx.lineWidth = 0.7 * scale;
     ctx.strokeStyle = "#a5ae80";
     ctx.stroke();
-    const perimeter = 2 * (width + height) - 8 * r + 2 * Math.PI * r,
-      count = Math.max(4, Math.round(perimeter / (65 * scale)));
+    const count = Math.max(4, Math.round(perimeter / (65 * scale)));
     const lampScale = h <= 52 ? scale * 0.72 : scale;
     for (let i = 0; i < count; i++) {
-      const [x, y, a] = edgePoint((perimeter * (i + 0.4)) / count, width, height, r);
+      const [x, y, a] = rim.pointAt((perimeter * (i + 0.4)) / count);
       ctx.save();
       ctx.translate(x, y);
       ctx.rotate(a + (i % 2 ? 0.17 : -0.2));
@@ -177,31 +195,22 @@
       const vertical = edge === "left" || edge === "right",
         side = vertical ? height : width;
       const aspect = vertical ? im.width / im.height : im.height / im.width;
-      // On an edge-to-edge phone dialog, keep the whole sprig in the available rim.
-      const maxLength = modalSpace ? (modalSpace[edge] + inset + 12 * scale) / aspect : Infinity;
-      const length = Math.max(0, Math.min(side - 18 * scale, sizes[size] * scale, maxLength));
+      const axis = needleAxis[kind], near = edge === "top" || edge === "left";
+      const outsideFraction = near ? axis : 1 - axis;
+      const available = modalSpace ? modalSpace[edge] + 1 : Infinity;
+      const maxLength = available / (aspect * outsideFraction);
+      const [tl,tr,br,bl] = radii;
+      const start = ({top:tl.x, right:tr.y, bottom:bl.x, left:tl.y})[edge];
+      const end = side - ({top:tr.x, right:br.y, bottom:br.x, left:bl.y})[edge];
+      // On short buttons keep the centered needles within the free space above the label.
+      const labelLimit = !vertical && host.tagName === "BUTTON" && h <= 52
+        ? .16 * h / ((1 - outsideFraction) * aspect) : Infinity;
+      const length = Math.min(end - start, sizes[size] * scale, maxLength, labelLimit);
       if (length < Math.min(120, sizes.short * scale * 0.85)) continue;
-      const center = Math.min(
-        side - length / 2 - 7 * scale,
-        Math.max(length / 2 + 7 * scale, side * fraction),
-      );
+      const center = Math.min(end - length / 2, Math.max(start + length / 2, side * fraction));
       const thick = length * aspect;
-      // The tips touch the rim. Outside-mounted artwork leaves short control labels clear.
-      // The candy hangs below the needles. Seat the needles themselves on the XP rim.
-      const intrusion = modalSpace ? Math.max(thick * .35, thick - modalSpace[edge] - inset) :
-        host.classList.contains("progress-experience") ? thick * .73 :
-        gutter ? Math.min(4 * scale, thick * 0.22) :
-        host.id === "lobby" ? thick * 0.8 : Math.min(10 * scale, thick / 2);
-      const x = vertical
-        ? edge === "right"
-          ? width - intrusion
-          : intrusion - thick
-        : center - length / 2;
-      const y = vertical
-        ? center - length / 2
-        : edge === "bottom"
-          ? height - intrusion
-          : intrusion - thick;
+      const x = vertical ? (edge === "right" ? width : 0) - thick * axis : center - length / 2;
+      const y = vertical ? center - length / 2 : (edge === "bottom" ? height : 0) - thick * axis;
       ctx.drawImage(im, x, y, vertical ? thick : length, vertical ? length : thick);
       if (edge === "top") occupied.push([x, x + length]);
     }
@@ -209,14 +218,14 @@
     for (const [i, fraction] of [0.12, 0.47, 0.82].entries()) {
       const im = art("drift" + i);
       if (!im) continue;
-      const corner = r + 2 * scale;
+      const corner = Math.max(radii[0].x, radii[1].x) + 2 * scale;
       const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale, width - 2 * corner);
       if (size <= 0) continue;
       const x = Math.max(corner, Math.min(width - corner - size, width * fraction - size / 2));
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
       const thick = Math.min(20 * scale, (size * im.height) / im.width);
-      const desiredTop = (gutter ? -inset : 0) - thick * 0.44;
-      const top = modalSpace ? Math.max(desiredTop, -modalSpace.top - inset) : desiredTop;
+      const desiredTop = (gutter ? -rim.top : 0) - thick * 0.44;
+      const top = modalSpace ? Math.max(desiredTop, -modalSpace.top - rim.top) : desiredTop;
       ctx.drawImage(im, x, top, size, thick);
     }
   }

@@ -5,7 +5,8 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
   const asset = name => "assets/events/winter-bustle/" + name + ".webp" +
-    (["snow-token","mitten","winter-chest","snowball"].includes(name) ? "?art=20261203-rims" : "");
+    (name === "winter-chest" ? "?art=20261204-winter-chest" :
+      ["snow-token","mitten","snowball"].includes(name) ? "?art=20261203-rims" : "");
   const recipes = [
     ["ball", "Ёлочный шар", "natural", 100],
     ["snowman", "Снеговик", "boosters", 100],

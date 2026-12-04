@@ -217,6 +217,8 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
     return { ...base, kind: "reward", label: "Открытие сундука за титул", detail: action };
   if (kind === "clan-chest")
     return { ...base, kind: "reward", label: "Открытие кланового сундука", detail: parts[2] };
+  if (kind === "winter-chest" && action === "open")
+    return { ...base, kind: "reward", label: "Открытие зимнего сундука", detail: parts[2] };
   if (kind === "social" && action === "invite") return { ...base, kind: "social", label: "Приглашение в брак" };
   if (kind === "social" && action === "gift") {
     const gift = require("./player-social").gifts.find((g) => g.id === parts[5]);

@@ -58,7 +58,7 @@ function queue(p, chest, at) {
   chest.stored = false;
   if (battleClaim(chest)) { chest.expiresAt = null; return; }
   chest.waitingSince = at;
-  if (chest.titleId || chest.id.startsWith("winter-")) {
+  if (chest.titleId) {
     chest.expiresAt = null;
     delete chest.waitingHours;
     return;
@@ -147,14 +147,15 @@ function fill(p, at) {
         delete c.waitingHours;
         continue;
       }
-      if (entry.kind === "title" || entry.kind === "winter") {
+      if (entry.kind === "title") {
         if (c.waitingSince === undefined) c.waitingSince = at;
         if (c.expiresAt !== null || c.waitingHours !== undefined) changed = true;
         c.expiresAt = null;
         delete c.waitingHours;
         continue;
       }
-      if (c.waitingSince === undefined) {
+      if (c.waitingSince === undefined ||
+          (entry.kind === "winter" && c.expiresAt === null && c.waitingHours === undefined)) {
         // Finite legacy clan queues retain their original start; formerly
         // endless quest/event queues get a full window at migration.
         c.waitingSince = Number.isFinite(c.expiresAt) ? earnedAt(c) : at;
@@ -182,6 +183,7 @@ function fill(p, at) {
     if (p.easter) p.easter.chests = p.easter.chests.filter((c) => !ids.has(c.id));
     if (p.blackFriday?.chests) p.blackFriday.chests = p.blackFriday.chests.filter(c => !ids.has(c.id));
     if (p.joker?.chests) p.joker.chests = p.joker.chests.filter(c => !ids.has(c.id));
+    if (p.winterBustle?.chests) p.winterBustle.chests = p.winterBustle.chests.filter(c => !ids.has(c.id));
     const clan = (p.clanChests ||= { items: [], notices: [] });
     if (ids.has(clan.battleReward?.chestId)) {
       clan.battleReward.status = "expired";
@@ -220,7 +222,7 @@ function fill(p, at) {
     .filter(
       (entry) => !isStored(entry) && !entry.chest.awaitingClaim && entry.chest.receivedAt !== null &&
         (entry.kind !== "clan" || !pendingBattleClan(p, entry.chest)) &&
-        (entry.kind === "title" || entry.kind === "winter" || entry.chest.expiresAt > at),
+        (entry.kind === "title" || entry.chest.expiresAt > at),
     )
     .sort(
       (a, b) =>
@@ -268,7 +270,7 @@ function needsFill(p, at) {
           if (c.expiresAt !== null || c.waitingSince !== undefined || c.waitingHours !== undefined) return true;
           continue;
         }
-        if (source === 4 || source === 6) {
+        if (source === 4) {
           if (c.waitingSince === undefined || c.expiresAt !== null || c.waitingHours !== undefined) return true;
           if (!c.awaitingClaim) receivedWaiting = true;
           continue;

@@ -98,6 +98,8 @@ class SettlementCache {
         shared.pending === profile.quests?.pending &&
         shared.easter === profile.easter?.chests &&
         shared.friday === profile.blackFriday?.chests &&
+        shared.joker === profile.joker?.chests &&
+        shared.winter === profile.winterBustle?.chests &&
         shared.honors === profile.honors) {
       this.treasuries.set(profile, shared);
       return false;
@@ -112,12 +114,13 @@ class SettlementCache {
     include(profile.account?.vipUntil);
     include(profile.account?.premiumUntil);
     for (const rows of [profile.clanChests?.items, profile.quests?.pending,
-      profile.easter?.chests, profile.blackFriday?.chests])
+      profile.easter?.chests, profile.blackFriday?.chests, profile.joker?.chests, profile.winterBustle?.chests])
       for (const chest of rows || []) include(chest.expiresAt);
     for (const notice of profile.clanChests?.notices || []) include(notice.at + 86400000);
     const result = {from:range.from, until:range.until,
       vipUntil:profile.account?.vipUntil, premiumUntil:profile.account?.premiumUntil,
       pending:profile.quests?.pending, easter:profile.easter?.chests, friday:profile.blackFriday?.chests,
+      joker:profile.joker?.chests, winter:profile.winterBustle?.chests,
       honors:profile.honors};
     this.treasuries.set(profile, result);
     this.treasuryInputs.set(anchor, result);

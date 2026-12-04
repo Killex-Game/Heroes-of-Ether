@@ -101,6 +101,52 @@ test("winter admission uses live isolated parties of fifteen, gathering, late pr
   assert.equal(profiles.find(users[16].token).wallet.bucks,0);
 });
 
+test("the squirrel removes one elixir on the final bite; her mitten and the reserve have separate lifetimes", t => {
+  const at=Date.UTC(2026,1,1), run={id:"winter-elixirs",startsAt:at,endsAt:at+86400000,manifest};
+  const profiles=new ProfileStore({persist:false,now:()=>at});
+  const service=new BossEvent(profiles,{data:{runs:[run],revision:0}},()=>at,{...winter,key:"winter"});
+  t.after(()=>service.close());
+  const {token}=profiles.open();
+  profiles.find(token).wallet.bucks=250;
+  winter.mutate(profiles,token,{action:"mitten",runId:run.id,requestId:randomUUID()},run,at);
+  const join=()=>{
+    const profile=profiles.find(token);
+    service.join(profile,token);
+    return service.positions.get(profile.id);
+  };
+  const wire=require("../../public/shared/joker-wire");
+  function gauge(room,now) {
+    const {frame,roster}=wire.pack(room.view(now));
+    const [player]=wire.expand(frame,JSON.parse(roster)).players;
+    return [player.stacks,player.stackLimit];
+  }
+  const room=join(), actor=room.players[0], hitAt=at+5000;
+  room.begin(at);
+  assert.deepEqual(gauge(room,at),[0,6]);
+  for(const vial of room.elixirs)Object.assign(vial,{x:actor.x,y:actor.y});
+  room.collectElixirs(actor,at);
+  assert.deepEqual(gauge(room,at),[6,6]);
+  room.aim(actor,actor.x+100,actor.y);
+  assert.ok(room.split(actor,hitAt));
+  room.tactics.eat(actor,hitAt,actor.parts[1]);
+  assert.deepEqual(gauge(room,hitAt),[6,6]);
+  room.tactics.eat(actor,hitAt+1);
+  room.tactics.eat(actor,hitAt+2);
+  assert.ok(actor.dead);
+  assert.deepEqual(gauge(room,hitAt+2),[5,6]);
+  room.advance(actor.respawnAt,0);
+  assert.equal(actor.dead,false);
+  assert.deepEqual(gauge(room,hitAt+3501),[5,6]);
+  service.leave(actor.id);
+  const next=join();
+  assert.deepEqual(gauge(next,at),[0,6]);
+  next.begin(at);
+  next.tactics.eat(next.players[0],hitAt);
+  assert.ok(next.players[0].dead);
+  assert.deepEqual(gauge(next,hitAt),[0,6]);
+  assert.deepEqual(gauge(next,at+3600000),[0,5]);
+});
+
 test("durable winter settlement pays only its own run and survives failed writes, replay and restart", async t=>{
   const at=Date.UTC(2026,1,1), run={id:"winter-run",startsAt:at,endsAt:at+3600000,manifest};
   const filePath=require("node:path").join(require("../temp").temporary(t,"winter-boss"),"profiles.json");
