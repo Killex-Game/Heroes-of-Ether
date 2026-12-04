@@ -178,3 +178,43 @@ test("sequential visits reuse one idle worker and rapid rejoin keeps its fresh d
   assert.equal(pool.stats.overflowStreams, 0);
   assert.equal(pool.stats.failures, 0);
 });
+
+test("terminating a state worker releases room caches and leaves healthy rooms available", async (t) => {
+  const workers = [];
+  const pool = new ArenaStateWorkers({
+    maxWorkers: 2, maxRooms: 2, onError() {},
+    workerFactory() {
+      const worker = new Blocked();
+      workers.push(worker);
+      return worker;
+    },
+  });
+  t.after(() => pool.close());
+  const first = peer(pool, "departing"), second = peer(pool, "healthy");
+  const oldRoom = first.stream.room, healthy = second.stream.room;
+  first.stream.publish(state(1));
+  second.stream.publish(state(2));
+  pool.flush();
+  assert.equal(oldRoom.foodTransfer.rows.length, 1);
+  workers[0].emit("error", new Error("test worker stopped"));
+  assert.equal(first.stream.room, null);
+  assert.equal(JSON.parse(first.packets.at(-1)).stateReset, true);
+  assert.equal(pool.rooms.has("departing"), false);
+  assert.equal(oldRoom.foodTransfer, null);
+  assert.equal(oldRoom.lane.rooms.length, 0);
+  assert.equal(pool.rooms.get("healthy"), healthy);
+
+  // The old viewer stays on the main thread. A new viewer of the same arena
+  // can use the remaining worker and starts with its own sequence.
+  const next = peer(pool, "departing");
+  assert.notEqual(next.stream.room, oldRoom);
+  assert.equal(next.stream.room.lane, healthy.lane);
+  assert.equal(next.stream.sequence, 0);
+  complete(workers[0], workers[0].jobs[0]);
+  assert.equal(pool.rooms.get("departing"), next.stream.room);
+  assert.equal(pool.stats.failures, 1);
+  assert.equal(pool.stats.overflowStreams, 0);
+  await pool.close();
+  assert.equal(pool.rooms.size, 0);
+  assert.equal(healthy.foodTransfer, null);
+});

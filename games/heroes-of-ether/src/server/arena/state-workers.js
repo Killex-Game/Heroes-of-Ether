@@ -280,12 +280,17 @@ class Lane {
     clearImmediate(this.scheduled);
     this.busy = null;
     for (const room of this.rooms) {
+      // A stopped lane can never acknowledge an empty room. Drop its transfer
+      // baseline and free the slot before switching existing peers to fallback.
+      if (this.pool.rooms.get(room.id) === room) this.pool.rooms.delete(room.id);
+      room.foodTransfer = null;
       for (const peer of room.peers.values()) {
         if (fallback) peer.fallback();
         else peer.dispose();
       }
       room.peers.clear();
     }
+    this.rooms.length = 0;
     this.stopped = this.worker.terminate().catch(() => {});
     return this.stopped;
   }
