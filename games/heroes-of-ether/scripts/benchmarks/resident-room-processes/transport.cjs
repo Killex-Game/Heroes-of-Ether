@@ -1,10 +1,21 @@
 "use strict";
 // Experimental transport adapter for the isolated benchmark only.
 const { EventEmitter } = require('node:events');
+function compressionOptions() {
+  const value = process.env.ROOM_BENCH_DEFLATE_MIN_BYTES;
+  if (!value) return false;
+  const threshold = Number(value);
+  if (!Number.isSafeInteger(threshold) || threshold < 0 || process.env.ROOM_BENCH_TRANSPORT === 'uws') {
+    throw Error('A nonnegative WebSocket compression threshold requires the ws benchmark adapter');
+  }
+  return { threshold, serverNoContextTakeover: true, clientNoContextTakeover: true,
+    serverMaxWindowBits: 12, clientMaxWindowBits: 12, concurrencyLimit: 4, zlibDeflateOptions: {level: 1} };
+}
 async function listen(onConnection) {
+  const perMessageDeflate = compressionOptions();
   if (process.env.ROOM_BENCH_TRANSPORT !== 'uws') {
     const { WebSocketServer } = require('ws');
-    const server = new WebSocketServer({host:'127.0.0.1',port:0,maxPayload:1024,perMessageDeflate:false});
+    const server = new WebSocketServer({host:'127.0.0.1',port:0,maxPayload:1024,perMessageDeflate});
     server.on('connection', onConnection);
     await new Promise((resolve,reject)=>{server.once('listening',resolve);server.once('error',reject);});
     return server;
@@ -48,4 +59,4 @@ async function listen(onConnection) {
     uWS.us_listen_socket_close(listenSocket);for(const peer of [...clients])peer.close();callback();
   }};
 }
-module.exports={listen};
+module.exports={listen,compressionOptions};

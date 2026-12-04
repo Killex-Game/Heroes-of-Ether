@@ -1630,6 +1630,205 @@
     }
   },
   "postReleaseValidation": {
+    "ordinaryWsCompression": {
+      "conditions": "Replayed recorded v18 frames at 20Hz through 35 real loopback WebSockets. Client and server in one process, Node 24, 5 clients pause reading for 125ms each 25 ticks. Each received packet was matched byte-for-byte before full decode. All inputs are synthetic. Bytes are measured after HTTP upgrade, exclude TCP/IP, TLS and retransmission. Timings include client decode and Node scheduling. Live resident scenario uses research server with negotiated v18, 3 room processes, 3 peer processes, 105 ordinary fighters, 30 active lobby clients, 60s each in ABBA. This is separate from the 60 ordinary + 60 boss + 15 lobby recovery test. No production players or settings changed. Deflate level 1, 12-bit window, concurrency 4, no server or client context takeover. Production compression remains off.",
+      "playback": [
+        {
+          "trace": "01",
+          "peers": 35,
+          "slowPeers": 5,
+          "applicationPackets": 4200,
+          "appBytes": 28189791,
+          "results": [
+            {
+              "threshold": null,
+              "socketBytes": 28206711,
+              "cpuMs": 2054.5,
+              "fastP95Ms": 12.77,
+              "slowP95Ms": 93.95,
+              "sendP95Ms": 2.3,
+              "peakQueuedBytes": 0,
+              "peakInflight": 44,
+              "allDrained": true
+            },
+            {
+              "threshold": 512,
+              "socketBytes": 13433287,
+              "cpuMs": 3437.5,
+              "fastP95Ms": 18.15,
+              "slowP95Ms": 90.61,
+              "sendP95Ms": 5.04,
+              "peakQueuedBytes": 98068,
+              "peakInflight": 44,
+              "allDrained": true
+            },
+            {
+              "threshold": 4096,
+              "socketBytes": 15444615,
+              "cpuMs": 3391.5,
+              "fastP95Ms": 20.19,
+              "slowP95Ms": 96.85,
+              "sendP95Ms": 8.28,
+              "peakQueuedBytes": 98068,
+              "peakInflight": 44,
+              "allDrained": true
+            },
+            {
+              "threshold": 8192,
+              "socketBytes": 19035755,
+              "cpuMs": 2352,
+              "fastP95Ms": 18.4,
+              "slowP95Ms": 96.31,
+              "sendP95Ms": 8.6,
+              "peakQueuedBytes": 98068,
+              "peakInflight": 44,
+              "allDrained": true
+            }
+          ]
+        },
+        {
+          "trace": "02",
+          "peers": 35,
+          "slowPeers": 5,
+          "applicationPackets": 4200,
+          "appBytes": 28998854,
+          "results": [
+            {
+              "threshold": null,
+              "socketBytes": 29015714,
+              "cpuMs": 1922,
+              "fastP95Ms": 15.27,
+              "slowP95Ms": 93.84,
+              "sendP95Ms": 2.3,
+              "peakQueuedBytes": 0,
+              "peakInflight": 44,
+              "allDrained": true
+            },
+            {
+              "threshold": 512,
+              "socketBytes": 14254003,
+              "cpuMs": 4195.5,
+              "fastP95Ms": 39.25,
+              "slowP95Ms": 112.67,
+              "sendP95Ms": 14.44,
+              "peakQueuedBytes": 94387,
+              "peakInflight": 70,
+              "allDrained": true
+            },
+            {
+              "threshold": 4096,
+              "socketBytes": 16127155,
+              "cpuMs": 2890.5,
+              "fastP95Ms": 20.86,
+              "slowP95Ms": 100.4,
+              "sendP95Ms": 8.36,
+              "peakQueuedBytes": 89060,
+              "peakInflight": 44,
+              "allDrained": true
+            },
+            {
+              "threshold": 8192,
+              "socketBytes": 19625463,
+              "cpuMs": 2718.5,
+              "fastP95Ms": 24.44,
+              "slowP95Ms": 109.25,
+              "sendP95Ms": 9.33,
+              "peakQueuedBytes": 156156,
+              "peakInflight": 58,
+              "allDrained": true
+            }
+          ]
+        }
+      ],
+      "resident": [
+        {
+          "run": "plain-a",
+          "threshold": null,
+          "states": 110112,
+          "appBytes": 848883111,
+          "socketBytesAfterOpen": 849308403,
+          "wireBytesPerState": 7713.13,
+          "socketMbps": 112.03,
+          "minimumHz": 17.256,
+          "maxIntervalP99Ms": 139.007,
+          "maxDecodeP95Ms": 1.597,
+          "shardCpuMs": 180282,
+          "peerCpuMs": 125123,
+          "maxRoomBroadcastP95Ms": 56.25620000000026,
+          "allBoosters": 36,
+          "lobbyOk": 360,
+          "commands": 1146,
+          "committed": 794,
+          "rejected": 352,
+          "pending": 0
+        },
+        {
+          "run": "8192-a",
+          "threshold": 8192,
+          "states": 71263,
+          "appBytes": 637337158,
+          "socketBytesAfterOpen": 424820716,
+          "wireBytesPerState": 5961.31,
+          "socketMbps": 56.06,
+          "minimumHz": 7.742,
+          "maxIntervalP99Ms": 626.687,
+          "maxDecodeP95Ms": 1.926,
+          "shardCpuMs": 191062,
+          "peerCpuMs": 98516,
+          "maxRoomBroadcastP95Ms": 36.12460000000283,
+          "allBoosters": 36,
+          "lobbyOk": 360,
+          "commands": 1129,
+          "committed": 782,
+          "rejected": 347,
+          "pending": 0
+        },
+        {
+          "run": "8192-b",
+          "threshold": 8192,
+          "states": 78089,
+          "appBytes": 686597148,
+          "socketBytesAfterOpen": 466104141,
+          "wireBytesPerState": 5968.88,
+          "socketMbps": 61.7,
+          "minimumHz": 7.05,
+          "maxIntervalP99Ms": 480.255,
+          "maxDecodeP95Ms": 1.79,
+          "shardCpuMs": 195157,
+          "peerCpuMs": 107296,
+          "maxRoomBroadcastP95Ms": 34.740200000000186,
+          "allBoosters": 36,
+          "lobbyOk": 360,
+          "commands": 1143,
+          "committed": 791,
+          "rejected": 352,
+          "pending": 0
+        },
+        {
+          "run": "plain-b",
+          "threshold": null,
+          "states": 103842,
+          "appBytes": 818366935,
+          "socketBytesAfterOpen": 818767326,
+          "wireBytesPerState": 7884.74,
+          "socketMbps": 107.9,
+          "minimumHz": 16.071,
+          "maxIntervalP99Ms": 198.783,
+          "maxDecodeP95Ms": 1.76,
+          "shardCpuMs": 170656,
+          "peerCpuMs": 121360,
+          "maxRoomBroadcastP95Ms": 64.71420000000035,
+          "allBoosters": 36,
+          "lobbyOk": 360,
+          "commands": 1146,
+          "committed": 793,
+          "rejected": 353,
+          "pending": 0
+        }
+      ],
+      "decision": "Keep server default; CPU and delivery cadence must be judged alongside bytes. Separate generator from server and establish input-to-frame latency on a partially constrained link before enabling dynamic message compression.",
+      "confirmedArt": "Five current Rocket/Warheads asset URLs returned 200 via verified HTTPS and matched the primary local artwork."
+    },
     "partBirthWireTrial": {
       "status": "research branch; deployed ordinary arena remains v18",
       "protocol": "v21, building on research v19",

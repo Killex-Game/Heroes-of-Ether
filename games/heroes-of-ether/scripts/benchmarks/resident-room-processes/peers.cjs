@@ -9,6 +9,8 @@ function summary(hist) {
     p99:n?hist.percentile(99)/1000:0,max:n?hist.max/1000:0};
 }
 let clients=[],cpu,started,bytes=0,packets=0,intervals=createHistogram(),failures=0,decodeMs=createHistogram();
+const compression = require('./transport.cjs').compressionOptions();
+const initialSocketBytes = new Map();
 const decode = process.env.ROOM_BENCH_DECODE === '1';
 const protocol = process.env.ROOM_BENCH_PROTOCOL || wire.PROTOCOL;
 const inputProjection = process.env.ROOM_BENCH_INPUT_PROJECTION === '1' && protocol === wire.PROTOCOL;
@@ -19,9 +21,18 @@ process.on('disconnect',()=>process.exit());
 process.on('message',async m=>{
   if(m.type==='connect'){
     await Promise.all(m.urls.map(url=>new Promise((resolve,reject)=>{
-      const ws=new WebSocket(url,protocol,{perMessageDeflate:false});clients.push(ws);
+      const ws=new WebSocket(url,protocol,{perMessageDeflate:Boolean(compression)});clients.push(ws);
       stateCounts.set(ws, 0);
-      ws.on('error',reject);ws.once('open',()=>ws.protocol === protocol ? resolve() : reject(Error('Unexpected room protocol')));let last;const client=inputs?.add(ws);
+      ws.on('error',reject);
+      ws.once('open',()=>{
+        if (ws.protocol !== protocol || ws.extensions.includes('permessage-deflate') !== Boolean(compression)) {
+          reject(Error('Unexpected room protocol or compression'));
+          return;
+        }
+        initialSocketBytes.set(ws, ws._socket.bytesRead);
+        resolve();
+      });
+      let last;const client=inputs?.add(ws);
       const decoder=decode&&(!inputs||inputs.inputProjection)?new wire.Decoder():null;
       ws.on('message',raw=>{bytes+=raw.length;packets++;const at=performance.now();
         if(last)record(intervals,at-last);last=at;
@@ -42,10 +53,12 @@ process.on('message',async m=>{
   }else if(m.type==='startInputs'){sampleStart=performance.now(); inputs?.start();
   }else if(m.type==='stopInputs'){sampleEnd=performance.now(); inputs?.stop();process.send({type:'inputsStopped'});
   }else if(m.type==='stop'){
-    const used=process.cpuUsage(cpu);for(const ws of clients)ws.terminate();
+    const used=process.cpuUsage(cpu);
+    const socketBytesAfterOpen = clients.reduce((sum, ws) => sum + ws._socket.bytesRead - initialSocketBytes.get(ws), 0);
+    for(const ws of clients)ws.terminate();
     const seconds = (sampleEnd - sampleStart) / 1000;
     const minimumHz = seconds > 0 && stateCounts.size ? Math.min(...stateCounts.values()) / seconds : null;
-    process.send({type:'report',report:{clients:clients.length,protocol,statePackets,minimumHz,packets,bytes,failures,
+    process.send({type:'report',report:{clients:clients.length,protocol,statePackets,minimumHz,packets,bytes,socketBytesAfterOpen,compressionThreshold:compression ? compression.threshold : null,failures,
       elapsed:performance.now()-started,cpuMs:(used.user+used.system)/1000,rss:process.memoryUsage().rss,
       inputs:inputs?.report(),intervalMs:summary(intervals),fullDecoder:decode||!!inputs&&!inputs.inputProjection,decodeMs:summary(decodeMs)}});process.disconnect();
   }
