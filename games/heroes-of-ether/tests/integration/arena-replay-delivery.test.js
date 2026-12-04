@@ -43,6 +43,9 @@ test("the broadcast replay detects a packet delivered to the wrong camera", t =>
   const wrongCamera = run(fixture);
   assert.equal(wrongCamera.status, 1, wrongCamera.stderr);
   assert.match(wrongCamera.stderr, /Arena replay output differs/);
+  const sameScene = run(stream, { REPLAY_PROTOCOL: "sferorumiya-state-v22", REPLAY_BASELINE_PROTOCOL: "sferorumiya-state-v18", REPLAY_FRAMES: "8" });
+  assert.equal(sameScene.status, 0, sameScene.stderr);
+  assert.equal(JSON.parse(sameScene.stdout).digest, "decoded-delivery-v2");
   const baselineWire = path.join(dir, "wire.cjs");
   writeFileSync(baselineWire, `
     const wire = require(${JSON.stringify(require.resolve("../../public/shared/arena-wire"))});

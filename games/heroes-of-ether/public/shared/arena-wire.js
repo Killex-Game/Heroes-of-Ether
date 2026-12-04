@@ -21,6 +21,7 @@
   const ROOM_HEADER_PROTOCOL = platform.stateProtocol(18);
   const EVENT_ROW_PROTOCOL = platform.stateProtocol(19);
   const PART_BIRTH_PROTOCOL = platform.stateProtocol(21);
+  const INTEGER_MASS_PROTOCOL = platform.stateProtocol(22);
   // IDs are the zero-based indices within each presentation stream. Append only.
   const eventFields = {
     events: [["type", "victimId", "victimPartId", "victimX", "victimY", "tick"]],
@@ -331,13 +332,13 @@
     }
     return (exceptions ? "!" : "~") + output.toString("base64");
   }
-  function motionDelta(next, previous, ignoreBirth = false, group = false) {
+  function motionDelta(next, previous, ignoreBirth = false, group = false, integerMass = false) {
     if (!previous || previous.length !== next.length) return;
     const bytes = Buffer.allocUnsafe(next.length * 40);
     // Per part: record length, timer offset in record, timer length in bytes.
     const layout = group && next.length >= 2 ? new Uint8Array(next.length * 3) : null;
     let commonMask = 0, votes = 0, timerDelta, timerOffset, timerLength = 0;
-    let offset = 0, changed = false;
+    let offset = 0, changed = false, packedMass = false;
     for (let i = 0; i < next.length; i++) {
       const row = next[i], old = previous[i];
       if (row[0] !== old[0] || (!ignoreBirth && row[8] !== old[8] && JSON.stringify(row[8]) !== JSON.stringify(old[8]))) return;
@@ -349,6 +350,14 @@
         if (!Number.isFinite(value) || !Number.isFinite(baseline)) return;
         mask |= 1 << k;
         if (k === 2) {
+          if (integerMass) {
+            const delta = value - baseline;
+            if (!Number.isSafeInteger(value) || !Number.isSafeInteger(baseline) || Math.abs(delta) > 0x3fffffff)
+              return motionDelta(next, previous, ignoreBirth, group);
+            offset = writeSigned(bytes, offset, delta);
+            packedMass = true;
+            continue;
+          }
           bytes.writeDoubleLE(value, offset);
           offset += 8;
           continue;
@@ -382,13 +391,14 @@
       if (mask) changed = true;
     }
     if (!changed) return "";
-    return (layout && groupMotion(bytes, offset, layout, commonMask, timerOffset, timerLength)) || bytes.toString("base64", 0, offset);
+    const data = (layout && groupMotion(bytes, offset, layout, commonMask, timerOffset, timerLength)) || bytes.toString("base64", 0, offset);
+    return packedMass ? "$" + data : data;
   }
   // Splits, absorption and expiry of birth metadata must not force every
   // surviving part back to a full JSON baseline. Indices refer only to this
   // receiver's preceding formation, never to a room-global history.
-  function formationDelta(next, previous, group = false, compact = false) {
-    const moving = motionDelta(next, previous, false, group);
+  function formationDelta(next, previous, group = false, compact = false, integerMass = false) {
+    const moving = motionDelta(next, previous, false, group, integerMass);
     if (moving !== undefined) return moving;
     const prior = new Map((previous || []).map((row, index) => [row[0], { row, index }]));
     const order = [], aligned = [], births = [];
@@ -402,7 +412,7 @@
       const birth = row[8] ?? null, old = entry?.row[8] ?? null;
       if (birth !== old && JSON.stringify(birth) !== JSON.stringify(old)) births.push([i, birth]);
     }
-    const data = motionDelta(next, aligned, true, group);
+    const data = motionDelta(next, aligned, true, group, integerMass);
     if (data === undefined) return;
     if (compact) return compactFormation(reordered ? order : null, data, births, next);
     return { ...(reordered ? { order } : {}), data, ...(births.length ? { births } : {}) };
@@ -495,6 +505,8 @@
     return parts;
   }
   function readMotion(data, previous) {
+    const integerMass = data[0] === "$";
+    if (integerMass) data = data.slice(1);
     const grouped = data[0] === "~" || data[0] === "!";
     const bytes = base64Bytes(grouped ? data.slice(1) : data);
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -521,6 +533,12 @@
         if (!(mask & (1 << k))) continue;
         const key = partKeys[k];
         if (k === 2) {
+          if (integerMass) {
+            const value = old[key] + signed();
+            if (!Number.isSafeInteger(old[key]) || !Number.isSafeInteger(value)) throw Error("Invalid part mass");
+            part[key] = value;
+            continue;
+          }
           part[key] = view.getFloat64(offset, true);
           offset += 8;
           continue;
@@ -733,5 +751,5 @@
       progress: { ...profile.progress, ...patch.progress },
     };
   }
-  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, PART_BIRTH_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEventJson, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
+  return { PROTOCOL, SCHEMA_PROTOCOL, PLAYER_SCHEMA_PROTOCOL, FOOD_MOTION_PROTOCOL, PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, PART_BIRTH_PROTOCOL, INTEGER_MASS_PROTOCOL, LIFE_PROFILE_PROTOCOL, PRIVATE_STATE_PROTOCOL, HUD_PROTOCOL, MOTION_PROTOCOL, PRESENTATION_PROTOCOL, ENTITY_PROTOCOL, LEGACY_PROTOCOL, playerKeys, packEventJson, packEffects, effectTimerDelta, unpackEffects, unpackPlayerChange, playerWireFields, resolvePlayerId, packFoodMetadata, unpackFoodMetadata, packPlayer, partDelta, motionDelta, formationDelta, foodCoordinateBase, writeSigned, Decoder, mergeProfile };
 });

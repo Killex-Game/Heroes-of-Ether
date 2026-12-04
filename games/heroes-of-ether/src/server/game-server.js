@@ -23,7 +23,7 @@ const studioItems = require("./shop/studio-items");
 const { ClanService } = require("./clans/clan-service");
 const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS, PUBLIC_LIMIT_ENTRIES } = require("./http/request-rate-limits");
-const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, PART_BIRTH_PROTOCOL } = require("../../public/shared/arena-wire");
+const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL, EVENT_ROW_PROTOCOL, PART_BIRTH_PROTOCOL, INTEGER_MASS_PROTOCOL } = require("../../public/shared/arena-wire");
 const { ArenaInputBudget } = require("./arena/input-budget");
 const { serveStatic } = require("./http/static-file-server");
 const { clientAddress, secureRequest } = require("./http/trusted-proxy");
@@ -1466,6 +1466,7 @@ function createGameServer({
   const wss = new WebSocket.Server({
     noServer: true,
     handleProtocols(protocols) {
+      if (protocols.has(INTEGER_MASS_PROTOCOL)) return INTEGER_MASS_PROTOCOL;
       if (protocols.has(PART_BIRTH_PROTOCOL)) return PART_BIRTH_PROTOCOL;
       if (protocols.has(EVENT_ROW_PROTOCOL)) return EVENT_ROW_PROTOCOL;
       if (protocols.has(ROOM_HEADER_PROTOCOL)) return ROOM_HEADER_PROTOCOL;

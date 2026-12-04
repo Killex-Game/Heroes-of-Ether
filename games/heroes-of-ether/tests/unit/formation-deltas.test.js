@@ -57,3 +57,47 @@ test("v8 preserves JSON fallback for unsupported numeric values and metadata rem
     assert.deepEqual(current.frames.at(-1).players, old.frames.at(-1).players);
   }
 });
+
+test("integer part masses use exact signed changes; fractional and wide changes retain doubles", () => {
+  const part = (id, mass) => [id, 100, 200, mass, 10, 0, 0, 0];
+  const previous = [part("a", 1600), part("b", 600)];
+  for (const [first, second, packed] of [[1605, 588, true], [1600, 588, true],
+    [1600.25, 588, false], [1600, 0x3fffffff + 600, true], [1605, 0x40000000 + 600, false], [1600, 600, false]]) {
+    const next = [part("a", first), part("b", second)];
+    const original = wire.motionDelta(next, previous, false, true);
+    const candidate = wire.motionDelta(next, previous, false, true, true);
+    assert.equal(candidate.startsWith("$"), packed);
+    if (!packed) assert.equal(candidate, original);
+  }
+  assert.equal(wire.motionDelta([part("a", 1600)], [part("a", 1600.5)], false, false, true),
+    wire.motionDelta([part("a", 1600)], [part("a", 1600.5)]));
+});
+
+test("v22 preserves the owner and spectator views across splits, fractional masses and congestion", () => {
+  const owner = [client(wire.PART_BIRTH_PROTOCOL), client(wire.INTEGER_MASS_PROTOCOL)];
+  const spectators = [client(wire.INTEGER_MASS_PROTOCOL), client(wire.PART_BIRTH_PROTOCOL)];
+  for (const c of spectators) c.ws.playerId = null;
+  let smaller = false;
+  for (let tick = 1; tick <= 85; tick++) {
+    const state = scene(tick);
+    for (const [i, part] of state.players[0].parts.entries()) {
+      part.mass = tick % 13 === 0 && i === 1 ? 17.5 : 50 + i * 7 + tick % 11;
+      part.x = Math.round(part.x); part.y = Math.round(part.y); part.radius = Math.round(part.radius);
+    }
+    for (const pair of [owner, spectators]) {
+      for (const c of pair) {
+        c.ws.bufferedAmount = tick % 11 < 3 ? 100000 : 0;
+        c.stream.acknowledge(c.stream.sequence); c.stream.publish(state);
+      }
+      assert.equal(pair[0].frames.length, pair[1].frames.length);
+      for (const key of ["players", "ether", "projectiles", "hazards", "events"])
+        assert.deepEqual(pair[0].frames.at(-1)?.[key], pair[1].frames.at(-1)?.[key]);
+    }
+    if (owner[1].bytes.at(-1) < owner[0].bytes.at(-1)) smaller = true;
+  }
+  for (const [peer, expectsCompactMass] of [[owner[0], false], [owner[1], true], [spectators[0], true], [spectators[1], false]]) {
+    const hasMarker = peer.packets.some(packet => JSON.stringify(packet.playersDelta).includes('"$'));
+    assert.equal(hasMarker, expectsCompactMass);
+  }
+  assert.ok(smaller);
+});

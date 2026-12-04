@@ -33,6 +33,7 @@ for(const engine of ["chromium","firefox","webkit"]){
       const result = decode.call(this, packet);
       if (packet.audioEvents?.r && result.audioEvents.some(event => event.id === "v19-contact" && event.type === "shield" && event.x === 12.5))
         window.__wire.eventRows = true;
+      if (result.players?.some(player => player.parts?.some(part => part.mass === 3199))) window.__wire.baselineMass = true;
       const shots = result.projectiles || [];
       if (shots.some(shot => shot.boosterId === "vortex") && shots.some(shot => shot.boosterId === "mine"))
         window.__wire.initialShots = true;
@@ -44,7 +45,9 @@ for(const engine of ["chromium","firefox","webkit"]){
         const fields = playerWireFields(row, ids), player = this.players.get(fields.id);
         const parts = typeof fields.parts === "string" ? fields.parts : (fields.parts?.m ?? fields.parts?.data);
         if (fields.parts?.b && player.parts.some(part => part.birth?.parentId)) window.__wire.partBirths = true;
-        if (parts && ["~","!"].includes(parts[0]) && player.parts.length >= 2 && player.parts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)))
+        if (parts?.[0] === "$" && player.parts.some(part => part.mass === 3207)) window.__wire.integerMass = true;
+        const marker = parts?.[parts[0] === "$" ? 1 : 0];
+        if (["~","!"].includes(marker) && player.parts.length >= 2 && player.parts.every(p => Number.isFinite(p.x) && Number.isFinite(p.y)))
           window.__wire.groupedPackets++;
         if (typeof fields.effects === "number" && player.effects?.some(e => e.id === "speed" && e.remainingMs > 0))
           window.__wire.timerPackets++;
@@ -58,12 +61,17 @@ for(const engine of ["chromium","firefox","webkit"]){
   assert.equal(room.arena,arena);
   assert.equal(arena.players.size,1);
   const snapshot = arena.snapshot.bind(arena);
+  let observedMass = 3199;
   arena.snapshot = (...args) => {
     const frame = snapshot(...args);
+    const self = frame.players.find(row => row.id === actor.id);
+    self.parts[0].mass = observedMass;
     frame.audioEvents.push({id:"v19-contact",type:"shield",targetId:actor.id,x:12.5,y:actor.y});
     return frame;
   };
-  await page.waitForFunction(() => window.__wire.eventRows);
+  await page.waitForFunction(() => window.__wire.eventRows && window.__wire.baselineMass);
+  observedMass = 3207;
+  await page.waitForFunction(() => window.__wire.integerMass);
   arena.snapshot = snapshot;
   // Keep the launch area clear so a random thorn cannot consume the mine before it is observed.
   const hazards=room.arena.hazards;
@@ -84,7 +92,7 @@ for(const engine of ["chromium","firefox","webkit"]){
   for (let i = 0; i < 3; i++) await page.keyboard.press("Space");
   await page.keyboard.press("Space");await page.keyboard.press("KeyW");await page.waitForFunction(()=>window.__wire.states>=50);
   await page.waitForFunction(() => window.__wire.timerPackets >= 3 && window.__wire.groupedPackets >= 3 && window.__wire.orderedPackets > 0 && window.__wire.areaPackets > 0 && window.__wire.partBirths);
-  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").PART_BIRTH_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
+  const wire=await page.evaluate(()=>window.__wire);assert.equal(wire.protocol,require("../../public/shared/arena-wire").INTEGER_MASS_PROTOCOL);assert(wire.rows>0);assert.deepEqual(wire.errors,[]);assert.deepEqual(errors,[]);
   await page.screenshot({path:output+"/"+engine+"-"+(mobile?"mobile":"desktop")+".png"});report.push({engine,mobile,...wire,pageErrors:errors});await context.close();
   } finally {await app.close();}
  }

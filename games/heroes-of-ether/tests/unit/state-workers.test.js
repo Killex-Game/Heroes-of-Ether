@@ -95,7 +95,7 @@ test("thirteen rooms share five encoders without crossing room state and survive
 
 test("workers preserve all wire fields, owner HUD and per-peer viewports over split/removal ticks", async t => {
   const pool = new ArenaStateWorkers({ maxWorkers: 2, packedFood: true }); t.after(() => pool.close());
-  const protocols = [wire.PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL];
+  const protocols = [wire.PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL, wire.INTEGER_MASS_PROTOCOL];
   const clients = Array.from({ length: 35 }, (_, i) => peer(pool, "p" + i, "arena-1", protocols[i % protocols.length]));
   const references = clients.map((client, i) => peer(null, "p" + i, "arena-1", client.ws.protocol));
   for (let tick = 1; tick <= 8; tick++) {
@@ -111,7 +111,7 @@ test("workers preserve all wire fields, owner HUD and per-peer viewports over sp
     for (let i = 0; i < clients.length; i++) {
       assert.deepEqual(clients[i].raw.at(-1), references[i].raw.at(-1));
       assert.deepEqual(clients[i].decoded.at(-1), references[i].decoded.at(-1));
-      assert.equal(Array.isArray(clients[i].raw.at(-1).audioEvents.r), [wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL].includes(clients[i].ws.protocol));
+      assert.equal(Array.isArray(clients[i].raw.at(-1).audioEvents.r), [wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL, wire.INTEGER_MASS_PROTOCOL].includes(clients[i].ws.protocol));
     }
   }
   assert.equal(pool.stats.failures, 0);
@@ -171,7 +171,7 @@ test("room isolation, legacy compatibility, backpressure and invalid ACKs", asyn
   assert.equal(b.raw.at(-1).tick, 104);
   assert.deepEqual(a.raw.at(-1).events.map(e => e.tick), [5, 6]);
 });
-for (const protocol of [wire.PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL])
+for (const protocol of [wire.PROTOCOL, wire.SPARSE_FRAME_PROTOCOL, wire.ROOM_HEADER_PROTOCOL, wire.EVENT_ROW_PROTOCOL, wire.PART_BIRTH_PROTOCOL, wire.INTEGER_MASS_PROTOCOL])
 test(`worker crash resumes the same connection with a complete reset, without stale entities (${protocol})`, async t => {
   const errors = [], pool = new ArenaStateWorkers({ maxWorkers: 1, packedFood: true, onError: e => errors.push(e) });
   t.after(() => pool.close());

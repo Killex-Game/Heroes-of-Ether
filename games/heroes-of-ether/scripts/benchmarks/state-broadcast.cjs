@@ -16,6 +16,16 @@ for (const selected of [protocol, baselineProtocol]) {
     throw Error("Unknown arena state protocol: " + selected);
 }
 const compareDecoded = baselineProtocol !== protocol;
+const digest = compareDecoded ? "decoded-delivery-v2" : "delivery-v1";
+function decodedPayload(state) {
+  // The decoder keeps the transport patches alongside the reconstructed scene.
+  // Compare what the client receives, including the owner's HUD and food updates.
+  const { playersDelta, selfDelta, foodDelta, hazardsDelta, projectilesDelta, ...scene } = state;
+  return JSON.stringify(scene, (_, value) => {
+    if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+    return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+  });
+}
 let baseline = current;
 let BaselineFoodEncoder = RoomFoodEncoder;
 if (process.env.BASELINE_STREAM || process.env.BASELINE_VISIBILITY || process.env.BASELINE_WIRE) {
@@ -118,7 +128,7 @@ function run(Stream, name, frameCount = frames, FoodEncoder = RoomFoodEncoder, s
         const start = performance.now();
         const decoded = p.decoder.decode(JSON.parse(packet));
         decodeMs += performance.now() - start;
-        payload = JSON.stringify(decoded);
+        payload = decodedPayload(decoded);
       }
       // Delivery is part of the result. The same bytes routed to another
       // camera, delayed a tick or divided into other messages must differ.
@@ -147,7 +157,7 @@ if (process.env.REPLAY_COMPOSITION === "1") {
     cost.add(JSON.parse(packet), Buffer.byteLength(packet));
   });
   console.log(JSON.stringify({protocol, frames, afterTick, packets:result.packets, bytes:result.bytes,
-    digest:"delivery-v1", comparison:compareDecoded ? "decoded" : "wire", hash:result.hash,
+    digest, comparison:compareDecoded ? "decoded" : "wire", hash:result.hash,
     opening:opening.report(), steady:steady.report()}));
 } else {
   const warmup = Number(process.env.REPLAY_WARMUP || 12);
@@ -158,5 +168,5 @@ if (process.env.REPLAY_COMPOSITION === "1") {
   const results = [...order].map(variant => variant === "B"
     ? run(baseline,"before",frames,BaselineFoodEncoder,baselineProtocol,baselineWire.Decoder) : run(current,"after"));
   if(results.some(r=>r.hash!==results[0].hash||r.packets!==results[0].packets)) throw Error("Arena replay output differs");
-  console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest:"delivery-v1",results}));
+  console.log(JSON.stringify({identical:true,comparison:compareDecoded?"decoded":"wire",digest,results}));
 }

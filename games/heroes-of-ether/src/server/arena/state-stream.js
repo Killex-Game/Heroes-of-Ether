@@ -661,9 +661,10 @@ const GROUPED_FORMATION = 3;
 const RANGED_ENTITY_ORDER = 4;
 const PROJECTILE_AREAS = 5;
 const COMPACT_FORMATION = 6;
+const INTEGER_MASS_FORMATION = 7;
 function playerDelta(player, previous, motion = false, schema = false, effectTimers = false) {
   const history = previous || initialHistory;
-  const format = motion === COMPACT_FORMATION ? "compactBirthDeltas" : motion === GROUPED_FORMATION ? "groupedDeltas" : effectTimers ? "timerDeltas"
+  const format = motion === INTEGER_MASS_FORMATION ? "integerMassDeltas" : motion === COMPACT_FORMATION ? "compactBirthDeltas" : motion === GROUPED_FORMATION ? "groupedDeltas" : effectTimers ? "timerDeltas"
     : schema ? "schemaDeltas" : motion === 2 ? "formationDeltas" : motion ? "motionDeltas" : "deltas";
   const cache = player[format] ??= new HistoryCache();
   const cached = cache.get(history);
@@ -679,7 +680,11 @@ function playerDelta(player, previous, motion = false, schema = false, effectTim
     if (key === "id" || previous?.fields.get(key) === value) continue;
     if (key !== "x" && key !== "y") onlyCoordinates = false;
     if (key === "parts" && Array.isArray(player.parts)) {
-      const packed = motion >= 2 ? wire.formationDelta(player.parts, previous?.parts, motion === GROUPED_FORMATION || motion === COMPACT_FORMATION, motion === COMPACT_FORMATION)
+      const compactFormation = motion >= COMPACT_FORMATION;
+      const packed = motion >= 2 ? wire.formationDelta(
+        player.parts, previous?.parts, motion === GROUPED_FORMATION || compactFormation,
+        compactFormation, motion === INTEGER_MASS_FORMATION,
+      )
         : motion ? wire.motionDelta(player.parts, previous?.parts) : undefined;
       if (packed !== undefined) {
         if (packed) add("parts", typeof packed === "string" ? '"' + packed + '"' : JSON.stringify(packed));
@@ -867,7 +872,7 @@ function sectionFor(key, rows, previous, motion, schema = false, useRefs = false
     section = { next: byId(rows) };
     deltaSections.set(rows, section);
   }
-  const format = motion === COMPACT_FORMATION ? "compactBirthDeltas" : motion === PROJECTILE_AREAS ? "areaDeltas" : motion === RANGED_ENTITY_ORDER ? "rangedDeltas"
+  const format = motion === INTEGER_MASS_FORMATION ? "integerMassDeltas" : motion === COMPACT_FORMATION ? "compactBirthDeltas" : motion === PROJECTILE_AREAS ? "areaDeltas" : motion === RANGED_ENTITY_ORDER ? "rangedDeltas"
     : motion === GROUPED_FORMATION ? "groupedDeltas" : effectTimers ? "timerDeltas" : useRefs ? "refs"
     : schema ? "schema" : motion === 2 ? "formation" : motion ? "motion" : "standard";
   const cache = section[format] ??= new HistoryCache();
@@ -889,7 +894,8 @@ class ArenaStateStream {
     this.send = send;
     this.now = now;
     this.foodEncoder = foodEncoder;
-    this.compactBirths = ws.protocol === wire.PART_BIRTH_PROTOCOL;
+    this.integerMass = ws.protocol === wire.INTEGER_MASS_PROTOCOL;
+    this.compactBirths = this.integerMass || ws.protocol === wire.PART_BIRTH_PROTOCOL;
     this.eventRows = this.compactBirths || ws.protocol === wire.EVENT_ROW_PROTOCOL;
     this.roomHeader = this.eventRows || ws.protocol === wire.ROOM_HEADER_PROTOCOL;
     this.sparseFrame = this.roomHeader || ws.protocol === wire.SPARSE_FRAME_PROTOCOL;
@@ -1019,7 +1025,7 @@ class ArenaStateStream {
         (Number(this.formation) << 5) | (Number(this.schema) << 6) | (Number(this.playerSchema) << 7) |
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
         (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13) | (Number(this.sparseFrame) << 14);
-      cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0) | (Number(this.eventRows) << 17) | (Number(this.compactBirths) << 18)) + ":" + (this.sequence + 1) + ":" +
+      cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0) | (Number(this.eventRows) << 17) | (Number(this.compactBirths) << 18) | (Number(this.integerMass) << 19)) + ":" + (this.sequence + 1) + ":" +
         (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
       const cached = cache.get(cacheKey);
       if (cached) {
@@ -1040,7 +1046,7 @@ class ArenaStateStream {
         : this.entityDeltas ? encoded.core : this.compact ? encoded.compact : encoded.commonFor(this.ws.playerId);
       const pieces = [Buffer.from(this.sparseFrame && foodWire === emptyFoodWire ? common : common + "," + foodWire)];
       if (this.compact) {
-        const motion = this.compactBirths ? COMPACT_FORMATION : this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;
+        const motion = this.integerMass ? INTEGER_MASS_FORMATION : this.compactBirths ? COMPACT_FORMATION : this.groupedMotion ? GROUPED_FORMATION : this.formation ? 2 : this.motion;
         let rows = encoded.players;
         if (!this.privateHud && this.ws.playerId) {
           const full = source.legacyFullById ??= byId(source.players);
