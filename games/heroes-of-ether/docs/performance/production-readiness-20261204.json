@@ -1249,5 +1249,384 @@
       }
     ],
     "decision": "Оставлен для исследования. Создание меньшего числа таблиц уменьшило время изолированной упаковки, но нет устойчивых 19 Гц и все пять тайм-аутов кандидата пришлись на повторный вход."
+  },
+  "bossTargetingAndSettledLife": {
+    "targetingCommit": "2591e796",
+    "testedTogether": "7c27e455",
+    "controlForTargeting": "2982dd76",
+    "deterministicBossFrames": [
+      {
+        "players": 15,
+        "seed": 171,
+        "frames": 1200,
+        "controlHypot": 28083,
+        "candidateHypot": 2345,
+        "controlMs": 32.252,
+        "candidateMs": 17.288,
+        "digest": "b5b41dbc83897c6b65c44626dd394f2dcc8e7ed263964f335685dd140d4f4013"
+      },
+      {
+        "players": 15,
+        "seed": 283,
+        "frames": 1200,
+        "controlHypot": 28251,
+        "candidateHypot": 2275,
+        "controlMs": 51.854,
+        "candidateMs": 23.993,
+        "digest": "b5c6aa4d9af2b4b3beff84f5847762277342d49029c19e0e69769afa77c68a0c"
+      },
+      {
+        "players": 15,
+        "seed": 7301,
+        "frames": 1200,
+        "controlHypot": 26950,
+        "candidateHypot": 2102,
+        "controlMs": 40.933,
+        "candidateMs": 23.552,
+        "digest": "0d71015ac3ee9edd35a8cded9b465ebb111d4686865711a278d4d340379427be"
+      },
+      {
+        "players": 1,
+        "seed": 19,
+        "frames": 1200,
+        "controlHypot": 1495,
+        "candidateHypot": 1495,
+        "controlMs": 9.772,
+        "candidateMs": 11.196,
+        "digest": "092b5a0e95b4910a14f8ca27d50f7826fe35f1a336a9d820d537f0b8eb563ffd"
+      },
+      {
+        "players": 0,
+        "seed": 9,
+        "frames": 1200,
+        "controlHypot": 1220,
+        "candidateHypot": 1220,
+        "controlMs": 4.405,
+        "candidateMs": 4.219,
+        "digest": "1c66e65ce55ab05a14377d9aa0a5b4cb64863dbb525615e231be1a3bbb6420b8"
+      }
+    ],
+    "distanceChecks15players": [
+      83284,
+      6722
+    ],
+    "loadoutStatusChecks": {
+      "commit": "4fa6b6d2",
+      "before": 7,
+      "after": 1,
+      "unitIntegrationPassed": 70
+    },
+    "endOfLifeReceipts": {
+      "commit": "d24d3250",
+      "targetedTestsPassed": 100,
+      "initialRegressions": 5,
+      "pairedRuns": [
+        {
+          "variant": "end-base-120",
+          "framesProtocol": "sferorumiya-state-v18",
+          "bossProtocol": "v4-food-roster",
+          "minutes": [
+            {
+              "minute": 1,
+              "sec": 60.1,
+              "ticks": 520,
+              "medianTick": 66.2,
+              "p95Tick": 172.04,
+              "ordinaryMinHz": 7.9,
+              "ordinaryHz": 8.17,
+              "bossMinHz": 8.61,
+              "loopP95": 281.8,
+              "rssMiB": 577.72
+            },
+            {
+              "minute": 2,
+              "sec": 60.05,
+              "ticks": 616,
+              "medianTick": 62.5,
+              "p95Tick": 136.51,
+              "ordinaryMinHz": 6.96,
+              "ordinaryHz": 8.06,
+              "bossMinHz": 10.14,
+              "loopP95": 179.7,
+              "rssMiB": 606.45
+            }
+          ],
+          "medianOfMinuteTickP50": 64.35,
+          "medianOfMinuteTickP95": 154.27,
+          "medianLoopP95": 230.75,
+          "minOrdinaryRoomHz": 6.96,
+          "minBossClientHz": 8.61,
+          "completedOrdinaryTicks": 1136,
+          "totalSplit": 919,
+          "totalFeed": 7931,
+          "ordinaryBoosters": 2574,
+          "bossBoosters": 703,
+          "lobbyRequests": 325,
+          "ordinaryMbps": 10.95,
+          "bossMbps": 10.59,
+          "acknowledged": 4188,
+          "recovered": 4188,
+          "duplicates": 0,
+          "unconfirmed": {
+            "confirmedDuringClose": 0,
+            "committedWithoutReply": 0,
+            "noReceipt": 158
+          },
+          "returns": 89,
+          "results": 100,
+          "issues": [
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout",
+            "The operation was aborted due to timeout"
+          ],
+          "pending": 169,
+          "bossReplies": 1368,
+          "bossRequests": 1368,
+          "bossPending": 0,
+          "bossUnexpected": 0,
+          "roomChat": {
+            "requested": 251,
+            "acknowledged": 251,
+            "received": 2212,
+            "wrongRoom": 0,
+            "refused": 0
+          }
+        },
+        {
+          "variant": "end-fix-120",
+          "framesProtocol": "sferorumiya-state-v18",
+          "bossProtocol": "v4-food-roster",
+          "minutes": [
+            {
+              "minute": 1,
+              "sec": 60.11,
+              "ticks": 615,
+              "medianTick": 60.55,
+              "p95Tick": 108.96,
+              "ordinaryMinHz": 9.77,
+              "ordinaryHz": 9.94,
+              "bossMinHz": 10.17,
+              "loopP95": 159.51,
+              "rssMiB": 593.77
+            },
+            {
+              "minute": 2,
+              "sec": 60.12,
+              "ticks": 578,
+              "medianTick": 67.98,
+              "p95Tick": 117.76,
+              "ordinaryMinHz": 9.3,
+              "ordinaryHz": 9.57,
+              "bossMinHz": 9.55,
+              "loopP95": 175.9,
+              "rssMiB": 627.48
+            }
+          ],
+          "medianOfMinuteTickP50": 64.26,
+          "medianOfMinuteTickP95": 113.36,
+          "medianLoopP95": 167.71,
+          "minOrdinaryRoomHz": 9.3,
+          "minBossClientHz": 9.55,
+          "completedOrdinaryTicks": 1193,
+          "totalSplit": 1069,
+          "totalFeed": 8984,
+          "ordinaryBoosters": 3010,
+          "bossBoosters": 773,
+          "lobbyRequests": 353,
+          "ordinaryMbps": 13.81,
+          "bossMbps": 11.22,
+          "acknowledged": 4740,
+          "recovered": 4740,
+          "duplicates": 0,
+          "returns": 122,
+          "results": 122,
+          "issues": [],
+          "pending": 0,
+          "bossReplies": 1384,
+          "bossRequests": 1384,
+          "bossPending": 0,
+          "bossUnexpected": 0,
+          "roomChat": {
+            "requested": 268,
+            "acknowledged": 268,
+            "received": 2616,
+            "wrongRoom": 0,
+            "refused": 0
+          }
+        }
+      ]
+    },
+    "reservationExpiry": {
+      "candidate": "ad438b44",
+      "origin": "20e65b98",
+      "exactExpiryMs": 90000
+    },
+    "deployed": false
+  },
+  "mixedFullLife20261204": {
+    "commit": "7c27e4558c5518a3ed2c08fc12927a08c3799c77",
+    "node": "v24.22.3",
+    "durationSeconds": 360.4751258,
+    "realFightEnding": {
+      "roomSizes": [
+        15,
+        15,
+        15,
+        15
+      ],
+      "completed": 60,
+      "distinctSettledRooms": 4,
+      "ranks": {
+        "1": 4,
+        "2": 4,
+        "3": 4,
+        "4": 4,
+        "5": 4,
+        "6": 4,
+        "7": 4,
+        "8": 4,
+        "9": 4,
+        "10": 4,
+        "11": 4,
+        "12": 4,
+        "13": 4,
+        "14": 4,
+        "15": 4
+      },
+      "bossReentryFrames": {
+        "1": 60
+      },
+      "bossSent": 4082,
+      "bossReplies": 4081
+    },
+    "perMinute": [
+      {
+        "minute": 1,
+        "sec": 60.12,
+        "ticks": 635,
+        "medianTick": 59.71,
+        "p95Tick": 107.91,
+        "ordinaryMinHz": 9.91,
+        "ordinaryHz": 10.09,
+        "bossMinHz": 10.51,
+        "loopP95": 166.99,
+        "rssMiB": 600
+      },
+      {
+        "minute": 2,
+        "sec": 60.08,
+        "ticks": 566,
+        "medianTick": 67.99,
+        "p95Tick": 137.6,
+        "ordinaryMinHz": 9.03,
+        "ordinaryHz": 9.44,
+        "bossMinHz": 9.35,
+        "loopP95": 197.26,
+        "rssMiB": 611.13
+      },
+      {
+        "minute": 3,
+        "sec": 60.14,
+        "ticks": 614,
+        "medianTick": 61.23,
+        "p95Tick": 105.76,
+        "ordinaryMinHz": 10.78,
+        "ordinaryHz": 10.84,
+        "bossMinHz": 10.15,
+        "loopP95": 178.78,
+        "rssMiB": 646.96
+      },
+      {
+        "minute": 4,
+        "sec": 60.09,
+        "ticks": 638,
+        "medianTick": 58.84,
+        "p95Tick": 90.45,
+        "ordinaryMinHz": 11.53,
+        "ordinaryHz": 11.58,
+        "bossMinHz": 10.55,
+        "loopP95": 170.66,
+        "rssMiB": 663.52
+      },
+      {
+        "minute": 5,
+        "sec": 60.01,
+        "ticks": 661,
+        "medianTick": 58.54,
+        "p95Tick": 92.76,
+        "ordinaryMinHz": 11.62,
+        "ordinaryHz": 11.66,
+        "bossMinHz": 10.26,
+        "loopP95": 162,
+        "rssMiB": 636.06
+      },
+      {
+        "minute": 6,
+        "sec": 60.05,
+        "ticks": 666,
+        "medianTick": 58.36,
+        "p95Tick": 101.61,
+        "ordinaryMinHz": 11.67,
+        "ordinaryHz": 11.69,
+        "bossMinHz": 6.01,
+        "loopP95": 158.47,
+        "rssMiB": 674.9
+      }
+    ],
+    "receipts": {
+      "acknowledged": 14057,
+      "recovered": 14057,
+      "duplicates": 0,
+      "unconfirmed": {
+        "confirmedDuringClose": 0,
+        "committedWithoutReply": 0,
+        "noReceipt": 1
+      },
+      "returns": 427,
+      "results": 427,
+      "roomChat": {
+        "requested": 781,
+        "acknowledged": 781,
+        "received": 7647,
+        "wrongRoom": 0,
+        "refused": 0
+      }
+    },
+    "slowestOrdinaryRoomHz": 9.03,
+    "slowestBossClientHz": 6.01,
+    "floorReachedMinutes": 0,
+    "unansweredBossChat": {
+      "count": 1,
+      "sentBeforeFinalFrameMs": 40,
+      "commitFoundInJournal": false,
+      "serverReceived": "не установлено"
+    },
+    "additionalRoomDirectoryResearch": {
+      "commit": "64197280",
+      "scans": [
+        {
+          "roomModels": 420,
+          "priorModelReads": 420,
+          "candidateModelReads": 1,
+          "lingering": 1
+        },
+        {
+          "roomModels": 30000,
+          "priorModelReads": 30000,
+          "candidateModelReads": 100,
+          "lingering": 50
+        }
+      ],
+      "testsPassed": 26,
+      "method": "Один вызов обновления каталога в памяти с фиксированным состоянием. Только чтение моделей при учёте мест. Другие обходы и ёмкость сервера измеряются отдельно."
+    }
   }
 }
