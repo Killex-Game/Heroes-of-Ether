@@ -1,5 +1,6 @@
 "use strict";
 const {randomInt} = require("node:crypto");
+const {fullPresentLimit} = require("../../../../public/shared/winter-bustle");
 const {BOOSTERS, BoosterError} = require("../../boosters/booster-catalog");
 const bonuses = require("../../progression/chest-bonuses");
 const lite = require("../../accounts/lite-account");
@@ -17,6 +18,12 @@ function addCraft(state, quantity) {
   state.presentProgress = count % 10;
   state.presents = balance;
   state.presentsEarned = earned;
+}
+
+// Both totals belong to one launch. Existing saves already record every
+// earning in both fields and every successful opening only in the balance.
+function fullPresentsOpened(state) {
+  return Math.min(fullPresentLimit, (state.presentsEarned || 0) - (state.presents || 0));
 }
 
 function available(p,runId) {
@@ -46,27 +53,29 @@ function open(store,token,input,run,at,batch) {
   const key = JSON.stringify(["winter-bustle","openPresent",runId]).slice(0,-1) + ",";
   const p = store.find(token,batch?.next);
   const recorded = receipts.read(p,requestId);
-  let prize;
+  let prize, full;
   if (recorded !== receipts.MISSING) {
     if (!recorded.startsWith(key)) throw new BoosterError("Этот номер уже использован.",409);
     prize = JSON.parse(recorded)[3];
   } else {
     if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);
-    available(p,runId);
-    prize = draw(p,store,at);
+    full = fullPresentsOpened(available(p,runId)) < fullPresentLimit;
+    prize = full ? draw(p,store,at) : {items:{cake:10}};
   }
   const signature = key + JSON.stringify(prize) + "]";
   const result = store.transactProfile(token,requestId,signature,draft => {
     const state = available(draft,runId);
     const {add} = require("./workshop");
-    for (const key of ["coins","crystals","bucks"]) add(draft.wallet,key,prize[key]);
-    add(draft,"greatness",prize.greatness);
-    add(state,"snowTokens",prize.snowTokens);
     for (const [id,count] of Object.entries(prize.items)) add(draft.inventory,id,count);
-    lite.grantTickets(draft,1);
-    bonuses.opened(draft,store.rouletteConfig,at,store.events,"winter");
+    if (full) {
+      for (const key of ["coins","crystals","bucks"]) add(draft.wallet,key,prize[key]);
+      add(draft,"greatness",prize.greatness);
+      add(state,"snowTokens",prize.snowTokens);
+      lite.grantTickets(draft,1);
+      bonuses.opened(draft,store.rouletteConfig,at,store.events,"winter");
+    }
     state.presents--;
   },undefined,undefined,batch);
   return {...result,presentPrize:prize};
 }
-module.exports = {addCraft,open};
+module.exports = {addCraft,fullPresentsOpened,open};

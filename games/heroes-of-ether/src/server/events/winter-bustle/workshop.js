@@ -9,6 +9,7 @@ const catalog = require("../../../../public/shared/winter-bustle");
 const achievements = require("./achievements");
 const winterChests = require("./winter-chests");
 const chestBonuses = require("../../progression/chest-bonuses");
+const treePresents = require("./tree-presents");
 const { findRunAt } = require("../event-run-lookup");
 const runAt = (manager, at) => findRunAt(manager, at, "winter-bustle-v1");
 const integer = n => Number.isSafeInteger(n) && n >= 0;
@@ -41,10 +42,11 @@ function view(p, run, store, now) {
       ...(reward && {reward:chestBonuses.preview({id,...reward},p,store?.rouletteConfig,now,store?.events,"winter")})}));
   const savedResult = p.winterBustle?.lastResult;
   const lastResult = run && savedResult?.runId === run.id ? savedResult : null;
-  if (!run) return {active:false,snowTokens:0,chests,lastResult};
+  if (!run) return {active:false,snowTokens:0,fullPresentsOpened:0,chests,lastResult};
   const s = p.winterBustle?.runs?.[run.id] || fresh();
   return {active:true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
     toys:Object.fromEntries(catalog.recipes.map(({id})=>[id,s.toys[id] || 0])), snowTokens:s.snowTokens,
+    fullPresentsOpened:treePresents.fullPresentsOpened(s),
     presents:s.presents || 0, presentsEarned:s.presentsEarned || 0, presentProgress:s.presentProgress || 0,
     mittenUntil:s.mittenUntil, natural:p.alchemy?.natural || 0, coins:p.wallet.coins, crystals:p.wallet.crystals, ether:p.wallet.bucks,
     greatness:p.greatness || 0, greatnessFloor:greatnessFloor(p), inventory:exchange.ingredients(p), chests,
@@ -84,7 +86,7 @@ function craft(p,run,toyId,selection=[],at=Date.now(),currency) {
     s.snowTokens -= cost;
   }
   add(s.toys,toyId,quantity);
-  require("./tree-presents").addCraft(s,quantity);
+  treePresents.addCraft(s,quantity);
   achievements.record(p,s,{...changes,craft:quantity,["make_"+toyId]:quantity});
   recordDaily(s,"craft",quantity,at);
 }

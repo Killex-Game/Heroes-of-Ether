@@ -262,8 +262,15 @@
     const rankings = winterRanks(scene);
     const giftRate = node("span","winter-gift-rate");
     const rateQuantity = node("strong");
+    const presentLimit = rules.fullPresentLimit;
+    const fullCount = node("strong");
+    const limitBadge = button("", event => window.KillexBoosterTooltip.show(event.currentTarget), "winter-gift-limit");
+    limitBadge.dataset.boosterHintName = "Подарки под ёлкой";
+    limitBadge.dataset.boosterHint = "Первые " + presentLimit + " открытых подарков за событие дают обычные награды. Каждый следующий подарок даёт только 10 бустеров «Торт».";
+    limitBadge.append(image(rules.asset("tree-present")), fullCount);
     giftRate.setAttribute("role","img");
     giftRate.append("10 игрушек → ",rateQuantity,image(rules.asset("tree-present")));
+    const mobileBadges = node("div","winter-gift-badges");
     const treeColumn = scene.querySelector(".winter-tree");
     const rankingColumn = scene.querySelector(".winter-rankings");
     const pile = node("div","winter-gift-pile");
@@ -334,12 +341,15 @@
     );
     function arrange() {
       if (compact.matches) {
-        treeColumn.prepend(giftRate);
+        treeColumn.prepend(mobileBadges);
+        mobileBadges.append(limitBadge, giftRate);
         craftSheet.body.append(craftBody);
         bossSheet.body.append(bossBody);
       } else {
         for (const modal of [craftSheet, bossSheet]) if (modal.root.open) modal.root.close();
+        left.prepend(limitBadge);
         rankingColumn.prepend(giftRate);
+        mobileBadges.remove();
         craftPane.append(craftBody);
         bossPane.append(bossBody);
       }
@@ -406,6 +416,12 @@
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
 
+      const opened = state.fullPresentsOpened || 0;
+      const label = "Открыто подарков с обычными наградами: " + opened + " из " + presentLimit;
+      if (limitBadge.getAttribute("aria-label") !== label) {
+        setText(fullCount, opened + "/" + presentLimit);
+        limitBadge.setAttribute("aria-label", label);
+      }
       showPile(state.presentsEarned || 0);
       present.disabled = locked;
       setText(present.lastChild,"Подарки под ёлкой · " + number(state.presents));
@@ -445,8 +461,13 @@
     }
     function showPresent() {
       const body = presentSheet.body;
-      const art = image(rules.asset("tree-present"));
-      art.className = "winter-present-art";
+      const art = node("div", "winter-present-art");
+      art.setAttribute("aria-hidden", "true");
+      for (const part of ["base", "lid"]) {
+        const layer = image(rules.asset("tree-present-" + part));
+        layer.className = "winter-box-" + part;
+        art.append(layer);
+      }
       const balance = node("strong","","Под ёлкой: " + number(state.presents));
       const open = button("Открыть подарок", async () => {
         open.disabled = true;

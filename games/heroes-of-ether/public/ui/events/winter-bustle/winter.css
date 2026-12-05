@@ -765,7 +765,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 .winter-present-button {display:inline-flex; align-items:center; gap:5px}
 .winter-present-button img {width:24px; height:24px; object-fit:contain}
 #winterPresentDialog .winter-sheet-body {display:grid; gap:10px; text-align:center; justify-items:center}
-.winter-present-art {width:96px; height:96px; object-fit:contain}
+.winter-present-art {position:relative; width:clamp(96px,16vmin,124px); aspect-ratio:1}
 .winter-gift-pile {
   position: absolute;
   inset-inline: 0;
@@ -789,11 +789,10 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   gap:clamp(8px,1.3vh,16px);
   align-content:center;
 }
-.winter-rankings { position: relative; }
-.winter-gift-rate {
+.winter-left, .winter-rankings, .winter-tree { position: relative; }
+.winter-room .winter-gift-limit, .winter-gift-rate {
   position: absolute;
   top: 0;
-  right: calc(100% + clamp(6px, .75vw, 14px));
   z-index: 1;
   display: inline-flex;
   align-items: center;
@@ -806,8 +805,26 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   font-size: clamp(11px, .87vw, 14px);
   white-space: nowrap;
 }
-.winter-gift-rate img { width: 1.4em; height: 1.4em; object-fit: contain; }
-.winter-tree > .winter-gift-rate { position: static; align-self: flex-end; }
+.winter-gift-rate { right: calc(100% + clamp(6px, .75vw, 14px)); }
+.winter-left > .winter-gift-limit { left: calc(100% + clamp(6px, .75vw, 14px)); }
+.winter-gift-badges {
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  align-self:stretch;
+  gap:2px;
+}
+.winter-gift-badges > .winter-gift-limit, .winter-gift-badges > .winter-gift-rate { position:static; }
+.winter-gift-badges > .winter-gift-rate { margin-inline-start:auto; }
+@media (max-width:575px) {
+  .winter-gift-badges > .winter-gift-limit, .winter-gift-badges > .winter-gift-rate {
+    font-size:10px;
+    padding:3px;
+  }
+}
+.winter-gift-limit strong { font-variant-numeric: tabular-nums; }
+.winter-gift-limit img, .winter-gift-rate img { width: 1.4em; height: 1.4em; object-fit: contain; }
 .winter-tree-actions {
   display:flex;
   align-items:stretch;
@@ -837,7 +854,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 .winter-ranking-body > small {color:#624e36}
 .winter-ranking-body .standings-table {box-sizing:border-box;scrollbar-gutter:auto}
 .winter-ranking-body .standings-table > .leaderboard-row {height:var(--rank-row);min-height:0;padding-block:0}
-.winter-ranking-body .leaderboard-row .clan-rank {height:min(22px,var(--rank-row));min-width:0;box-sizing:border-box}
+.winter-ranking-body .leaderboard-row .clan-rank {height:min(22px,var(--rank-row));min-width:0;box-sizing:border-box;white-space:nowrap}
 @media (max-width:575px) {
   .winter-rankings .winter-ranking-body {padding:4px}
   .event-standings .winter-ranking-body .leaderboard-row {grid-template-columns:17px minmax(0,1fr) max-content;gap:2px;padding-inline:2px}
@@ -931,8 +948,7 @@ dialog.winter-unwrapping[open] {
 .winter-gift-stage {grid-area:2/1; width:clamp(94px,18vmin,180px); aspect-ratio:1; position:absolute; z-index:2; pointer-events:none}
 .winter-gift-stage[hidden] {display:none}
 .winter-box-base,.winter-box-lid {position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
-.winter-box-base {clip-path:inset(48% 0 0)}
-.winter-box-lid {clip-path:inset(0 0 52%); transform-origin:30% 46%}
+.winter-box-lid {transform-origin:49% 53%}
 .winter-gift-stage[data-opened] :is(.winter-box-base,.winter-box-lid) {opacity:0}
 .winter-gift-glow {position:absolute; inset:-70%; opacity:0; background:radial-gradient(ellipse,#ffe79ec9, #ffc4584a 30%,transparent 66%)}
 .winter-reward-line {

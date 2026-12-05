@@ -26,10 +26,10 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-tree-gift-rate"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-pastel-limit"),
       load("script","ui/events/winter-bustle/decor.js?v=20261205-boss-controls")];
-    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-workshop-costs"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261205-tree-gift-rate"));
+    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-pastel-limit"),
+      load("script","ui/events/winter-bustle/workshop.js?v=20261205-pastel-limit"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
@@ -227,7 +227,7 @@
       !!document.getElementById("donationDialog")?.open;
   }
   async function preparePresent() {
-    await load("script","ui/events/winter-bustle/present-opening.js?v=20261205-reward-line");
+    await load("script","ui/events/winter-bustle/present-opening.js?v=20261205-pastel");
     return window.KillexWinterPresent;
   }
   window.JokerTransition = {enter,prepareWinter,preparePresent,enterWinter:()=>enter(null,true),show,frameReady,

@@ -498,3 +498,60 @@ test("tree present credits its exact draw once, restores receipts, scopes tokens
     assert.throws(()=>winter.mutate(restarted,f.token,{...request,requestId:randomUUID()},next,at+HOUR),/закончился/);
   }
 });
+
+test("the 500th full tree present and the following cakes retain their own receipts across writes and runs", t => {
+  const file = path.join(temporary(t, "winter-present-limit"), "profiles.json");
+  const f = fixture(file);
+  const old = f.input("openPresent");
+  const oldPrize = {items:{hook:100}, coins:100, crystals:10, bucks:1, greatness:3, tickets:1, snowTokens:3, winterGifts:1};
+  f.store.transact(f.token, randomUUID(), "pre-limit save", p => {
+    Object.assign(winter.enter(p, f.run), {stage:2, presentsEarned:503, presents:5});
+    p.account = {...require("../../src/server/accounts/account-benefits").fresh(), vipUntil:at+HOUR, premiumUntil:at+HOUR};
+    p.receipts[old.requestId] = JSON.stringify(["winter-bustle","openPresent",f.run.id,oldPrize]);
+  });
+  const state = () => winter.view(f.p(), f.run);
+  assert.equal(rules.fullPresentLimit, 500);
+  assert.equal(state().fullPresentsOpened, 498);
+  const full = [];
+  for (const opened of [499,500]) {
+    const input = f.input("openPresent");
+    const result = f.apply(input);
+    assert.equal(state().fullPresentsOpened, opened);
+    assert.equal(result.presentPrize.coins, 200);
+    assert.equal(result.presentPrize.greatness, 6);
+    assert.equal(result.presentPrize.winterGifts, 1);
+    full.push([input, result.presentPrize]);
+  }
+  const input = f.input("openPresent"), before = structuredClone(f.p()), save = f.store.save;
+  f.store.save = () => { throw Error("failed write"); };
+  assert.throws(() => f.apply(input), /failed write/);
+  f.store.save = save;
+  assert.deepEqual(f.p(), before);
+  const cake = {items:{cake:10}};
+  const result = f.apply(input);
+  assert.deepEqual(result.presentPrize, cake);
+  const after = f.p();
+  assert.equal(state().fullPresentsOpened, 500);
+  assert.equal(state().presents, 2);
+  assert.deepEqual(after.inventory, {...before.inventory, cake:(before.inventory.cake || 0)+10});
+  for (const field of ["wallet","greatness","roulette","blackFriday","transactions"]) assert.deepEqual(after[field], before[field], field);
+  const oldRun = before.winterBustle.runs[f.run.id], changedRun = after.winterBustle.runs[f.run.id];
+  assert.deepEqual(changedRun, {...oldRun, presents:oldRun.presents-1});
+  assert.deepEqual(f.apply(f.input("openPresent")).presentPrize, cake);
+  const reopened = new ProfileStore({filePath:file,now:()=>at});
+  const saved = structuredClone(reopened.find(f.token));
+  const next = {...f.run,id:"next-run"};
+  for (const [req, prize] of [[old,oldPrize],...full,[input,cake]]) {
+    const replay = winter.mutate(reopened, f.token, req, next, at);
+    assert.equal(replay.replay, true);
+    assert.deepEqual(replay.presentPrize, prize);
+  }
+  assert.deepEqual(reopened.find(f.token), saved);
+  assert.equal(winter.view(saved, null).fullPresentsOpened, 0);
+  assert.equal(winter.view(saved, next).fullPresentsOpened, 0);
+  reopened.transact(f.token, randomUUID(), "next launch", p => {
+    Object.assign(winter.enter(p, next), {stage:2,presentsEarned:1,presents:1});
+  });
+  assert.equal(winter.mutate(reopened,f.token,{...f.input("openPresent"),runId:next.id},next,at).presentPrize.coins,200);
+  assert.equal(winter.view(reopened.find(f.token), next).fullPresentsOpened, 1);
+});

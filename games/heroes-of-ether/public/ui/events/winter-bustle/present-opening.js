@@ -59,7 +59,8 @@
     overlay.innerHTML = '<h2 id="winterPresentRewards">Твои награды</h2><div class="winter-gift-stage" aria-hidden="true"><div class="winter-gift-glow"></div><img class="winter-box-base" alt=""><img class="winter-box-lid" alt=""></div><ul class="winter-reward-line" aria-label="Награды подарка" tabindex="0"></ul><button class="winter-collect" type="button" disabled>Получить</button>';
     const list = overlay.querySelector("ul"), claim = overlay.querySelector("button");
     const stage = overlay.querySelector(".winter-gift-stage"), base=stage.querySelector(".winter-box-base"), lid=stage.querySelector(".winter-box-lid");
-    base.src = lid.src = rules.asset("tree-present");
+    base.src = rules.asset("tree-present-base");
+    lid.src = rules.asset("tree-present-lid");
     const tiles = contents(prize,inventory,rules).map(({name,src,count})=>{
       const tile = document.createElement("li"), icon = new Image(), value=document.createElement("strong");
       tile.title = name; icon.src = src; icon.alt = name; icon.draggable=false;
@@ -106,7 +107,12 @@
       if (finished) return;
       const origin=base.getBoundingClientRect();
       const x0=origin.left+origin.width*.5,y0=origin.top+origin.height*.43;
-      void play(lid,[{opacity:1,transform:"none"},{transform:"translate(-23%,-43%) rotate(-12deg)",offset:.53},{opacity:0,transform:"translate(-86%,-15%) rotate(-36deg)"}],{duration:470});
+      void play(lid,[
+        {opacity:1,transform:"none"},
+        {opacity:1,transform:"translateY(2%) rotate(2deg)",offset:.12},
+        {opacity:1,transform:"translate(-9%,-38%) rotate(-13deg)",offset:.55},
+        {opacity:0,transform:"translate(-29%,-51%) rotate(-25deg)"}
+      ],{duration:590});
       void play(stage.querySelector(".winter-gift-glow"),[{opacity:0},{opacity:1,offset:.46},{opacity:0}],{duration:680});
       void play(base,[{opacity:1},{opacity:1,offset:.49},{opacity:0}],{duration:530});
       stage.dataset.opened="true";

@@ -6,6 +6,7 @@
   "use strict";
   const asset = name => "assets/events/winter-bustle/" + name + ".webp" +
     (name === "winter-chest" ? "?art=20261204-winter-chest" :
+      name === "tree-present" ? "?art=20261205-pastel" :
       name === "snow-token" ? "?art=20261205-snow-token" :
       ["mitten","snowball"].includes(name) ? "?art=20261203-rims" : "");
   const recipes = [
@@ -31,5 +32,5 @@
       unlockHint:"Укрась ёлку до пятой стадии в «Новогодней суете», чтобы дарить ледяную ёлочку."},
     accessories: ["snow_pattern","polar_hat"],
   };
-  return {asset,recipes,stages,finale,stageAchievementGreatness:250,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
+  return {asset,recipes,stages,finale,fullPresentLimit:500,stageAchievementGreatness:250,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
 });

@@ -81,6 +81,14 @@ async function visit(browser, url, token, width, height) {
       await panel.getByText("Итоги в 00:00 МСК",{exact:true}).waitFor();
       const rows = panel.locator("li.leaderboard-row");
       assert.equal(await rows.count(),10);
+      const tenth = rows.nth(9).locator(".clan-rank");
+      assert.equal(await tenth.innerText(),"10");
+      assert(await tenth.evaluate(cell => {
+        const digits = document.createRange();
+        digits.selectNodeContents(cell);
+        const box = digits.getBoundingClientRect();
+        return digits.getClientRects().length === 1 && box.right <= cell.nextElementSibling.getBoundingClientRect().left;
+      }), "Both digits of tenth place must stay on the same line and clear the avatar");
       assert(await rows.nth(9).evaluate(row => {
         const last = row.getBoundingClientRect(), box = row.parentElement.getBoundingClientRect();
         return last.bottom <= box.bottom + 1 && row.parentElement.scrollTop === 0;
@@ -111,11 +119,26 @@ async function visit(browser, url, token, width, height) {
       assert(await card.getByRole("button",{name:"Следующая страница — " + title}).isDisabled());
     }
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
+    const limit = frame.locator(".winter-gift-limit");
+    assert.equal(await limit.innerText(), (width >= 500 ? "0" : "1") + "/500");
+    const help = frame.locator("#boosterTooltip:popover-open p").filter({hasText:"только 10 бустеров «Торт»"});
+    if (width >= 500) {
+      await limit.hover();
+      await help.waitFor();
+      await page.mouse.move(1,1);
+      await limit.focus();
+    } else await limit.tap();
+    await help.waitFor();
+    assert.match(await help.innerText(), /Первые 500 открытых подарков/);
+    await page.keyboard.press("Escape");
     const rate=frame.locator(".winter-gift-rate");
     assert.equal(await rate.textContent(),"10 игрушек → 2");
     const [badge,treeColumn,rightPanel]=await Promise.all([rate,frame.locator(".winter-tree"),ranks].map(loc=>loc.boundingBox()));
     assert(badge.x+badge.width<=rightPanel.x && badge.x>=treeColumn.x-1);
     assert(Math.abs(badge.y-(width >= 500 ? rightPanel.y : treeColumn.y))<=2);
+    const counter = await limit.boundingBox();
+    assert(counter.x >= 0 && counter.x + counter.width <= badge.x + 1,
+      "The counter and the crafting rate occupy separate sides of the tree");
     await frame.locator(".winter-present-button").click();
     const giftBody=frame.locator("#winterPresentDialog .winter-sheet-body");
     assert.equal(await giftBody.locator("p").count(),0);
@@ -155,6 +178,56 @@ async function visit(browser, url, token, width, height) {
   } finally { await context.close(); }
 }
 
+async function checkLimit(browser, url, token) {
+  const page = await browser.newPage({ viewport: {width: 1440, height: 900}, reducedMotion: "reduce" });
+  try {
+    await prepareContext(page.context());
+    await page.context().addCookies([{name:"sferorumiya_session", value:token, url}]);
+    for (const [id,label] of [["releaseNotesDialog","Закрыть новости"],["achievementNotice","Отлично"]]) {
+      const dialog = page.locator("#" + id + "[open]");
+      await page.addLocatorHandler(dialog, () => dialog.getByRole("button",{name:label,exact:true}).click());
+    }
+    await page.goto(url);
+    await page.locator("#winterShortcut").click();
+    const frame = page.frameLocator(".joker-event-layer iframe");
+    const limit = frame.locator(".winter-gift-limit");
+    await limit.getByText("499/500").waitFor();
+    const screenshot = async name => {
+      if (process.env.KILLEX_TEST_ARTIFACTS)
+        await page.screenshot({path:require("node:path").join(process.env.KILLEX_TEST_ARTIFACTS, name + ".png")});
+    };
+    await screenshot("winter-present-limit");
+    for (const opening of [500,501]) {
+      await frame.locator(".winter-present-button").click();
+      const contents = frame.locator("#winterPresentDialog .winter-sheet-body");
+      assert.equal(await contents.locator("p").count(),0);
+      await contents.getByRole("button",{name:"Открыть подарок"}).click();
+      const reveal = frame.locator('.winter-unwrapping[data-ready="true"]');
+      await reveal.waitFor();
+      const rows = reveal.locator("li");
+      if (opening === 500) {
+        assert(await rows.count() > 1);
+        assert(await reveal.getByAltText("Монеты",{exact:true}).isVisible());
+      } else {
+        assert.equal(await rows.count(),1);
+        assert.equal(await rows.locator("img").getAttribute("alt"),"Торт");
+        assert.equal(await rows.locator("strong").innerText(),"×10");
+        await rows.locator("img").evaluate(img => img.decode());
+        await screenshot("winter-present-cake");
+      }
+      await reveal.getByRole("button",{name:"Получить"}).click();
+      await limit.getByText("500/500").waitFor();
+    }
+    for (const width of [320,390]) {
+      await page.setViewportSize({width,height:844});
+      await frame.locator(".winter-gift-badges > .winter-gift-limit").waitFor();
+      const [left,right] = await Promise.all([limit,frame.locator(".winter-gift-rate")].map(node=>node.boundingBox()));
+      assert(left.x + left.width <= right.x + 1 || left.y + left.height <= right.y, "500/500 overlaps the gift rate at " + width + "px");
+    }
+    await screenshot("winter-present-limit-mobile");
+  } finally { await page.context().close(); }
+}
+
 (async () => {
   const at = Math.floor(Date.now() / 60000) * 60000;
   const app = createGameServer({ wallNow: () => at, testBots: { enabled: false } });
@@ -182,6 +255,12 @@ async function visit(browser, url, token, width, height) {
     browser = await chromium.launch({ channel: "chrome" });
     for (const [width, height] of [[1440, 900], [390, 844]])
       await visit(browser, "http://127.0.0.1:" + app.httpServer.address().port, token, width, height);
+    const session = app.profiles.open();
+    const tree = workshop.enter(prepareProfile(app.profiles, session), run);
+    tree.stage = 2;
+    tree.presents = 2;
+    tree.presentsEarned = 501;
+    await checkLimit(browser, "http://127.0.0.1:" + app.httpServer.address().port, session.token);
     console.log("PASS winter rankings in both lobbies, MSK day, page, prizes and own score on desktop and mobile");
   } finally {
     await browser?.close();
