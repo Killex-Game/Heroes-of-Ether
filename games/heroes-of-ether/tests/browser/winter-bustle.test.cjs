@@ -55,6 +55,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const finalUpgrade = width < 500;
     const tree = workshop.enter(hero, run);
     tree.stage = finalUpgrade ? 4 : 1;
+    tree.snowTokens = 50;
     // The mobile player has already opened all fifty presents.
     tree.presentsEarned = finalUpgrade ? 50 : 1;
     tree.presents = finalUpgrade ? 0 : 1;
@@ -480,15 +481,55 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.match(await resourceCopy(frame.locator("#winterCost")),/500 монет/);
     assert(await craft.isDisabled());
     await frame.locator('[data-toy="cane"]').click();
-    const currency=frame.getByRole("group",{name:"Валюта для леденца"});
-    assert(await currency.getByRole("radio",{name:"50 снежных жетонов"}).isChecked());
-    assert(await craft.isDisabled());
-    await currency.getByRole("radio",{name:"50 кристаллов"}).check();
-    await craft.click();
-    await frame.locator('[data-toy="cane"] small').filter({hasText:"×" + ((required.cane || 0) + 1)}).waitFor();
+    const caneActions = frame.getByRole("group", {name:"Создать леденец"});
+    const payTokens = caneActions.getByRole("button", {name:"Создать за 50 снежных жетонов"});
+    const payCrystals = caneActions.getByRole("button", {name:"Создать за 50 кристаллов"});
+    assert(await craft.isHidden());
+    assert(await payTokens.isEnabled() && await payCrystals.isEnabled());
+    await payTokens.locator('img[data-resource="snowTokens"]').evaluate(img => img.decode());
+    await payCrystals.locator('img[data-resource="crystals"]').evaluate(img => img.decode());
+    const [leftPay,rightPay] = await Promise.all([payTokens.boundingBox(),payCrystals.boundingBox()]);
+    assert(leftPay.x + leftPay.width <= rightPay.x && Math.abs(leftPay.y - rightPay.y) < 1);
+    await payTokens.focus();
+    await frame.getByRole("tooltip").locator('img[data-resource="snowTokens"]').first().waitFor();
+    await page.keyboard.press("Escape");
+    if (process.env.KILLEX_TEST_ARTIFACTS) {
+      const workshopPanel = frame.locator(compact ? "#winterCraftSheet" : ".winter-craft");
+      await workshopPanel.screenshot({path:path.join(process.env.KILLEX_TEST_ARTIFACTS,"winter-cane-" + width + ".png")});
+    }
+
+    const payments = [];
+    let releasePurchase;
+    const pendingPurchase = new Promise(resolve => { releasePurchase = resolve; });
+    const holdCane = async route => {
+      const req = route.request();
+      const body = req.method() === "POST" && req.postDataJSON();
+      if (body && body.action === "craft" && body.toy === "cane") {
+        payments.push(body.currency);
+        if (payments.length === 1) await pendingPurchase;
+      }
+      await route.continue();
+    };
+    await page.route("**/api/winter-bustle", holdCane);
+    try {
+      await payTokens.press("Enter");
+      assert(await payTokens.isDisabled() && await payCrystals.isDisabled());
+      await payCrystals.press("Space");
+    } finally { releasePurchase(); }
+    const canes = frame.locator('[data-toy="cane"] small');
+    await canes.filter({hasText:"×" + ((required.cane || 0) + 1)}).waitFor();
+    assert.equal(app.profiles.find(session.token).wallet.crystals,150);
+    assert(await payTokens.isDisabled() && await payCrystals.isEnabled());
+    await payTokens.press("Enter");
+    if (compact) await payCrystals.tap(); else await payCrystals.click();
+    await canes.filter({hasText:"×" + ((required.cane || 0) + 2)}).waitFor();
+    await page.unroute("**/api/winter-bustle", holdCane);
+    assert.deepEqual(payments, ["snowTokens","crystals"]);
     assert.equal(app.profiles.find(session.token).wallet.crystals,100);
+    assert.equal(workshop.view(app.profiles.find(session.token), run).snowTokens,0);
     for (const id of ["ball", "star"]) {
       await frame.locator('[data-toy="' + id + '"]').click();
+      assert(await caneActions.isHidden() && await craft.isVisible());
       if (id === "star") assert.match(await resourceCopy(frame.locator("#winterHint")), /^Доступно [\d\s]+ величия\.$/);
       await craft.click();
       await frame.locator('[data-toy="' + id + '"] small')
@@ -497,7 +538,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       else {
         const player = app.profiles.find(session.token),
           view = workshop.view(player, run);
-        assert.equal(view.toys.star, finalUpgrade ? 11 : 1);
+        assert.equal(view.toys.star, (required.star || 0) + 1);
         assert(view.greatness >= view.greatnessFloor);
         assert.equal(await craft.isDisabled(), view.greatness - 5 < view.greatnessFloor);
       }

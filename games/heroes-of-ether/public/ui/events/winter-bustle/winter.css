@@ -244,6 +244,7 @@ body[data-winter="true"] #lobby h1 {
 .winter-room button:disabled,
 .winter-room #winterMitten[aria-disabled="true"],
 .winter-sheet #winterMitten[aria-disabled="true"],
+.winter-payment button[aria-disabled="true"],
 #winterPresentDialog button[aria-disabled="true"],
 .winter-sheet button:disabled {
   opacity: 0.55;
@@ -284,16 +285,11 @@ body[data-winter="true"] #lobby h1 {
   font-weight: 700;
 }
 .winter-payment {
-  display:inline-flex; gap:4px; padding:0; margin:0 0 0 .4em; border:0; vertical-align:middle;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
 }
-.winter-payment[hidden] {display:none;}
-.winter-payment label {
-  position:relative; display:inline-flex; align-items:center; gap:3px; cursor:pointer;
-  padding:.25em .45em; border:1px solid #aa915a; border-radius:6px; background:#fff6e2; color:#284b3b;
-}
-.winter-payment label:has(:checked) {background:#e8efdd;box-shadow:inset 0 0 0 1px #537458;}
-.winter-payment label:focus-within {outline:2px solid #8f6738;outline-offset:1px;}
-.winter-payment input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:inherit;}
+.winter-payment[hidden], #winterCraft[hidden] {display: none;}
 #winterHint {
   margin: 0 0 12px;
   color: #645744;
@@ -308,6 +304,11 @@ body[data-winter="true"] #play {
   border: 1px solid #aa915a;
   box-shadow: 0 2px 0 #254437;
   padding: 0.66em 1.1em;
+}
+.winter-payment button.winter-primary {
+  min-width: 0;
+  padding-inline: 3px;
+  white-space: nowrap;
 }
 #winterCraft {
   width: 100%;
@@ -613,6 +614,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   #winterCost,
   #winterHint,
   #winterCraft,
+  .winter-payment button,
   #winterUpgrade {
     font-size: 12px;
   }

@@ -381,25 +381,26 @@
       selected = rules.recipes[0],
       displayed = 0,
       pending = false;
-    const paymentChoices = node("fieldset", "winter-payment");
-    paymentChoices.setAttribute("aria-label", "Валюта для леденца");
     const cane = rules.recipes.find(recipe => recipe.id === "cane");
-    let caneCurrency = cane.cost;
+    const paymentActions = node("div", "winter-payment");
+    paymentActions.setAttribute("role", "group");
+    paymentActions.setAttribute("aria-label", "Создать леденец");
+    const caneButtons = new Map();
     for (const currency of cane.currencies) {
-      const label = node("label");
-      const radio = node("input");
-      radio.type = "radio";
-      radio.name = "winter-cane-currency";
-      radio.value = currency;
-      radio.checked = currency === caneCurrency;
-      radio.setAttribute("aria-label", price(cane, currency));
-      radio.onchange = () => { caneCurrency = currency; updateWorkshop(); };
-      label.append(radio);
-      window.KillexResourceText.append(label, price(cane, currency));
-      paymentChoices.append(label);
+      const cost = price(cane, currency);
+      const buy = button("", () => {
+        if (buy.getAttribute("aria-disabled") !== "true" && selected === cane) return craft([], currency);
+      }, "winter-primary");
+      const caption = "Создать за " + cost;
+      window.KillexResourceText.append(buy, caption);
+      buy.setAttribute("aria-label", caption);
+      buy.dataset.tooltipScrollable = "true";
+      buy.dataset.boosterHintName = cane.name;
+      buy.dataset.boosterHint = ["Стоимость: " + cost + ".", sources[currency]].filter(Boolean).join(" ");
+      paymentActions.append(buy);
+      caneButtons.set(currency, buy);
     }
-    const costLabel = node("span");
-    $("winterCost").append(costLabel,paymentChoices);
+    $("winterCraft").after(paymentActions);
     const recipeButtons = new Map();
     const recipeGrid = craftBody.querySelector(".winter-recipes");
     for (const recipe of rules.recipes) {
@@ -439,23 +440,27 @@
           setText(b.lastChild, "×" + number(qty));
         }
       }
-      const hasChoice = !!selected.currencies;
-      const payment = hasChoice ? caneCurrency : selected.cost;
-      setResourceLabel(costLabel,hasChoice ? selected.name : selected.name + " - " + price(selected));
-      paymentChoices.hidden = !hasChoice;
-      paymentChoices.disabled = pending;
+      const craftingCane = selected === cane;
+      setResourceLabel($("winterCost"), craftingCane ? selected.name : selected.name + " - " + price(selected));
+      paymentActions.hidden = !craftingCane;
       const balance =
         selected.cost === "boosters"
           ? (state.inventory || []).reduce((n, r) => n + (r.count - r.count % r.step) * (r.potion ? 10 : 1), 0)
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
-            : state[payment] || 0;
+            : state[selected.cost] || 0;
       setResourceLabel($("winterHint"), selected.cost === "greatness"
-        ? "Доступно " + number(balance) + " величия." : payment === "crystals"
-          ? "Доступно " + number(balance) + " кристаллов." : sources[payment]);
+        ? "Доступно " + number(balance) + " величия." : sources[selected.cost]);
       const craft = $("winterCraft");
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
+      craft.hidden = craftingCane;
       const locked = !state.active || pending;
+      if (craftingCane) {
+        for (const [currency, buy] of caneButtons) {
+          const unavailable = String(locked || (state[currency] || 0) < cane.amount);
+          if (buy.getAttribute("aria-disabled") !== unavailable) buy.setAttribute("aria-disabled", unavailable);
+        }
+      }
       buyChest.hidden = !state.active;
       buyChest.disabled = locked;
       exchangeToys.hidden = !state.active || stage !== rules.stages.length;
@@ -630,9 +635,9 @@
       body.replaceChildren(art,balance,open);
       presentSheet.root.showModal();
     }
-    async function craft(rows = []) {
+    async function craft(rows = [], currency) {
       const args = { toy: selected.id, selection: rows };
-      if (selected.currencies) args.currency = caneCurrency;
+      if (currency) args.currency = currency;
       if (selected.id === "gift") args.quotedAmount = selected.amount;
       const success = await run("craft", args);
       if (success && ingredients.root.open) ingredients.root.close();
