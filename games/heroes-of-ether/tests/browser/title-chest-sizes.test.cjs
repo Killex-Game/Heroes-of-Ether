@@ -10,7 +10,7 @@ const { sessionCookie } = require("../../public/shared/platform-contract");
 
 async function paintedSize(card) {
   const img = card.locator(".title-chest-illustration img");
-  await img.evaluate(element => element.scrollIntoView({block: "center", behavior: "instant"}));
+  await card.evaluate(element => element.scrollIntoView({block: "center", behavior: "instant"}));
   await img.page().waitForFunction(element => element.complete && element.naturalWidth > 0, await img.elementHandle());
   return img.evaluate(async element => {
     // Decode the selected file without srcset density correction for its native pixel count.
@@ -67,7 +67,7 @@ async function main() {
         await context.addCookies([{name: sessionCookie, value: auth.token, url}]);
         const page = await context.newPage(), errors = [];
         page.on("pageerror", err => errors.push(err.message));
-        await page.goto(url);
+        await page.goto(url, {waitUntil: "domcontentloaded", timeout: 60000});
         await page.waitForFunction(() => !document.getElementById("playButton").disabled);
         await page.locator("#shopSection").waitFor({state:"visible"});
         await page.evaluate(() => document.dispatchEvent(new CustomEvent("killex:open-chests", {detail: {category: "treasury"}})));
