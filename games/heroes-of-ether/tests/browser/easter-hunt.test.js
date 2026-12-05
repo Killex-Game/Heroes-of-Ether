@@ -174,7 +174,8 @@ fs.mkdirSync(out, { recursive: true });
         const seen = new Set();
         for (let turn = 0; turn < 4; turn++) {
           const geometry = await page.evaluate(() => {
-            const map = document.querySelector(".events-map").getBoundingClientRect(),
+            const board = document.querySelector(".events-map"),
+              map = board.getBoundingClientRect(),
               cards = [...document.querySelectorAll(".event-card")].filter((n) => !n.hidden),
               rects = cards.map((n) => n.getBoundingClientRect()),
               center = rects[0];
@@ -192,9 +193,15 @@ fs.mkdirSync(out, { recursive: true });
                 r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1,
             );
             const clipped = cards
-              .filter(
-                (n) => n.scrollHeight > n.clientHeight + 1 || n.scrollWidth > n.clientWidth + 1,
-              )
+              .filter((card) => {
+                const frame = card.getBoundingClientRect();
+                return [...card.children].some(child => {
+                  const box = child.getBoundingClientRect();
+                  return box.width && box.height && (box.left < frame.left - 1 || box.right > frame.right + 1 ||
+                    box.top < frame.top - 1 || box.bottom > frame.bottom + 1 ||
+                    child.scrollHeight > child.clientHeight + 1 || child.scrollWidth > child.clientWidth + 1);
+                });
+              })
               .map((n) => n.dataset.eventIndex);
             const line = document.querySelector(".events-activity-flow");
             let lineOK = true;
@@ -224,9 +231,11 @@ fs.mkdirSync(out, { recursive: true });
               outside,
               clipped,
               lineOK,
-              centered:
-                Math.abs(center.left + center.width / 2 - map.left - map.width / 2) < 1 &&
-                Math.abs(center.top + center.height / 2 - map.top - map.height / 2) < 1,
+              centered: board.dataset.layout === "ring"
+                ? Math.abs(center.left + center.width / 2 - map.left - map.width / 2) < 1 &&
+                  Math.abs(center.top + center.height / 2 - map.top - map.height / 2) < 1
+                : Math.abs(center.right - map.right) < 1 && Math.abs(center.top - map.top) < 1 &&
+                  Math.abs(document.querySelector('[data-event-index="4"]').getBoundingClientRect().left - map.left) < 1,
             };
           });
           assert.equal(geometry.overlap, false, JSON.stringify({ width, height, geometry }));
