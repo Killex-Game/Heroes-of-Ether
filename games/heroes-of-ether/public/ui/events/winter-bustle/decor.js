@@ -151,18 +151,15 @@
   }
   // Fraction through the short axis at the center of the needles. Fruit and ribbons hang off-axis.
   const needleAxis = {baubles:.45, berries:.52, bottom:.57, cane:.44, gift:.48, left:.41, right:.41, top:.58};
-  function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow) {
+  function draw(host, canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow, rim, scale, pixelRatio) {
     if (w <= 4 || h <= 4) return;
     // Bound the backing store of large top-layer windows on high-density screens.
     const area = (w + gutter + rightGutter) * (h + 2 * gutter);
-    const density = Math.min(2, devicePixelRatio || 1, Math.sqrt(2400000 / area)),
-      scale = Math.min(1, Math.max(0.46, innerWidth / 1680));
+    const density = Math.min(2, pixelRatio, Math.sqrt(2400000 / area));
     canvas.width = Math.round((w + gutter + rightGutter) * density);
     canvas.height = Math.round((h + 2 * gutter) * density);
     const ctx = canvas.getContext("2d");
     ctx.scale(density, density);
-    const lobby = host.id === "lobby";
-    const rim = rimGeometry(getComputedStyle(host, lobby ? "::before" : null), w, h, lobby);
     const {width, height, perimeter, radii} = rim;
     ctx.translate(rim.left + gutter, rim.top + gutter);
     ctx.beginPath();
@@ -259,15 +256,18 @@
     scheduled = 0;
     if (!active) return;
     const visible = new Set();
+    const paints = [], updates = [];
+    const scale = Math.min(1, Math.max(0.46, innerWidth / 1680)), pixelRatio = devicePixelRatio || 1;
+    // Measure the whole screen before attaching, positioning or resizing any canvas.
     for (const [host, {sprigs, assets, withSnow = true}] of frameHosts()) {
-      if (visible.has(host) || !host.isConnected || !host.getClientRects().length || host.closest("[hidden]")) continue;
+      if (visible.has(host) || !host.isConnected || host.closest("[hidden]") || !host.getClientRects().length) continue;
       if (document.body.dataset.screen === "arena" && !host.closest(windowSelector)) continue;
       visible.add(host);
       let current = canvases.get(host);
       const outside = host.id !== "lobby" && !host.closest("dialog") && host.offsetParent;
       const modal = host instanceof HTMLDialogElement;
       const parent = outside || host;
-      const gutter = outside || modal ? Math.ceil(38 * Math.min(1, Math.max(0.46, innerWidth / 1680))) : 0;
+      const gutter = outside || modal ? Math.ceil(38 * scale) : 0;
       if (!current) {
         const canvas = document.createElement("canvas");
         canvas.className = "winter-edges";
@@ -276,16 +276,9 @@
         canvases.set(host, current);
         resize.observe(host);
       }
-      if (current.canvas.parentElement !== parent) {
-        if (!outside && getComputedStyle(host).position === "static") {
-          current.position = host.style.position;
-          current.adjustedPosition = true;
-          host.style.position = "relative";
-        }
-        current.canvas.removeAttribute("style");
-        parent.append(current.canvas);
-        current.key = "";
-      }
+      const attach = current.canvas.parentElement !== parent;
+      const positionHost = attach && !outside && getComputedStyle(host).position === "static";
+      let bounds;
       let w = host.clientWidth, h = host.clientHeight, rightGutter = gutter;
       let modalSpace;
       if (modal) {
@@ -298,10 +291,10 @@
           left: Math.max(0, rect.left / zoom), right: Math.max(0, (innerWidth - rect.right) / zoom),
           top: Math.max(0, rect.top / zoom), bottom: Math.max(0, (innerHeight - rect.bottom) / zoom),
         };
-        Object.assign(current.canvas.style, {
+        bounds = {
           left: rect.left / zoom - gutter + "px", top: rect.top / zoom - gutter + "px",
           width: w + 2 * gutter + "px", height: h + 2 * gutter + "px",
-        });
+        };
       } else if (outside) {
         const target = host.getBoundingClientRect(), container = parent.getBoundingClientRect();
         const scaleX = container.width / parent.offsetWidth || 1, scaleY = container.height / parent.offsetHeight || 1;
@@ -311,8 +304,8 @@
         h = Math.round(target.height / scaleY);
         rightGutter = Math.max(0, Math.min(gutter,
           Math.floor((document.documentElement.clientWidth - target.right) / scaleX)));
-        Object.assign(current.canvas.style, { left: left - gutter + "px", top: top - gutter + "px",
-          width: w + gutter + rightGutter + "px", height: h + 2 * gutter + "px" });
+        bounds = { left: left - gutter + "px", top: top - gutter + "px",
+          width: w + gutter + rightGutter + "px", height: h + 2 * gutter + "px" };
       }
       const key = [
         w, h, gutter, rightGutter,
@@ -321,10 +314,33 @@
         devicePixelRatio,
         withSnow, requestArt(assets),
       ].join("/");
-      if (key === current.key) continue;
-      current.key = key;
-      draw(host, current.canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow);
+      const placement = bounds ? bounds.left + "/" + bounds.top + "/" + bounds.width + "/" + bounds.height : "";
+      const paint = attach || key !== current.key;
+      if (!paint && placement === current.placement) continue;
+      const lobby = host.id === "lobby";
+      const rim = paint && rimGeometry(getComputedStyle(host, lobby ? "::before" : null), w, h, lobby);
+      if (paint) paints.push(() => {
+        draw(host, current.canvas, sprigs, w, h, gutter, rightGutter, modalSpace, withSnow, rim, scale, pixelRatio);
+        current.key = key;
+      });
+      updates.push(() => {
+        if (attach) {
+          if (positionHost) {
+            current.position = host.style.position;
+            current.adjustedPosition = true;
+            host.style.position = "relative";
+            // A newly positioned ancestor may become another panel's offset parent.
+            schedule();
+          }
+          current.canvas.removeAttribute("style");
+          parent.append(current.canvas);
+        }
+        if (bounds && (attach || placement !== current.placement)) Object.assign(current.canvas.style, bounds);
+        current.placement = placement;
+      });
     }
+    for (const paint of paints) paint();
+    for (const update of updates) update();
     for (const [host, state] of canvases) if (!visible.has(host)) remove(host, state);
   }
   function remove(host, state) {

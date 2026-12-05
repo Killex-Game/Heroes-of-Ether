@@ -91,7 +91,7 @@ const reports = [];
       await page.waitForFunction(
         () =>
           window.__audio.length ===
-            Object.values(KillexAudio.TRACKS).reduce((n, t) => n + t.voices, 0) &&
+            Object.entries(KillexAudio.TRACKS).reduce((n, [id, t]) => n + (id === "roulette" ? 0 : t.voices), 0) &&
           window.__audio.every((a) => a.readyState >= 2),
       );
       const me = [...app.arena.players.values()][0];

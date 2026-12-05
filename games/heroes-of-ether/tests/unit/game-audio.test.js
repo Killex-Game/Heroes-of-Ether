@@ -376,6 +376,11 @@ test('Fast roulette accelerates existing audio voices and stopTrack cancels late
   const voices=[];let resolve;
   class Audio {constructor(src){this.src=src;this.paused=true;voices.push(this);}addEventListener(){}pause(){this.paused=true;}play(){this.paused=false;return new Promise(done=>resolve=done);}removeAttribute(){}load(){}}
   const player=new Player({document,Audio,now:()=>1000});player.unlock();player.stop();
+  assert.equal(voices.filter(a=>a.src.includes('roulette')).length,0);
+  player.onGesture({isTrusted:true,target:{closest:()=>true}});
+  player.onGesture({isTrusted:true,target:{closest:()=>true}});
+  assert.equal(voices.filter(a=>a.src.includes('roulette')).length,4);
+  player.stop();
   assert.equal(player.play('roulette',.75,2.8),true);
   const voice=voices.find(a=>!a.paused);assert.equal(voice.playbackRate,2.8);assert.equal(voice.preservesPitch,false);
   player.stopTrack('roulette');resolve();await Promise.resolve();assert.ok(voices.every(a=>a.paused));

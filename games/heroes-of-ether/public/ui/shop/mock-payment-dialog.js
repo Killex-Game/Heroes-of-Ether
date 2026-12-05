@@ -9,6 +9,7 @@
   };
   class MockPaymentDialog {
     constructor() {
+      this.limitByAccount = new Map();
       this.dialog = el("dialog", "clan-dialog mock-payment-dialog");
       this.dialog.id = "mockPaymentDialog";
       this.dialog.setAttribute("aria-labelledby", "mockPaymentTitle");
@@ -90,6 +91,7 @@
       this.pending = false;
       this.complete = false;
       this.opener = document.activeElement;
+      this.limitKey = window.KillexPlatform.storageKey(".") + "mockPaymentLimit." + profile.id;
       this.storageKey = `${window.KillexPlatform.storageKey(".")}mockPayment.${profile.id}.${product.id}`;
       if (this.eventId) this.storageKey += "." + this.eventId;
       if (product.type === "currency")
@@ -122,9 +124,27 @@
       this.cancelButton.hidden = false;
       this.cancelButton.textContent = this.requestId ? "Закрыть" : "Отмена";
       this.confirmButton.textContent = this.requestId ? "Проверить операцию" : "Подтвердить";
+      this.showKnownLimit();
       this.setPending(false);
       window.KillexWindows.open(this.dialog);
       this.confirmButton.focus();
+    }
+    showKnownLimit() {
+      // A receipt with an unknown outcome must still be checked using its original request id.
+      if (this.requestId) return false;
+      let until = this.limitByAccount.get(this.limitKey) || 0;
+      try { until = Math.max(until, Number(localStorage.getItem(this.limitKey)) || 0); } catch (_) {}
+      if (!Number.isSafeInteger(until) || until <= (window.KillexAppearance?.now?.() ?? Date.now())) return false;
+      this.showLimit(until);
+      return true;
+    }
+    showLimit(until, message = "Достигнут суточный лимит тестовых покупок.") {
+      this.complete = true;
+      this.dialog.dataset.state = "limit";
+      this.status.textContent = message + (Number.isSafeInteger(until)
+        ? " Новые покупки доступны " + new Date(until).toLocaleString("ru-RU") + "." : "");
+      this.confirmButton.textContent = "Понятно";
+      this.cancelButton.hidden = true;
     }
     setPending(pending) {
       this.pending = pending;
@@ -149,6 +169,7 @@
         this.status.textContent = "Вернись в лобби своего профиля, чтобы подтвердить покупку.";
         return;
       }
+      if (this.showKnownLimit()) return;
       this.setPending(true);
       this.status.textContent = "";
       // The existing action label stays stable while the button is disabled.
@@ -182,13 +203,16 @@
         });
         const data = await response.json();
         if (!response.ok && data.code === "MOCK_DAILY_LIMIT") {
-          this.complete = true;
-          this.dialog.dataset.state = "limit";
-          this.status.textContent = data.error + (Number.isSafeInteger(data.nextPurchaseAt)
-            ? " Новые покупки доступны " + new Date(data.nextPurchaseAt).toLocaleString("ru-RU") + "." : "");
-          this.confirmButton.textContent = "Понятно";
-          this.cancelButton.hidden = true;
-          try { sessionStorage.removeItem(this.storageKey); } catch (_) {}
+          if (Number.isSafeInteger(data.nextPurchaseAt)) {
+            this.limitByAccount.set(this.limitKey, data.nextPurchaseAt);
+            try { localStorage.setItem(this.limitKey, String(data.nextPurchaseAt)); } catch (_) {}
+          }
+          this.showLimit(data.nextPurchaseAt, data.error);
+          this.requestId = null;
+          try {
+            sessionStorage.removeItem(this.storageKey);
+            sessionStorage.removeItem(this.storageKey + ".destination");
+          } catch (_) {}
           return;
         }
         if (!response.ok) {

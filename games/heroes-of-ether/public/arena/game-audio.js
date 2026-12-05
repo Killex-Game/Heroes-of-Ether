@@ -35,7 +35,9 @@
       this.unlocked = false;
       this.generation = 0;
       this.onGesture = (event) => {
-        if (event.isTrusted) this.unlock();
+        if (!event.isTrusted) return;
+        this.unlock();
+        if (event.target?.closest?.("#rouletteButton, #rouletteDialog")) this.prepareTrack("roulette");
       };
       this.onVisibility = () => {
         if (document.hidden) this.stop();
@@ -47,33 +49,37 @@
     unlock() {
       if (this.unlocked || !this.enabled || !this.volume || !this.Audio) return;
       this.unlocked = true;
-      // Each media element is primed during a user gesture, including Safari's fallback.
-      for (const [id, track] of Object.entries(TRACKS)) {
-        const voices = Array.from({ length: track.voices }, () => {
-          const audio = new this.Audio("/assets/" + track.file);
-          audio.preload = "auto";
-          audio.muted = true;
-          const voice = { audio, serial: 0, busy: false };
-          audio.addEventListener("ended", () => {
-            voice.busy = false;
-          });
-          audio.addEventListener("error", () => {
-            voice.busy = false;
-          });
-          try {
-            Promise.resolve(audio.play())
-              .then(() => {
-                if (voice.serial === 0) {
-                  audio.pause();
-                  audio.currentTime = 0;
-                }
-              })
-              .catch(() => {});
-          } catch (_) {}
-          return voice;
-        });
-        this.voices.set(id, voices);
+      for (const id of Object.keys(TRACKS)) {
+        if (id !== "roulette") this.prepareTrack(id);
       }
+    }
+    prepareTrack(id) {
+      const track = TRACKS[id];
+      if (!track || !this.unlocked || !this.enabled || !this.volume || this.voices.has(id)) return;
+      const voices = Array.from({ length: track.voices }, () => {
+        const audio = new this.Audio("/assets/" + track.file);
+        audio.preload = "auto";
+        audio.muted = true;
+        const voice = { audio, serial: 0, busy: false };
+        audio.addEventListener("ended", () => {
+          voice.busy = false;
+        });
+        audio.addEventListener("error", () => {
+          voice.busy = false;
+        });
+        try {
+          Promise.resolve(audio.play())
+            .then(() => {
+              if (voice.serial === 0) {
+                audio.pause();
+                audio.currentTime = 0;
+              }
+            })
+            .catch(() => {});
+        } catch (_) {}
+        return voice;
+      });
+      this.voices.set(id, voices);
     }
     play(id, gain = 1, rate = 1) {
       const track = TRACKS[id],
@@ -90,6 +96,7 @@
         now - (this.last.get(id) ?? -Infinity) < track.cooldown / rate
       )
         return false;
+      this.prepareTrack(id);
       const voice = this.voices.get(id)?.find((v) => !v.busy);
       if (!voice) return false;
       this.last.set(id, now);
