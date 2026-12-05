@@ -536,15 +536,15 @@ fs.mkdirSync(out, { recursive: true });
         .locator("#skinsDialog")
         .getByRole("button", { name: "Шапки", exact: true })
         .click();
-      const ears = page.locator("[data-accessory-id=rabbit_ears]");
+      const ears = wardrobe.locator(".accessory-card[data-accessory-id=rabbit_ears]");
       await ears.waitFor({state:"visible"});
       assert.equal(await ears.getAttribute("data-locked"), "false");
       assert.equal(await ears.locator(".accessory-lock").isVisible(), false);
       assert.ok((await ears.textContent()).includes("+25% скорости"));
       await ears.getByRole("button", { name: /Надеть/ }).click();
-      await page.waitForFunction(
-        () => document.querySelector("[data-accessory-id=rabbit_ears]").dataset.equipped === "true",
-      );
+      await ears.getByRole("button", {name:"Снять Кроличьи ушки", exact:true}).waitFor();
+      assert.equal(await ears.getAttribute("data-equipped"), "true");
+      assert.equal(profiles.view(profiles.find(auth.token)).wardrobe.equipped.hat, "rabbit_ears");
       await page.screenshot({ path: path.join(out, engine + "-wardrobe.png") });
       await page.evaluate(() =>
         document.querySelectorAll("dialog[open]").forEach((d) => d.close()),
