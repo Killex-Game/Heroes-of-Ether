@@ -92,6 +92,26 @@
     document.body.append(d);
     return { root: d, body };
   }
+  function stagePrizes(stage) {
+    const grid = node("div","winter-prizes");
+    function add(icon,caption) {
+      const figure = node("figure");
+      figure.append(image(icon),node("figcaption","",caption));
+      grid.append(figure);
+    }
+    add(rules.asset("winter-chest"),"Зимний сундук ×3");
+    add(stage.albumImage,"Картина для Альбома");
+    if (stage.stage === rules.stages.length) {
+      const {regalia,accessories,gift} = rules.finale;
+      add(regalia.image,"Регалия «" + regalia.name + "»");
+      for (const id of accessories) {
+        const item = window.KillexAccessories.item(id);
+        add(item.icon,item.name + " - навсегда в гардероб");
+      }
+      add(gift.icon,"Можно дарить «" + gift.name + "» за " + gift.price + " кристаллов");
+    }
+    return grid;
+  }
   function treeLights(holder, stage) {
     holder.replaceChildren();
     if (stage < 4) return;
@@ -218,8 +238,22 @@
     const actions = node("div","winter-tree-actions");
     actions.append($("winterUpgrade"), present);
     scene.querySelector(".winter-tree").append(actions);
+    const preview = dialog("winterFinalPrizes","Награды за 5-ю стадию");
+    const finalPrizes = button("Награды за 5-ю стадию", () => {
+      if (!preview.body.childElementCount) {
+        preview.body.append(stagePrizes(rules.stages.at(-1)),
+          node("p","","Достижение «Главная ёлка» - " + rules.stageAchievementGreatness + " величия."));
+      }
+      preview.root.showModal();
+    },"winter-final-prizes-link");
+    finalPrizes.setAttribute("aria-haspopup","dialog");
+    finalPrizes.setAttribute("aria-controls",preview.root.id);
+    actions.before(finalPrizes);
     const presentSheet = dialog("winterPresentDialog","Новогодний подарок");
     scene.querySelector(".winter-kit").append(kit);
+    const bossActions = node("div","winter-boss-actions");
+    kit.insertBefore(bossActions,$("queue"));
+    bossActions.append($("play"),$("winterMitten"));
     $("winterBossArt").src = rules.asset("boss-ready");
     $("winterMitten").firstElementChild.src = rules.asset("mitten");
     $("field").setAttribute("aria-label", "Арена Злой белки");
@@ -365,7 +399,7 @@
         open.disabled = true;
         let reveal;
         try {
-          reveal = await import("./present-opening.js?v=20261205-reward-line");
+          reveal = await JokerTransition.preparePresent();
         } catch {
           open.disabled = false;
           message("Новогодний подарок", "Не удалось загрузить подарок. Попробуй ещё раз.");
@@ -485,31 +519,7 @@
           }
           upgrade.root.close();
           reward.body.replaceChildren();
-          const prizes = node("div", "winter-prizes");
-          const chests = node("figure");
-          chests.append(
-            image(rules.asset("winter-chest")),
-            node("figcaption", "", "Зимний сундук ×3"),
-          );
-          const picture = node("figure");
-          picture.append(image(next.albumImage), node("figcaption", "", "Картина для Альбома"));
-          prizes.append(chests, picture);
-          if (next.stage === rules.stages.length) {
-            const {regalia, accessories, gift} = rules.finale;
-            const extra = [
-              [regalia.image, "Регалия «" + regalia.name + "»"],
-              ...accessories.map(id => {
-                const item = window.KillexAccessories.item(id);
-                return [item.icon, item.name + " - в гардероб"];
-              }),
-              [gift.icon, "Можно дарить «" + gift.name + "» за " + gift.price + " кристаллов"],
-            ];
-            for (const [icon, caption] of extra) {
-              const figure = node("figure");
-              figure.append(image(icon), node("figcaption", "", caption));
-              prizes.append(figure);
-            }
-          }
+          const prizes = stagePrizes(next);
           reward.body.append(
             node("p", "", "Стадия " + next.stage + " - " + stageNames[next.stage - 1]),
             prizes,
@@ -539,7 +549,7 @@
     return {
       battle() {
         rankings.stop();
-        for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients, presentSheet])
+        for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients, presentSheet, preview])
           if (d.root.open) d.root.close();
       },
       render(s) {

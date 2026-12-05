@@ -373,11 +373,15 @@ body[data-winter="true"] #play {
   font: 650 14px/1.2 system-ui;
   color: #355040;
 }
-.winter-kit #play {
-  margin-top: 10px;
-  min-width: min(140px, 100%);
-  font-size: 16px;
+.winter-boss-actions {
+  display:grid; grid-template-columns:minmax(0,.82fr) minmax(0,1.25fr); gap:5px;
+  width:100%; max-width:350px; margin:6px auto 0;
 }
+.winter-boss-actions #play, .winter-boss-actions #winterMitten {
+  min-width:0; width:100%; margin:0; padding:4px 6px; white-space:normal;
+}
+.winter-boss-actions #play {font-size:clamp(12px,1.3vw,16px)}
+.winter-boss-actions #winterMitten img {width:clamp(18px,2vw,26px); height:auto}
 .winter-kit #queue {
   color: #6e5c40;
   font-size: 12px;
@@ -762,7 +766,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 }
 .winter-gift-pile[data-tier="0"] { display: none; }
 .winter-gift-pile[data-tier]:not([data-tier="0"]) {
-  background-image: url("../../../assets/events/winter-bustle/tree-present-piles.webp");
+  background-image: url("../../../assets/events/winter-bustle/tree-present-piles.webp?art=20261205-ribbon");
 }
 .winter-gift-pile[data-tier="2"] { background-position: center calc(100% / 3); }
 .winter-gift-pile[data-tier="3"] { background-position: center calc(200% / 3); }
@@ -781,6 +785,14 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   gap:5px;
   max-width:100%;
 }
+.winter-tree button.winter-final-prizes-link {
+  border:0; border-radius:4px; background:transparent; box-shadow:none; padding:3px 6px;
+  color:#355744; font:600 13px/1.2 var(--game-font,system-ui); text-decoration:underline;
+  text-underline-offset:2px;
+}
+#winterFinalPrizes .winter-prizes {margin-top:0; gap:12px}
+#winterFinalPrizes .winter-prizes img {height:clamp(44px,9vh,76px)}
+#winterFinalPrizes figcaption {line-height:1.2}
 .winter-tree-actions button {line-height:1.15; padding:6px 9px}
 .winter-tree-actions .winter-present-button img {width:20px; height:20px}
 .winter-rankings {
@@ -838,9 +850,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   .winter-boss .winter-card-body {display:grid; grid-template-columns:clamp(45px,5.6vw,84px) minmax(0,1fr); align-items:center; gap:2px 6px}
   #winterBossArt {width:100%; height:clamp(54px,8vh,83px)}
   .winter-boss .winter-kit .event-loadout {margin:0; padding:0; min-width:0}
-  .winter-kit #play {margin-top:5px; padding:5px 12px}
   .winter-kit #queue {min-height:0; margin-top:3px}
-  .winter-boss #winterMitten {grid-column:1/-1; justify-self:center; padding:3px 8px}
   .winter-left .winter-recipes button {min-height:47px; font-size:clamp(10px,.82vw,13px)}
   .winter-left .winter-recipes img {height:clamp(20px,3.8vh,33px)}
   .winter-left .winter-balance {padding-bottom:5px}

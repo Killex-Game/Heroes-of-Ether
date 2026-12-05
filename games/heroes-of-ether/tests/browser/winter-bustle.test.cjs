@@ -363,6 +363,16 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";
     });
     assert(tokenSrc, "Winter lobby must load the current snow token");
+    const finalPrizes = frame.getByRole("button",{name:"Награды за 5-ю стадию",exact:true});
+    const preview = frame.getByRole("dialog",{name:"Награды за 5-ю стадию",exact:true});
+    await finalPrizes.click();
+    for(const text of ["Зимний сундук ×3","Картина для Альбома","Красная огненная коза 2027","Снежный узор",
+      "Шапка полярника","100 кристаллов","250 величия"]) await preview.getByText(text,{exact:false}).waitFor();
+    assert.equal(await preview.locator("figure").count(),6);
+    await preview.locator("figure img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+    await preview.getByRole("button",{name:"Закрыть",exact:true}).click();
+    assert.equal(await finalPrizes.evaluate(el=>document.activeElement===el),true);
+
     await expectLightsOnly(frame.locator("#lobby"));
     const groundPresents = frame.locator(".winter-gift-pile");
     assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "0");
@@ -540,9 +550,17 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     );
     assert(slotGeometry.every(slot => slot.square && slot.keyInside && slot.stockInside),
       "Inventory shortcuts and stock must fit in their square slots at " + width + ": " + JSON.stringify(slotGeometry));
+    async function checkBossActions() {
+      const [play,mitten,queue] = await Promise.all(["#play","#winterMitten","#queue"].map(s=>frame.locator(s).boundingBox()));
+      assert(Math.abs(play.y-mitten.y)<1 && Math.abs(play.height-mitten.height)<1);
+      assert(play.x+play.width<=mitten.x && mitten.x+mitten.width<=width);
+      assert(queue.y>=play.y+play.height-1);
+    }
+    await checkBossActions();
     await frame.locator("#winterMitten").click();
     await frame.locator("#actions").getByText("Купить").click();
     await frame.locator("#winterMitten:disabled").waitFor();
+    await checkBossActions();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {
       window.bossCombatOpenedAt = performance.now();

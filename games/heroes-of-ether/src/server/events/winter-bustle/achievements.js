@@ -24,7 +24,7 @@ for (const toy of catalog.recipes) {
 }
 const stageNames = ["Первые украшения","Праздничные краски","Нарядные ветви","Главная ёлка"];
 for (const s of catalog.stages.slice(1)) {
-  add("stage_"+s.stage,stageNames[s.stage-2],"улучшение","Украсить ёлку до стадии "+s.stage+".",[1],s.albumImage,[250]);
+  add("stage_"+s.stage,stageNames[s.stage-2],"улучшение","Украсить ёлку до стадии "+s.stage+".",[1],s.albumImage,[catalog.stageAchievementGreatness]);
 }
 for (const [key,name,unit,description,thresholds,image] of [
   ["craft","Мастер игрушек","игрушек","Создавать любые игрушки в мастерской.",[5,15,30,60,120],"toy-1"],

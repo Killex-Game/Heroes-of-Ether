@@ -26,10 +26,10 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-winter-boards"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-winter-prizes"),
       load("script","ui/events/winter-bustle/decor.js?v=20261205-reward-line")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-snow-token"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-boards"));
+      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-prizes"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
@@ -226,7 +226,11 @@
     return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
       !!document.getElementById("donationDialog")?.open;
   }
-  window.JokerTransition = {enter,prepareWinter,enterWinter:()=>enter(null,true),show,frameReady,
+  async function preparePresent() {
+    await load("script","ui/events/winter-bustle/present-opening.js?v=20261205-reward-line");
+    return window.KillexWinterPresent;
+  }
+  window.JokerTransition = {enter,prepareWinter,preparePresent,enterWinter:()=>enter(null,true),show,frameReady,
     close:hostLoader ? ()=>host.frameReady(window) : close,
     failed:hostLoader ? (retry,error)=>host.frameFailed(window,retry,error) : failed,
     frameFailed(source,retry,error){
