@@ -27,10 +27,11 @@ test("temporary Windows replacement failures preserve the acknowledged file unti
 });
 test("a Windows reader holding the snapshot for 100 ms releases it within the retry budget", t => {
   const f = files(t), rename = fs.renameSync;
+  const wait = Atomics.wait;
   let elapsed = 0;
-  t.mock.method(Atomics, "wait", (_view, _index, _expected, delay) => {
+  t.mock.method(Atomics, "wait", (view, index, expected, delay) => {
     elapsed += delay;
-    return "timed-out";
+    return wait(view, index, expected, delay);
   });
   t.mock.method(fs, "renameSync", (source, destination) => {
     assert.equal(fs.readFileSync(destination, "utf8"), '{"value":"previous"}\n');

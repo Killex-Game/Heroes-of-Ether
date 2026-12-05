@@ -601,7 +601,7 @@
   },
   {
     "old": "public/assets/busters/png/warheads.png",
-    "new": "public/assets/boosters/warheads/icon.png",
+    "new": "public/assets/boosters/warheads/icons/256.webp",
     "purpose": "Изображение или каталог бустеров."
   },
   {

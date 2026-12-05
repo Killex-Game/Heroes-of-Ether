@@ -1,6 +1,7 @@
 /* Public release manifest. */
 'use strict';
-window.KillexRelease=Object.freeze({
+(function (target) {
+target.KillexRelease=Object.freeze({
   "date": "2026-12-05",
   "id": "alfa-test-0.0.52",
   "version": "Alfa-test 0.0.52",
@@ -9,7 +10,7 @@ window.KillexRelease=Object.freeze({
     "На обычной арене и у боссов ускорена отрисовка природного эфира, когда он остаётся на месте."
   ]
 });
-window.KillexReleaseArchive=Object.freeze([
+target.KillexReleaseArchive=Object.freeze([
 {
   "date": "2026-11-26",
   "id": "alfa-test-0.0.51",
@@ -457,3 +458,4 @@ window.KillexReleaseArchive=Object.freeze([
     ]
   }
 ]);
+})(typeof module === "object" && module.exports ? module.exports : window);
