@@ -441,9 +441,17 @@
   font-size: 13px;
   line-height: 1.2;
 }
-.achievement-stars .achievement-earned {
-  color: #a56a14;
+.achievement-stars .achievement-earned,
+.achievement-earned-stars .earned {
+  color: #ffba08;
   font-weight: 700;
+  -webkit-text-stroke: .065em #91500c;
+  paint-order: stroke fill;
+  text-shadow: 0 .06em #91500c, 0 -.035em #fff0a3;
+}
+@media (forced-colors: active) {
+  .achievement-stars .achievement-earned,
+  .achievement-earned-stars .earned { color: Highlight; -webkit-text-stroke: 0; text-shadow: none; }
 }
 .achievement-card[data-achievement="career"] .achievement-stars {
   font-size: 11px;
@@ -846,11 +854,14 @@
 .achievement-earned-icon { position: relative; display: block; width: 112px; height: 112px; margin: -55px auto 0; }
 .achievement-earned-icon img { width: 100%; height: 100%; object-fit: contain; }
 .achievement-earned-stars { display: flex; justify-content: center; gap: 4px; color: #a5a0a2; font-size: 24px; line-height: 1.1; }
-.achievement-earned-stars .earned { color: #dd9d20; text-shadow: 0 1px #80581e; }
 .achievement-earned-name { margin: 10px 0 8px; font-size: 23px; }
 .achievement-earned-description { margin: 0 auto; max-width: 380px; font-size: 14px; line-height: 1.45; }
 .achievement-earned-reward { margin: 18px 0; padding-top: 14px; border-top: 1px solid #b8915044; font-size: 17px; font-weight: bold; }
 .achievement-earned-dialog > .sf-button { min-width: 175px; margin-top: 6px; }
+.achievement-earned-dialog[data-event-style="winter-bustle"] { background: #fff5e3; color: #284b3b; }
+.achievement-earned-dialog[data-event-style="winter-bustle"] .achievement-earned-banner {
+  background: linear-gradient(#101f3566, #10293f55), url('../../assets/events/winter-bustle/album-5.webp') center 24% / cover;
+}
 .achievement-earned-dialog[data-event-style="black-friday"] { background: #20232c; color: #f4e5c4; }
 .achievement-earned-dialog[data-event-style="black-friday"] .achievement-earned-banner { background: linear-gradient(#11182055, #131c2399), url('../../assets/events/black-friday/banner-v2.webp?art=20261123-interface-art') center / cover; }
 .achievement-earned-dialog[data-event-style="easter"] { background: #fff8e7; color: #46614b; }

@@ -223,11 +223,6 @@ function mutate(store, token, input, batch) {
         fail("Введи точный ник выбранного игрока.");
       const recipient = data(target);
       if (state.marriage || recipient.marriage) fail("Один из игроков уже состоит в браке.");
-      const a = sender.personal?.gender,
-        b = target.personal?.gender;
-      if (!["male", "female"].includes(a) || !["male", "female"].includes(b))
-        fail("Оба игрока должны указать пол в личных данных.");
-      if (a === b) fail("По правилам игры брак доступен игрокам противоположного пола.");
       recipient.invitations = recipient.invitations.filter((i) => i.until > at);
       if (recipient.invitations.some((i) => i.fromId === sender.id))
         fail("Приглашение уже отправлено.");
@@ -251,10 +246,6 @@ function mutate(store, token, input, batch) {
         const partner = byId(invite.fromId);
         if (!partner || state.marriage || data(partner).marriage)
           fail("Один из игроков уже состоит в браке.");
-        const a = sender.personal?.gender,
-          b = partner.personal?.gender;
-        if (!["male", "female"].includes(a) || !["male", "female"].includes(b) || a === b)
-          fail("Для брака нужен противоположный пол, указанный в личных данных.");
         for (const person of [sender, partner])
           require("../progression/marriage-progress").reset(person, store.events, at);
         state.marriage = { partnerId: partner.id, at };

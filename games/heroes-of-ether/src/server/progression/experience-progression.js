@@ -178,6 +178,12 @@ function validateProgress(p, previousProgress) {
     (!s.session || typeof s.session.id !== "string" || !s.session.id || !integer(s.session.xp))
   )
     throw Error("Повреждён опыт текущего входа на арену.");
+  if (s.session?.winterGifts !== undefined) {
+    const collected = s.session.winterGifts;
+    if (!collected || typeof collected !== "object" || Array.isArray(collected) ||
+        Object.entries(collected).some(([runId, count]) => !/^[a-zA-Z0-9_-]{1,80}$/.test(runId) || !integer(count) || count === 0))
+      throw Error("Повреждён счётчик собранных зимних игрушек.");
+  }
   if (s.session?.kills !== undefined && !integer(s.session.kills))
     throw Error("Повреждён счётчик киллов текущего входа на арену.");
   if (

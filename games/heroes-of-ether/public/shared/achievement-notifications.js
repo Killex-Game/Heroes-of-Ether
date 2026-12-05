@@ -63,7 +63,8 @@
       reward.hidden = !Number.isFinite(amount);
       if (Number.isFinite(amount)) reward.append("Награда степени: ", root.KillexGreatnessUI.value("+" + amount.toLocaleString("ru-RU")));
       root.KillexUITheme?.inherit(card, document.body);
-      card.dataset.eventStyle = next.id.startsWith("friday_") ? "black-friday"
+      card.dataset.eventStyle = next.id.startsWith("winter_") ? "winter-bustle"
+        : next.id.startsWith("friday_") ? "black-friday"
         : next.id.startsWith("easter_") ? "easter" : next.id.startsWith("lucky_") ? "lucky-week" : "";
       root.KillexWindows.open(card);
       if (card.open) {

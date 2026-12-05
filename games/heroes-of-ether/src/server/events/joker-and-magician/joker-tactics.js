@@ -1,5 +1,6 @@
 "use strict";
 const {radiusForMass,canAbsorbSize,absorptionDistance}=require("../../arena/arena-simulation");
+const {RADIAL_LASER_COUNT}=require("./joker-combat");
 function envelops(a,b){return canAbsorbSize(a,b)&&distance(a,b)<absorptionDistance(a,b);}
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
@@ -9,7 +10,7 @@ const eligible=(p,now)=>!p.abandoned && !(p.respawnAt>now) && !(p.guardUntil>now
 class JokerTactics {
   constructor(battle,start){
     this.game=battle;this.parts=[Object.assign(battle.boss,{id:0,share:1})];this.splitCount=0;
-    this.lasers=null;this.ropes=[];this.escapes=0;this.escapeReady=0;this.panic=false;
+    this.lasers=null;this.escapeRope=null;this.escapes=0;this.escapeReady=0;this.panic=false;
     this.attackAt=start+4500;this.decisionAt=start+1500;this.chaseUntil=0;this.target=null;
     this.followup=null;
     this.nextShieldAt=start+30000;this.lastShield=null;
@@ -71,7 +72,7 @@ class JokerTactics {
       x:clamp(p.x+Math.cos(angle)*430,r,this.game.width-r),y:clamp(p.y+Math.sin(angle)*430,r,this.game.height-r)}));
     const dest=candidates.reduce((best,v)=>(target?distance(v,target):distance(v,p))>(target?distance(best,target):distance(best,p))?v:best);
     this.escapeGoal=dest;this.escapeUntil=now+750;this.escapes++;this.escapeReady=now+2000;
-    this.ropes.push({x:p.x,y:p.y,tx:dest.x,ty:dest.y,until:now+750});
+    this.escapeRope={part:p,x:p.x,y:p.y};
   }
   volley(p,target,type,count,spread,now){
     const center=direction(p,target);
@@ -115,7 +116,7 @@ class JokerTactics {
       this.game.physics.combat.radialLasers(volley.part,volley.angle,now,volley.until);
       volley.fired=true;
     }
-    this.ropes=this.ropes.filter(r=>now<r.until);
+    if(now>=this.escapeUntil)this.escapeRope=null;
   }
   step(now,dt){
     if (this.parts.length === 2 && now >= this.mergeAt) {
@@ -164,9 +165,12 @@ class JokerTactics {
     this.projectiles(now);
   }
   view(now){
-    const l=this.lasers;
+    const l=this.lasers,rope=this.escapeRope;
+    const ropes=rope && now<this.escapeUntil && this.parts.includes(rope.part) &&
+      (rope.part.x!==rope.x || rope.part.y!==rope.y)
+      ? [{x:rope.x,y:rope.y,tx:rope.part.x,ty:rope.part.y,until:this.escapeUntil}] : [];
     return {bossShield:this.shield(now)||null,bossControls:["web","stone","freeze"].filter(id=>this.game.physics.combat.bossTarget.effects[id]>now),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
-      rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,armed:now>=l.fire,reach:this.game.physics.boosters.get("laser").reach}:null,ropes:this.ropes,
+      rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,count:RADIAL_LASER_COUNT,armed:now>=l.fire,reach:this.game.physics.boosters.get("laser").reach}:null,ropes,
       splits:this.splitCount,escapes:this.escapes};
   }
 }

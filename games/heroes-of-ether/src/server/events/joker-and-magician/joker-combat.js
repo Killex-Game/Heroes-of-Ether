@@ -4,6 +4,7 @@ const {BOOSTERS,BOOSTER_RULES}=require("../../boosters/booster-catalog");
 
 // Players, shields, flight, rebounds and traps use ordinary Combat. The boss
 // participates in the same nearest-contact decision but has its own HP table.
+const RADIAL_LASER_COUNT = 12;
 class JokerCombat extends Combat {
   constructor(battle){
     super(battle.physics);
@@ -48,8 +49,9 @@ class JokerCombat extends Combat {
     this.shots.at(-1).damage=this.battle.weapons[id].damage;
   }
   radialLasers(part,angle,now,until){
-    // All eight rays belong to one cast. Validate the whole volley before launching it.
-    const casts=Array.from({length:8},(_,i)=>this.bossCast(part,angle+i*Math.PI/4,"laser",now));
+    // Prepare the whole volley before the first active beam starts the cooldown.
+    const spacing=2*Math.PI/RADIAL_LASER_COUNT;
+    const casts=Array.from({length:RADIAL_LASER_COUNT},(_,i)=>this.bossCast(part,angle+i*spacing,"laser",now));
     for(const cast of casts){
       cast();
       this.shots.at(-1).landsAt=until;
@@ -87,4 +89,4 @@ class JokerCombat extends Combat {
     super.recordContact(shot,target===this.bossTarget?null:target);
   }
 }
-module.exports={JokerCombat};
+module.exports={JokerCombat,RADIAL_LASER_COUNT};

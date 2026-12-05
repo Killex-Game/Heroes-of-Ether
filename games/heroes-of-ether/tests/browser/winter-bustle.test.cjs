@@ -435,12 +435,23 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     }
     const craft = frame.locator("#winterCraft");
     for (const [toy, price] of Object.entries({ball:"100 природного эфира",snowman:"1 зелье - 10 очков",
-      gift:"при открытии сундука",berry:"100 природного эфира",cane:"50 снежных жетонов",
+      gift:"при открытии сундука",berry:"100 природного эфира",cane:"50 снежных жетонов или 50 кристаллов",
       snowflake:"100 снежных жетонов",star:"5 величия"})) {
       const recipe = frame.locator('[data-toy="' + toy + '"]');
       if (compact) await recipe.focus(); else await recipe.hover();
       await frame.locator("#boosterTooltip:popover-open p").filter({hasText:price}).waitFor();
     }
+    await frame.locator('[data-toy="gift"]').click();
+    assert.match(await frame.locator("#winterCost").innerText(),/500 монет/);
+    assert(await craft.isDisabled());
+    await frame.locator('[data-toy="cane"]').click();
+    const currency=frame.getByRole("combobox",{name:"Валюта для леденца"});
+    assert.equal(await currency.inputValue(),"snowTokens");
+    assert(await craft.isDisabled());
+    await currency.selectOption("crystals");
+    await craft.click();
+    await frame.locator('[data-toy="cane"] small').filter({hasText:"×" + ((required.cane || 0) + 1)}).waitFor();
+    assert.equal(app.profiles.find(session.token).wallet.crystals,100);
     for (const id of ["ball", "star"]) {
       await frame.locator('[data-toy="' + id + '"]').click();
       if (id === "star") assert.match(await frame.locator("#winterHint").innerText(), /^Доступно [\d\s]+ величия\.$/);

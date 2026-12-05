@@ -7,7 +7,7 @@ class JokerMotion {
   reset(){
     this.timeline.clear();
     this.frames=[];this.presentation=null;this.room=null;this.camera=null;
-    this.now=0;this.time=0;
+    this.now=0;this.time=0;this.lastSample=null;
   }
   accept(battle,now,t){
     if(!Number.isFinite(now)||!Number.isFinite(t))return;
@@ -19,7 +19,7 @@ class JokerMotion {
     const track=(key,owner,body)=>{
       const part={...body};
       records.push({key,player:owner,part});
-      bodies.push({key,part});
+      bodies.push({key,part,targetRadius:body.radius});
       return part;
     };
     const players=battle.players.map(p=>{
@@ -37,13 +37,21 @@ class JokerMotion {
     this.sample(t);
   }
   sample(t){
+    const dt=this.lastSample===null ? 0 : Math.min(.05,Math.max(0,(t-this.lastSample)/1000));
+    this.lastSample=t;
     this.timeline.advance(t);
     while(this.frames.length>1 && this.frames[1].tick<=this.timeline.cursor)this.frames.shift();
     this.presentation=this.frames[0];
     if(!this.presentation)return;
-    for(const {key,part} of this.presentation.bodies){
-      const point=this.timeline.sample(key);
+    for(const {key,part,targetRadius} of this.presentation.bodies){
+      const track=this.timeline.tracks.get(key);
+      const point=this.timeline.sampleTrack(track);
       if(point){part.x=point.x;part.y=point.y;}
+      if(track && targetRadius>0){
+        const displayed=track.displayedSize ||= {radius:targetRadius};
+        KillexArenaView.animateRadius(displayed,targetRadius,dt);
+        part.radius=displayed.radius;
+      }
     }
   }
   view(me,width,height,world,dt){

@@ -34,7 +34,8 @@
   ]);
   const DEFAULT_ID = THEMES[0].id;
   const EVENT_THEMES = Object.freeze([
-    Object.freeze({id:"winter-snow",source:"assets/events/winter-bustle/snow-field.webp",tileSize:720,fill:"#c5dbdf",outside:"#73939d",border:"#eff7fb",lazy:true}),
+    Object.freeze({id:"winter-meadow",source:"assets/events/winter-bustle/snow-meadow.webp",tileSize:920,fill:"#dae6ef",outside:"#708895",border:"#d7ebf2",lazy:true}),
+    Object.freeze({id:"winter-snow",source:"assets/events/winter-bustle/snow-field.webp?art=20261205-snowbanks",tileSize:720,fill:"#c5dbdf",outside:"#73939d",border:"#eff7fb",lazy:true}),
     Object.freeze({id:"joker-wheat",source:"assets/events/joker/wheat.webp",tileSize:720,fill:"#a47c43",outside:"#443428",border:"#bb9462",lazy:true}),
     Object.freeze({
       id: "easter-meadow",
@@ -45,8 +46,8 @@
       border: "#e6ac53",
     }),
   ]);
-  const themeFor = (id) =>
-    [...THEMES, ...EVENT_THEMES].find((theme) => theme.id === id) || THEMES[0];
+  const byId = new Map([...THEMES, ...EVENT_THEMES].map(theme => [theme.id, theme]));
+  const themeFor = id => byId.get(id) || THEMES[0];
   // Only the server chooses. Excluding the previous theme also prevents repeats
   // when more arena backgrounds are added to this catalogue.
   function choose(previous, random = Math.random) {

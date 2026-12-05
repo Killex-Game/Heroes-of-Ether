@@ -270,6 +270,9 @@ body #clanDialog .clan-daily-rank[data-tier] > strong {
 }
 
 @media (max-width: 360px) {
+  #topsDialog .ranking-results .ranking-clans-table .clan-ranking-row:has(.clan-join) {
+    grid-template: "rank crest name" auto "score score score" auto "action action action" auto / 22px 24px minmax(0,1fr);
+  }
   #topsDialog .ranking-results .ranking-table > .clan-ranking-player {
     grid-template:"rank avatar name" auto "rank avatar score" auto / 22px 24px minmax(0,1fr);row-gap:0}
   #topsDialog .clan-ranking-player .clan-rank {grid-area:rank}

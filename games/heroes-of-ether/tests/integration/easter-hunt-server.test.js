@@ -213,12 +213,13 @@ test("Easter HTTP/WS: authority, durable pickup, recovery, disconnect, replay an
   assert.equal(get().inventory.easter_egg, 3);
   assert.equal((await post({ action: "exchange", runId: request.runId })).status, 409);
 });
-test("единый пасхальный фон трёх арен: welcome, снимки, истечение и восстановление обычного", async (t) => {
+for (const [eventId, backgroundId] of [[E.manifest.id,"easter-meadow"], ["winter-bustle","winter-meadow"]])
+test("Seasonal ground on three arenas, join, live snapshots and event expiry: " + eventId, async (t) => {
   let at = Date.UTC(2026, 9, 26, 12);
   const profiles = new ProfileStore({ now: () => at }),
     events = new EventManager({ now: () => at });
   events.apply("test", "start", {
-    eventId: E.manifest.id,
+    eventId,
     revision: 0,
     requestId: randomUUID(),
   });
@@ -266,8 +267,8 @@ test("единый пасхальный фон трёх арен: welcome, сн�
         if (m.type === "state") resolve();
       }),
     );
-    assert.equal(messages.find((m) => m.type === "welcome").backgroundId, "easter-meadow");
-    assert.equal(messages.find((m) => m.type === "state").backgroundId, "easter-meadow");
+    assert.equal(messages.find((m) => m.type === "welcome").backgroundId, backgroundId);
+    assert.equal(messages.find((m) => m.type === "state").backgroundId, backgroundId);
   }
   const original = [...app.rooms.values()].map((r) => r.arena.backgroundId);
   at = events.active().endsAt;
@@ -283,6 +284,6 @@ test("единый пасхальный фон трёх арен: welcome, сн�
     assert.equal(c.messages.find((m) => m.type === "state").backgroundId, original[i]),
   );
   const backgrounds = require("../../public/shared/arena-backgrounds");
-  assert.ok(!backgrounds.THEMES.some((t) => t.id === "easter-meadow"));
-  assert.equal(backgrounds.themeFor("easter-meadow").tileSize, 640);
+  assert.ok(!backgrounds.THEMES.some((t) => t.id === backgroundId));
+  assert.equal(backgrounds.themeFor(backgroundId).id, backgroundId);
 });

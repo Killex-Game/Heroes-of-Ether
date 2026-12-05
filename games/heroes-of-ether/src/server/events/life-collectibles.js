@@ -1,7 +1,15 @@
 "use strict";
 // Each event supplies its own life counters; the result dialog consumes one common format.
 const alchemy = require("../../../public/shared/alchemy-rules");
+const winterGift = require("../../../public/shared/winter-bustle").recipes.find(toy => toy.id === "gift");
 const sources = [
+  (p, lifeId) => {
+    const session = p.progress?.session;
+    if (session?.id !== lifeId || !session.winterGifts) return [];
+    return Object.entries(session.winterGifts).map(([runId, count]) => ({
+      runId, eventId: "winter-bustle", itemId: winterGift.id, name: winterGift.name, image: winterGift.image, count,
+    }));
+  },
   (p, lifeId) =>
     Object.entries(p.easter?.runs || {})
       .filter(([, s]) => s.life?.id === lifeId)

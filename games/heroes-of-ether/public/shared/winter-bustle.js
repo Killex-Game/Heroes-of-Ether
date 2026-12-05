@@ -11,12 +11,12 @@
   const recipes = [
     ["ball", "Ёлочный шар", "natural", 100],
     ["snowman", "Снеговик", "boosters", 100],
-    ["gift", "Подарок", "coins", 50],
+    ["gift", "Подарок", "coins", 500],
     ["berry", "Кисть ягод", "natural", 100],
-    ["cane", "Леденец", "snowTokens", 50],
+    ["cane", "Леденец", "snowTokens", 50, ["snowTokens","crystals"]],
     ["snowflake", "Снежинка", "snowTokens", 100],
     ["star", "Звезда", "greatness", 5],
-  ].map(([id,name,cost,amount], i) => ({id,name,cost,amount,image:asset("toy-" + (i + 1))}));
+  ].map(([id,name,cost,amount,currencies], i) => ({id,name,cost,amount,currencies,image:asset("toy-" + (i + 1))}));
   const stages = [
     {},
     {ball:10, snowman:10, gift:10},

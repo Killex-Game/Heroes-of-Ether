@@ -427,7 +427,7 @@ function encodeFields(value, parts) {
 const privatePlayerFields = new Set([
   "lifeSeconds", "lifeElapsedMs", "accessoryAbilities", "boostersUsed", "boosterUses",
   "boosterLimit", "massLimit", "canSplit", "canFeed", "feedCooldownMs", "mergeMs", "shieldCooldowns",
-  "boosterCooldowns", "boosterCooldownMs", "forcedMovement", "potion",
+  "boosterCooldowns", "boosterCooldownMs", "forcedMovement", "potion", "winterGifts",
 ]);
 class EncodedPlayer {
   constructor(value) {
@@ -548,9 +548,10 @@ function encodeShared(snapshot, foodEncoder) {
     // Keep a single pair of encoded strings per room snapshot, shared by every camera.
     headerFrame() {
       if (this.headerFields) return this.headerFields;
-      const { serverVersion, backgroundId, world, playerCount, ...frame } = compact;
+      const { serverVersion, backgroundId, world, winterGifts, playerCount, ...frame } = compact;
       frame.c = playerCount;
       const header = {};
+      if (winterGifts) header.g = winterGifts;
       if (typeof serverVersion === "string") header.v = serverVersion;
       else frame.serverVersion = serverVersion;
       if (typeof backgroundId === "string") header.b = backgroundId;

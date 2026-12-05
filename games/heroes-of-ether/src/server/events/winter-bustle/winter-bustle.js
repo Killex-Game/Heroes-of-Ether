@@ -8,19 +8,31 @@ const exchange = require("../../shop/booster-exchange");
 const boostUntil = (p,runId) => p.winterBustle?.runs?.[runId]?.mittenUntil || 0;
 
 function mutate(store,token,input,run,at,batch) {
-  const {action,requestId,runId,toy,stage,selection=[]} = input;
+  const {action,requestId,runId,toy,stage,selection=[],currency,quotedAmount} = input;
   if (!["craft","upgrade","mitten","openPresent"].includes(action) || typeof runId !== "string" || !runId || runId.length > 80)
     throw new BoosterError("Неизвестное действие зимнего события.");
-  if ((action==="craft" && !catalog.recipes.some(r=>r.id===toy)) || (action!=="craft" && toy!==undefined) ||
+  const recipe = action === "craft" && catalog.recipes.find(r=>r.id===toy);
+  if ((action==="craft" && !recipe) || (action!=="craft" && toy!==undefined) ||
       (action==="upgrade" ? !Number.isInteger(stage) || stage<2 || stage>5 : stage!==undefined) ||
       !Array.isArray(selection) || (toy!=="snowman" && selection.length))
     throw new BoosterError("Проверь выбранную игрушку и стадию ёлки.");
+  if (currency !== undefined && !recipe?.currencies?.includes(currency))
+    throw new BoosterError("Выбери доступную валюту для этой игрушки.",400);
+  if (quotedAmount !== undefined && (toy !== "gift" || quotedAmount !== recipe.amount))
+    throw new BoosterError("Цена изменилась. Обнови мастерскую.",409);
   const items = exchange.selection(selection);
   if (action === "openPresent") return require("./tree-presents").open(store,token,input,run,at,batch);
-  const identity = JSON.stringify(["winter-bustle",action,runId,toy,stage,items]);
+  const operation = ["winter-bustle",action,runId,toy,stage,items];
+  if (currency !== undefined && currency !== recipe.cost) operation.push(currency);
+  if (quotedAmount !== undefined) operation.push(quotedAmount);
+  const identity = JSON.stringify(operation);
   return store.transactProfile(token,requestId,identity,p => {
     if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);
-    if (action === "craft") return workshop.craft(p,run,toy,selection,at);
+    if (action === "craft") {
+      // Old receipts replay above. An open client still showing the old price must refresh.
+      if (toy === "gift" && quotedAmount === undefined) throw new BoosterError("Цена изменилась. Обнови мастерскую.",409);
+      return workshop.craft(p,run,toy,selection,at,currency);
+    }
     if (action === "upgrade") return workshop.upgrade(p,run,stage,at);
     const state = workshop.enter(p,run);
     if (state.mittenUntil>at) throw new BoosterError("Варежка ещё действует.",409);

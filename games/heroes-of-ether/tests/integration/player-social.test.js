@@ -283,16 +283,12 @@ test("Развод сбрасывает только текущие степен
   assert.equal(progress(restored).find(d => d.id === "strong_love").value, 0);
   assert.match(progress(restored).find(d => d.id === "strong_love").description, /с одним игроком/);
 });
-test("Брак: точный ник, противоположный пол, согласие адресата, повтор и симметрия", () => {
+test("Брак: точный ник, согласие адресата, повтор и симметрия", () => {
   const f = fixture(),
     { store, a, b, c, action } = f;
   assert.throws(
     () => action(a, { action: "invite", targetId: b.profile.id, name: "луна" }),
     /точный/,
-  );
-  assert.throws(
-    () => action(a, { action: "invite", targetId: c.profile.id, name: "Солнце" }),
-    /противоположного/,
   );
   const invitation = f.invite();
   assert.equal(store.find(a.token).social.marriage, null);
@@ -309,7 +305,23 @@ test("Брак: точный ник, противоположный пол, со
     /уже состоит/,
   );
 });
-test("Отказ, истечение, повторное приглашение и изменение пола до принятия", () => {
+for (const gender of ["male", "female", "unspecified"]) {
+  test("Marriage accepts consenting partners regardless of gender: " + gender, () => {
+    const f = fixture();
+    f.store.find(f.a.token).personal.gender = gender;
+    f.store.find(f.b.token).personal.gender = gender;
+    const invitation = f.invite();
+    const before = f.store.find(f.a.token).wallet.coins;
+    f.store.find(f.b.token).personal.gender = "unspecified";
+    const command = { action: "accept", invitationId: invitation.id, requestId: randomUUID() };
+    f.action(f.b, command);
+    assert.equal(f.action(f.b, command).replay, true);
+    assert.equal(f.store.find(f.a.token).wallet.coins, before);
+    assert.equal(f.store.find(f.a.token).social.marriage.partnerId, f.b.profile.id);
+    assert.equal(f.store.find(f.b.token).social.marriage.partnerId, f.a.profile.id);
+  });
+}
+test("Отказ, истечение и повторное приглашение", () => {
   const f = fixture(),
     i = f.invite();
   f.action(f.b, { action: "decline", invitationId: i.id });
@@ -317,11 +329,6 @@ test("Отказ, истечение, повторное приглашение 
   assert.throws(() => f.invite(), /30 секунд/);
   f.advance(30000);
   const next = f.invite();
-  f.store.find(f.b.token).personal.gender = "male";
-  assert.throws(
-    () => f.action(f.b, { action: "accept", invitationId: next.id }),
-    /противоположный/,
-  );
   f.advance(7 * 86400000);
   assert.equal(f.store.socialState(f.b.token).social.invitations.length, 0);
   assert.throws(() => f.action(f.b, { action: "accept", invitationId: next.id }), /истекло/);

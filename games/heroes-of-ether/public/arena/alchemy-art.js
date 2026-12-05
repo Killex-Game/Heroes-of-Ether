@@ -2,6 +2,7 @@
 (() => {
   const rules = window.KillexAlchemyRules, entries = new Map();
   const shell = new Image(); shell.src = "assets/events/ether-alchemy/v1/ingredient-shell.svg?v=20261116-soft-glass";
+  const winterGiftImage = "assets/events/winter-bustle/toy-3.webp";
   const cropped = new Set();
   // Remove the old painted shell's corner glints in presentation only.
   // The accepted ingredient files and their own glossy highlights stay unchanged.
@@ -15,8 +16,9 @@
   function sprite(id) {
     let entry = entries.get(id);
     if (!entry) {
-      const item = rules.ingredient(id); if (!item) return null;
-      const source = new Image(); source.src = item.image;
+      const image = id === "winter-gift" ? winterGiftImage : rules.ingredient(id)?.image;
+      if (!image) return null;
+      const source = new Image(); source.src = image;
       entry = { source, canvas: null }; entries.set(id, entry);
     }
     if (entry.canvas) return entry.canvas;
@@ -35,7 +37,7 @@
       c.beginPath(); c.arc(128, 128, 86, 0, Math.PI * 2); c.clip();
       c.beginPath(); cuts[id].forEach(([x,y], index) => index ? c.lineTo(x * 256, y * 256) : c.moveTo(x * 256, y * 256)); c.closePath(); c.clip();
     }
-    const inset = cropped.has(id) ? 0 : 10;
+    const inset = id === "winter-gift" ? 41 : cropped.has(id) ? 0 : 10;
     c.drawImage(entry.source, inset, inset, 256 - inset * 2, 256 - inset * 2); c.restore();
     c.drawImage(shell, 0, 0, 256, 256);
     entry.canvas = canvas;
@@ -55,13 +57,13 @@
     const rim = document.createElement("img"); rim.loading = "lazy"; rim.src = shell.src; rim.alt = ""; rim.draggable = false;
     wrap.append(content, rim); return wrap;
   }
-  function draw(ctx, item, x, y, radius, now, cameraScale = 1) {
-    const image = sprite(item.alchemyIngredient); if (!image) return;
+  function draw(ctx, item, x, y, radius, now, cameraScale = 1, spriteId = item.alchemyIngredient) {
+    const image = sprite(spriteId); if (!image) return;
     const pulse = reduced.matches ? 1 : 1 + 0.035 * Math.sin(now * Math.PI * 2 / 3000);
     // Keep the painting readable when the camera pulls back after a split.
     const screenSize = Math.max(26, Math.min(46, radius * 3.6 * cameraScale));
     const size = screenSize * pulse / cameraScale;
     ctx.drawImage(image, x - size / 2, y - size / 2, size, size);
   }
-  window.KillexAlchemyArt = { sprite, element, draw };
+  window.KillexAlchemyArt = { sprite, element, draw, winterGiftImage };
 })();

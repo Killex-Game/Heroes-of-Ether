@@ -17,13 +17,14 @@
     natural: "природного эфира",
     boosters: "очков бустеров и зелий",
     coins: "монет",
+    crystals: "кристаллов",
     snowTokens: "снежных жетонов",
     greatness: "величия",
   };
   const sources = {
     natural: "Эфир берётся из генератора.",
     boosters: "1 бустер - 1 очко. 1 зелье - 10 очков.",
-    coins: "Во время события подарок также выдают по одному при открытии сундука.",
+    coins: "Можно найти на обычной арене или получить при открытии сундука.",
     snowTokens: "Жетоны можно получить в бою со Злой белкой.",
   };
   const bulbs = [
@@ -76,7 +77,7 @@
     b.onclick = fn;
     return b;
   };
-  const price = (recipe) => recipe.amount + " " + costs[recipe.cost];
+  const price = (recipe, currency = recipe.cost) => recipe.amount + " " + costs[currency];
   function dialog(id, title) {
     const d = node("dialog", "winter-sheet"),
       head = node("header"),
@@ -342,6 +343,13 @@
       selected = rules.recipes[0],
       displayed = 0,
       pending = false;
+    const currencySelect = node("select","winter-payment");
+    currencySelect.setAttribute("aria-label","Валюта для леденца");
+    const cane = rules.recipes.find(recipe => recipe.id === "cane");
+    for (const currency of cane.currencies) currencySelect.add(new Option(price(cane,currency),currency));
+    currencySelect.onchange = updateWorkshop;
+    const costLabel = node("span");
+    $("winterCost").append(costLabel,currencySelect);
     const recipeButtons = new Map();
     for (const recipe of rules.recipes) {
       const b = button("", () => {
@@ -350,7 +358,8 @@
       });
       b.dataset.toy = recipe.id;
       b.dataset.boosterHintName = recipe.name;
-      b.dataset.boosterHint = [price(recipe) + ".", sources[recipe.cost]].filter(Boolean).join(" ");
+      const prices = recipe.currencies?.map(currency => price(recipe,currency)).join(" или ") || price(recipe);
+      b.dataset.boosterHint = [prices + ".", sources[recipe.cost]].filter(Boolean).join(" ");
       b.title = b.dataset.boosterHint;
       b.append(image(recipe.image), node("span", "", recipe.name), node("small"));
       craftBody.querySelector(".winter-recipes").append(b);
@@ -371,15 +380,20 @@
           setText(b.lastChild, "×" + number(qty));
         }
       }
-      setText($("winterCost"), selected.name + " - " + price(selected));
+      const hasChoice = !!selected.currencies;
+      const payment = hasChoice ? currencySelect.value : selected.cost;
+      setText(costLabel,hasChoice ? selected.name : selected.name + " - " + price(selected));
+      currencySelect.hidden = !hasChoice;
+      currencySelect.disabled = pending;
       const balance =
         selected.cost === "boosters"
           ? (state.inventory || []).reduce((n, r) => n + (r.count - r.count % r.step) * (r.potion ? 10 : 1), 0)
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
-            : state[selected.cost] || 0;
+            : state[payment] || 0;
       setText($("winterHint"), selected.cost === "greatness"
-        ? "Доступно " + number(balance) + " величия." : sources[selected.cost]);
+        ? "Доступно " + number(balance) + " величия." : payment === "crystals"
+          ? "Доступно " + number(balance) + " кристаллов." : sources[payment]);
       const craft = $("winterCraft");
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
@@ -451,7 +465,10 @@
       presentSheet.root.showModal();
     }
     async function craft(rows = []) {
-      const success = await run("craft", { toy: selected.id, selection: rows });
+      const args = { toy: selected.id, selection: rows };
+      if (selected.currencies) args.currency = currencySelect.value;
+      if (selected.id === "gift") args.quotedAmount = selected.amount;
+      const success = await run("craft", args);
       if (success && ingredients.root.open) ingredients.root.close();
     }
     function materials() {

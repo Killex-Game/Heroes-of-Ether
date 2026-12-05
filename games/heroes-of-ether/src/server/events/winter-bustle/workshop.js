@@ -46,14 +46,16 @@ function view(p, run, store, now) {
   return {active:true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
     toys:Object.fromEntries(catalog.recipes.map(({id})=>[id,s.toys[id] || 0])), snowTokens:s.snowTokens,
     presents:s.presents || 0, presentsEarned:s.presentsEarned || 0, presentProgress:s.presentProgress || 0,
-    mittenUntil:s.mittenUntil, natural:p.alchemy?.natural || 0, coins:p.wallet.coins, ether:p.wallet.bucks,
+    mittenUntil:s.mittenUntil, natural:p.alchemy?.natural || 0, coins:p.wallet.coins, crystals:p.wallet.crystals, ether:p.wallet.bucks,
     greatness:p.greatness || 0, greatnessFloor:greatnessFloor(p), inventory:exchange.ingredients(p), chests,
     lastResult};
 }
-function craft(p,run,toyId,selection=[],at=Date.now()) {
+function craft(p,run,toyId,selection=[],at=Date.now(),currency) {
   const toy = catalog.recipes.find(({id})=>id === toyId);
   if (!toy) fail("Выбери игрушку из мастерской.",400);
   if (!Array.isArray(selection) || (toy.cost !== "boosters" && selection.length)) fail("Проверь выбранные бустеры.",400);
+  if (currency !== undefined && !toy.currencies?.includes(currency)) fail("Выбери доступную валюту для этой игрушки.",400);
+  const payment = currency ?? toy.cost;
   const s = enter(p,run), cost = toy.amount;
   const changes = {};
   let quantity = 1;
@@ -73,10 +75,10 @@ function craft(p,run,toyId,selection=[],at=Date.now()) {
   } else if (toy.cost === "greatness") {
     if (p.greatness-cost < greatnessFloor(p)) fail("Нужно 5 величия сверх порога текущего титула.");
     p.greatness -= cost;
-  } else if (toy.cost === "coins") {
-    if (p.wallet.coins < cost) fail("Недостаточно монет.");
-    p.wallet.coins -= cost;
-    activity.spend(p,"coins",cost,at);
+  } else if (payment === "coins" || payment === "crystals") {
+    if (p.wallet[payment] < cost) fail(payment === "coins" ? "Недостаточно монет." : "Недостаточно кристаллов.");
+    p.wallet[payment] -= cost;
+    activity.spend(p,payment,cost,at);
   } else {
     if (s.snowTokens < cost) fail("Недостаточно снежных жетонов.");
     s.snowTokens -= cost;
@@ -109,6 +111,23 @@ function gift(p,manager,at) {
   const s = enter(p,run);
   add(s.toys,"gift",1);
   achievements.record(p,s,{gifts:1});
+}
+// Arena progress shares winter history with the committed profile. Detach just
+// the credited run and toy balance, leaving other runs, chests and ranks shared.
+function collectFieldGifts(p, manager, event, at) {
+  const life = p.progress.session;
+  if (p.testBot || !life || life.id !== event.lifeId) return;
+  const run = runAt(manager, at);
+  if (!run || run.id !== event.runId) return;
+  if (!integer(event.count)) throw Error("Некорректное количество собранных игрушек.");
+  const gain = event.count - (life.winterGifts?.[run.id] || 0);
+  if (gain <= 0) return;
+  const winter = p.winterBustle || { runs: {}, chests: [] };
+  const state = winter.runs[run.id] || fresh();
+  const toys = { ...state.toys };
+  add(toys, "gift", gain);
+  p.winterBustle = { ...winter, runs: { ...winter.runs, [run.id]: { ...state, toys } } };
+  life.winterGifts = { ...life.winterGifts, [run.id]: event.count };
 }
 function regalia(p) {
   const runId = require("../../../../public/shared/accessory-catalog").completedWinterRun(p);
@@ -176,4 +195,4 @@ function validate(p) {
     seen.add(c.id);
   }
 }
-module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,regalia,albumPictures,validate};
+module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,collectFieldGifts,regalia,albumPictures,validate};

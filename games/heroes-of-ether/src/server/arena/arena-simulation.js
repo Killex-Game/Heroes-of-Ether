@@ -13,6 +13,7 @@ const giftEffects = require("../profiles/gift-effects");
 const alchemy = require("./alchemy-effects");
 const alchemyRules = require("../../../public/shared/alchemy-rules");
 const alchemyField = require("./alchemy-field");
+const winterField = require("./winter-gift-field");
 const accessoryAbilities = require("./accessory-abilities");
 const { CircleIndex } = require("./spatial-collision-index");
 const arenaBackgrounds = require("../../../public/shared/arena-backgrounds");
@@ -244,6 +245,8 @@ class Arena {
     }
     p.pet = null;
     p.potion = null;
+    p.winterGiftRun = null;
+    p.winterGifts = 0;
     p.alchemyNatural = 0;
     p.alchemyIngredients = null;
     p.alchemyRun = null;
@@ -1185,6 +1188,7 @@ class Arena {
       }
       if (!(p.effects.web > now)) for (const part of this.bodies(p)) this.clampPlayer(part);
       this.syncParts(p);
+      if (this.winterGiftField) winterField.collect(this, p, parts);
       const gathered = this.alchemyField.collect(p, parts, now);
       if (gathered || p.alchemyNatural !== naturalBefore) alchemyField.report(this, p);
     }
@@ -1387,6 +1391,7 @@ class Arena {
     }
     this.hazards?.collect(now);
     this.alchemyField.tick(now);
+    if (this.winterGiftField) winterField.tick(this, now);
     this.collectEther(now);
     // В населении комнаты считаем живых людей, без ботов и оставленных оболочек.
     const playerCount = this.activeHumanCount();
@@ -1457,6 +1462,7 @@ class Arena {
         lifeElapsedMs, lifeSeconds: Math.floor(lifeElapsedMs / 1000),
         potion: p.potion ? { id: p.potion.id, ids: [...alchemyRules.activeIds(p.potion)],
           readyInMs: Math.max(0, p.potion.readyAt - now) } : null,
+        ...(this.winterGiftField && { winterGifts: this.winterGiftField.runId === p.winterGiftRun ? p.winterGifts : 0 }),
         accessoryAbilities: accessoryAbilities.snapshot(p),
         boostersUsed: p.boostersUsed, boosterUses: { ...p.boosterUses },
         boosterLimit: boosterLimitForLevel(p.level) + (p.account?.slotBonus || 0),
@@ -1516,6 +1522,7 @@ class Arena {
       world: this.world,
       backgroundId: this.backgroundId || arenaBackgrounds.DEFAULT_ID,
       players,
+      ...(this.winterGiftField && { winterGifts: this.winterGiftField.items }),
       hazards: ingredients.length ? [...hazards, ...ingredients] : hazards,
       ether: this.ether.map((orb) => {
         if (!orb.ejected) return foodSnapshots.snapshotNatural(orb);

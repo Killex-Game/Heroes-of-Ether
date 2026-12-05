@@ -498,6 +498,7 @@
           const header = this.roomHeader;
           if (header.v !== undefined) full.serverVersion = header.v;
           if (header.b !== undefined) full.backgroundId = header.b;
+          if (header.g !== undefined) full.winterGifts = header.g;
           if (header.w !== undefined) full.world = { width: header.w, height: header.h };
         } else {
           if (h !== undefined) full.h = h;

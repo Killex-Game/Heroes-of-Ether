@@ -13,6 +13,25 @@ test("approved Premium motion keeps the artwork, +20% size and emotion-specific 
   assert.equal(motion(9, 0, sample).alpha, 0);
   assert.equal(motion(9, 1, sample).alpha, 0);
   for (let i=1;i<=9;i++) assert.deepEqual(motion(i,.30,{},true), {scale:1,angle:0,lift:0,alpha:1});
+
+});
+
+test("a visible Premium emote waits for async decode and wobbles while the atlas is pending", async () => {
+  const finishes=[];
+  const r=new Renderer(()=>({complete:true,naturalWidth:128,
+    decode(){return new Promise(resolve=>finishes.push(resolve));}}));
+  const calls=[], ctx={globalAlpha:1,drawImage(...args){calls.push(args);}};
+  const player={id:"p",spawnSerial:1}, body={x:20,y:80,radius:20};
+  r.receive({playerId:"p",spawnSerial:1,index:1,variant:"pets"},0);
+  assert.equal(finishes.length,0);
+  r.draw(ctx,player,body,1,659);
+  assert.equal(calls.length,0);
+  finishes.shift()(); await Promise.resolve();
+  r.draw(ctx,player,body,1,660);
+  assert.equal(calls[0].length,5);
+  finishes.shift()(); await Promise.resolve();
+  r.draw(ctx,player,body,1,661);
+  assert.equal(calls[1].length,9);
 });
 test("motion is bounded at all ages and reuses its output", () => {
   for(let i=1;i<=9;i++) for(let ms=-100;ms<=3100;ms+=5) {

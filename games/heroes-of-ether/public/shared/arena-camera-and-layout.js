@@ -250,7 +250,8 @@
     // Критическое затухание: короткий плавный рост без пружинного переразмера.
     // Скорость сохраняется между серверными пакетами, чтобы еда не перезапускала
     // анимацию каждые 50 мс. Меняем только рисунок; физика и масса остаются серверными.
-    const omega = 18,
+    if (displayed.radius === target && !displayed.radiusVelocity) return;
+    const omega = target > displayed.radius ? 16 : 18,
       time = Math.max(0, dt),
       delta = displayed.radius - target;
     const velocity = displayed.radiusVelocity || 0;

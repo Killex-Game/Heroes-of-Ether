@@ -69,6 +69,10 @@
   margin-top: 3px;
   color: #6e526b;
 }
+.arena-winter-gifts img {
+  vertical-align: middle;
+  object-fit: contain;
+}
 .mass-panel time {
   font-variant-numeric: tabular-nums;
 }

@@ -241,6 +241,18 @@ body
     .event-announcement-close,
     .notification-close,
     #closeSettings
+  ):active {
+  background-image: url("../../assets/ui/svg/controls/button_round_pressed.svg?art=20261123-interface-art") !important;
+}
+body
+  :is(
+    .booster-close,
+    .personal-close,
+    .chest-modal-close,
+    .achievement-notice-close,
+    .event-announcement-close,
+    .notification-close,
+    #closeSettings
   )::after {
   content: "";
   position: absolute;

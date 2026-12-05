@@ -110,6 +110,20 @@
   let players = [];
   let roomPlayerCount = 0;
   let hazards = [];
+  let winterGifts;
+  let winterGiftCount;
+  function showWinterGiftCount(count) {
+    if (count === winterGiftCount) return;
+    winterGiftCount = count;
+    for (const id of ["arenaWinterGifts", "leaveWinterGifts"]) {
+      const row = $(id);
+      row.hidden = count === undefined;
+      if (row.hidden) continue;
+      const icon = row.querySelector("img");
+      if (!icon.hasAttribute("src")) icon.src = window.KillexAlchemyArt.winterGiftImage;
+      row.querySelector("b").textContent = count.toLocaleString("ru-RU");
+    }
+  }
   let aimPointer = null;
   const projectileView = new window.KillexProjectiles.Renderer();
   const foodView = new window.KillexArenaArt.FoodRenderer();
@@ -584,6 +598,8 @@
     players = [];
     rebuildBodies();
     foodState.clear();
+    winterGifts = undefined;
+    showWinterGiftCount(undefined);
     aimPointer = null;
     smoothPlayers.clear();
     smoothParts.clear();
@@ -939,6 +955,8 @@
           (p.eggType === null || (Number.isInteger(p.eggType) && p.eggType >= 0 && p.eggType < 4)),
       );
     const me = getMe();
+    winterGifts = message.winterGifts;
+    showWinterGiftCount(Number.isSafeInteger(me?.winterGifts) && me.winterGifts >= 0 ? me.winterGifts : undefined);
     window.KillexEmoteHotkeys?.update(me?.account);
     lastStateAt = performance.now();
     if (me && !lifeResult)
@@ -1467,9 +1485,13 @@
   ui.joystick.addEventListener("lostpointercapture", endStick);
   addEventListener("blur", retainMovement);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) retainMovement();
-    // При возврате в долгожившую вкладку не оставляем устаревшую картинку.
-    else if (phase === "arena") lastFrameAt = performance.now();
+    if (document.hidden) {
+      retainMovement();
+      if (frameId !== null) cancelAnimationFrame(frameId);
+      frameId = null;
+    } else if (phase === "arena" && frameId === null) {
+      frameId = requestAnimationFrame(frame);
+    }
   });
   addEventListener("pagehide", () => {
     gameAudio.stop();
@@ -1745,6 +1767,7 @@
     ctx.translate(-width / 2, -height / 2);
   }
   function frame(now) {
+    if (document.hidden) { frameId = null; return; }
     if (phase === "arena") browserSample?.raf(now);
     if (phase !== "arena") {
       camera.rotation = camera.dizzyRemaining = 0;
@@ -1754,6 +1777,7 @@
     }
     bodyArt.bodies.beginFrame();
     updateLifeClock(now);
+    const resumeCamera = now - lastFrameAt > 500;
     const dt = Math.min(0.05, Math.max(0, (now - lastFrameAt) / 1000));
     lastFrameAt = now;
     bodyMotion.advance(now);
@@ -1809,6 +1833,9 @@
       const subject = { ...me, parts: ownParts };
       const view = window.KillexArenaView;
       const group = view.groupFrame(subject);
+      if (resumeCamera && ownParts.length) {
+        camera = {x:group.x, y:group.y, scale:view.desiredScale(subject, width, height, world, group)};
+      }
       view.followCenter(camera, group, dt, me.forcedMovement === true, ownParts, height, boosterInset);
       view.updateZoom(
         camera,
@@ -1867,6 +1894,13 @@
     ctx.save();distort(7);
     foodView.drawVisible(ctx, { left, top, right, bottom });
     foodView.drawMoving(ctx, movingFood, { left, top, right, bottom });
+    if (winterGifts?.length) {
+      const margin = 24 / scale;
+      for (const gift of winterGifts) {
+        if (gift.x < left - margin || gift.x > right + margin || gift.y < top - margin || gift.y > bottom + margin) continue;
+        window.KillexAlchemyArt.draw(ctx, gift, gift.x, gift.y, gift.radius, now, scale, "winter-gift");
+      }
+    }
     ctx.restore();
     const drawRadius = (body) =>
       body.kind === "hazard"

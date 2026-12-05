@@ -2,6 +2,7 @@
 const rules = require("../../../public/shared/alchemy-rules");
 const { CircleIndex } = require("./spatial-collision-index");
 const { modifiers } = require("./alchemy-effects");
+const FIELD_REFILL_MS = 1000, FIELD_REFILL_COUNT = 2;
 class AlchemyField {
   constructor(arena) { this.arena = arena; this.runId = null; this.items = []; this.serial = 0; this.index = null; this.nextSpawnAt = 0; this.candidates = []; }
   setRun(run, now) {
@@ -20,8 +21,8 @@ class AlchemyField {
   }
   tick(now) {
     if (!this.runId || now < this.nextSpawnAt) return;
-    this.nextSpawnAt = now + 1000;
-    for (let i = 0; i < 2 && this.items.length < rules.MAX_PICKUPS; i++) this.spawn();
+    this.nextSpawnAt = now + FIELD_REFILL_MS;
+    for (let i = 0; i < FIELD_REFILL_COUNT && this.items.length < rules.MAX_PICKUPS; i++) this.spawn();
   }
   collect(p, parts, now) {
     if (!this.runId || !this.items.length || !p.profileId || p.isRemnant || p.dead || p.effects.lock > now) return false;
@@ -46,4 +47,4 @@ function report(arena, p) {
     natural: p.alchemyNatural || 0, runId: p.alchemyRun || null,
     ...(p.alchemyIngredients && { ingredients: { ...p.alchemyIngredients } }) });
 }
-module.exports = { AlchemyField, report };
+module.exports = { AlchemyField, report, FIELD_REFILL_MS, FIELD_REFILL_COUNT };

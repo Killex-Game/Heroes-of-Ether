@@ -14,7 +14,7 @@ async function test() {
   const engine = process.argv[2] || "chromium";
   const player = fixture.p();
   player.name = "Laifer";
-  player.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+  player.personal = { nameSet: true, introPending: false, guidePending: false, gender: "male", vkUrl: "" };
   player.level = 16;
   player.greatness = 835;
   Object.assign(player.progress, {maxMass: 2630, humanAbsorptions: 18});
@@ -143,7 +143,14 @@ async function test() {
           await dialog.getByRole("button", { name: "Следующие задания" }).tap();
           assert.notEqual(await dialog.locator(".quest-card:visible h3").first().textContent(), first);
         }
-        await dialog.locator("button.booster-close,button.manya-close,button.personal-close").first().tap();
+        const close = dialog.locator("button.booster-close,button.manya-close,button.personal-close").first();
+        const closeArt = await close.evaluate(button => ({
+          base: getComputedStyle(button).backgroundImage,
+          glyph: getComputedStyle(button, "::after").backgroundImage
+        }));
+        assert.match(closeArt.base, /button_round_(default|hover|pressed)\.svg/);
+        assert.match(closeArt.glyph, /icon_close\.svg/);
+        await close.tap();
       }
     }
     fixture.store.confirmMockPurchase(fixture.user.token, { productId: "account:lite", confirmed: true,

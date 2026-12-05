@@ -297,3 +297,27 @@ test("drawing consumes a burst of confirmed snapshots gradually at different fra
     }
   }
 });
+
+test("boss arena presents booster growth continuously and resets the radius on respawn", () => {
+  const view = require("../../public/shared/arena-camera-and-layout");
+  const source = require("node:fs").readFileSync(require.resolve("../../public/ui/events/joker-and-magician/joker-motion"), "utf8");
+  const BossMotion = require("node:vm").runInNewContext(source + "\nJokerMotion", {KillexArenaMotion:{Motion}, KillexArenaView:view});
+  const motion = new BossMotion();
+  const packet = (life, radius) => ({id:"room",bossParts:[],players:[{id:"p",life,
+    parts:[{id:"body",x:100,y:100,radius,mass:1000}]}]});
+  const original = packet(1,200);
+  let previous = 40, intermediate = 0;
+  for (let t=0;t<=1000;t+=10) {
+    if(t%50===0)motion.accept(t<200?packet(1,40):original,1000+t,t);
+    motion.sample(t);
+    const radius=motion.presentation.players[0].parts[0].radius;
+    assert.ok(radius>=previous && radius-previous<15);
+    if(radius>40 && radius<200)intermediate++;
+    previous=radius;
+  }
+  assert.ok(intermediate>20 && previous>199);
+  assert.equal(original.players[0].parts[0].radius,200);
+  const next=packet(2,27);
+  for(let t=1050;t<=1300;t+=50)motion.accept(next,1000+t,t);
+  assert.equal(motion.presentation.players[0].parts[0].radius,27);
+});

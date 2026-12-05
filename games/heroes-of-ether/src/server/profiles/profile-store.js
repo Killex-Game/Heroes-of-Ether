@@ -1264,10 +1264,10 @@ class ProfileStore {
     const physics = physicsRules.forWorld(previous);
     const draftModes = new Map();
     for (const event of events) {
-      // Natural ether outside an ingredient run only advances the life counter
-      // and replaces the alchemy balance. Ingredient collections can award a
-      // title and chest, so even one such event needs the usual private draft.
-      if (event.type === "alchemyGather" && !event.runId) continue;
+      // Natural ether outside an ingredient run and winter field toys replace
+      // their balance and life counters. Ingredient collections can also award
+      // titles and chests, so they require the usual private draft.
+      if ((event.type === "alchemyGather" && !event.runId) || event.type === "winterGiftGather") continue;
       if (!passiveActivityEvents.has(event.type)) draftModes.set(event.profileId, "full");
       else if (!draftModes.has(event.profileId)) draftModes.set(event.profileId, "passive");
     }
@@ -1289,6 +1289,7 @@ class ProfileStore {
       // Gathering only updates its cumulative counters. Arena food, XP and
       // achievements are already accounted by their existing simulation events.
       if (event.type === "alchemyGather") { alchemy.progress(p, this.events, event, at); continue; }
+      if (event.type === "winterGiftGather") { winterWorkshop.collectFieldGifts(p, this.events, event, at); continue; }
       const
         before = p.progress.xp + (p.progress.session?.xp || 0);
       const clanBefore = {kills:p.progress.absorptionKills || 0, creditedKills:p.progress.kills || 0,

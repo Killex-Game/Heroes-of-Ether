@@ -398,7 +398,9 @@ function createGameServer({
     if (closing) throw new BoosterError("Сервер перезапускается. Попробуй чуть позже.", 503);
   }
   function arenaBackground(simulation) {
-    return easterHunt.runAt(profiles.events, wallNow()) ? "easter-meadow" : simulation.backgroundId;
+    const at = wallNow();
+    if (winterRules.runAt(profiles.events, at)) return "winter-meadow";
+    return easterHunt.runAt(profiles.events, at) ? "easter-meadow" : simulation.backgroundId;
   }
   function arenaSnapshot(simulation, ...args) {
     const snapshot = simulation.snapshot(...args);

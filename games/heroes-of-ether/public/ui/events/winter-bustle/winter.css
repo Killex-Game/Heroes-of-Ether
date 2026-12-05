@@ -280,6 +280,16 @@ body[data-winter="true"] #lobby h1 {
   margin: 13px 0 3px;
   font-weight: 700;
 }
+.winter-payment {
+  margin-inline-start: .5em;
+  max-width: 100%;
+  padding: .3em .45em;
+  border: 1px solid #aa915a;
+  border-radius: .4em;
+  background: #fff6e2;
+  color: #284b3b;
+  font: inherit;
+}
 #winterHint {
   margin: 0 0 12px;
   color: #645744;

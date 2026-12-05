@@ -60,7 +60,7 @@
       this.active = new Map(); this.images = new Map(); this.imageFactory = imageFactory;
       this.motionPreference = globalThis.KillexMotionPreference ||
         (typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null);
-      this.atlases = new Map();
+      this.atlases = new Map(); this.decoding = new WeakSet();
       this.frameAt = null; this.renderMs = 0; this.clock = () => performance.now();
     }
     clear() { this.active.clear(); }
@@ -74,27 +74,32 @@
         serial: message.spawnSerial, start: at, until: at + rules.DURATION_MS,
         sampledAt: null, motion: { scale: 1, angle: 0, lift: 0, alpha: 1 } });
       if (this.active.size > 512) this.active.delete(this.active.keys().next().value);
-      this.image(message.index, message.variant);
-      if(message.variant === "pets" && !this.motionPreference?.matches && MOTION_BY_INDEX[message.index] !== MOTIONS.joy)this.atlas(message.index);
     }
     prune(at) {
       for (const [id, item] of this.active) if (item.until <= at) this.active.delete(id);
     }
+    load(source) {
+      const image = this.imageFactory();
+      image.decoding = "async";
+      image.src = source;
+      if (typeof image.decode === "function") {
+        this.decoding.add(image);
+        const settled = () => this.decoding.delete(image);
+        image.decode().then(settled, settled);
+      }
+      return image;
+    }
     image(index, variant) {
       const source = variant === "pets" ? rules.items[index - 1].premiumImage : rules.items[index - 1].image;
       if (!this.images.has(source)) {
-        const image = this.imageFactory();
-        image.decoding = "async";
-        image.src = source;
-        this.images.set(source, image);
+        this.images.set(source, this.load(source));
       }
       return this.images.get(source);
     }
     atlas(index) {
       if(!this.atlases.has(index)) {
-        const image=this.imageFactory();image.decoding="async";
-        image.src=rules.items[index-1].premiumImage.replace("pets-v1/","pets-motion-v2/").replace(".webp",".png");
-        this.atlases.set(index,image);
+        const source = rules.items[index-1].premiumImage.replace("pets-v1/","pets-motion-v2/").replace(".webp",".png");
+        this.atlases.set(index, this.load(source));
       }
       return this.atlases.get(index);
     }
@@ -102,50 +107,41 @@
       const item = this.active.get(player.id);
       if (!item || item.until <= at || player.dead || player.departure ||
           item.serial !== player.spawnSerial) return;
-      const image = this.image(item.index, item.variant);
-      if (!image.complete || !image.naturalWidth) return;
       const premium = item.variant === "pets";
       const rect = placement(player.outfit, body, scale, premium ? PREMIUM_SIZE : 1);
       // Include the small rotation/bounce in the culling envelope.
       const margin = premium ? rect.width * .2 : 0;
       if (bounds && (rect.x - margin > bounds.right || rect.x + rect.width + margin < bounds.left ||
           rect.y - margin > bounds.bottom || rect.y + rect.height + margin < bounds.top)) return;
+      const image = this.image(item.index, item.variant);
+      if (this.decoding.has(image) || !image.complete || !image.naturalWidth) return;
       if (!premium) { ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); return; }
       if(this.frameAt !== at){this.frameAt=at;this.renderMs=0;}
       const started=this.clock();
       try {
-      if (item.sampledAt !== at) {
-        motion(item.index, (at - item.start) / rules.DURATION_MS, item.motion, !!this.motionPreference?.matches);
-        item.sampledAt = at;
-      }
-      const m = item.motion;
-      if (m.alpha <= 0) return;
-      if (m.scale === 1 && m.angle === 0 && m.lift === 0 && m.alpha === 1) {
-        ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); return;
-      }
-      // Software renderers can be much slower at rotated sprites. Keep the
-      // same size, fade and lively wobble when the frame's emote budget is spent.
-      const simplified=this.renderMs>=2;
-      const angle = simplified ? 0 : Math.round(m.angle * 180 / Math.PI);
-      const atlas = angle ? this.atlas(item.index) : null;
-      if (!angle || (atlas.complete && atlas.naturalWidth)) {
+        if (item.sampledAt !== at) {
+          motion(item.index, (at - item.start) / rules.DURATION_MS, item.motion, !!this.motionPreference?.matches);
+          item.sampledAt = at;
+        }
+        const m = item.motion;
+        if (m.alpha <= 0) return;
+        if (m.scale === 1 && m.angle === 0 && m.lift === 0 && m.alpha === 1) {
+          ctx.drawImage(image, rect.x, rect.y, rect.width, rect.height); return;
+        }
+        // Software renderers can be much slower at rotated sprites. Keep the
+        // same size, fade and lively wobble when the frame's emote budget is spent.
+        const simplified=this.renderMs>=2;
+        const angle = simplified ? 0 : Math.round(m.angle * 180 / Math.PI);
+        const atlas = angle ? this.atlas(item.index) : null;
+        const useAtlas = atlas && !this.decoding.has(atlas) && atlas.complete && atlas.naturalWidth;
         const width=rect.width*m.scale, height=rect.height*m.scale;
-        const x=rect.x+(rect.width-width)*.5+(simplified?Math.sin(m.angle)*rect.width*.4:0), y=rect.y+(rect.height-height)*.7+m.lift*rect.width/77;
+        const x=rect.x+(rect.width-width)*.5+(!useAtlas?Math.sin(m.angle)*rect.width*.4:0), y=rect.y+(rect.height-height)*.7+m.lift*rect.width/77;
         const alpha=ctx.globalAlpha;ctx.globalAlpha=alpha*m.alpha;
-        if(angle) {
+        if(useAtlas) {
           const cell=angle+7,pad=width/6;
           ctx.drawImage(atlas,cell%5*192,Math.floor(cell/5)*192,192,192,x-pad,y-pad,width+pad*2,height+pad*2);
         } else ctx.drawImage(image,x,y,width,height);
         ctx.globalAlpha=alpha;
-        return;
-      }
-      ctx.save();
-      ctx.globalAlpha *= m.alpha;
-      ctx.translate(rect.x + rect.width * .5, rect.y + rect.height * .7 + m.lift * rect.width / 77);
-      if (m.angle) ctx.rotate(m.angle);
-      if (m.scale !== 1) ctx.scale(m.scale, m.scale);
-      ctx.drawImage(image, -rect.width * .5, -rect.height * .7, rect.width, rect.height);
-      ctx.restore();
       } finally { this.renderMs+=this.clock()-started; }
     }
   }

@@ -90,12 +90,12 @@
         this.chestCategory = event.detail?.category === "treasury" ? "treasury" : "titles";
         this.open("chests");
       });
-      document.addEventListener("visibilitychange", () => {
-        if (!document.hidden && !this.game.isArena()) this.load();
-      });
-      window.addEventListener("focus", () => {
-        if (!this.game.isArena()) this.load(true);
-      });
+      const refreshVisibleShop = () => {
+        if (!document.hidden && !this.game.isArena() && !window.JokerTransition?.active && !this.loading)
+          this.load(true);
+      };
+      document.addEventListener("visibilitychange", refreshVisibleShop);
+      window.addEventListener("focus", refreshVisibleShop);
       // Другая вкладка того же профиля могла войти или выйти. Сервер всё равно
       // проверяет каждую покупку; опрос лишь обновляет доступность кнопок.
       window.KillexActivity.every(() => {

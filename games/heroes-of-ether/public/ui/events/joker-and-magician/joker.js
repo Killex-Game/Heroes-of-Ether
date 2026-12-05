@@ -567,13 +567,15 @@
     animation=0;if(!battle)return;
     browserSample?.raf(t);
     if(!document.hidden){
+      if(lastPaint && t-lastPaint>500)motion.camera=null;
       slots.animate(motion.now+t-motion.time);
       motion.sample(t);draw(motion.now+Math.min(200,t-motion.time),Math.min(.06,(t-lastPaint)/1000),t);
       if(stickVector&&!modalOpen()&&t-lastInput>=80)steer();
       else if(lastPointer&&!modalOpen()&&t-lastInput>=80){aim(lastPointer);send();}
       if(feeding&&!modalOpen()&&t-lastFeed>=(battle.feedCooldownMs??200))feed();
+      lastPaint=t;
     }
-    lastPaint=t;animation=requestAnimationFrame(frame);
+    animation=requestAnimationFrame(frame);
   }
   function draw(now,dt,frameTime){
     bodyArt.bodies.beginFrame();
@@ -603,7 +605,7 @@
       layers.sort((a,b)=>a.r-b.r);actors.layersSorted=true;
     }
     for(const layer of layers){
-      const body = layer.boss || layer.cell, margin = layer.r + 80/scale;
+      const body = layer.boss || layer.cell, margin = (layer.cell?.radius ?? layer.r) + 80/scale;
       if (body.x+margin < -x/scale || body.x-margin > (w-x)/scale ||
           body.y+margin < -y/scale || body.y-margin > (h-y)/scale) continue;
       if(layer.boss){
@@ -624,7 +626,7 @@
         }
         continue;
       }
-      const p=layer.player,c=layer.cell,radius=layer.r;
+      const p=layer.player,c=layer.cell,radius=c.radius;
       const skin=portraits.get(p.skinId,radius*2*scale*dpr);
       bodyArt.body(ctx,{x:c.x,y:c.y,radius,scale,density:dpr,skin,skinId:p.skinId,
         color:p.id===me.id?"#a9c7d0":p.bot?"#736281":"#b788a7",drawSkin:KillexIdentity.drawSkin});
@@ -647,12 +649,13 @@
 
     for(const r of b.ropes){ctx.strokeStyle="#d6ac70";ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(r.x,r.y);ctx.lineTo(r.tx,r.ty);ctx.stroke();}
     if(b.rays && !b.rays.armed){
-      const l=b.rays;
-      for(let i=0;i<8;i++){
-        const a=l.angle+i*Math.PI/4, dx=Math.cos(a),dy=Math.sin(a),x=l.x+l.r*dx,y=l.y+l.r*dy;
-        ctx.save();ctx.beginPath();ctx.setLineDash([12,10]);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=2;
-        ctx.moveTo(x,y);ctx.lineTo(x+dx*l.reach,y+dy*l.reach);ctx.stroke();ctx.restore();
+      const l=b.rays, count=l.count ?? 8;
+      ctx.save();ctx.beginPath();ctx.setLineDash([12,10]);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=2;
+      for(let i=0;i<count;i++){
+        const a=l.angle+i*2*Math.PI/count, dx=Math.cos(a),dy=Math.sin(a),x=l.x+l.r*dx,y=l.y+l.r*dy;
+        ctx.moveTo(x,y);ctx.lineTo(x+dx*l.reach,y+dy*l.reach);
       }
+      ctx.stroke();ctx.restore();
     }
     projectileRenderer.draw(ctx,{shots:projectileRenderer.motion.values(performance.now()),now:performance.now(),scale,left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,reducedMotion:reduced()});
   }

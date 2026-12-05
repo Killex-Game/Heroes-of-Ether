@@ -144,7 +144,7 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(f.p(),200);
   Object.assign(f.p().inventory,{freeze:40,alchemy_strength:6});
   f.p().quickSlots=["freeze"];
-  f.p().wallet.coins=50;
+  f.p().wallet.coins=499;
   const ball=f.input("craft",{toy:"ball"});
   f.apply(ball); assert(f.apply(ball).replay);
   f.apply(f.input("craft",{toy:"berry"})); assert.equal(f.p().alchemy.natural,0);
@@ -156,7 +156,12 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   }
   f.apply(f.input("craft",{toy:"snowman",selection:[{id:"freeze",count:40},{id:"alchemy_strength",count:6}]}));
   assert.equal(f.p().inventory.freeze,0);assert.equal(f.p().inventory.alchemy_strength,0);assert.equal(f.p().quickSlots[0],null);
-  f.apply(f.input("craft",{toy:"gift"})); assert.equal(f.p().wallet.coins,0);
+  const gift=f.input("craft",{toy:"gift",quotedAmount:500});
+  assert.throws(()=>f.apply(gift),/монет/);
+  f.p().wallet.coins=500;
+  assert.throws(()=>f.apply(f.input("craft",{toy:"gift"})),/цен/i);
+  assert.throws(()=>f.apply({...gift,quotedAmount:50}),/цен/i);
+  f.apply(gift); assert(f.apply(gift).replay); assert.equal(f.p().wallet.coins,0);
   w().snowTokens=150;
   for (const toy of ["cane","snowflake"]) f.apply(f.input("craft",{toy}));
   assert.equal(w().snowTokens,0);
@@ -171,6 +176,38 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   assert.deepEqual(w().toys,Object.fromEntries(rules.recipes.map(t=>[t.id,1])));
   assert.equal(achievements.view(f.p(),f.run).length,23);
   assert(achievements.view(f.p(),{id:"next"}).every(d=>d.claimed===0 && d.value===0));
+});
+test("candy cane uses only the chosen wallet, and a retry belongs to that payment choice",()=>{
+  const f=fixture(), state=()=>f.p().winterBustle.runs[f.run.id];
+  f.p().wallet.crystals=49;
+  winter.enter(f.p(),f.run).snowTokens=50;
+  const purchase=f.input("craft",{toy:"cane",currency:"crystals"});
+  const before=structuredClone(f.p());
+  assert.throws(()=>f.apply(purchase),/кристаллов/);
+  for (const currency of ["coins","",null,["crystals"]])
+    assert.throws(()=>f.apply({...purchase,currency}));
+  assert.throws(()=>f.apply({...purchase,toy:"snowflake"}));
+  assert.deepEqual(f.p(),before);
+  f.p().wallet.crystals=50;
+  f.apply(purchase);
+  assert(f.apply(purchase).replay);
+  assert.throws(()=>f.apply({...purchase,currency:"snowTokens"}),/другой операции/);
+  assert.equal(winter.view(f.p(),f.run).crystals,0);
+  assert.equal(state().snowTokens,50);
+  const oldClient=f.input("craft",{toy:"cane"});
+  f.apply(oldClient);
+  assert(f.apply({...oldClient,currency:"snowTokens"}).replay);
+  assert.equal(state().toys.cane,2);
+  assert.equal(state().snowTokens,0);
+  assert.equal(state().stats.craft,2);
+});
+test("a paid gift at the previous price can still replay its original receipt",()=>{
+  const f=fixture(), request=f.input("craft",{toy:"gift"});
+  const identity=JSON.stringify(["winter-bustle","craft",f.run.id,"gift",null,[]]);
+  f.store.transactProfile(f.token,request.requestId,identity,p=>{winter.enter(p,f.run).toys.gift=1;});
+  const before=structuredClone(f.p());
+  assert(f.apply(request).replay);
+  assert.deepEqual(f.p(),before);
 });
 test("four upgrades each issue three queued chests with a deadline and one permanent album image, including disk replay",t=>{
   const file=path.join(temporary(t,"winter-progress"),"profiles.json");

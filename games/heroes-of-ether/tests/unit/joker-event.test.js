@@ -87,6 +87,38 @@ test("close radial is conditional and signalled, rockets fan, single and multipl
  b.hp=20000;t.step(4000,.1);assert.equal(t.escapes,1);b.hp=40000;t.step(5999,.1);assert.equal(t.escapes,1);
  t.step(6000,.1);b.hp=19999;t.step(12000,.1);assert.equal(t.escapes,2);
 });
+for(const event of ["joker","winter"]){
+ test(event+" escape shows its tether only along the distance already travelled",()=>{
+   const b=new JokerBattle([{id:"p"}],1000,()=>.1,undefined,event);
+   const t=b.tactics,p=b.players[0],source=t.parts[0];
+   Object.assign(p,{x:source.x-580,y:source.y});
+   t.escape(4000,p);
+   assert.deepEqual(t.view(4000).ropes,[]);
+   t.step(4050,.05);
+   const [rope]=t.view(4050).ropes;
+   assert(rope && Math.hypot(rope.tx-rope.x,rope.ty-rope.y)>0);
+   assert.equal(rope.tx,source.x);assert.equal(rope.ty,source.y);
+   assert.notDeepEqual({x:rope.tx,y:rope.ty},t.escapeGoal);
+   assert.deepEqual(t.view(4750).ropes,[]);
+ });
+ test(event+" warns for all twelve laser directions before a single evenly-spaced radial salvo",()=>{
+   const b=new JokerBattle([{id:"p"}],1000,()=>.1,undefined,event);
+   const t=b.tactics,p=b.players[0];
+   Object.assign(p,{x:b.boss.x+180,y:b.boss.y});
+   t.fire(2000,[p]);
+   const warning=t.view(2050).rays;
+   assert.equal(warning.count,12);assert.equal(warning.armed,false);
+   t.projectiles(2699);assert.equal(b.physics.combat.shots.length,0);
+   t.projectiles(2700);t.projectiles(2750);
+   const beams=b.physics.combat.snapshot();
+   assert.equal(beams.length,12);
+   for(const [i,beam] of beams.entries()){
+     const heading=warning.angle+i*2*Math.PI/warning.count;
+     assert.equal(beam.boosterId,"laser");
+     assert(Math.abs(beam.dx-Math.cos(heading))<.001 && Math.abs(beam.dy-Math.sin(heading))<.001);
+   }
+ });
+}
 test("30 second hostile card draws three distinct debuffs per player",()=>{
  const b=make(3);b.cast(31000);assert.equal(b.castAt,61000);
  for(const p of b.players)assert.equal(Object.keys(p.effects).length,3);
