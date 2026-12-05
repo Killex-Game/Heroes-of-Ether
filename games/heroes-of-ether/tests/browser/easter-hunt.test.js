@@ -540,7 +540,7 @@ fs.mkdirSync(out, { recursive: true });
       await ears.waitFor({state:"visible"});
       assert.equal(await ears.getAttribute("data-locked"), "false");
       assert.equal(await ears.locator(".accessory-lock").isVisible(), false);
-      assert.ok(!(await ears.textContent()).includes("+25%"));
+      assert.ok((await ears.textContent()).includes("+25% скорости"));
       await ears.getByRole("button", { name: /Надеть/ }).click();
       await page.waitForFunction(
         () => document.querySelector("[data-accessory-id=rabbit_ears]").dataset.equipped === "true",
