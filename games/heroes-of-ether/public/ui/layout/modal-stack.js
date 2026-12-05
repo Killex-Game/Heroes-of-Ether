@@ -37,7 +37,8 @@
       dialog.setAttribute("aria-label",title);
       const heading = document.createElement("h2"), text = document.createElement("p"), ok = document.createElement("button");
       heading.textContent = title;
-      text.textContent = message;
+      if (window.KillexResourceText) window.KillexResourceText.render(text, message);
+      else text.textContent = message;
       ok.textContent = "Понятно"; ok.type = "button"; ok.className = "sf-button sf-primary";
       if (icon) { const art = document.createElement("img"); art.src = icon; art.alt = ""; dialog.append(art); }
       dialog.append(heading,text,ok); document.body.append(dialog);

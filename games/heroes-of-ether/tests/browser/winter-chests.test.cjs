@@ -26,7 +26,7 @@ async function check(engine) {
     page.on("pageerror",error=>errors.push(error.message));
     await prepareContext(context);
     await context.addCookies([{name:"sferorumiya_session",value:user.token,url}]);
-    await page.goto(url); await page.locator("#playButton:enabled").waitFor();
+    await page.goto(url,{waitUntil:"domcontentloaded",timeout:45000}); await page.locator("#playButton:enabled").waitFor();
     await clearInitialDialogs(page);
     await page.evaluate(()=>document.dispatchEvent(new CustomEvent("killex:open-chests",{detail:{category:"treasury"}})));
     const dialog = page.locator("#boosterDialog"), waiting = dialog.locator(".treasury-waiting-row").filter({hasText:"Зимний сундук"});
@@ -38,7 +38,7 @@ async function check(engine) {
     const rewards = page.locator("#chestRewardDialog");
     await rewards.waitFor({state:"visible"});
     assert.match(await rewards.innerText(),/Зимний сундук/);
-    const ether = rewards.getByText("Эфир",{exact:true});
+    const ether = rewards.getByRole("img",{name:"Эфир",exact:true});
     const pages = rewards.locator(".collection-pages [aria-live]");
     await rewards.locator(".chest-reward-item[data-page-ready]").first().waitFor();
     while (!await ether.isVisible()) {

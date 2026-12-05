@@ -104,7 +104,8 @@
         const ingredient = R.ingredient(cost.id), row = el("div","alchemy-recipe-cost");
         row.dataset.ingredient = cost.id;
         const icon = img(ingredient.image,"alchemy-recipe-ingredient"); icon.width = icon.height = 34;
-        row.append(icon,el("span","",ingredient.name),el("strong","","× " + cost.count));
+        icon.alt = row.title = ingredient.name;
+        row.append(icon,el("strong","","× " + cost.count));
         return row;
       }));
     }
@@ -269,8 +270,10 @@
         if (action !== "equip" && this.dialog.open && visit === this.visit) { this.closeRecipes(); await this.animate(origins); }
         if (action !== "equip" && this.dialog.open && visit === this.visit) {
           this.result.replaceChildren(); const reward = action === "brew" ? R.get(potionId) : null;
-          this.result.append(el("h2", "", "Получено"), img(reward?.image || "assets/currencies/ether/arena-drop.webp?art=20261123-interface-art"),
-            el("strong", "", reward ? reward.name + " × " + (result.brew?.yield ?? reward.yield) : "Концентрированный эфир × 10"), button("Продолжить", () => this.closeResult()));
+          const prizeImage = img(reward?.image || "assets/currencies/ether/arena-drop.webp?art=20261123-interface-art");
+          prizeImage.alt = prizeImage.title = reward?.name || "Концентрированный эфир";
+          this.result.append(el("h2", "", "Получено"), prizeImage,
+            el("strong", "", "× " + (result.brew?.yield ?? reward?.yield ?? 10)), button("Продолжить", () => this.closeResult()));
           this.result.hidden = false; this.overlay(); this.result.querySelector("button").focus({ preventScroll: true });
         }
       } catch (e) {

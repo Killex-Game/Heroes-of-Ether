@@ -124,14 +124,14 @@
       liteHead.append(liteIcon, el("h3", "", "Lite"), this.liteBadge);
       const features = el("ul", "lite-features");
       for (const text of [
-        "50 билетов сразу при покупке",
-        "+1 билет в сундуках, кроме сундуков за Титулы",
+        "50 билетов рулетки сразу при покупке",
+        "+1 билет рулетки в сундуках, кроме сундуков за Титулы",
         "Быстрая прокрутка - мгновенный показ результата",
-        "Билет за 100 монет - до 50 за событие",
-        "Билет за 10 кристаллов - до 50 за событие",
-        "Билет за 2 эфира - без лимита",
+        "Билет рулетки за 100 монет - до 50 за событие",
+        "Билет рулетки за 10 кристаллов - до 50 за событие",
+        "Билет рулетки за 2 эфира - без лимита",
       ])
-        features.append(el("li", "", text));
+        features.append(window.KillexResourceText.render(el("li"), text));
       this.liteState = el("p", "account-expiry");
       this.liteBuy = el("button", "sf-button sf-secondary", "Купить Lite");
       this.liteBuy.type = "button";
@@ -145,7 +145,7 @@
       );
       grid.append(lite);
       d.append(grid);
-      d.append(el("p", "account-intro account-footnote",
+      d.append(window.KillexResourceText.render(el("p", "account-intro account-footnote"),
         "* За степени достижений всегда выдаётся указанное величие. Сундуки титулов и фиксированные клановые выплаты не умножаются. " +
         "В клановых сундуках действует отдельный бонус величия: +5 с VIP, +10 с Premium, +15 с обоими статусами."));
       this.message = el("p", "account-message");

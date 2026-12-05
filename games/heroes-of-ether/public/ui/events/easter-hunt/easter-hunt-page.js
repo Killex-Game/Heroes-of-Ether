@@ -246,9 +246,20 @@
       const s = this.state(),
         active = this.active(s);
       const contents = s.chestContents;
-      this.chestContents.textContent = contents
-        ? `${contents.coins.join("–")} монет, ${contents.crystals.join("–")} кристаллов, ${contents.greatness} величия, ${contents.boosterCount} бустеров «Пасхальное яйцо» и случайный фрагмент. Возможны повторы.${contents.tickets ? " +1 билет рулетки с Lite." : ""}`
+      const currencies = contents
+        ? `${contents.coins.join("–")} монет, ${contents.crystals.join("–")} кристаллов, ${contents.greatness} величия`
         : "";
+      const prizeKey = contents ? currencies + "/" + contents.boosterCount + "/" + contents.tickets : "";
+      if (this.chestPrizeKey !== prizeKey) {
+        this.chestPrizeKey = prizeKey;
+        window.KillexResourceText.render(this.chestContents, currencies);
+        if (contents) {
+          const egg = image("egg-sun", "game-resource-icon");
+          egg.alt = egg.title = "Пасхальное яйцо";
+          this.chestContents.append(", " + contents.boosterCount + " ", egg, " и случайный фрагмент. Возможны повторы.");
+          if (contents.tickets) window.KillexResourceText.append(this.chestContents, " +1 билет рулетки с Lite.");
+        }
+      }
       this.updateHud();
       this.deadline.textContent = active
         ? "До " +
@@ -387,7 +398,7 @@
         if (!response.ok) throw Error(result.error || "Не удалось выполнить обмен.");
         this.owner.updateProfile(result.profile);
         delete this.requests[key];
-        this.message.textContent =
+        window.KillexResourceText.render(this.message,
           action === "multiplier"
             ? "Множитель x3 включён на 3 часа."
             : action === "fragments-all"
@@ -396,7 +407,7 @@
                 ? "Получено 5 эфира."
                 : request.destination === "open"
                   ? "Пасхальный сундук открыт. Награды получены."
-                  : "Пасхальный сундук добавлен в сокровищницу.";
+                  : "Пасхальный сундук добавлен в сокровищницу.");
       } catch (error) {
         if (!window.KillexChestDestination.showIfFull(error.message))
           this.message.textContent = error.message + " Можно повторить без двойного списания.";

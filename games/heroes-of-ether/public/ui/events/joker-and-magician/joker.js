@@ -93,11 +93,9 @@
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons){
-    const dlg=$("notice");$("noticeTitle").textContent=title;$("noticeText").textContent=copy;$("actions").replaceChildren();
-    if(copy.includes("♦")){
-      const ruby=new Image();ruby.className="ruby";ruby.src=asset+"ruby.webp";ruby.alt="камней";
-      const [before,after]=copy.split("♦");$("noticeText").replaceChildren(before,ruby,after);
-    }
+    const dlg=$("notice");$("noticeTitle").textContent=title;
+    window.KillexResourceText.render($("noticeText"),copy);
+    $("actions").replaceChildren();
     for(const [label,action] of buttons||[["Хорошо",null]]){
       const b=document.createElement("button");b.textContent=label;b.onclick=()=>{dlg.close();action?.()};$("actions").append(b);
     }
@@ -143,9 +141,10 @@
     return data;
   }
   const pendingWinterCommands=new Map();
-  async function command(action,args={}){
-    if(sending)return null;sending=true;++rev;
-    const keep= winter && ["craft","upgrade","mitten","openPresent"].includes(action);
+  async function command(action,args={},onError){
+    if(sending){onError?.("Дождись завершения текущего действия.");return null;}
+    sending=true;++rev;
+    const keep= winter && ["craft","upgrade","mitten","openPresent","exchangeToys","buyWinterChest"].includes(action);
     const identity=JSON.stringify([state?.runId,action,args]);
     const requestId=keep && pendingWinterCommands.get(identity) || window.KillexRequestIds.create();
     if(keep)pendingWinterCommands.set(identity,requestId);
@@ -156,7 +155,8 @@
       state=result;render();return result;
     }catch(e){
       if(keep && e.commandRejected)pendingWinterCommands.delete(identity);
-      message(eventTitle,e.message);return null;
+      if(onError)onError(e.message);else message(eventTitle,e.message);
+      return null;
     }finally{sending=false;++rev;}
   }
   async function refresh(){
@@ -215,13 +215,16 @@
       const w=s.lastResult;
       if(w && !s.room && sessionStorage.getItem("winter-result")!==w.id){
         sessionStorage.setItem("winter-result",w.id);
-        const prizes="Снежные жетоны: "+num(w.tokens)+(w.nuts?". Орехи: "+num(w.nuts)+". Снежки: "+num(w.snowballs):"")+".";
+        const prizes="Снежные жетоны: "+num(w.tokens)+(w.nuts?". Орехи: "+num(w.nuts)+". Снежки: "+num(w.snowballs):"")+(w.presents?". Новогодние подарки: "+num(w.presents):"")+".";
         message(w.timedOut?"Время боя вышло":"Злая белка побеждена!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prizes);
       }
       if(!battle)music("lobby");
       return;
     }
-    if (Number.isFinite(s.rankingEndsAt)) $("rankingPeriod").textContent="Камни за день. Итоги "+rankingTime.format(s.rankingEndsAt)+".";
+    if (Number.isFinite(s.rankingEndsAt) && $("rankingPeriod").dataset.endsAt !== String(s.rankingEndsAt)) {
+      $("rankingPeriod").dataset.endsAt = String(s.rankingEndsAt);
+      window.KillexResourceText.render($("rankingPeriod"),"Драгоценные камни за день. Итоги "+rankingTime.format(s.rankingEndsAt)+".");
+    }
     $("wallet").textContent=num(s.gems);$("wins").textContent=num(s.wins)+" / 100";$("bar").value=s.wins;
     $("boost").disabled=!s.active||ms>0;
     $("boostCaption").textContent=ms?"Ещё "+Math.ceil(ms/60000)+" мин":"На "+boostTerm();
@@ -244,8 +247,8 @@
       shownWin=result.id;
       if(sessionStorage.getItem("joker-win")!==shownWin){
         sessionStorage.setItem("joker-win",shownWin);const w=result;
-        const prize="Получено: "+num(w.gems)+" ♦ и один скретч-набор."+
-          (w.damage===0 && w.gems===0 ? "\nДля получения камней нужно нанести урон Джокеру." : "");
+        const prize="Получено: "+num(w.gems)+" драгоценных камней и один скретч-набор."+
+          (w.damage===0 && w.gems===0 ? "\nДля получения драгоценных камней нужно нанести урон Джокеру." : "");
         message(w.timedOut?"Время вышло. Джокер скрылся!":"Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prize,
           [["Открыть набор",()=>command("scratch")],["В лобби события",null]]);
       }
@@ -328,13 +331,13 @@
   function showFace(i,r,selected){
     const card=$("deck").children[i],face=card.querySelector(".front"),[label,path]=prize(r);
     if(path){const img=document.createElement("img");img.src=path;img.alt="";face.append(img);}
-    const title=document.createElement("b");title.textContent=label;face.append(title);card.classList.add("flip",selected?"chosen":"missed");
+    const title=document.createElement("b");title.textContent=path && Number.isFinite(r.amount) && r.kind!=="vip" ? "×"+num(r.amount) : label;face.append(title);card.classList.add("flip",selected?"chosen":"missed");
     card.setAttribute("aria-label",(selected?"Твоя карта: ":"Упущено: ")+label);card.disabled=true;
   }
   async function reveal(r,instant=false){
     const cycle=scratchCycle,selected=r.cards[r.slot];chosen=true;showFace(r.slot,selected,true);
     $("scratchTitle").textContent=r.kind==="empty"?"Пустая карта":"Твоя награда";
-    $("scratchHint").textContent=selected.kind==="empty"?"В этой карте ничего нет.":selected.kind==="coins"?"Начислено "+prize(selected)[0]:selected.kind==="vip"?"VIP активирован на 1 час":"Получено: "+prize(selected)[0];
+    window.KillexResourceText.render($("scratchHint"),selected.kind==="empty"?"В этой карте ничего нет.":selected.kind==="coins"?"Начислено "+prize(selected)[0]:selected.kind==="vip"?"VIP активирован на 1 час":"Получено: "+prize(selected)[0]);
     await sleep(instant||reduced()?0:1050);if(cycle!==scratchCycle)return;
     for(const i of [0,1,2].filter(i=>i!==r.slot)){showFace(i,r.cards[i],false);await sleep(instant||reduced()?0:200);}
     await sleep(instant||reduced()?0:470);if(cycle===scratchCycle){$("done").hidden=false;$("done").focus();}

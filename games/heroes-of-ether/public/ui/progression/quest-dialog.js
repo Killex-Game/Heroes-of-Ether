@@ -194,17 +194,17 @@
           ),
         );
         rewards.append(
-          el("p", "", `${range(chest.coins)} монет и ${range(chest.crystals)} кристаллов`),
+          window.KillexResourceText.render(el("p"), `${range(chest.coins)} монет и ${range(chest.crystals)} кристаллов`),
         );
         rewards.append(window.KillexGreatnessUI.label(el("p", "", `+${chest.greatness} величия`)));
         const pending = q.pending.find((r) => r.id === row.id);
         const tickets = pending?.tickets ?? (row.completedAt === null ? chest.tickets : 0);
         if (tickets) {
-          const line = el("p", "quest-tickets", `+${tickets} бил. рулетки`),
+          const line = el("p", "quest-tickets", `+${tickets}`),
             img = el("img");
           img.src = "assets/roulette/ticket-v2.webp?art=20261123-interface-art";
-          img.alt = "";
-          line.prepend(img);
+          img.alt = "билетов рулетки";
+          line.append(img);
           rewards.append(line);
         }
         rewards.id = "quest-rewards-" + row.id;
@@ -251,13 +251,14 @@
             this.confirmInput = { action: "reroll", questId: row.id, expectedCost: q.rerollCost };
             this.confirmName.textContent = row.name;
             this.confirmReward.textContent = chest.name;
-            this.confirmCost.textContent = q.rerollCost
+            window.KillexResourceText.render(this.confirmCost, q.rerollCost
               ? `${number(q.rerollCost)} монет`
-              : "Бесплатно";
+              : "Бесплатно");
             window.KillexWindows.open(this.confirm);
           },
           "sf-button sf-tertiary quest-reroll",
         );
+        if (q.rerollCost) window.KillexResourceText.render(reroll, reroll.textContent);
         reroll.hidden = row.completedAt !== null;
         window.KillexControls.state(
           reroll,

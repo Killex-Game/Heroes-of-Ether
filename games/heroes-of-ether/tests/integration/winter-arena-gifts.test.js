@@ -98,11 +98,14 @@ test("ordinary rooms maintain five real toys; contested contact, refill, life an
   assert.equal(gifts(3100).length, 4);
   arena.step(4100);
   assert.equal(gifts(4100).length, 5);
+  const cakeBeforeEnd = profile().inventory.cake || 0;
   stop(first);
   prepare(4200);
   assert.deepEqual(gifts(4200), []);
   apply([{ ...progress[0], count: 6 }]);
-  assert.equal(profile().winterBustle.runs[first].toys.gift, 5);
+  assert.equal(profile().winterBustle.runs[first].toys.gift, undefined);
+  assert.equal(profile().winterBustle.runs[first].toySettlement.toys, 5);
+  assert.equal(profile().inventory.cake, cakeBeforeEnd+5);
   const second = start();
   prepare(4300);
   assert.equal(gifts(4300).length, 5);
@@ -165,6 +168,7 @@ test("journal worker credits confirmed contacts once, at their original tick, th
   const events = store.events = new EventManager({now: () => wall});
   events.apply("test", "start", {eventId: "winter-bustle", revision: 0, requestId: randomUUID()});
   const runId = events.active().id, {profile} = store.open();
+  const startingCakes = profile.inventory.cake || 0;
   store.startLife(profile.id, "first-visit");
   const progress = [{type: "winterGiftGather", profileId: profile.id, lifeId: "first-visit", runId, count: 10}];
   wall += 60000;
@@ -175,7 +179,9 @@ test("journal worker credits confirmed contacts once, at their original tick, th
   assert.deepEqual(await store.applyArenaProgress("ended", [ended], wall, true), [profile.id]);
   const saved = require("../../src/server/profiles/profile-journal").recover(filePath).data;
   const p = Object.values(saved.profiles).find(p => p.id === profile.id);
-  assert.equal(p.winterBustle.runs[runId].toys.gift, 10);
+  assert.equal(p.winterBustle.runs[runId].toys.gift, undefined);
+  assert.equal(p.winterBustle.runs[runId].toySettlement.toys, 10);
+  assert.equal(p.inventory.cake, startingCakes+10);
   assert.equal(p.winterBustle.runs[runId].presentsEarned, undefined);
   assert.equal(p.progress.lastLife.eventItems[0].count, 10);
   assert.equal(store.arenaPreparer.stats.failures, 0);

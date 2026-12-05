@@ -424,10 +424,9 @@
         ["bucks", "эфира"],
       ]) {
         const li = el("li");
-        li.append(
-          image(`assets/currencies/${window.KillexProgressionArt.currencyKey(key)}/icon-64.webp?art=20261123-interface-art`, "", 28),
-          el("span", "", `${number(reward[key])} ${name}`),
-        );
+        const coin = image(`assets/currencies/${window.KillexProgressionArt.currencyKey(key)}/icon-64.webp?art=20261123-interface-art`, "", 28);
+        coin.alt = name;
+        li.append(el("span", "", number(reward[key])), coin);
         wallet.append(li);
       }
       contents.append(
@@ -449,7 +448,7 @@
           ),
         );
       if (reward.tickets)
-        contents.append(el("p", "", `+${number(reward.tickets)} билет рулетки с Lite`));
+        contents.append(window.KillexResourceText.render(el("p"), `+${number(reward.tickets)} билет рулетки с Lite`));
       if (reward.reason) contents.append(el("p", "", reward.reason));
       const chestButton = el("button", "sf-button sf-tertiary honor-chests-button", "К сундукам");
       chestButton.type = "button";

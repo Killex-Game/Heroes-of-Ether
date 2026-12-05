@@ -193,6 +193,9 @@ test("durable winter settlement pays only its own run and survives failed writes
   resumed.settle(room);
   const saved=restored.find(user.token);
   assert.deepEqual(saved.winterBustle.lastResult,receipt);
+  assert.equal(receipt.presents,3);
+  assert.equal(saved.winterBustle.runs[run.id].presents,3);
+  assert.equal(saved.winterBustle.runs[run.id].presentsEarned,3);
   assert.equal(saved.winterBustle.runs[run.id].snowTokens,33);
   assert.equal(saved.inventory.nut,30);assert.equal(saved.inventory.snowball,30);
 });

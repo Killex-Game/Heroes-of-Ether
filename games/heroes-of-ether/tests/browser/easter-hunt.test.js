@@ -254,6 +254,13 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForTimeout(150);
       await page.locator('[data-event-index="2"]').click();
       const dialog = page.locator("#easterDialog");
+      const prize = dialog.locator(".easter-chest-summary p");
+      await prize.locator('img[data-resource="coins"]').waitFor({ state:"attached" });
+      for (const id of ["coins", "crystals", "greatness"]) assert.equal(await prize.locator('img[data-resource="' + id + '"]').count(), 1);
+      const eggIcon = prize.locator('img[alt="Пасхальное яйцо"]');
+      await eggIcon.evaluate(img => img.decode());
+      assert.ok(!(await prize.textContent()).includes("Пасхальное яйцо"));
+      assert.match(await eggIcon.getAttribute("src"), /egg-sun/);
       await dialog.waitFor({ state: "visible" });
       assert.equal(await dialog.locator(".easter-counter strong").first().textContent(), "169");
       const measure = () =>
@@ -479,6 +486,8 @@ fs.mkdirSync(out, { recursive: true });
         await page.screenshot({ path: path.join(out, engine + "-album-" + width + ".png") });
       }
       const balance = profiles.find(auth.token).wallet.bucks;
+      const activeAlbum = album.locator(".event-album-footer").filter({has: page.getByRole("button", { name:"Забрать 400 эфира" })});
+      assert.equal(await activeAlbum.locator('img[data-resource="bucks"]').count(),1);
       await album.getByRole("button", { name: "Забрать 400 эфира" }).click();
       await album.getByRole("button", { name: "Награды получены" }).waitFor();
       assert.equal(profiles.find(auth.token).wallet.bucks, balance + 400);

@@ -34,7 +34,7 @@
       this.exchange = button("", () => this.convert()); this.exchange.id = "alchemyExchange";
       this.exchangeLabel = document.createTextNode(""); this.exchange.append(this.exchangeLabel);
       const currency = el("img", "ether-generator-currency"); currency.src = "assets/currencies/ether/icon-128.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
-      gauge.append(el("span", "", "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
+      gauge.append(window.KillexResourceText.render(el("span"), "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
       this.dialog.append(head, main); document.body.append(this.dialog);
       this.dialog.addEventListener("close", () => { this.visit++; this.trigger.focus({preventScroll:true}); });
       document.addEventListener("killex:profile", () => this.sync());

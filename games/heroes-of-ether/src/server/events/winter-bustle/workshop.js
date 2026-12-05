@@ -42,11 +42,11 @@ function view(p, run, store, now) {
       ...(reward && {reward:chestBonuses.preview({id,...reward},p,store?.rouletteConfig,now,store?.events,"winter")})}));
   const savedResult = p.winterBustle?.lastResult;
   const lastResult = run && savedResult?.runId === run.id ? savedResult : null;
-  if (!run) return {active:false,snowTokens:0,fullPresentsOpened:0,chests,lastResult};
+  if (!run) return {active:false,snowTokens:0,toyExchangesUsed:0,fullPresentsOpened:0,chests,lastResult};
   const s = p.winterBustle?.runs?.[run.id] || fresh();
   return {active:true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
     toys:Object.fromEntries(catalog.recipes.map(({id})=>[id,s.toys[id] || 0])), snowTokens:s.snowTokens,
-    fullPresentsOpened:treePresents.fullPresentsOpened(s),
+    toyExchangesUsed:s.toyExchangesUsed ?? 0, fullPresentsOpened:treePresents.fullPresentsOpened(s),
     presents:s.presents || 0, presentsEarned:s.presentsEarned || 0, presentProgress:s.presentProgress || 0,
     mittenUntil:s.mittenUntil, natural:p.alchemy?.natural || 0, coins:p.wallet.coins, crystals:p.wallet.crystals, ether:p.wallet.bucks,
     greatness:p.greatness || 0, greatnessFloor:greatnessFloor(p), inventory:exchange.ingredients(p), chests,
@@ -90,6 +90,11 @@ function craft(p,run,toyId,selection=[],at=Date.now(),currency) {
   achievements.record(p,s,{...changes,craft:quantity,["make_"+toyId]:quantity});
   recordDaily(s,"craft",quantity,at);
 }
+function queueWinterChest(p,run,origin,at) {
+  const chest = {id:"winter-"+randomUUID(),runId:run.id,...origin,at,receivedAt:at};
+  treasury.queue(p,chest,at);
+  p.winterBustle.chests.push(chest);
+}
 function upgrade(p,run,target,at=Date.now()) {
   const s = enter(p,run);
   if (!Number.isInteger(target) || target !== s.stage+1 || target > catalog.stages.length)
@@ -99,11 +104,7 @@ function upgrade(p,run,target,at=Date.now()) {
   for (const [id,n] of needs) s.toys[id] -= n;
   s.stage = target;
   if (target === catalog.stages.length) s.completedAt = at;
-  for (let i=0; i<3; i++) {
-    const chest = {id:"winter-"+randomUUID(),runId:run.id,stage:target,at,receivedAt:at};
-    treasury.queue(p,chest,at);
-    p.winterBustle.chests.push(chest);
-  }
+  for (let i=0; i<3; i++) queueWinterChest(p,run,{stage:target},at);
   achievements.record(p,s,{["stage_"+target]:1});
   treasury.fill(p,at);
 }
@@ -158,17 +159,20 @@ function validate(p) {
         typeof r.timedOut !== "boolean" || ![1,3].includes(r.factor) ||
         [r.base,r.fieldTokens,r.tokens,r.nuts,r.snowballs].some(n=>!integer(n)) || r.fieldTokens>3 ||
         r.tokens !== (r.base+r.fieldTokens)*r.factor || r.nuts !== r.snowballs ||
-        r.nuts !== (!r.timedOut && r.damage>0 ? 10*r.factor : 0)) bad();
+        r.nuts !== (!r.timedOut && r.damage>0 ? 10*r.factor : 0) ||
+        (r.presents !== undefined && r.presents !== (!r.timedOut && r.damage>0 ? r.factor : 0))) bad();
   }
   for (const [id,s] of Object.entries(w.runs)) {
     if (!id || !object(s) || !Number.isInteger(s.stage) || s.stage<1 || s.stage>5 || !integer(s.snowTokens) ||
       !integer(s.mittenUntil) || !object(s.toys) || !object(s.stats) ||
       Object.entries(s.toys).some(([key,n])=>!catalog.recipes.some(r=>r.id===key) || !integer(n)) ||
       !achievements.validStats(s)) bad();
+    if (s.toyExchangesUsed !== undefined && (!integer(s.toyExchangesUsed) || s.toyExchangesUsed > catalog.toyExchangeLimit)) bad();
     if ((s.presents !== undefined && !integer(s.presents)) ||
         (s.presentsEarned !== undefined && !integer(s.presentsEarned)) ||
         (s.presents || 0) > (s.presentsEarned || 0) ||
         (s.presentProgress !== undefined && (!integer(s.presentProgress) || s.presentProgress > 9))) bad();
+    if (s.toySettlement !== undefined && !require("./settlement-notices").valid(s)) bad();
     if (s.completedAt !== undefined && (s.stage !== catalog.stages.length || !integer(s.completedAt))) bad();
     if (s.daily !== undefined) {
       if (!object(s.daily)) bad();
@@ -186,7 +190,9 @@ function validate(p) {
   const seen = new Set();
   for (const c of w.chests) {
     if (!object(c) || typeof c.id !== "string" || !c.id.startsWith("winter-") || seen.has(c.id) ||
-        !Object.hasOwn(w.runs,c.runId) || !Number.isInteger(c.stage) || c.stage<2 || c.stage>w.runs[c.runId].stage ||
+        !Object.hasOwn(w.runs,c.runId) ||
+        (c.source === undefined ? !Number.isInteger(c.stage) || c.stage<2 || c.stage>w.runs[c.runId].stage :
+          c.source !== "snowTokens" || c.stage !== undefined) ||
         !integer(c.at) || typeof c.stored !== "boolean" || !integer(c.receivedAt) ||
         !integer(c.waitingSince) ||
         (!(c.expiresAt === null && c.waitingHours === undefined) && !treasury.validStorage(c)) ||
@@ -197,4 +203,4 @@ function validate(p) {
     seen.add(c.id);
   }
 }
-module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,collectFieldGifts,regalia,albumPictures,validate};
+module.exports = {runAt,view,enter,add,recordDaily,craft,queueWinterChest,upgrade,gift,collectFieldGifts,regalia,albumPictures,validate};

@@ -176,9 +176,8 @@
       heading.append(title, close);
       body.append(
         el("strong", "", `[${clan.prefix}] ${clan.name}`),
-        el(
-          "p",
-          "",
+        window.KillexResourceText.render(
+          el("p"),
           `${clan.privacy === "open" ? "Вступление в клан" : "Заявка на вступление в клан"} стоит ${number(this.owner.getData().rules.applicationCost)} монет.`,
         ),
       );
@@ -486,17 +485,16 @@
         ...(winter ? { timeZone: "Europe/Moscow" } : {}),
       });
       panel.append(
-        el(
-          "p",
-          "event-ranking-intro",
+        window.KillexResourceText.render(
+          el("p", "event-ranking-intro"),
           winter ? `${winter.rule} Итоги ${deadline} МСК.${board.settled ? " Призы начислены." : ""}` : board.settled
             ? `Итоги ${deadline}. Призы начислены.`
-            : joker ? `Камни за победы над Джокером и за место по урону. Итоги ${deadline}.`
+            : joker ? `Драгоценные камни за победы над Джокером и за место по урону. Итоги ${deadline}.`
             : alchemy ? `Итоги ${deadline}. Считаются зелья, сваренные за день.`
             : lucky
-              ? `Итоги ${deadline}. Считаются использованные за день билеты.`
+              ? `Итоги ${deadline}. Считаются использованные за день билеты рулетки.`
               : friday
-                ? `Итоги ${deadline}. Считаются полученные за день жетоны, включая обмены.`
+                ? `Итоги ${deadline}. Считаются полученные за день жетоны Мани, включая обмены.`
                 : `Итоги ${deadline}. Считаются подобранные яйца без множителя.`,
         ),
       );

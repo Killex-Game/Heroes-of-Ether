@@ -242,6 +242,9 @@ body[data-winter="true"] #lobby h1 {
   min-width: 0;
 }
 .winter-room button:disabled,
+.winter-room #winterMitten[aria-disabled="true"],
+.winter-sheet #winterMitten[aria-disabled="true"],
+#winterPresentDialog button[aria-disabled="true"],
 .winter-sheet button:disabled {
   opacity: 0.55;
   cursor: default;
@@ -281,15 +284,16 @@ body[data-winter="true"] #lobby h1 {
   font-weight: 700;
 }
 .winter-payment {
-  margin-inline-start: .5em;
-  max-width: 100%;
-  padding: .3em .45em;
-  border: 1px solid #aa915a;
-  border-radius: .4em;
-  background: #fff6e2;
-  color: #284b3b;
-  font: inherit;
+  display:inline-flex; gap:4px; padding:0; margin:0 0 0 .4em; border:0; vertical-align:middle;
 }
+.winter-payment[hidden] {display:none;}
+.winter-payment label {
+  position:relative; display:inline-flex; align-items:center; gap:3px; cursor:pointer;
+  padding:.25em .45em; border:1px solid #aa915a; border-radius:6px; background:#fff6e2; color:#284b3b;
+}
+.winter-payment label:has(:checked) {background:#e8efdd;box-shadow:inset 0 0 0 1px #537458;}
+.winter-payment label:focus-within {outline:2px solid #8f6738;outline-offset:1px;}
+.winter-payment input {position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:inherit;}
 #winterHint {
   margin: 0 0 12px;
   color: #645744;
@@ -391,7 +395,7 @@ body[data-winter="true"] #play {
   min-width:0; width:100%; margin:0; padding:4px 6px; white-space:normal;
 }
 .winter-boss-actions #play {font-size:clamp(12px,1.3vw,16px)}
-.winter-boss-actions #winterMitten img {width:clamp(18px,2vw,26px); height:auto}
+.winter-boss-actions #winterMitten > img {width:clamp(18px,2vw,26px); height:auto}
 .winter-kit #queue {
   color: #6e5c40;
   font-size: 12px;
@@ -404,7 +408,7 @@ body[data-winter="true"] #play {
   padding: 6px 9px;
   font-size: 12px;
 }
-#winterMitten img {
+#winterMitten > img {
   width: 30px;
   height: 30px;
   object-fit: contain;
@@ -528,6 +532,34 @@ dialog.winter-sheet::backdrop {
 .winter-material-footer {display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #b99a62; padding-top: 8px;}
 .winter-material-footer output {font-weight: 700; white-space: nowrap;}
 .winter-material-footer .winter-primary {margin: 0;}
+.winter-buy-chest small {display:inline-flex;align-items:center;gap:3px;}
+#winterBuyChest small img {width:13px;height:13px;object-fit:contain;}
+.winter-trade-price strong img {width:20px;height:20px;object-fit:contain;vertical-align:middle;}
+#winterTrade { width:min(415px,94vw); }
+#winterTrade .winter-sheet-body {
+  display:flex; flex-direction:column; gap:10px;
+  padding:clamp(10px,2.4vh,20px);
+}
+.winter-trade-price {display:grid;grid-template-columns:48px 1fr;align-items:center;column-gap:10px}
+.winter-trade-price > img {width:48px;height:48px;object-fit:contain;}
+.winter-trade-price:has(.winter-trade-remaining) > img {grid-row:1 / span 2;}
+.winter-trade-remaining,.winter-trade-toys small {color:#62523f;font-size:.85em;}
+.winter-trade-toys {overflow:auto;min-height:0;overscroll-behavior:contain}
+.winter-trade-toys label {
+  display:grid; grid-template-columns:26px minmax(0,1fr) 4.5em; gap:8px; align-items:center;
+  padding:3px 4px; border-bottom:1px solid #b99a6245;
+}
+.winter-trade-toys img {width:26px;height:26px;object-fit:contain}
+.winter-trade-toys small {display:block}
+.winter-trade-toys input {
+  min-width:0; width:100%; min-height:32px; box-sizing:border-box; border:1px solid #b99a62;
+  border-radius:6px; background:#fffaf0; color:inherit; font:inherit; text-align:center;
+}
+.winter-trade-toys input:invalid {border-color:#9c3d27}
+.winter-trade-footer {display:flex;justify-content:space-between;align-items:center;gap:8px}
+.winter-trade-footer output {font-variant-numeric:tabular-nums}
+#winterTrade .winter-trade-error {margin:0;color:#873020}
+.winter-trade-error:empty {display:none}
 body[data-winter] #boosterTooltip {
   position: fixed;
   inset: auto;
@@ -610,7 +642,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   }
 }
 
-@media (max-width: 575px) {
+@media (max-width:575px), (max-width:950px) and (max-height:500px) {
   body[data-winter="true"] #lobby:not([hidden]) {
     min-height: 100svh;
     padding: 22px 14px;
@@ -644,30 +676,25 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
     display: none;
   }
   .winter-room button.winter-portal {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    padding: 7px 2px 8px;
-    background: #fff4dfc9;
-    border-color: #cab18e;
+    display:grid;
+    grid-template-columns:clamp(34px,10vw,44px) minmax(0,1fr);
+    grid-template-rows:auto auto;
+    gap:2px 6px;
+    align-items:center;
+    justify-items:start;
+    width:100%;
+    padding:6px;
+    text-align:start;
+    background:#fff4dfc9;
+    border-color:#cab18e;
   }
-  .winter-portal img {
-    max-width: 100%;
-    width: 68px;
-    height: 70px;
-    object-fit: contain;
-  }
+  .winter-portal img {grid-row:1/3;max-width:100%;width:100%;height:44px;object-fit:contain}
   .winter-portal strong {
-    font:
-      700 clamp(12px, 3.6vw, 16px)/1.1 var(--game-font, system-ui, sans-serif);
-    color: #2e4c3c;
+    align-self:end;
+    font:700 clamp(12px,3.6vw,16px)/1.1 var(--game-font,system-ui,sans-serif);
+    color:#2e4c3c;
   }
-  .winter-portal span {
-    font: 500 10px/1.15 system-ui;
-    color: #62513b;
-  }
+  .winter-portal span {align-self:start;font:500 10px/1.15 var(--game-font,system-ui,sans-serif);color:#62513b}
   .winter-tree-picture {
     width: min(100%, 30vh);
   }
@@ -762,14 +789,14 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   background-position: center;
 }
 
-.winter-present-button {display:inline-flex; align-items:center; gap:5px}
+:is(.winter-present-button,.winter-exchange-button) {display:inline-flex; align-items:center; gap:5px}
 .winter-present-button img {width:24px; height:24px; object-fit:contain}
 #winterPresentDialog .winter-sheet-body {display:grid; gap:10px; text-align:center; justify-items:center}
 .winter-present-art {position:relative; width:clamp(96px,16vmin,124px); aspect-ratio:1}
 .winter-gift-pile {
   position: absolute;
   inset-inline: 0;
-  bottom: 1%;
+  bottom: -0.35%;
   aspect-ratio: 800 / 312;
   pointer-events: none;
   background-size: 100% 400%;
@@ -787,44 +814,34 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   display:grid;
   min-width:0;
   gap:clamp(8px,1.3vh,16px);
-  align-content:center;
+  align-self:stretch;
 }
-.winter-left, .winter-rankings, .winter-tree { position: relative; }
-.winter-room .winter-gift-limit, .winter-gift-rate {
-  position: absolute;
-  top: 0;
-  z-index: 1;
-  display: inline-flex;
-  align-items: center;
-  gap: .28em;
-  padding: .25em .5em;
-  border: 1px solid #c7a773;
-  border-radius: .65em;
-  background: #fff5e3;
-  color: #284b3b;
-  font-size: clamp(11px, .87vw, 14px);
-  white-space: nowrap;
-}
-.winter-gift-rate { right: calc(100% + clamp(6px, .75vw, 14px)); }
-.winter-left > .winter-gift-limit { left: calc(100% + clamp(6px, .75vw, 14px)); }
+.winter-left {align-content:space-between}
 .winter-gift-badges {
   display:flex;
   align-items:flex-start;
-  justify-content:space-between;
+  align-self:start;
   flex-wrap:wrap;
-  align-self:stretch;
-  gap:2px;
+  gap:4px;
+  min-width:0;
 }
-.winter-gift-badges > .winter-gift-limit, .winter-gift-badges > .winter-gift-rate { position:static; }
-.winter-gift-badges > .winter-gift-rate { margin-inline-start:auto; }
-@media (max-width:575px) {
-  .winter-gift-badges > .winter-gift-limit, .winter-gift-badges > .winter-gift-rate {
-    font-size:10px;
-    padding:3px;
-  }
+.winter-room .winter-gift-limit,.winter-gift-rate,.winter-token-wallet {
+  display:inline-flex;
+  align-items:center;
+  gap:.28em;
+  padding:.25em .5em;
+  border:1px solid #c7a773;
+  border-radius:.65em;
+  background:#fff5e3;
+  color:#284b3b;
+  font-size:clamp(11px,.87vw,14px);
+  line-height:1.2;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums;
 }
-.winter-gift-limit strong { font-variant-numeric: tabular-nums; }
-.winter-gift-limit img, .winter-gift-rate img { width: 1.4em; height: 1.4em; object-fit: contain; }
+.winter-gift-rate {margin-inline-start:auto}
+.winter-token-wallet {font-weight:700}
+.winter-gift-badges img {width:1.4em;height:1.4em;object-fit:contain}
 .winter-tree-actions {
   display:flex;
   align-items:stretch;
@@ -833,10 +850,10 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   max-width:100%;
 }
 .winter-tree-actions button {line-height:1.15; padding:6px 9px}
-.winter-tree-actions .winter-present-button img {width:20px; height:20px}
+.winter-tree-actions :is(.winter-present-button,.winter-exchange-button) img {width:20px; height:20px}
 .winter-rankings {
   --rank-row:clamp(24px,4.2dvh,38px);
-  align-content:start;
+  grid-template-rows:auto minmax(min-content,1fr);
 }
 .winter-rankings > .winter-card {
   min-width:0; box-sizing:border-box;
@@ -844,16 +861,38 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 }
 .winter-ranking-body {
   position:relative; min-height:0; padding:8px 14px; display:grid;
-  grid-template-rows:1.35em calc(var(--rank-row) * 10 + 2px) 2.4em auto; gap:4px;
+  grid-template-rows:1.35em minmax(calc(var(--rank-row) * 10 + 2px),1fr) 2.4em auto; gap:4px;
   font-size:clamp(12px,.94vw,15px);
 }
 .winter-ranking-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:4px;background:var(--prism-light,#fff6e3)}
 .winter-ranking-tabs button {padding:5px 2px;min-height:32px;font-size:clamp(11px,1vw,15px);line-height:1.13;color:var(--sf-ink,#3c2348)}
 .winter-ranking-tabs button[aria-selected="true"] {color:var(--prism-on-strong,#fff);background:var(--prism-strong,#315f7c)}
 .winter-ranking-body[hidden] {display:none}
+.winter-ranking-body .player-avatar {
+  isolation:isolate; border-radius:50%;
+}
+.winter-ranking-body .player-avatar[data-avatar-frame] {border-color:transparent; box-shadow:none}
+.winter-ranking-body .player-avatar[data-avatar-frame]::after {display:none}
+.winter-ranking-body .player-avatar > .avatar-disc {
+  position:absolute; inset:0;
+  background:radial-gradient(circle at 30% 25%, #f3eafa 0%, #8cafd2 22%, #2a2447 100%);
+}
+.winter-ranking-body .avatar-disc img[data-skin-fit="portrait"] {
+  object-fit:contain; transform:translate(var(--skin-x),var(--skin-y)) scale(var(--skin-scale)); clip-path:var(--skin-clip);
+}
+.winter-ranking-body .player-avatar > .league-avatar-frame {
+  position:absolute; z-index:2; inset:-22%; width:144%; height:144%; max-width:none; object-fit:contain; pointer-events:none;
+}
+.winter-ranking-body .player-avatar > .appearance-rim-canvas {
+  position:absolute; z-index:1; top:-8px; left:-8px; width:calc(100% + 16px); height:calc(100% + 16px); max-width:none; pointer-events:none;
+}
+.winter-ranking-body .player-avatar > .player-account-badge {z-index:3; object-fit:contain}
+.winter-ranking-body .player-avatar > .player-online-indicator {
+  width:28%; height:28%; right:-8%; bottom:-5%; border-width:1px;
+}
 .winter-ranking-body > small {color:#624e36}
-.winter-ranking-body .standings-table {box-sizing:border-box;scrollbar-gutter:auto}
-.winter-ranking-body .standings-table > .leaderboard-row {height:var(--rank-row);min-height:0;padding-block:0}
+.winter-ranking-body .standings-table {box-sizing:border-box;scrollbar-gutter:auto;display:grid;grid-template-rows:repeat(10,minmax(0,1fr))}
+.winter-ranking-body .standings-table > .leaderboard-row {height:auto;min-height:0;padding-block:0}
 .winter-ranking-body .leaderboard-row .clan-rank {height:min(22px,var(--rank-row));min-width:0;box-sizing:border-box;white-space:nowrap}
 @media (max-width:575px) {
   .winter-rankings .winter-ranking-body {padding:4px}
@@ -892,7 +931,11 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 .winter-kit #equipment .booster-slot-key {font-size:clamp(8px,18cqw,11px)}
 @media (min-width:576px) {
   body[data-winter="true"] #lobby:not([hidden]) {gap:clamp(6px,1.2vh,16px); padding-block:clamp(13px,2vh,24px)}
-  .winter-room {grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,.82fr); gap:clamp(8px,1.5vw,26px)}
+  .winter-room {grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,.82fr);grid-template-rows:max-content auto;gap:clamp(8px,1.5vw,26px);align-content:center}
+  .winter-left {grid-column:1;grid-row:1/3}
+  .winter-rankings {grid-column:3;grid-row:1/3}
+  .winter-gift-badges {grid-column:2;grid-row:1}
+  .winter-tree {grid-column:2;grid-row:2}
   .winter-room .winter-card > h2 {padding:7px 12px; font-size:clamp(18px,1.65vw,28px)}
   .winter-left .winter-card-body {padding:8px 13px}
   .winter-boss .winter-card-body {display:grid; grid-template-columns:clamp(45px,5.6vw,84px) minmax(0,1fr); align-items:center; gap:2px 6px}
@@ -907,32 +950,45 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 }
 @media (min-width:576px) and (max-width:950px) {
   .winter-room {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr) minmax(0,.84fr)}
+  .winter-gift-badges {grid-column:1/-1}
+  .winter-left,.winter-rankings {grid-row:2}
   .winter-boss .winter-card-body {grid-template-columns:1fr}
   .winter-boss #winterBossArt {width:50px; height:44px}
   .winter-tree-actions button {font-size:11px; padding:4px}
 }
 @media (max-width:575px) {
-  .winter-room {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr); grid-template-rows:auto auto 1fr; gap:8px; align-content:start}
-  .winter-left {grid-column:1; grid-row:2; gap:6px; align-self:start}
-  .winter-left :is(.winter-boss,.winter-craft) {grid-column:1; grid-row:auto}
-  .winter-tree {grid-column:1; grid-row:1}
+  .winter-room {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);grid-template-rows:repeat(5,auto);gap:8px;align-content:start}
+  .winter-gift-badges {grid-column:1/-1;grid-row:1}
+  .winter-gift-badges :is(.winter-gift-limit,.winter-gift-rate,.winter-token-wallet) {font-size:11px;padding:3px 4px}
+  .winter-left {display:contents}
+  .winter-finale-strip {grid-column:1;grid-row:2}
+  .winter-tree {grid-column:1;grid-row:3}
+  .winter-left .winter-boss {grid-column:1;grid-row:4}
+  .winter-left .winter-craft {grid-column:1;grid-row:5}
   .winter-tree-actions {gap:3px}
   .winter-tree-actions button {min-width:0; white-space:normal}
-  .winter-room .winter-rankings {--rank-row:clamp(26px,3.8svh,32px); grid-column:2; grid-row:1/4; grid-template-columns:minmax(0,1fr); align-self:start; gap:6px}
+  .winter-room .winter-rankings {--rank-row:clamp(26px,3.8svh,32px); grid-column:2; grid-row:2/6; grid-template-columns:minmax(0,1fr); align-self:stretch; gap:6px}
   .winter-rankings .winter-card > h2 {padding:7px; font-size:16px}
   .winter-finale-strip,.winter-rankings .event-rank-summary {padding:4px}
   .winter-prizes .winter-prize-icon {flex:0 1 calc((100% - 9px)/4);max-width:none;min-width:0}
   .winter-finale-strip h2 {font-size:12px}
   .winter-ranking-body {padding:6px; font-size:11px}
   .winter-tree-actions button {padding:4px 5px; font-size:11px}
-  .winter-tree-actions .winter-present-button img {width:15px; height:15px}
+  .winter-tree-actions :is(.winter-present-button,.winter-exchange-button) img {width:15px; height:15px}
 }
 
 @media (min-width:576px) and (max-height:500px) {
-  .winter-room .winter-rankings {align-self:start}
+  .winter-rankings .event-rank-summary .event-ranking-prizes {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .winter-rankings .event-rank-summary .event-ranking-prize {grid-template-columns:1fr;grid-template-rows:auto auto}
   .winter-room .winter-rankings h2 {padding:3px 8px; font-size:16px}
   .winter-ranking-body {padding:3px 7px; gap:2px; font-size:11px}
   .winter-ranking-pager button {padding:1px 9px}
+}
+@media (min-width:576px) and (max-width:950px) and (max-height:500px) {
+  .winter-left > :is(.winter-boss,.winter-craft) {grid-column:1;grid-row:auto}
+  .winter-room {grid-template-columns:minmax(0,.96fr) minmax(0,.92fr) minmax(0,1.12fr)}
+  .winter-tree {align-self:center}
+  .winter-tree-picture {width:min(100%,36dvh)}
 }
 dialog.winter-unwrapping[open] {
   position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%;

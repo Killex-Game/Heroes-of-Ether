@@ -332,7 +332,7 @@
         else {
           const items = Object.entries(slot).map(([id,count]) => ({item:this.owner.item(id),count}));
           const label = items.map(({item,count}) => items.length === 1 ? item.name : item.name+" ×"+count).join(", ");
-          add(label,items[0].item.icon,items.reduce((total,row) => total+row.count,0));
+          add(label,items[0].item.icon,items.reduce((total,row) => total+row.count,0),items.length>1);
         }
       }
     }
@@ -363,7 +363,7 @@
       this.rewardOpenSequence = (this.rewardOpenSequence || 0) + 1;
       this.rewardGrid.dataset.collectionKey = `${r.id}:${this.rewardOpenSequence}`;
       this.rewardGrid.replaceChildren();
-      const add = (name, src, count) => {
+      const add = (name, src, count, showComposition = false) => {
         const cell = el("div", "chest-reward-item"),
           img = el("img");
         img.src = window.KillexArtRevision.url(src);
@@ -373,7 +373,7 @@
           cell.title = `${name}: ${number(count)}`;
           cell.append(el("strong", "", number(count)));
         }
-        if (name !== "Величие") cell.append(el("small", "", name));
+        if (showComposition || count === undefined) cell.append(el("small", "", name));
         this.rewardGrid.append(cell);
         return cell;
       };

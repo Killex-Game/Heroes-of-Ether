@@ -145,7 +145,8 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
     base = { requestId, actorId };
   if (kind === "promo-code") return { ...base, kind: "reward", label: "Промокод: " + action };
   if (kind === "booster-exchange") return { ...base, kind: "purchase", label: "Обменник" };
-    if (kind === "winter-bustle") return {...base,kind:action === "upgrade" ? "reward" : "purchase",
+  if (kind === "winter-bustle" && action === "exchangeToys") return {...base,kind:"reward",label:"Обмен ёлочных игрушек"};
+  if (kind === "winter-bustle") return {...base,kind:action === "upgrade" ? "reward" : "purchase",
       label:action === "mitten" ? "Зимняя варежка" : "Ёлочная мастерская"};
   if (kind === "album-reward") return { ...base, kind: "reward", label: "Награда Альбома" };
   if (signature.startsWith("buy:")) {

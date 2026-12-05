@@ -28,10 +28,10 @@
     close.onclick = () => dialog.close();
     head.append(el("h2", "", "Все титулы"), close);
     const summary = el("div", "title-road-summary");
-    summary.append(el("strong", "", "Ваше величие: " + number(greatness)));
+    summary.append(window.KillexResourceText.render(el("strong"), "Ваше величие: " + number(greatness)));
     const current = el("button", "sf-button sf-tertiary", "К моему прогрессу");
     current.type = "button"; summary.append(current);
-    const guide = el("p", "title-catalog-note", "Получай величие и открывай титулы. Медаль, рамка и аксессуары остаются навсегда. Содержимое каждого сундука показано рядом.");
+    const guide = window.KillexResourceText.render(el("p", "title-catalog-note"), "Получай величие и открывай титулы. Медаль, рамка и аксессуары остаются навсегда. Содержимое каждого сундука показано рядом.");
     const road = el("ol", "title-road");
     road.setAttribute("aria-label", "Титулы от Героя до Новичка");
     const next = titles.find(t => t.threshold > greatness) || titles.at(-1);
@@ -58,8 +58,12 @@
       chestArt.sizes = "(max-width: 650px) 128px, 160px";
       header.append(chestArt, copy);
       const rewards = el("div", "title-road-rewards");
-      for (const [currency, label] of [["coins", "монет"], ["crystals", "кристаллов"], ["bucks", "эфира"]])
-        rewards.append(prize(`assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-64.webp?art=20261123-interface-art`, number(t[currency]), label));
+      for (const [currency, label] of [["coins", "монет"], ["crystals", "кристаллов"], ["bucks", "эфира"]]) {
+        const row = prize(`assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-64.webp?art=20261123-interface-art`, number(t[currency]));
+        row.firstElementChild.alt = label;
+        row.title = label;
+        rewards.append(row);
+      }
       const contents = el("div", "title-road-contents");
       contents.append(el("strong", "", "Бустеры: " + number(t.boosters)), el("p", "", t.contents));
       const appearance = el("div", "title-road-appearance");

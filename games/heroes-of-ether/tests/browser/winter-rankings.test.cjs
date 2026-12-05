@@ -28,7 +28,7 @@ async function visit(browser, url, token, width, height) {
       if (url.pathname === "/api/clans") reads.push(url.searchParams.get("scope"));
       if (url.searchParams.get("scope")==="winterTops") boardReads.push(url.searchParams.get("eventBoard"));
     });
-    await page.goto(url);
+    await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(() => !window.KillexBoot?.active && !document.querySelector("#playButton").disabled);
     const tops = page.locator("#topsDialog[open]");
     async function checkBoard(name, own, unit) {
@@ -70,6 +70,27 @@ async function visit(browser, url, token, width, height) {
     assert.equal(fixed.length,1);
     assert(fixed[0][0] >= tree.x + tree.width - 1);
     assert(fixed[0][0] + fixed[0][2] <= width);
+    const layout = await frame.locator(".winter-room").evaluate(room => {
+      const box = selector => {
+        const {top,right,bottom,left}=room.querySelector(selector).getBoundingClientRect();
+        return {top,right,bottom,left};
+      };
+      return {first:box(".winter-finale-strip"),last:box(".winter-craft"),prizes:box(".event-rank-summary"),
+        table:box(".winter-rankings .winter-card"),limit:box(".winter-gift-limit"),
+        rate:box(".winter-gift-rate"),wallet:box(".winter-token-wallet"),pile:box(".winter-gift-pile"),
+        fir:box(".winter-tree-picture"),overflow:room.scrollWidth-room.clientWidth};
+    });
+    const close=(a,b)=>Math.abs(a-b)<=1;
+    assert(close(layout.first.top,layout.prizes.top) && close(layout.last.bottom,layout.table.bottom),JSON.stringify(layout));
+    assert(close(layout.limit.top,layout.rate.top) && close(layout.rate.top,layout.wallet.top),JSON.stringify(layout));
+    assert(layout.limit.right<=layout.rate.left+1 && layout.wallet.left-layout.rate.right>=0 && layout.wallet.left-layout.rate.right<=6);
+    assert(layout.overflow<=1 && layout.pile.left>=layout.fir.left-1 && layout.pile.right<=layout.fir.right+1);
+    assert(Math.abs(layout.pile.bottom-layout.fir.bottom-(layout.fir.bottom-layout.fir.top)*.0035)<=1);
+    if(process.env.KILLEX_TEST_ARTIFACTS){
+      await page.mouse.move(1,1);
+      await frame.locator("#winterFir").evaluate(img=>img.decode());
+      await page.screenshot({path:require("node:path").join(process.env.KILLEX_TEST_ARTIFACTS,"winter-trade-columns-"+width+".png")});
+    }
     const prizes = ranks.locator(".event-ranking-prizes");
     assert.equal(await prizes.locator(".event-ranking-prize").count(),3);
     const prizeBox = await prizes.boundingBox();
@@ -121,7 +142,7 @@ async function visit(browser, url, token, width, height) {
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
     const limit = frame.locator(".winter-gift-limit");
     assert.equal(await limit.innerText(), (width >= 500 ? "0" : "1") + "/500");
-    const help = frame.locator("#boosterTooltip:popover-open p").filter({hasText:"только 10 бустеров «Торт»"});
+    const help = frame.locator("#boosterTooltip:popover-open p").filter({hasText:"только 10 бустеров"});
     if (width >= 500) {
       await limit.hover();
       await help.waitFor();
@@ -130,12 +151,17 @@ async function visit(browser, url, token, width, height) {
     } else await limit.tap();
     await help.waitFor();
     assert.match(await help.innerText(), /Первые 500 открытых подарков/);
+    assert(await help.getByAltText("Торт",{exact:true}).isVisible());
     await page.keyboard.press("Escape");
     const rate=frame.locator(".winter-gift-rate");
     assert.equal(await rate.textContent(),"10 игрушек → 2");
     const [badge,treeColumn,rightPanel]=await Promise.all([rate,frame.locator(".winter-tree"),ranks].map(loc=>loc.boundingBox()));
-    assert(badge.x+badge.width<=rightPanel.x && badge.x>=treeColumn.x-1);
-    assert(Math.abs(badge.y-(width >= 500 ? rightPanel.y : treeColumn.y))<=2);
+    if(width>=576){
+      assert(badge.x+badge.width<=rightPanel.x && badge.x>=treeColumn.x-1);
+      assert(Math.abs(badge.y-rightPanel.y)<=2);
+    }else{
+      assert(badge.y+badge.height<=rightPanel.y);
+    }
     const counter = await limit.boundingBox();
     assert(counter.x >= 0 && counter.x + counter.width <= badge.x + 1,
       "The counter and the crafting rate occupy separate sides of the tree");
@@ -149,17 +175,30 @@ async function visit(browser, url, token, width, height) {
     });
     const prizeResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
       r.url().endsWith("/api/winter-bustle") && r.request().postDataJSON()?.action==="openPresent");
+    if(width>=500)await frame.locator("body").evaluate(body=>{
+      window.winterObservedRewardFlight=null;
+      const observer=new MutationObserver(records=>{
+        for(const record of records)for(const added of record.addedNodes){
+          if(!(added instanceof Element)||!added.matches(".winter-flying-reward"))continue;
+          const overlay=added.closest(".winter-unwrapping[open]");
+          if(!overlay||!added.isConnected)continue;
+          window.winterObservedRewardFlight={connected:true,claimDisabled:overlay.querySelector(".winter-collect").disabled};
+          observer.disconnect();return;
+        }
+      });
+      observer.observe(body,{childList:true,subtree:true});
+    });
     await frame.getByRole("button",{name:"Открыть подарок",exact:true}).click();
     const prize = (await (await prizeResponse).json()).presentPrize;
     assert(Object.keys(prize.items).length <= 10);
     const reveal = frame.locator(".winter-unwrapping[open]");
     await reveal.waitFor();
     const claim = reveal.getByRole("button",{name:"Получить",exact:true});
-    if (width >= 500) {
-      await reveal.locator(".winter-flying-reward").first().waitFor({state:"attached"});
-      assert(await reveal.locator(".winter-collect").isDisabled());
-    }
     await frame.locator('.winter-unwrapping[data-ready="true"]').waitFor();
+    if(width>=500){
+      assert.deepEqual(await reveal.evaluate(()=>window.winterObservedRewardFlight),{connected:true,claimDisabled:true},
+        "The reward must visibly fly from the open present while collection is disabled");
+    }
     assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
     const received = await reveal.locator("li").evaluateAll(tiles=>tiles.map(tile=>({
       name:tile.querySelector("img").alt, count:Number(tile.querySelector("strong").textContent.replace(/[^0-9]/g,"")),
@@ -187,7 +226,7 @@ async function checkLimit(browser, url, token) {
       const dialog = page.locator("#" + id + "[open]");
       await page.addLocatorHandler(dialog, () => dialog.getByRole("button",{name:label,exact:true}).click());
     }
-    await page.goto(url);
+    await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.locator("#winterShortcut").click();
     const frame = page.frameLocator(".joker-event-layer iframe");
     const limit = frame.locator(".winter-gift-limit");
@@ -218,11 +257,20 @@ async function checkLimit(browser, url, token) {
       await reveal.getByRole("button",{name:"Получить"}).click();
       await limit.getByText("500/500").waitFor();
     }
-    for (const width of [320,390]) {
-      await page.setViewportSize({width,height:844});
-      await frame.locator(".winter-gift-badges > .winter-gift-limit").waitFor();
-      const [left,right] = await Promise.all([limit,frame.locator(".winter-gift-rate")].map(node=>node.boundingBox()));
-      assert(left.x + left.width <= right.x + 1 || left.y + left.height <= right.y, "500/500 overlaps the gift rate at " + width + "px");
+    for (const [width,height] of [[1024,768],[844,390],[667,375],[320,844],[390,844]]) {
+      await page.setViewportSize({width,height});
+      const [counter,rate,wallet] = await Promise.all([limit,frame.locator(".winter-gift-rate"),frame.locator(".winter-token-wallet")].map(node=>node.boundingBox()));
+      assert(Math.abs(counter.y-rate.y)<=1 && Math.abs(rate.y-wallet.y)<=1,"Balances wrap at " + width+"px");
+      assert(counter.x+counter.width<=rate.x+1 && rate.x+rate.width<=wallet.x+1 && wallet.x+wallet.width<=width,"Balances overlap at " + width+"px");
+      if(width===844){
+        await frame.locator(".winter-boss .winter-portal").waitFor();
+        await screenshot("winter-trade-columns-landscape");
+        for(const [card,id] of [[".winter-craft","#winterCraftSheet"],[".winter-boss","#winterBossSheet"]]){
+          await frame.locator(card+" .winter-portal").click();
+          const sheet=frame.locator(id+"[open]");
+          await sheet.getByRole("button",{name:"Закрыть",exact:true}).click();
+        }
+      }
     }
     await screenshot("winter-present-limit-mobile");
   } finally { await page.context().close(); }
@@ -260,6 +308,7 @@ async function checkLimit(browser, url, token) {
     tree.stage = 2;
     tree.presents = 2;
     tree.presentsEarned = 501;
+    tree.snowTokens = 1234567;
     await checkLimit(browser, "http://127.0.0.1:" + app.httpServer.address().port, session.token);
     console.log("PASS winter rankings in both lobbies, MSK day, page, prizes and own score on desktop and mobile");
   } finally {

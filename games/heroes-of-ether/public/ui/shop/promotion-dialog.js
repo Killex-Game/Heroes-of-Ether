@@ -151,7 +151,10 @@
         art.append(image);
         row.append(art);
         if (Number.isFinite(item.amount)) row.append(el("strong", "promotion-amount", number(item.amount) + (item.unit ? " " + item.unit : "")));
-        row.append(el("span", "promotion-reward-name", item.name));
+        if (["coins","crystals","bucks","greatness","tickets"].includes(item.id)) {
+          image.alt = item.name;
+          row.title = item.name;
+        } else row.append(el("span", "promotion-reward-name", item.name));
         if (item.note) row.append(el("small", item.id === "clan" ? "promotion-bundle-note" : "promotion-random", item.note));
         list.append(row);
       }

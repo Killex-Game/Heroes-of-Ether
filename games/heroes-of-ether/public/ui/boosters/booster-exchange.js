@@ -120,7 +120,7 @@
           if (reward.count > 1) part.append(el("span","exchange-item-count","×"+reward.count));
           art.append(part);
         }
-        tile.append(art,el("strong","",item.name),el("small","",price));
+        tile.append(art,el("strong","",item.name),window.KillexResourceText.render(el("small"),price));
         offers.append(tile);
         picker.add(new Option(item.name + " - " + price,item.id));
       }
@@ -129,7 +129,7 @@
       picker.value = item.id;
       picker.onchange = () => { this.active = picker.value; this.selected.clear(); this.render(); this.body.querySelector("select").focus(); };
       const details = el("section","exchange-detail");
-      details.append(el("h3","",item.name),el("p","exchange-description",item.description));
+      details.append(el("h3","",item.name),window.KillexResourceText.render(el("p","exchange-description"),item.description));
       const amount = item.cost.amount, currency = item.cost.currency, variable = item.cost.variable;
       const cost = el("p","exchange-cost");
       const confirm = button("Обменять", () => {
@@ -142,9 +142,9 @@
         const n = selectedTotal();
         const currencyReward = variable ? Object.keys(item.reward)[0] : null;
         const claimed = item.reward?.chest && data.chestDay === data.day;
-        cost.textContent = currency ? "Цена "+amount+" "+units[currency]+" - Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
+        window.KillexResourceText.render(cost, currency ? "Цена "+amount+" "+units[currency]+" - Баланс "+data.wallet[currency].toLocaleString("ru-RU") :
           variable ? "Выбрано зелий: "+n.toLocaleString("ru-RU")+" - К получению: "+(Math.floor(n/amount)*item.reward[currencyReward]).toLocaleString("ru-RU")+" "+units[currencyReward] :
-          "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров");
+          "Выбрано "+n+" из "+amount+(item.cost.potions ? " зелья" : " бустеров"));
         confirm.disabled = !!(this.busy || claimed || (!currency && (variable ? n < amount || n % amount !== 0 : n !== amount)));
         if (claimed) confirm.textContent = "Сундук на сегодня получен";
       };

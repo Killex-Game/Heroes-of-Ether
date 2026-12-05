@@ -163,9 +163,12 @@
           cost = el("span", "roulette-ticket-cost");
         const buy = button("Купить", () => this.buyTickets(currency), "sf-button sf-secondary");
         amount.oninput = () => this.updateTicketControl(currency);
+        const currencyIcon=image(`assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-128.webp?art=20261123-interface-art`);
+        currencyIcon.alt=label;
+        card.setAttribute("aria-label",`1 билет рулетки за ${price} ${label}`);
         card.append(
-          image(`assets/currencies/${window.KillexProgressionArt.currencyKey(currency)}/icon-128.webp?art=20261123-interface-art`),
-          el("strong", "", `1 билет = ${price} ${label}`),
+          currencyIcon,
+          window.KillexResourceText.render(el("strong"), `${price} = 1 билет рулетки`),
           limit,
           amount,
           cost,
@@ -181,9 +184,9 @@
       const tickets = el("div", "roulette-tickets");
       this.ticketCount = el("strong", "", "0");
       tickets.append(
-        el("span", "", "Твои билеты"),
+        window.KillexResourceText.render(el("span"), "Твои билеты рулетки"),
         this.ticketCount,
-        el("small", "", "Новый уровень = 1 билет"),
+        window.KillexResourceText.render(el("small"), "Новый уровень = 1 билет рулетки"),
       );
       this.result = el("section", "roulette-result");
       this.result.setAttribute("aria-live", "polite");
@@ -306,7 +309,7 @@
       this.ticketCount.parentElement.hidden = !enabled;
       this.mobileTickets.hidden = !enabled;
       this.ticketCount.textContent = number(r.tickets);
-      this.mobileTickets.textContent = "Твои билеты: " + number(r.tickets);
+      window.KillexResourceText.render(this.mobileTickets, "Билеты рулетки: " + number(r.tickets));
       this.eventLabel.textContent = this.profile.event
         ? `${this.profile.event.title} - до ${new Date(this.profile.event.endsAt).toLocaleString("ru-RU")}`
         : r.testing
@@ -374,12 +377,12 @@
         remaining === null ? "Без лимита за событие" : `Осталось ${max} из 50 за событие`;
       control.amount.max = String(Math.max(1, max));
       const count = Number(control.amount.value);
-      control.cost.textContent =
+      window.KillexResourceText.render(control.cost,
         max === 0
           ? "Лимит исчерпан"
           : Number.isSafeInteger(count) && count > 0 && count <= max
             ? `Итого: ${number(count * control.price)} ${control.label}`
-            : "Укажи доступное количество";
+            : "Укажи доступное количество");
       window.KillexControls.state(
         control.buy,
         !!this.busy ||

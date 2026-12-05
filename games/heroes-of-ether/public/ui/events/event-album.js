@@ -110,7 +110,7 @@
         grid.append(tile);
       }
       const footer = el("footer", "event-album-footer"),
-        info = el("span", "", `${event.rewardPerPicture} эфира за каждое изображение`),
+        info = window.KillexResourceText.render(el("span"), `${event.rewardPerPicture} эфира за каждое изображение`),
         button = el("button", "sf-button sf-primary event-album-claim");
       button.type = "button";
       if (event.available) {

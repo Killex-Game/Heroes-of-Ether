@@ -25,7 +25,9 @@ const {prepareProfile,prepareContext} = require("../helpers/browser-established-
     const initialClock=await d.locator("time").textContent();
     assert.match(initialClock,/До смены предложений \d{2}:\d{2}:\d{2}/);
     await page.waitForFunction(t => document.querySelector("#boosterExchangeDialog time").textContent!==t,initialClock);
-    assert(await d.locator("img").evaluateAll(imgs=>imgs.every(i=>i.complete && i.naturalWidth>0)));
+    await d.locator("img").evaluateAll(imgs=>Promise.all(imgs.map(async img=>{
+      try { await img.decode(); } catch { throw Error("Не загружена иконка обменника: "+img.getAttribute("src")); }
+    })));
     const first=rotation(Date.now()).offers[0], before=profiles.find(user.token).wallet[first.cost.currency];
     await d.getByRole("button",{name:"Обменять",exact:true}).click();
     await page.getByRole("dialog",{name:"Обмен завершён"}).waitFor();
@@ -35,13 +37,16 @@ const {prepareProfile,prepareContext} = require("../helpers/browser-established-
     await page.getByRole("dialog",{name:"Обмен завершён"}).getByRole("button").click();
     await d.locator(".exchange-offer").nth(2).click();
     const offer=rotation(Date.now()).offers[2];
-    for(let i=0;i<offer.cost.amount/10;i++) await d.getByRole("button",{name:"Добавить 10 · Крюк",exact:true}).click();
+    for(let i=0;i<offer.cost.amount/10;i++) await d.getByRole("button",{name:"Добавить 10 - Крюк",exact:true}).click();
     await d.getByRole("button",{name:"Обменять",exact:true}).click();
     await page.getByRole("dialog",{name:"Обмен завершён"}).waitFor();
     await page.getByRole("dialog",{name:"Обмен завершён"}).getByRole("button").click();
     assert.equal(profiles.find(user.token).inventory.hook,1200-offer.cost.amount+(offer.reward.hook||0));
-    await d.locator(".exchange-offer").filter({hasText:"Секретный сундук"}).click();await d.locator("summary").click();
-    assert.equal(await d.locator(".exchange-chance").count(),6);
+    await d.locator(".exchange-offer").filter({hasText:"Секретный сундук"}).click();
+    const contents=d.locator(".exchange-description");
+    const actual=await contents.evaluate(node=>Array.from(node.childNodes,part=>part.nodeType===Node.TEXT_NODE ? part.textContent : part.alt).join(""));
+    assert.equal(actual,rotation(Date.now()).offers.find(offer=>offer.id==="secret").description);
+    for(const id of ["coins","crystals"]) assert(await contents.locator("img[data-resource="+id+"]").first().isVisible());
     if(process.env.KILLEX_TEST_ARTIFACTS)await page.screenshot({path:process.env.KILLEX_TEST_ARTIFACTS+"/exchange-desktop.png"});
     await d.locator(".booster-close").click();
     await page.setViewportSize({width:390,height:844});

@@ -12,6 +12,7 @@
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  const resource = (tag, cls, text) => window.KillexResourceText.render(el(tag, cls), text);
   const img = (src, cls = "") => {
     const n = el("img", cls);
     n.src = src;
@@ -229,7 +230,7 @@
       this.wallet.replaceChildren();
       for (const id of ["coins", "crystals", "bucks"])
         this.wallet.append(
-          el(
+          resource(
             "span",
             "pet-currency pet-currency-" + id,
             `${number(this.profile?.wallet?.[id])} ${currency[id]}`,
@@ -254,7 +255,7 @@
           const text = el("span", "pet-choice-text");
           text.append(
             el("strong", "", p.name),
-            el(
+            resource(
               "small",
               "",
               owned
@@ -331,6 +332,7 @@
             : this.askPurchase("buy", def.id),
         "sf-button sf-primary",
       );
+      if (!owned) window.KillexResourceText.render(main, main.textContent);
       main.dataset.action = owned ? (equipped ? "unequip" : "equip") : "buy";
       window.KillexControls.state(
         main,
@@ -360,6 +362,7 @@
         () => this.askPurchase("food", null),
         "sf-button sf-tertiary",
       );
+      window.KillexResourceText.render(buyFood, buyFood.textContent);
       buyFood.dataset.action = "food";
       window.KillexControls.state(
         buyFood,
@@ -530,7 +533,7 @@
               "",
               `${number(value)} / ${number(goals[next])} ${{ pet_master: "питомцев 5 уровня", pet_exclusive: "питомцев за эфир" }[id] || unit}`,
             ),
-            el(
+            resource(
               "small",
               "",
               claimed === goals.length
@@ -567,7 +570,7 @@
             ? "Одна порция восстанавливает 10% живучести."
             : "Питомец останется с тобой навсегда.",
         ),
-        el("strong", "pet-confirm-cost", cost),
+        resource("strong", "pet-confirm-cost", cost),
       );
       const controls = el("div", "pet-confirm-actions");
       controls.append(

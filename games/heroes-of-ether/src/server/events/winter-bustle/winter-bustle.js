@@ -3,13 +3,18 @@ const workshop = require("./workshop");
 const achievements = require("./achievements");
 const catalog = require("../../../../public/shared/winter-bustle");
 const { BoosterError } = require("../../boosters/booster-catalog");
+const treePresents = require("./tree-presents");
 const activity = require("../../progression/activity-achievements");
 const exchange = require("../../shop/booster-exchange");
 const boostUntil = (p,runId) => p.winterBustle?.runs?.[runId]?.mittenUntil || 0;
 
 function mutate(store,token,input,run,at,batch) {
   const {action,requestId,runId,toy,stage,selection=[],currency,quotedAmount} = input;
-  if (!["craft","upgrade","mitten","openPresent"].includes(action) || typeof runId !== "string" || !runId || runId.length > 80)
+  if (typeof runId !== "string" || !runId || runId.length > 80)
+    throw new BoosterError("Неизвестный запуск зимнего события.");
+  if (action === "exchangeToys" || action === "buyWinterChest")
+    return require("./toy-exchange").mutate(store,token,input,run,at,batch);
+  if (!["craft","upgrade","mitten","openPresent"].includes(action))
     throw new BoosterError("Неизвестное действие зимнего события.");
   const recipe = action === "craft" && catalog.recipes.find(r=>r.id===toy);
   if ((action==="craft" && !recipe) || (action!=="craft" && toy!==undefined) ||
@@ -21,7 +26,7 @@ function mutate(store,token,input,run,at,batch) {
   if (quotedAmount !== undefined && (toy !== "gift" || quotedAmount !== recipe.amount))
     throw new BoosterError("Цена изменилась. Обнови мастерскую.",409);
   const items = exchange.selection(selection);
-  if (action === "openPresent") return require("./tree-presents").open(store,token,input,run,at,batch);
+  if (action === "openPresent") return treePresents.open(store,token,input,run,at,batch);
   const operation = ["winter-bustle",action,runId,toy,stage,items];
   if (currency !== undefined && currency !== recipe.cost) operation.push(currency);
   if (quotedAmount !== undefined) operation.push(quotedAmount);
@@ -54,7 +59,9 @@ function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId,credite
   const tokens = (base+fieldTokens)*factor;
   const won = !battle.timedOut && damage>0, boosters = won ? 10*factor : 0;
   workshop.add(s,"snowTokens",tokens);
-  if (boosters) {
+  const presents = won ? factor : 0;
+  if (won) {
+    treePresents.grant(s,presents);
     workshop.add(p.inventory,"nut",boosters);
     workshop.add(p.inventory,"snowball",boosters);
   }
@@ -69,6 +76,6 @@ function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId,credite
     else if (activeRunId===runId && !closed(creditedAt)) workshop.recordDaily(s,"tokens",tokens,creditedAt);
   }
   p.winterBustle.lastResult = {id:battle.id,runId,rank,damage,at:battle.end,timedOut:!!battle.timedOut,base,factor,
-    fieldTokens,tokens,nuts:boosters,snowballs:boosters};
+    fieldTokens,tokens,nuts:boosters,snowballs:boosters,presents};
 }
 module.exports = {...workshop, privateView:(p,run,host,at)=>workshop.view(p,run,host.store,at), mutate,payout,boostUntil};

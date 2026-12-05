@@ -245,13 +245,13 @@
         const price = el("strong", "manya-token-amount", "+" + o.tokens);
         price.append(token());
         const swap = button(
-          s.swapCost ? "Сменить: 3" : "Сменить бесплатно",
+          s.swapCost ? "" : "Сменить бесплатно",
           () => {
             if (!window.KillexDonationUI.offerIfShort(this.owner.getProfile()?.wallet, "bucks", s.swapCost)) this.act("swap", o.id);
           },
           "sf-button manya-swap",
         );
-        if (s.swapCost) swap.append(img("assets/currencies/ether/icon-64.webp?art=20261123-interface-art"));
+        if (s.swapCost) window.KillexResourceText.render(swap, "Сменить: " + s.swapCost + " эфира");
         window.KillexControls.state(
           swap,
           !!this.busy || o.claimed,
@@ -442,13 +442,13 @@
           details = el("div", "");
         const benefits = el("ul", "");
         for (const text of [
-          "500 жетонов сразу",
-          "x2 жетонов за заказы, обмены, уровни и сундуки",
+          "500 жетонов Мани сразу",
+          "x2 жетонов Мани за заказы, обмены, уровни и сундуки",
           "Позиция «VIP на 1 час» без ограничения покупок",
           "Сундук Чёрной пятницы сразу",
           "Шанс VIP в сундуках Чёрной пятницы: 4%",
         ])
-          benefits.append(el("li", "", text));
+          benefits.append(window.KillexResourceText.render(el("li"), text));
         details.append(
           el("h3", "", "Купон Мани"),
           benefits,

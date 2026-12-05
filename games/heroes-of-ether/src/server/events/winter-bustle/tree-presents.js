@@ -8,22 +8,26 @@ const receipts = require("../../profiles/operation-receipts");
 const tiers = new Set(["common","advanced","rare","clan","event"]);
 const pool = [...BOOSTERS.values()].filter(item => item.ready && tiers.has(item.tier)).map(item => item.id);
 
-function addCraft(state, quantity) {
-  const count = (state.presentProgress || 0) + quantity;
-  const added = Math.floor(count / 10) * state.stage;
+function grant(state, added) {
   const balance = (state.presents || 0) + added;
   const earned = (state.presentsEarned || 0) + added;
-  if (![count,balance,earned].every(Number.isSafeInteger))
+  if (![balance,earned].every(Number.isSafeInteger))
     throw new BoosterError("Достигнут предел подарков.",409);
-  state.presentProgress = count % 10;
   state.presents = balance;
   state.presentsEarned = earned;
 }
 
-// Both totals belong to one launch. Existing saves already record every
-// earning in both fields and every successful opening only in the balance.
+function addCraft(state, quantity) {
+  const count = (state.presentProgress || 0) + quantity;
+  if (!Number.isSafeInteger(count)) throw new BoosterError("Достигнут предел подарков.",409);
+  grant(state, Math.floor(count / 10) * state.stage);
+  state.presentProgress = count % 10;
+}
+
+// End-of-run conversion consumes unopened boxes without counting as an opening.
 function fullPresentsOpened(state) {
-  return Math.min(fullPresentLimit, (state.presentsEarned || 0) - (state.presents || 0));
+  const opened = (state.presentsEarned || 0) - (state.presents || 0) - (state.toySettlement?.presents || 0);
+  return Math.min(fullPresentLimit, opened);
 }
 
 function available(p,runId) {
@@ -78,4 +82,4 @@ function open(store,token,input,run,at,batch) {
   },undefined,undefined,batch);
   return {...result,presentPrize:prize};
 }
-module.exports = {addCraft,fullPresentsOpened,open};
+module.exports = {grant,addCraft,fullPresentsOpened,open};

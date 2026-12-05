@@ -578,7 +578,7 @@
       );
       const actions = el("div", "clan-actions");
       actions.append(
-        button("Создать за 1500 монет", () => this.go("create"), "sf-button"),
+        window.KillexResourceText.render(button("", () => this.go("create"), "sf-button"), "Создать за 1500 монет"),
         button(
           "Найти клан",
           () => {
@@ -694,6 +694,7 @@
           ),
         );
         if (paid) submit.append(crystal());
+        if (!clan) window.KillexResourceText.render(submit, submit.textContent);
         if (!clan)
           price.textContent = "Герб включён в создание клана. Вместимость - 15 участников.";
         submit.dataset.unavailable = String(
@@ -1127,7 +1128,7 @@
       const panel = el("section", "clan-panel clan-armory"),
         deposits = el("div", "clan-deposit");
       panel.append(
-        el("h3", "", `Казна: ${number(clan.treasury || 0)} эфира`),
+        window.KillexResourceText.render(el("h3"), `Казна: ${number(clan.treasury || 0)} эфира`),
         el(
           "p",
           "clan-muted",
@@ -1135,9 +1136,8 @@
         ),
       );
       panel.append(
-        el(
-          "p",
-          "clan-deposit-balance",
+        window.KillexResourceText.render(
+          el("p", "clan-deposit-balance"),
           `На балансе: ${number(this.data.profile.wallet.bucks)} эфира`,
         ),
       );
@@ -1158,6 +1158,7 @@
         );
         control.dataset.busy = "true";
         control.dataset.deposit = String(amount);
+        window.KillexResourceText.render(control, control.textContent);
         deposits.append(control);
       }
       panel.append(
@@ -1183,13 +1184,13 @@
           { clanId: clan.id, boosterId: item.id },
           "sf-button",
         );
+        if (owner) window.KillexResourceText.render(buy, buy.textContent);
         buy.dataset.unavailable = String(!owner || clan.treasury < item.price.amount);
         card.append(icon, el("h4", "", item.name), buy);
         if (item.discount)
           card.append(
-            el(
-              "small",
-              "clan-shop-discount",
+            window.KillexResourceText.render(
+              el("small", "clan-shop-discount"),
               `Скидка кубка ${item.discount}% - обычная цена ${number(item.basePrice)} эфира`,
             ),
           );

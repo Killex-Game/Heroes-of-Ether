@@ -11,6 +11,13 @@ const { loginRewardDay } = require("../../src/server/accounts/account-benefits")
 const workshop = require("../../src/server/events/winter-bustle/workshop");
 const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 
+async function resourceCopy(locator) {
+  return locator.evaluate(element => {
+    const copy = element.cloneNode(true);
+    for (const img of copy.querySelectorAll("img")) img.replaceWith(img.alt);
+    return copy.textContent;
+  });
+}
 async function visit(app, browser, url, run, width, height, advanceClock) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -49,8 +56,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const tree = workshop.enter(hero, run);
     tree.stage = finalUpgrade ? 4 : 1;
     // The mobile player has already opened all fifty presents.
-    tree.presentsEarned = finalUpgrade ? 50 : 0;
-    tree.presents = 0;
+    tree.presentsEarned = finalUpgrade ? 50 : 1;
+    tree.presents = finalUpgrade ? 0 : 1;
     const required = require("../../public/shared/winter-bustle").stages[tree.stage].requires;
     Object.assign(tree.toys, required);
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
@@ -358,7 +365,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
-    const tokenSrc = await frame.locator("#lobby header .ruby").evaluate(async img => {
+    const tokenSrc = await frame.locator(".winter-gift-badges .winter-token-wallet .ruby").evaluate(async img => {
       await img.decode();
       return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";
     });
@@ -373,8 +380,18 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(bowBox.width <= 36 && bowBox.height <= 36);
     if (compact) await bow.tap(); else await bow.hover();
     const tip = frame.locator("#boosterTooltip");
-    await tip.waitFor(); assert.match(await tip.innerText(),/Ледяной щит/);
-    assert.match(await tip.innerText(),/Заморозка ×3/);
+    await tip.waitFor(); assert(await tip.locator('img[data-resource="iceShield"]').isVisible());
+    assert.match(await resourceCopy(tip),/Заморозка ×3/);
+    const key = tip.locator("kbd.description-key");
+    assert.equal(await key.textContent(), "E");
+    assert(await key.evaluate(el => getComputedStyle(el).borderBottomWidth === "3px"));
+    const giftTile = preview.getByRole("button",{name:"Ёлочка из льда"});
+    await giftTile.focus();
+    await tip.locator('img[data-resource="crystals"]').evaluate(img => img.decode());
+    assert.match(await resourceCopy(tip),/100 кристаллов/);
+    assert.doesNotMatch(await tip.innerText(),/кристалл/iu);
+    await preview.getByRole("button",{name:"Главная ёлка"}).focus();
+    assert(await tip.locator('img[data-resource="greatness"]').isVisible());
     await preview.getByRole("button",{name:"Шапка полярника"}).focus();
     assert.match(await tip.innerText(),/15%/);
     await page.keyboard.press("Escape"); await tip.waitFor({state:"hidden"});
@@ -382,8 +399,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
 
     await expectLightsOnly(frame.locator("#lobby"));
     const groundPresents = frame.locator(".winter-gift-pile");
-    assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "0");
-    assert.equal(await groundPresents.isVisible(), finalUpgrade);
+    assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "1");
+    assert(await groundPresents.isVisible());
     assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
     for (const host of [page.locator("#lobby"), frame.locator("#lobby")]) {
       const background = await host.evaluate(el => getComputedStyle(el).backgroundImage);
@@ -430,7 +447,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await frame.locator(".winter-present-button").click();
       const present=frame.locator("#winterPresentDialog");
       assert.equal(await present.locator("p").count(),0);
-      assert(await present.getByRole("button",{name:"Открыть подарок"}).isDisabled());
+      const lockedPresent = present.getByRole("button",{name:"Открыть подарок"});
+      assert(await lockedPresent.isDisabled());
+      assert.match(await present.innerText(),/Под ёлкой: 1/);
+      await lockedPresent.hover();
+      await present.getByRole("tooltip").getByText("Сначала улучши ёлку до 2-й стадии.").waitFor();
+      await lockedPresent.focus();
+      await page.keyboard.press("Enter");
+      assert.equal(app.profiles.find(session.token).winterBustle.runs[run.id].presents, 1);
       await present.getByRole("button",{name:"Закрыть",exact:true}).click();
     }
     if (compact) {
@@ -448,22 +472,24 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       snowflake:"100 снежных жетонов",star:"5 величия"})) {
       const recipe = frame.locator('[data-toy="' + toy + '"]');
       if (compact) await recipe.focus(); else await recipe.hover();
-      await frame.locator("#boosterTooltip:popover-open p").filter({hasText:price}).waitFor();
+      const hint = frame.locator("#boosterTooltip:popover-open p");
+      await hint.waitFor();
+      assert((await resourceCopy(hint)).includes(price));
     }
     await frame.locator('[data-toy="gift"]').click();
-    assert.match(await frame.locator("#winterCost").innerText(),/500 монет/);
+    assert.match(await resourceCopy(frame.locator("#winterCost")),/500 монет/);
     assert(await craft.isDisabled());
     await frame.locator('[data-toy="cane"]').click();
-    const currency=frame.getByRole("combobox",{name:"Валюта для леденца"});
-    assert.equal(await currency.inputValue(),"snowTokens");
+    const currency=frame.getByRole("group",{name:"Валюта для леденца"});
+    assert(await currency.getByRole("radio",{name:"50 снежных жетонов"}).isChecked());
     assert(await craft.isDisabled());
-    await currency.selectOption("crystals");
+    await currency.getByRole("radio",{name:"50 кристаллов"}).check();
     await craft.click();
     await frame.locator('[data-toy="cane"] small').filter({hasText:"×" + ((required.cane || 0) + 1)}).waitFor();
     assert.equal(app.profiles.find(session.token).wallet.crystals,100);
     for (const id of ["ball", "star"]) {
       await frame.locator('[data-toy="' + id + '"]').click();
-      if (id === "star") assert.match(await frame.locator("#winterHint").innerText(), /^Доступно [\d\s]+ величия\.$/);
+      if (id === "star") assert.match(await resourceCopy(frame.locator("#winterHint")), /^Доступно [\d\s]+ величия\.$/);
       await craft.click();
       await frame.locator('[data-toy="' + id + '"] small')
         .filter({hasText:new RegExp("^×" + ((required[id] || 0) + 1) + "$")}).waitFor();
@@ -542,6 +568,13 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await prizes.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
     }
     await frame.locator("#winterRewardDialog .winter-primary").click();
+    if (!finalUpgrade) {
+      await frame.locator(".winter-present-button").click();
+      const unlocked = frame.locator("#winterPresentDialog").getByRole("button",{name:"Открыть подарок"});
+      assert(await unlocked.isEnabled());
+      assert.equal(await unlocked.getAttribute("data-booster-hint"), null);
+      await frame.locator("#winterPresentDialog .winter-close").click();
+    }
     const after = app.profiles.find(session.token);
     assert.equal(after.alchemy.natural, 0);
     const progress = workshop.view(after, run);
@@ -585,9 +618,21 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       assert(queue.y>=play.y+play.height-1);
     }
     await checkBossActions();
-    await frame.locator("#winterMitten").click();
+    const mittenButton = frame.locator("#winterMitten");
+    if (compact) await mittenButton.focus(); else await mittenButton.hover();
+    await tip.waitFor();
+    assert.match(await resourceCopy(tip),/утраивает снежные жетоны за бой со Злой белкой/);
+    await mittenButton.click();
     await frame.locator("#actions").getByText("Купить").click();
-    await frame.locator("#winterMitten:disabled").waitFor();
+    await frame.locator('#winterMitten[aria-disabled="true"]').waitFor();
+    await frame.locator("#actions").waitFor({state:"hidden"});
+    await frame.locator("#play").focus();
+    await mittenButton.focus();
+    await tip.waitFor();
+    assert.match(await resourceCopy(tip),/за победу также утраивает орехи, снежки и новогодние подарки/i);
+    await page.keyboard.press("Enter");
+    assert(await frame.locator("#actions").isHidden());
+    await page.keyboard.press("Escape");
     await checkBossActions();
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {

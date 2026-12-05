@@ -1290,6 +1290,7 @@ function createGameServer({
             "/api/profile/title-notice",
             "/api/profile/admin-notices/read",
             "/api/profile/game-gifts/read",
+            "/api/profile/winter-settlement/read",
             "/api/mock-payments/confirm",
             "/api/clans/action",
             "/api/chests/open",
@@ -1309,6 +1310,10 @@ function createGameServer({
           const actor = requireLobby(token, { allowArena: arenaGift });
           if (req.url === "/api/profile/lobby-guide/finish")
             return reply(200, profiles.finishLobbyGuide(token, body.requestId));
+          if (req.url === "/api/profile/winter-settlement/read") {
+            const notices = require("./events/winter-bustle/settlement-notices");
+            return reply(200, await durableLobbyAction(token,batch => notices.acknowledge(profiles,token,body,batch)));
+          }
           if (req.url === '/api/profile/game-gifts/read') return reply(200, require('./admin/game-grants').acknowledge(profiles,token,body));
           if (req.url === '/api/profile/admin-notices/read') return reply(200, require('./admin/adjustment-notices').acknowledge(profiles,token,body));
           if (req.url === "/api/promo-code/redeem") {

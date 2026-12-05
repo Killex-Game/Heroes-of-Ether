@@ -51,6 +51,7 @@ const clanSettlement = require("../clans/arena-settlement");
 const easter = require("../events/easter-hunt/easter-hunt");
 const eventAlbum = require("../events/event-album");
 const winterWorkshop = require("../events/winter-bustle/workshop");
+const winterToySettlement = require("../events/winter-bustle/toy-settlement");
 const blackFriday = require("../events/black-friday/black-friday");
 const alchemy = require("../events/ether-alchemy/ether-alchemy");
 const luckyWeek = require("../events/lucky-week/lucky-week");
@@ -716,6 +717,7 @@ class ProfileStore {
     const easterCapturedProfiles = next.profiles;
     next = luckyWeek.recover(next, this.events, at, cache);
     next = blackFriday.recover(next, this.events, at, cache);
+    next = winterToySettlement.settle(next, this.events, at, cache);
     next = require("../events/ether-alchemy/alchemy-achievements").recover(next, this.events, at, cache);
     trackChanges();
     // A changed marriage/clan can affect the untouched spouse as well. Calendar
@@ -980,6 +982,7 @@ class ProfileStore {
       dailyRankingRewards: require("../rankings/daily-ranking-notices").view(profile),
       administrativeNotices: require('../admin/adjustment-notices').view(profile),
       gameGiftNotices: require('../admin/game-grants').viewNotice(profile),
+      winterSettlementNotices: require('../events/winter-bustle/settlement-notices').view(profile),
       greatness: profile.greatness,
       pets: pets.view(profile, this.now(), this.petEvents),
       roulette: roulette.view(profile, this.rouletteConfig, this.now(), this.events),
@@ -2014,6 +2017,7 @@ class ProfileStore {
       socialCalendar.due(data, at, this.settlementCache) ||
       luckyWeek.recoveryDue(data, this.events, this.settlementCache) ||
       blackFriday.recoveryDue(data, this.events, this.settlementCache) ||
+      winterToySettlement.due(data, this.events, at, this.settlementCache) ||
       require("../events/ether-alchemy/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
       easter.recoveryDue(data,this.events,at,this.settlementCache)
     );

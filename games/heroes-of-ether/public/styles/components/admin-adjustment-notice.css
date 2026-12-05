@@ -4,3 +4,13 @@
 .admin-adjustment-dialog .sf-button{justify-self:center;margin-top:8px}
 
 .game-gift-rewards{display:grid;gap:12px;list-style:none;padding:0;margin:0}.game-gift-rewards li{display:flex;align-items:center;gap:12px}.game-gift-rewards img{object-fit:contain;flex:none}
+
+.chest-modal.winter-settlement-notice { width:min(440px,calc(100vw - 24px)); overflow:auto; }
+.winter-settlement-notice .chest-reward-heading { justify-content:center; }
+.winter-settlement-notice .chest-reward-art { flex:0 0 64px; width:64px; height:64px; }
+.winter-settlement-notice h2 { font-size:clamp(22px,4vw,30px); }
+.winter-settlement-counts { margin:16px 0; text-align:left; }
+.winter-settlement-counts div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; padding:6px 0; }
+.winter-settlement-counts dd { margin:0 0 0 auto; font-weight:700; font-variant-numeric:tabular-nums; }
+.winter-settlement-error { margin:12px 0 0; }
+.winter-settlement-error:empty { display:none; }

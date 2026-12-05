@@ -448,9 +448,10 @@
     box.dialog.dataset.marriageState = "proposal";
     presentation(box, player, "Предложить этому игроку заключить брак?");
     const send = button("Пригласить за 1 000 монет", null);
+    window.KillexResourceText.render(send, send.textContent);
     send.type = "submit";
     form.append(
-      el("p", "", "Приглашение стоит 1 000 монет и действует 7 дней. При отказе или истечении срока монеты не возвращаются."),
+      window.KillexResourceText.render(el("p"), "Приглашение стоит 1 000 монет и действует 7 дней. При отказе или истечении срока монеты не возвращаются."),
       send,
     );
     form.onsubmit = (event) => {

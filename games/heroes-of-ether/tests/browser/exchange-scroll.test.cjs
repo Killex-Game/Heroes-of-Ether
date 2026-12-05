@@ -32,7 +32,10 @@ const {prepareProfile,prepareContext}=require("../helpers/browser-established-pr
    await page.waitForFunction(()=>document.querySelector(".exchange-stock").scrollTop>8);
    await d.locator("header").hover();await page.mouse.wheel(0,500);await page.waitForTimeout(120);
    const after=await stats();assert.deepEqual([after.parents,after.top,after.bottom],[before.parents,before.top,before.bottom]);
-   await d.locator("summary").click();assert((await stats()).bottom<=before.limit);
+   const description=d.locator(".exchange-description");
+   assert.match(await description.innerText(),/от 50 до 150/);
+   for(const id of ["coins","crystals"]) assert(await description.locator("img[data-resource="+id+"]").first().isVisible());
+   assert((await stats()).bottom<=before.limit);
    console.log(width,height,"only stock grid scrolled",Math.round(after.scroll));await ctx.close();
   }
  }finally{await browser.close();await game.close();}

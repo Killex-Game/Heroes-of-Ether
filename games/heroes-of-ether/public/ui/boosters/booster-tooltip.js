@@ -32,6 +32,20 @@
     anchor = null;
     if (tip.matches(":popover-open")) tip.hidePopover();
   }
+  function setDescription(paragraph, description) {
+    // Render key references in catalog copy with the same keycap as the wardrobe.
+    const keys = description.matchAll(/(клавиш[а-яё]*\s+)(E)\b/giu);
+    let offset = 0;
+    for (const match of keys) {
+      window.KillexResourceText.append(paragraph, description.slice(offset, match.index) + match[1]);
+      const key = document.createElement("kbd");
+      key.className = "description-key";
+      key.textContent = match[2].toUpperCase();
+      paragraph.append(key);
+      offset = match.index + match[0].length;
+    }
+    window.KillexResourceText.append(paragraph, description.slice(offset));
+  }
   function show(node) {
     clearTimeout(hideTimer);
     if (window.JokerTransition?.active) { hide(); return; }
@@ -58,7 +72,7 @@
       text = document.createElement("p");
     if (node.dataset.boosterHint) {
       name.textContent = node.dataset.boosterHintName;
-      text.textContent = node.dataset.boosterHint;
+      setDescription(text, node.dataset.boosterHint);
       tip.replaceChildren(name, text);
       const until = Number(node.dataset.tooltipUntil);
       if (Number.isFinite(until) && until > 0) {
@@ -96,7 +110,7 @@
         } catch (_) {}
       }
     } else {
-      text.textContent = node.getAttribute("title");
+      setDescription(text, node.getAttribute("title"));
       tip.replaceChildren(text);
     }
     const gift = gifts.get(node);
@@ -140,7 +154,7 @@
     node instanceof Element
       ? anchor?.contains(node)
         ? node.closest("[data-booster-hint]") || anchor
-        : node.closest("[data-booster-hint],[title]")
+        : (node.closest(".game-resource-icon")?.closest("[data-booster-hint]") || node.closest("[data-booster-hint],[title]"))
       : null;
   document.addEventListener("pointerover", (e) => {
     if (tip.classList.contains("scrollable-history")) {

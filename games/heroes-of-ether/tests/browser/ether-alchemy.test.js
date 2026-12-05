@@ -47,6 +47,12 @@ const results=[];
     await card.locator('.alchemy-recipe-potion').evaluate(n=>n.decode());
     assert.equal(await card.locator('h3').textContent(),potion.name);
     assert.equal(await card.locator('.alchemy-recipe-cost').count(),potion.ingredients.length);
+    for(const cost of potion.ingredients){
+     const row=card.locator('.alchemy-recipe-cost[data-ingredient="'+cost.id+'"]');
+     const ingredient=rules.ingredient(cost.id);
+     assert.equal(await row.locator('img').getAttribute('alt'),ingredient.name);
+     assert.equal(await row.textContent(),'× '+cost.count);
+    }
     assert(await page.locator('.alchemy-stage').evaluate(n=>n.inert));
     assert.equal(await page.locator('#alchemyDialog').getAttribute('data-animate'),'false');
     await page.keyboard.press('Escape');
@@ -61,6 +67,8 @@ const results=[];
    const before=f.p().inventory.alchemy_strength;
    await page.locator('.alchemy-recipe[data-potion="strength"] [data-action="brew"]').click();
    await page.locator('.alchemy-result:not([hidden])').waitFor();assert.equal(f.p().inventory.alchemy_strength,before+5);
+   assert.equal(await page.locator('.alchemy-result img').getAttribute('alt'),rules.get('strength').name);
+   assert.equal(await page.locator('.alchemy-result strong').textContent(),'× 5');
    assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('.alchemy-result button')),true);
    await page.locator('.alchemy-result button').click();
    assert.equal(await page.locator('#alchemyDialog #alchemyExchange').count(),0);

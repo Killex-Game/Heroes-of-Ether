@@ -87,13 +87,12 @@
         [n.prize.crystals, "кристаллов"],
         [n.prize.greatness, "величия"],
       ])
-        rewards.append(el("span", "", `+${amount} ${label}`));
+        rewards.append(window.KillexResourceText.render(el("span"), `+${amount} ${label}`));
       copy.append(rewards);
       if (n.prize.tickets)
         rewards.append(
-          el(
-            "span",
-            "",
+          window.KillexResourceText.render(
+            el("span"),
             `+${n.prize.tickets} ${n.prize.tickets === 1 ? "билет" : "билета"} в рулетку`,
           ),
         );

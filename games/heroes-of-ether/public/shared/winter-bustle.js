@@ -32,5 +32,6 @@
       unlockHint:"Укрась ёлку до пятой стадии в «Новогодней суете», чтобы дарить ледяную ёлочку."},
     accessories: ["snow_pattern","polar_hat"],
   };
-  return {asset,recipes,stages,finale,fullPresentLimit:500,stageAchievementGreatness:250,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
+  return {asset,recipes,stages,finale,toyExchangeCost:100,toyExchangeLimit:100,toyExchangeYield:1,winterChestPrice:50,
+    cakesPerPresent:10,fullPresentLimit:500,stageAchievementGreatness:250,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
 });

@@ -130,7 +130,7 @@
     0 0 0 3px #fff4d4,
     0 8px 20px #79428c24;
 }
-.pet-choice img {
+.pet-choice > img {
   width: 46%;
   max-width: 105px;
   height: 100%;
@@ -622,7 +622,7 @@
   .pet-detail-body {
     padding: 12px;
   }
-  .pet-choice img {
+  .pet-choice > img {
     max-height: 90px;
   }
 }
@@ -713,7 +713,7 @@
     border-radius: 12px;
     gap: 0;
   }
-  .pet-choice img {
+  .pet-choice > img {
     width: 54px;
     height: 55px;
   }
