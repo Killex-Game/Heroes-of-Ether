@@ -138,3 +138,20 @@ test("every event weapon applies its configured boss damage or control under its
     assert.equal(p.damage>0,s.damage>0,id);
   }
 });
+
+test("boss poison hits deal one tick per second and stop at four or eight ticks", () => {
+  for (const [id, seconds, damage] of [["poison", 4, 1000], ["mega_poison", 8, 1500]]) {
+    const hitAt = 1000;
+    const battle = new JokerBattle([{id: "attacker", name: "hero"}], hitAt, () => 0.5);
+    const player = battle.players[0];
+    const hpBefore = battle.hp;
+    battle.impact({boosterId: id, damage: battle.weapons[id].damage}, battle.boss, hitAt, player);
+    for (let elapsed = 50; elapsed <= (seconds + 2) * 1000; elapsed += 50) {
+      battle.advance(hitAt + elapsed, 0.05);
+      const total = Math.min(Math.floor(elapsed / 1000), seconds) * damage;
+      assert.equal(player.damage, total, id);
+      assert.equal(battle.hp, hpBefore - total, id);
+    }
+    assert.equal(battle.burns.length, 0, id);
+  }
+});
