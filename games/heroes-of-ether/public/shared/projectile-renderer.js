@@ -39,7 +39,7 @@
     "poison",
     "mega_poison",
   ]);
-  const flightScale = { rocket: 1.3, warheads: 1.3, snowball: 0.45 };
+  const flightScale = { rocket: 1.17, warheads: 1.17, snowball: 0.45 };
   function appearance(shot, scale, reducedMotion = false) {
     const landed = shot.landed === true;
     const maxSize = landed ? 48 : 38;

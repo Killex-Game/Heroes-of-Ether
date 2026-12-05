@@ -328,7 +328,7 @@ async function observe(page) {
       frame.paths
         .filter((p) => p.url !== BOOSTERS.get("fire_sword").icon)
         .every((p) => {
-          if (p.url === BOOSTERS.get("rocket").icon) return p.size >= 32.99 && p.size <= 57.01;
+          if (p.url === BOOSTERS.get("rocket").icon) return p.size >= 25.73 && p.size <= 44.47;
           if (p.url === BOOSTERS.get("snowball").icon) return p.size >= 9.89 && p.size <= 17.11;
           return p.size >= 22 && p.size <= 48;
         }),

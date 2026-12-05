@@ -559,7 +559,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         const seen = window.bossRocketFlight[id];
         return seen?.count === count && seen;
       }, {id,count})).jsonValue();
-      assert(sample.size > 24 && sample.size < 85, "Rocket size at the boss camera zoom");
+      assert(sample.size >= 25.73 && sample.size <= 44.47, "Rocket size at the boss camera zoom");
       console.log("Boss flight", width, id, sample.count, sample.size);
     }
     const contrast = await frame.locator(".arena-head .health").evaluate(panel => {
