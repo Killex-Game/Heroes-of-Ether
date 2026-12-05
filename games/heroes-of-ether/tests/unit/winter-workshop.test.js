@@ -40,7 +40,8 @@ test("the winter profile and installed event pack expose 23 achievements and 99 
   };
   const catalogue=require("../../src/server/events/event-packs").packs["winter-bustle-v1"].achievements;
   const profileRows=f.store.view(f.p()).progress.achievements.filter(row=>row.id.startsWith("winter_"));
-  for (const rows of [profileRows,catalogue]) {
+  assert.deepEqual(catalogue.filter(row => row.id.startsWith("lucky_")), require("../../src/server/events/lucky-week/lucky-week").achievements);
+  for (const rows of [profileRows,catalogue.filter(row => row.id.startsWith("winter_"))]) {
     assert.deepEqual(Object.fromEntries(rows.map(row=>[row.key,row.thresholds])),thresholds);
     assert.equal(rows.reduce((sum,row)=>sum+row.thresholds.length,0),99);
     for (const row of rows)

@@ -99,3 +99,34 @@ test("Alchemy stays standalone for old saved manifests without replacing the lau
   assert.equal(f.p().roulette.tickets, saved.roulette.tickets);
   assert.deepEqual(f.p().eventAchievements, saved.eventAchievements);
 });
+
+test("winter and Lucky Week share schedule, expiry and receipts, including old winter manifests", () => {
+  const f = fixture();
+  f.command("stop", {runId: f.run.id});
+  const startsAt = f.now() + 60000;
+  f.command("start", {eventId: "winter-bustle", startsAt});
+  const run = f.manager.scheduled();
+  const id = run.id;
+  // Deployed launches have a snapshot of the previous winter manifest.
+  run.manifest.features = {roulette: false, lite: false};
+  const runCount = f.manager.data.runs.length;
+  assert.equal(lucky.runAt(f.manager, startsAt - 1), null);
+  f.time(startsAt);
+  const event = f.manager.publicView();
+  assert.equal(event.runId, id);
+  assert.deepEqual(event.linkedEvents.map(e => e.id), ["lucky-week"]);
+  assert.deepEqual(event.features, {roulette: true, lite: true});
+  assert.equal(lucky.runAt(f.manager, startsAt).id, id);
+  assert.equal(f.store.view(f.p()).roulette.available, true);
+  assert.equal(lucky.view(f.p(), f.manager, startsAt).length, lucky.achievements.length);
+  const order = {requestId: randomUUID(), productId: "account:lite", confirmed: true, eventId: id};
+  f.store.confirmMockPurchase(f.user.token, order);
+  f.store.confirmMockPurchase(f.user.token, order);
+  assert.equal(f.p().eventAchievements[id].values.lucky_lite, 1);
+  const saved = structuredClone(f.p().eventAchievements[id]);
+  f.time(run.endsAt);
+  assert.equal(lucky.runAt(f.manager, f.now()), null);
+  assert.equal(f.store.view(f.p()).roulette.available, false);
+  assert.deepEqual(f.p().eventAchievements[id], saved);
+  assert.equal(f.manager.data.runs.length, runCount);
+});

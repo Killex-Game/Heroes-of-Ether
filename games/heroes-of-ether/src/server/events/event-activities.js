@@ -1,15 +1,17 @@
 "use strict";
 // Installed companion activities share the parent launch ID and exact lifetime.
 // Resolve old saved manifests too, without replacing their launch or reward receipts.
+const luckyWeek = Object.freeze([
+  {
+    id: "lucky-week",
+    title: "Удачная неделя",
+    contentPack: "lucky-week-v1",
+    features: { roulette: true, lite: true },
+  },
+]);
 const linked = Object.freeze({
-  "easter-hunt-v1": [
-    {
-      id: "lucky-week",
-      title: "Удачная неделя",
-      contentPack: "lucky-week-v1",
-      features: { roulette: true, lite: true },
-    },
-  ],
+  "easter-hunt-v1": luckyWeek,
+  "winter-bustle-v1": luckyWeek,
 });
 function companions(manifest) {
   // Alchemy is standalone, including launches saved with the previous flags.

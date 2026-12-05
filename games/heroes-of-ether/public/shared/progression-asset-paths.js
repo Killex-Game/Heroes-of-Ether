@@ -143,9 +143,9 @@
         : null,
     chest: (id, size = 128) =>
       ["pro", "prince", "king", "emperor"].includes(id)
-        ? `assets/inventory/chests/prism-unified-v4/${[64, 128, 256, 512].includes(size) ? size : 128}/${id}.webp?art=20261123-interface-art`
-        : size === 512 && ranks[id]
-          ? `assets/inventory/chests/titles/${ranks[id]}/512.webp?art=20261125-chest-resolution`
+        ? `assets/inventory/chests/prism-unified-v4/${[64, 128, 256, 512, 1024].includes(size) ? size : 128}/${id}.webp?art=20261123-interface-art`
+        : (size === 512 || size === 1024) && ranks[id]
+          ? `assets/inventory/chests/titles/${ranks[id]}/${size}.webp?art=20261125-chest-resolution`
           : ranks[id] ? `assets/inventory/chests/titles/${ranks[id]}/${[64,128,256].includes(size)?size:128}.webp?art=20261123-interface-art` : null,
     questChest: (art) =>
       `assets/inventory/chests/prism-unified-v4/256/quest-${art === "expert" ? "large" : art === "experienced" ? "medium" : "small"}.webp?art=20261123-interface-art`,

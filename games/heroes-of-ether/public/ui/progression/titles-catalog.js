@@ -53,7 +53,7 @@
       const state = t.state === "opened" ? "Сундук открыт" : earned ? "Сундук доступен" : "Впереди";
       copy.append(el("span", "title-road-state", state));
       const chestArt = art(window.KillexProgressionArt.chest(t.id, 256), "title-road-chest", 160);
-      chestArt.srcset = [128, 256, 512].map(size =>
+      chestArt.srcset = [128, 256, 512, 1024].map(size =>
         `${window.KillexArtRevision.url(window.KillexProgressionArt.chest(t.id, size))} ${size}w`).join(", ");
       chestArt.sizes = "(max-width: 650px) 128px, 160px";
       header.append(chestArt, copy);

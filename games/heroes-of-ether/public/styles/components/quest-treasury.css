@@ -63,7 +63,7 @@
   --action-height: 44px;
   box-sizing: border-box;
   display: grid;
-  grid-template-rows: var(--art-size) 2.5em var(--action-height);
+  grid-template-rows: calc(var(--art-size) * var(--chest-row-scale, 1)) 2.5em var(--action-height);
   justify-items: center;
   align-items: center;
   align-content: center;
@@ -102,20 +102,26 @@
   }
 }
 
-/* The title art has transparent space above the lid. Center the painted chest in its own row. */
-#boosterDialog[data-mode="chests"][data-chest-category="treasury"] .title-treasury-chest > img {
-  aspect-ratio: 1;
-  height: auto;
-  transform: scale(var(--chest-scale, 1)) translateY(var(--chest-offset, 0%));
+/* All ten illustrations share the same painted baseline, 92% down the source canvas. */
+.title-chest-illustration {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
   pointer-events: none;
 }
-.title-treasury-chest[data-chest-id="novice"] { --chest-scale: 1.41; --chest-offset: -17.5%; }
-.title-treasury-chest[data-chest-id="experienced"] { --chest-scale: 1.30; --chest-offset: -16.8%; }
-.title-treasury-chest[data-chest-id="expert"] { --chest-scale: 1.32; --chest-offset: -15.6%; }
-.title-treasury-chest[data-chest-id="sage"] { --chest-scale: 1.24; --chest-offset: -14.8%; }
-.title-treasury-chest[data-chest-id="master"] { --chest-scale: 1.28; --chest-offset: -14.1%; }
-.title-treasury-chest[data-chest-id="pro"] { --chest-scale: 1.12; --chest-offset: -12.9%; }
-.title-treasury-chest[data-chest-id="prince"] { --chest-scale: 1.10; --chest-offset: -12.1%; }
-.title-treasury-chest[data-chest-id="king"] { --chest-scale: 1.12; --chest-offset: -10.9%; }
-.title-treasury-chest[data-chest-id="emperor"] { --chest-scale: 1.04; --chest-offset: -10.2%; }
-.title-treasury-chest[data-chest-id="boss"] { --chest-offset: -9.4%; }
+.title-chest-illustration > img {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: calc(var(--art-size) * var(--title-art-scale, 1.38));
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1;
+  transform: translate(-50%, 8%);
+}
+.title-treasury-chest:is([data-chest-id="expert"], [data-chest-id="sage"]) { --title-art-scale: 1.44; }
+.title-treasury-chest:is([data-chest-id="master"], [data-chest-id="pro"], [data-chest-id="prince"]) { --title-art-scale: 1.50; }
+.title-treasury-chest:is([data-chest-id="king"], [data-chest-id="emperor"]) { --title-art-scale: 1.57; }
+.title-treasury-chest[data-chest-id="boss"] { --title-art-scale: 1.67; }
+.clan-owned-chests:has(.title-treasury-chest) { --chest-row-scale: 1.12; }

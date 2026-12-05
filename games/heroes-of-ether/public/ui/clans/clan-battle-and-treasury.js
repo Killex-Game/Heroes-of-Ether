@@ -929,10 +929,17 @@
       for (const item of titleChests) {
         const card = el("article", "clan-owned-chest title-treasury-chest");
         card.dataset.chestId = item.id;
-        const image = art(window.KillexProgressionArt.chest(item.id,256), "clan-prize-art");
-        image.srcset = [128,256,512].map(size=>window.KillexArtRevision.url(window.KillexProgressionArt.chest(item.id,size))+" "+size+"w").join(", ");
-        image.sizes = "(max-height: 550px) 76px, 128px";
-        card.append(image, el("strong", "", item.chestName));
+        const illustration = el("span", "title-chest-illustration");
+        const image = el("img", "clan-prize-art");
+        image.alt = "";
+        image.loading = "lazy";
+        image.decoding = "async";
+        image.sizes = "auto, (max-height: 550px) 127px, 214px";
+        image.srcset = [128, 256, 512, 1024].map(size =>
+          window.KillexArtRevision.url(window.KillexProgressionArt.chest(item.id, size)) + " " + size + "w").join(", ");
+        image.src = window.KillexArtRevision.url(window.KillexProgressionArt.chest(item.id, 256));
+        illustration.append(image);
+        card.append(illustration, el("strong", "", item.chestName));
         const open = button(profile.honors.pending?.id === item.id ? "Забрать награду" : "Открыть",
           () => this.owner.chests.open(item.id));
         window.KillexControls.state(open,this.busy || this.owner.purchasesBlocked(),this.owner.purchasesBlocked());

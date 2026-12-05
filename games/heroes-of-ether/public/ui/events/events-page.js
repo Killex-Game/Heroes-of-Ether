@@ -284,13 +284,13 @@
       this.blackFridayStatus.textContent = shopActive ? "До конца: "+calendar.countdown(this.profile.blackFriday.endsAt,now) : "Ожидает начала";
       const hunt = this.profile?.easter;
       const huntActive = !!(hunt?.active && hunt.endsAt > now);
-      const linked =
-        (shopActive || huntActive) &&
-        available &&
-        event.linkedEvents?.some((e) => e.id === "lucky-week");
+      const source = winterOpen ? 6 : shopActive ? 1 : huntActive ? 2 : null;
+      const linked = source !== null && available && event.linkedEvents?.some(e => e.id === "lucky-week");
       this.related.hidden = !linked;
       this.related.title = "Одновременно проходит Удачная неделя: рулетка, Lite и достижения";
-      const source = shopActive ? 1 : 2;
+      if (linked && this.related.parentElement !== this.cards[source]) {
+        this.cards[source].insertBefore(this.related, this.cards[source].querySelector(".event-card-action"));
+      }
       if (this.linked !== !!linked || this.linkSource !== source) {
         this.linked = !!linked;
         this.linkSource = source;
@@ -415,7 +415,7 @@
         svg("path", {
           d,
           class: "events-line-flow events-activity-flow",
-          "data-from": this.linkSource === 1 ? "black-friday" : "easter-hunt",
+          "data-from": {1: "black-friday", 2: "easter-hunt", 6: "winter-bustle"}[this.linkSource],
           "data-to": "lucky-week",
         }),
       );

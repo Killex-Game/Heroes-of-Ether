@@ -6,7 +6,7 @@
   "durationMinutes": 30240,
   "contentPack": "winter-bustle-v1",
   "features": {
-    "roulette": false,
-    "lite": false
+    "roulette": true,
+    "lite": true
   }
 }
