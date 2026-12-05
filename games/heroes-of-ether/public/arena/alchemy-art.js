@@ -38,7 +38,10 @@
       c.beginPath(); cuts[id].forEach(([x,y], index) => index ? c.lineTo(x * 256, y * 256) : c.moveTo(x * 256, y * 256)); c.closePath(); c.clip();
     }
     const inset = id === "winter-gift" ? 41 : cropped.has(id) ? 0 : 10;
-    c.drawImage(entry.source, inset, inset, 256 - inset * 2, 256 - inset * 2); c.restore();
+    const width = canvas.width - inset * 2;
+    const height = id === "winter-gift" ? width * entry.source.naturalHeight / entry.source.naturalWidth : width;
+    c.drawImage(entry.source, inset, (canvas.height - height) / 2, width, height);
+    c.restore();
     c.drawImage(shell, 0, 0, 256, 256);
     entry.canvas = canvas;
     return canvas;
