@@ -779,5 +779,19 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   68% {transform:translateY(-21px) rotate(-11deg)} 100% {transform:translateY(-13px) rotate(-8deg)}
 }
 @keyframes winter-show-prize {from {opacity:0; transform:translateY(4px)} to {opacity:1; transform:none}}
-.winter-gift-pile {position:absolute; inset:0; pointer-events:none; isolation:isolate}
-.winter-gift-pile img {position:absolute; bottom:1%; height:auto; display:block}
+.winter-gift-pile {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 1%;
+  aspect-ratio: 800 / 312;
+  pointer-events: none;
+  background-size: 100% 400%;
+  background-repeat: no-repeat;
+}
+.winter-gift-pile[data-tier="0"] { display: none; }
+.winter-gift-pile[data-tier]:not([data-tier="0"]) {
+  background-image: url("../../../assets/events/winter-bustle/tree-present-piles.webp");
+}
+.winter-gift-pile[data-tier="2"] { background-position: center calc(100% / 3); }
+.winter-gift-pile[data-tier="3"] { background-position: center calc(200% / 3); }
+.winter-gift-pile[data-tier="4"] { background-position: center bottom; }

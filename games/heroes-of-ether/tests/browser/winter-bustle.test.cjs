@@ -48,6 +48,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const finalUpgrade = width < 500;
     const tree = workshop.enter(hero, run);
     tree.stage = finalUpgrade ? 4 : 1;
+    // The mobile player has already opened all fifty presents.
+    tree.presentsEarned = finalUpgrade ? 50 : 0;
+    tree.presents = 0;
     const required = require("../../public/shared/winter-bustle").stages[tree.stage].requires;
     Object.assign(tree.toys, required);
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
@@ -356,6 +359,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
     await expectLightsOnly(frame.locator("#lobby"));
+    const groundPresents = frame.locator(".winter-gift-pile");
+    assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "0");
+    assert.equal(await groundPresents.isVisible(), finalUpgrade);
     assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
     await frame.locator("#winterFir").evaluate((image) => image.decode());
     assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));

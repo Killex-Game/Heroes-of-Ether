@@ -130,30 +130,9 @@
     const pile = node("div","winter-gift-pile");
     pile.setAttribute("aria-hidden","true");
     scene.querySelector(".winter-tree-picture").append(pile);
-    // Each group adds boxes to the existing arrangement. Keep the centre of
-    // the tree visible, with larger parcels behind the smaller foreground row.
-    const parcels = [
-      [1,39,2,20,0], [5,51,4,19,150], [5,58,1,13,16],
-      [50,23,4,19,166], [50,30,1,15,0], [50,69,4,19,24], [50,74,1,12,175],
-      [100,4,2,18,0], [100,13,1,12,24], [100,79,3,18,156], [100,87,1,12,0],
-      [100,43,0,13,161], [100,65,0,10,8]
-    ];
-    let pileSize = 0;
     function showPile(earned) {
-      const size = earned >= 100 ? 100 : earned >= 50 ? 50 : earned >= 5 ? 5 : earned >= 1 ? 1 : 0;
-      if (pileSize === size) return;
-      pileSize = size;
-      const boxes = [];
-      for (const [threshold,left,depth,width,hue] of parcels) {
-        if (threshold > size) break;
-        const box = image(rules.asset("tree-present"));
-        box.style.left = left + "%";
-        box.style.width = width + "%";
-        box.style.zIndex = 5 - depth;
-        if (hue) box.style.filter = "hue-rotate(" + hue + "deg)";
-        boxes.push(box);
-      }
-      pile.replaceChildren(...boxes);
+      const tier = earned >= 100 ? 4 : earned >= 50 ? 3 : earned >= 5 ? 2 : earned >= 1 ? 1 : 0;
+      if (pile.dataset.tier !== String(tier)) pile.dataset.tier = String(tier);
     }
     const present = button("", () => showPresent(), "winter-present-button");
     present.setAttribute("aria-haspopup","dialog");
