@@ -113,7 +113,7 @@
     const rewards = {greatness:"величия", bucks:"Эфира", coins:"монет", crystals:"кристаллов", tickets:"билетов"};
     const boards = [["craft","Топ мастеров","Создано игрушек"],["arena","Топ арены","Получено жетонов"]].map(([id,title,metric]) => {
       const card = node("section","winter-card"), heading = node("h2","",title), body = node("div","winter-ranking-body");
-      const date = node("small"), list = node("ol"), own = node("p"), prizes = node("details");
+      const date = node("small"), list = node("ol"), own = node("p");
       const prizeRows = node("div"), pager = node("div","winter-ranking-pager"), label = node("span");
       let page = 1, pages = 1, nextRead = 0, flight, last = "";
       const prev = button("‹", () => load(page-1)), next = button("›", () => load(page+1));
@@ -121,9 +121,19 @@
       next.setAttribute("aria-label","Следующая страница — " + title);
       list.setAttribute("aria-label",metric);
       pager.append(prev,label,next);
-      prizes.append(node("summary","","Награды за места"),prizeRows);
-      pager.hidden = prizes.hidden = true;
-      body.append(date,list,own,pager,prizes); card.append(heading,body); aside.append(card);
+      prizeRows.id = "winter-rank-prizes-" + id;
+      prizeRows.className = "winter-rank-prizes";
+      prizeRows.hidden = true;
+      const prizes = button("Награды за места", () => {
+        prizeRows.hidden = !prizeRows.hidden;
+        list.hidden = !prizeRows.hidden;
+        prizes.setAttribute("aria-expanded",String(!prizeRows.hidden));
+      }, "winter-rank-toggle");
+      prizes.setAttribute("aria-expanded","false");
+      prizes.setAttribute("aria-controls",prizeRows.id);
+      setText(label,"1 / 1");
+      prev.disabled = next.disabled = true;
+      body.append(date,list,prizeRows,own,pager,prizes); card.append(heading,body); aside.append(card);
 
       async function load(wanted) {
         if (flight || document.hidden) return;
@@ -151,8 +161,6 @@
               Object.entries(rewards).filter(([key])=>prize[key]).map(([key,unit])=>number(prize[key])+" "+unit).join(", "))));
             page = board.page; pages = board.pages;
             setText(label,page + " / " + board.pages);
-            prizes.hidden = false;
-            pager.hidden = board.pages <= 1;
             last = signature;
           }
           prev.disabled = page <= 1; next.disabled = page >= board.pages;

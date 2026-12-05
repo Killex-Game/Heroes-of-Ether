@@ -57,16 +57,45 @@ async function visit(browser, url, token, width, height) {
     assert.deepEqual(Object.keys(await response.json()).sort(), ["eventRanking", "profile"]);
     const frame = page.frameLocator(".joker-event-layer iframe");
     const ranks = frame.locator(".winter-rankings");
+    const bounds = () => ranks.locator(":scope > section").evaluateAll(cards => cards.map(card => {
+      const box = card.getBoundingClientRect();
+      return [box.x,box.y,box.width,box.height];
+    }));
+    const fixed = await bounds();
+    const tree = await frame.locator(".winter-tree").boundingBox();
+    assert(fixed[0][0] >= tree.x + tree.width - 1);
+    assert(fixed[0][0] + fixed[0][2] <= width);
+    assert(fixed[1][1] >= fixed[0][1] + fixed[0][3]);
     for (const [title, own] of [["Топ мастеров","Твоё место: 12. Создано игрушек: 1"],["Топ арены","Твоё место: 1. Получено жетонов: 12"]]) {
       const card = ranks.locator("section").filter({has:frame.getByRole("heading",{name:title,exact:true})});
       await card.getByText(own,{exact:true}).waitFor();
       await card.getByText("Итоги в 00:00 МСК",{exact:true}).waitFor();
       assert.equal(await card.locator("ol li").count(),10);
-      await card.locator("summary").click();
-      assert.equal(await card.locator("details p").count(),3);
+      await card.getByRole("button",{name:"Награды за места",exact:true}).click();
+      assert.equal(await card.locator(".winter-rank-prizes p").count(),3);
       await card.getByRole("button",{name:"Следующая страница — " + title}).click();
       await card.getByText("2 / 2",{exact:true}).waitFor();
       assert.equal(await card.locator("ol li").count(),2);
+      assert.deepEqual(await bounds(),fixed,"Changing pages and expanding prizes must keep both frames fixed");
+      await card.getByRole("button",{name:"Награды за места",exact:true}).click();
+
+    }
+    await page.route(/\/api\/clans\?.*scope=winterTops/, async route => {
+      const response = await route.fetch();
+      const payload = await response.json();
+      const board = payload.eventRanking;
+      board.rows = board.boardId === "craft" ? [] : board.rows.slice(0,1);
+      board.pages = board.page = 1;
+      board.mine = null;
+      await route.fulfill({response,json:payload});
+    });
+    for (const [i,title] of ["Топ мастеров","Топ арены"].entries()) {
+      const card = ranks.locator("section").nth(i);
+      await card.getByRole("button",{name:"Предыдущая страница — " + title}).click();
+      await card.getByText("1 / 1",{exact:true}).waitFor();
+      assert.equal(await card.locator("ol li:not(.winter-rank-empty)").count(),i);
+      assert.deepEqual(await bounds(),fixed,"Player count must not move either ranking");
+      assert(await card.getByRole("button",{name:"Следующая страница — " + title}).isDisabled());
     }
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
     await frame.locator(".winter-present-button").click();

@@ -358,6 +358,11 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
+    const tokenSrc = await frame.locator("#lobby header .ruby").evaluate(async img => {
+      await img.decode();
+      return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";
+    });
+    assert(tokenSrc, "Winter lobby must load the current snow token");
     await expectLightsOnly(frame.locator("#lobby"));
     const groundPresents = frame.locator(".winter-gift-pile");
     assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "0");
@@ -406,7 +411,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       const [boss, craft, tree] = await Promise.all(
         [".winter-boss .winter-portal", ".winter-craft .winter-portal", "#winterFir"].map(s => frame.locator(s).boundingBox())
       );
-      assert(boss.y + boss.height <= craft.y + 1 && craft.x + craft.width <= tree.x + 1);
+      const ranks = await frame.locator(".winter-rankings").boundingBox();
+      assert(boss.y + boss.height <= craft.y + 1 && tree.x + tree.width <= ranks.x + 1);
+      assert(craft.x + craft.width <= ranks.x + 1);
       await frame.locator(".winter-craft .winter-portal").click();
     }
     const craft = frame.locator("#winterCraft");
@@ -640,6 +647,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         });
       }), "Health and countdown share no space with controls or the damage ranking at " + viewport.join("x"));
     }
+    const fieldToken = frame.locator("#fieldGems img");
+    await fieldToken.evaluate(img => img.decode());
+    assert.equal(await fieldToken.evaluate(img => img.src),tokenSrc,"Arena and lobby must use the same snow token");
     const slotArt = frame.locator('#arena img[src*="snowball.webp"]').first();
     await slotArt.waitFor();
     await slotArt.evaluate(img => img.decode());
