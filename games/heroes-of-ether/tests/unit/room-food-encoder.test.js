@@ -132,3 +132,36 @@ test("frozen launch metadata can be reused, but frozen accessors and nested muta
   x++;
   assert.notEqual(encoder.encode([{ ...base, birth: getter }])[0].meta, previous);
 });
+
+test("frozen food retains its own coordinates after ID reuse, and getters remain observable", () => {
+  for (const encoder of [undefined, new RoomFoodEncoder()]) {
+    const c = client(wire.PROTOCOL, encoder);
+    let tick = 0, x = 25, launch = 1;
+    const fixed = Object.freeze({id:"e1", x:10, y:20, value:5, radius:7});
+    const getter = Object.freeze({...fixed, get x() { return x; }});
+    const extended = Object.freeze({...fixed, extra:{amount:1}});
+    const inherited = Object.freeze(Object.assign(Object.create({get x() { return x; }}), {id:"e1", y:20, value:5, radius:7}));
+    const moving = {...fixed, ejected:true, birth:Object.freeze({get start() { return launch; }})};
+    function publish(row) {
+      c.stream.publish(frame(++tick,[row]));
+      c.stream.acknowledge(c.stream.sequence);
+      return c.decoder.food.get("e1");
+    }
+    assert.equal(publish(fixed).x,10);
+    assert.equal(publish(fixed).x,10);
+    assert.equal(publish({...fixed,x:90}).x,90);
+    assert.equal(publish(fixed).x,10);
+    assert.equal(publish(getter).x,25);
+    x=30;
+    assert.equal(publish(getter).x,30);
+    assert.equal(publish(inherited).x,30);
+    x=35;
+    assert.equal(publish(inherited).x,35);
+    assert.equal(publish(extended).extra.amount,1);
+    extended.extra.amount=2;
+    assert.equal(publish(extended).extra.amount,2);
+    assert.equal(publish(moving).birth.start,1);
+    launch=2;
+    assert.equal(publish(moving).birth.start,2);
+  }
+});
