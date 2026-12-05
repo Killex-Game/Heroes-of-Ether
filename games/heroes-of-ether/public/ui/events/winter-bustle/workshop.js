@@ -84,7 +84,7 @@
     d.id = id;
     heading.id = id + "Title";
     d.setAttribute("aria-labelledby", heading.id);
-    const close = button("×", () => d.close(), "winter-close");
+    const close = button("×", () => d.close(), "winter-close chest-modal-close");
     close.setAttribute("aria-label", "Закрыть");
     head.append(heading, close);
     const body = node("div", "winter-sheet-body");
@@ -105,7 +105,126 @@
     bulbs.forEach(([x, y], i) => light(x, y, i, false));
     if (stage === 5) light(512, 181, 1, true);
   }
-  window.KillexWinterWorkshop = function mount(command, message) {
+  async function unwrapPresent(icons) {
+    if (KillexMotionPreference.matches || document.hidden || !icons.length) return;
+    const overlay = node("dialog", "winter-unwrapping");
+    overlay.setAttribute("aria-label","Открытие новогоднего подарка");
+    const stage = node("div","winter-gift-stage"), glow = node("div","winter-gift-glow");
+    const box = image(rules.asset("tree-present")), lid = image(box.src);
+    box.className = "winter-box-base"; lid.className = "winter-box-lid";
+    stage.setAttribute("aria-hidden","true"); stage.append(glow,box,lid);
+    const skip = button("К наградам",()=>overlay.close(),"winter-skip");
+    overlay.append(stage,skip); document.body.append(overlay);
+    const animations = [];
+    const play = (el,frames,options) => {
+      const motion = el.animate(frames,{fill:"both",easing:"ease-out",...options});
+      animations.push(motion);
+      return motion.finished.catch(()=>{});
+    };
+    const close = () => { if (overlay.open) overlay.close(); };
+    const hidden = () => { if (document.hidden) close(); };
+    document.addEventListener("visibilitychange",hidden);
+    window.addEventListener("pagehide",close,{once:true});
+    try {
+      overlay.showModal();
+      const done = new Promise(resolve=>overlay.addEventListener("close",resolve,{once:true}));
+      play(box,[{transform:"scale(.8)"},{transform:"scale(1.05)",offset:.65},{transform:"scale(1)"}],{duration:280});
+      play(lid,[{transform:"scale(.8)"},{transform:"scale(1.05)",offset:.65},{transform:"scale(1)"}],{duration:280});
+      play(lid,[{transform:"none"},{transform:"translate(-12%,-47%) rotate(-12deg)",offset:.48},
+        {transform:"translate(-63%,8%) rotate(-31deg)"}],{duration:620,delay:280});
+      play(glow,[{opacity:0,transform:"scale(.4)"},{opacity:1,transform:"scale(1.15)",offset:.55},
+        {opacity:.55,transform:"scale(1)"}],{duration:950,delay:290});
+      const radius = Math.min(innerWidth*.36, innerHeight*.31, 220);
+      const flights = icons.map((icon,i) => {
+        const reward = image(icon.currentSrc || icon.src);
+        reward.className = "winter-flying-reward";stage.append(reward);
+        const ray = i % 2 ? icons.length - 1 - Math.floor(i / 2) : i / 2;
+        const angle = (-158 + 136 * ray / Math.max(1, icons.length - 1)) * Math.PI / 180;
+        const distance = radius * (i%2 ? .77 : 1);
+        const x = Math.cos(angle)*distance, y = Math.sin(angle)*distance;
+        return play(reward,[{opacity:0,transform:"translate(-50%,0) scale(.25)"},
+          {opacity:1,offset:.21},
+          {opacity:1,transform:`translate(calc(-50% + ${x}px),${y}px) scale(1)`,offset:.78},
+          {opacity:.86,transform:`translate(calc(-50% + ${x*1.1}px),${y+12}px) scale(.98)`}],
+          {duration:730,delay:470 + i * 58});
+      });
+      await Promise.race([done,Promise.all(flights)]);
+    } finally {
+      document.removeEventListener("visibilitychange",hidden);
+      window.removeEventListener("pagehide",close);
+      animations.forEach(a=>a.cancel()); close(); overlay.remove();
+    }
+  }
+
+  function winterRanks(scene) {
+    const aside = node("aside", "winter-rankings");
+    aside.setAttribute("aria-label", "Суточные топы события");
+    scene.append(aside);
+    const time = new Intl.DateTimeFormat("ru-RU", {timeZone:"Europe/Moscow", hour:"2-digit", minute:"2-digit"});
+    const rewards = {greatness:"величия", bucks:"Эфира", coins:"монет", crystals:"кристаллов", tickets:"билетов"};
+    const boards = [["craft","Топ мастеров","Создано игрушек"],["arena","Топ арены","Получено жетонов"]].map(([id,title,metric]) => {
+      const card = node("section","winter-card"), heading = node("h2","",title), body = node("div","winter-ranking-body");
+      const date = node("small"), list = node("ol"), own = node("p"), prizes = node("details");
+      const prizeRows = node("div"), pager = node("div","winter-ranking-pager"), label = node("span");
+      let page = 1, pages = 1, nextRead = 0, flight, last = "";
+      const prev = button("‹", () => load(page-1)), next = button("›", () => load(page+1));
+      prev.setAttribute("aria-label","Предыдущая страница — " + title);
+      next.setAttribute("aria-label","Следующая страница — " + title);
+      list.setAttribute("aria-label",metric);
+      pager.append(prev,label,next);
+      prizes.append(node("summary","","Награды за места"),prizeRows);
+      pager.hidden = prizes.hidden = true;
+      body.append(date,list,own,pager,prizes); card.append(heading,body); aside.append(card);
+
+      async function load(wanted) {
+        if (flight || document.hidden) return;
+        flight = new AbortController();
+        const signal = flight.signal;
+        prev.disabled = next.disabled = true;
+        try {
+          const query = new URLSearchParams({scope:"winterTops",eventBoard:id,playerPage:String(wanted)});
+          const res = await fetch("/api/clans?" + query, {headers:{"X-Killex-Event-View":JokerTransition.view},signal});
+          if (!res.ok) throw Error();
+          const board = (await res.json()).eventRanking;
+          if (!board || board.boardId !== id) throw Error();
+          if (signal.aborted) return;
+          const signature = JSON.stringify(board);
+          if (last !== signature) {
+            setText(date, "Итоги в " + time.format(board.endsAt) + " МСК");
+            list.replaceChildren(...board.rows.map(row => {
+              const entry = node("li");
+              entry.append(node("small","",String(row.rank)), node("span","",row.name), node("strong","",number(row.score)));
+              return entry;
+            }));
+            if (!board.rows.length) list.append(node("li","winter-rank-empty","Пока нет участников"));
+            setText(own, board.mine ? "Твоё место: " + number(board.mine.rank) + ". " + metric + ": " + number(board.mine.score) : metric + ": 0");
+            prizeRows.replaceChildren(...board.prizes.map(prize => node("p","",prize.from + "–" + prize.to + ": " +
+              Object.entries(rewards).filter(([key])=>prize[key]).map(([key,unit])=>number(prize[key])+" "+unit).join(", "))));
+            page = board.page; pages = board.pages;
+            setText(label,page + " / " + board.pages);
+            prizes.hidden = false;
+            pager.hidden = board.pages <= 1;
+            last = signature;
+          }
+          prev.disabled = page <= 1; next.disabled = page >= board.pages;
+          nextRead = performance.now() + 30000;
+        } catch {
+          if (!signal.aborted) {
+            if (!last) setText(own,"Не удалось загрузить топ.");
+            nextRead = performance.now() + 15000;
+            prev.disabled = page <= 1; next.disabled = page >= pages;
+          }
+        } finally { if (flight?.signal === signal) flight = null; }
+      }
+      return {refresh() { if (performance.now() >= nextRead) void load(page); },
+        stop() { flight?.abort(); flight = null; nextRead = 0; }};
+    });
+    function stop() { boards.forEach(board=>board.stop()); }
+    window.addEventListener("pagehide", stop, {once:true});
+    return {stop, refresh() { boards.forEach(board=>board.refresh()); }};
+  }
+
+  window.KillexWinterWorkshop = function mount(command, message, showPresentReward) {
     const $ = (id) => document.getElementById(id),
       lobby = $("lobby"),
       originalBoard = lobby.querySelector(".event-board");
@@ -125,8 +244,10 @@
     scene.innerHTML =
       '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance">Природный эфир <strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
     lobby.append(scene);
-    const tops = button("Топы", () => parent.JokerTransition.openWinterTops(window), "winter-tops");
-    tops.setAttribute("aria-haspopup", "dialog");
+    const left = node("div", "winter-left");
+    scene.prepend(left);
+    left.append(scene.querySelector(".winter-boss"), scene.querySelector(".winter-craft"));
+    const rankings = winterRanks(scene);
     const pile = node("div","winter-gift-pile");
     pile.setAttribute("aria-hidden","true");
     scene.querySelector(".winter-tree-picture").append(pile);
@@ -137,7 +258,9 @@
     const present = button("", () => showPresent(), "winter-present-button");
     present.setAttribute("aria-haspopup","dialog");
     present.append(image(rules.asset("tree-present")),node("span"));
-    scene.querySelector(".winter-tree").append(present,tops);
+    const actions = node("div","winter-tree-actions");
+    actions.append($("winterUpgrade"), present);
+    scene.querySelector(".winter-tree").append(actions);
     const presentSheet = dialog("winterPresentDialog","Новогодний подарок");
     scene.querySelector(".winter-kit").append(kit);
     $("winterBossArt").src = rules.asset("boss-ready");
@@ -239,7 +362,7 @@
       const craft = $("winterCraft");
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
-      tops.disabled = !state.active;
+
       showPile(state.presentsEarned || 0);
       present.disabled = locked;
       setText(present.lastChild,"Подарки под ёлкой · " + number(state.presents));
@@ -276,9 +399,8 @@
     }
     function showPresent() {
       const body = presentSheet.body;
-      const art = node("div","winter-present-art");
-      art.setAttribute("aria-hidden","true");
-      art.append(image(rules.asset("tree-present")),image(rules.asset("tree-present")));
+      const art = image(rules.asset("tree-present"));
+      art.className = "winter-present-art";
       const balance = node("strong","","Под ёлкой: " + number(state.presents));
       const rate = node("p","","За каждые 10 созданных игрушек на этой стадии: " + state.stage +
         ". До следующей десятки: " + (10 - (state.presentProgress || 0)) + ".");
@@ -290,28 +412,8 @@
           return;
         }
         if (!presentSheet.root.open) return;
-        const prize = result.presentPrize;
-        art.classList.add("winter-present-open");
-        const prizes = node("div","winter-present-prizes");
-        const entries = Object.entries(prize.items);
-        const items = new Map((result.loadout?.items || []).map(item=>[item.id,item]));
-        const details = node("details");
-        details.append(node("summary","","Бустеры ×" + number(entries.reduce((sum,[,n])=>sum+n,0))));
-        const list = node("ul","winter-present-items");
-        for (const [id,count] of entries) {
-          const item = items.get(id), row = node("li");
-          if (item?.icon) row.append(image(item.icon));
-          row.append(node("span","",(item?.name || id) + " ×" + number(count)));
-          list.append(row);
-        }
-        details.append(list);
-        prizes.append(details);
-        for (const [key,label] of [["coins","Монеты"],["crystals","Кристаллы"],["bucks","Эфир"],
-          ["greatness","Величие"],["tickets","Билеты рулетки"],["snowTokens","Снежные жетоны"],
-          ["winterGifts","Ёлочная игрушка «Подарок»"],["fridayTokens","Жетоны Мани"]]) {
-          if (prize[key]) prizes.append(node("span","",label + " ×" + number(prize[key])));
-        }
-        body.replaceChildren(art,prizes,button("Готово",()=>presentSheet.root.close(),"winter-primary"));
+        presentSheet.root.close();
+        await showPresentReward(result.presentPrize, unwrapPresent);
       },"winter-primary");
       open.disabled = pending || !state.active || state.stage < 2 || !state.presents;
       body.replaceChildren(art,balance,rate);
@@ -471,13 +573,15 @@
     };
     return {
       battle() {
-        parent.JokerTransition.closeWinterTops(window);
+        rankings.stop();
         for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients, presentSheet])
           if (d.root.open) d.root.close();
       },
       render(s) {
         if (state && (state.runId !== s.runId || !s.active) && presentSheet.root.open) presentSheet.root.close();
         state = s;
+        if (s.active && !s.room && !document.hidden) rankings.refresh();
+        else rankings.stop();
         setText($("wallet"), number(s.snowTokens));
         updateWorkshop();
       },

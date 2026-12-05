@@ -74,7 +74,7 @@
   const decorations = frames.map(([selector, ...sprigs]) => ({
     selector, sprigs, assets: snow.concat(sprigs.map(([, kind, size]) => "sprig-" + kind + "-" + size)),
   }));
-  const windowSelector = 'dialog[open]:not(.joker-event-layer), [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
+  const windowSelector = 'dialog[open]:not(.joker-event-layer,.winter-unwrapping), [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])';
   const defaultSprigs = [["top", "baubles", "medium", 0.36], ["bottom", "bottom", "short", 0.78]];
   const windowFrame = { sprigs: defaultSprigs, assets: snow.concat(["sprig-baubles-medium", "sprig-bottom-short"]) };
   const lightsOnly = { sprigs: [], assets: [], withSnow: false };
@@ -104,14 +104,14 @@
   }
   // Match CSS corner radii including square corners, percentages and asymmetric panels.
   function rimGeometry(style, w, h, lobby) {
-    const inset = side => lobby ? 8 : Math.max(0.75, parseFloat(style[side]) / 2);
+    const inset = side => lobby ? (parseFloat(style.insetInlineStart) + parseFloat(style[side]) / 2) : Math.max(0.75, parseFloat(style[side]) / 2);
     const left = inset("borderLeftWidth"), top = inset("borderTopWidth");
     const right = inset("borderRightWidth"), bottom = inset("borderBottomWidth");
     const width = w - left - right, height = h - top - bottom;
     const px = (value, axis) => parseFloat(value) * (value.endsWith("%") ? axis / 100 : 1);
     const corner = (value, dx, dy) => {
       const [x,y = x] = value.split(" ");
-      return {x:Math.max(0, px(x,w) - dx), y:Math.max(0, px(y,h) - dy)};
+      return {x:Math.max(0, px(x,w) - (lobby ? parseFloat(style.borderLeftWidth) / 2 : dx)), y:Math.max(0, px(y,h) - (lobby ? parseFloat(style.borderTopWidth) / 2 : dy))};
     };
     const radii = [corner(style.borderTopLeftRadius,left,top), corner(style.borderTopRightRadius,right,top),
       corner(style.borderBottomRightRadius,right,bottom), corner(style.borderBottomLeftRadius,left,bottom)];
@@ -160,7 +160,8 @@
     canvas.height = Math.round((h + 2 * gutter) * density);
     const ctx = canvas.getContext("2d");
     ctx.scale(density, density);
-    const rim = rimGeometry(getComputedStyle(host), w, h, host.id === "lobby");
+    const lobby = host.id === "lobby";
+    const rim = rimGeometry(getComputedStyle(host, lobby ? "::before" : null), w, h, lobby);
     const {width, height, perimeter, radii} = rim;
     ctx.translate(rim.left + gutter, rim.top + gutter);
     ctx.beginPath();

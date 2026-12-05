@@ -27,10 +27,15 @@ function available(p,runId) {
 }
 function draw(p,store,at) {
   const items = {};
-  for (let i=0; i<100; i++) {
-    const id = pool[randomInt(pool.length)];
-    items[id] = (items[id] || 0) + 1;
+  const choices = pool.slice();
+  const types = randomInt(1, Math.min(10, choices.length) + 1);
+  for (let i = 0; i < types; i++) {
+    const pick = randomInt(i, choices.length);
+    [choices[i], choices[pick]] = [choices[pick], choices[i]];
+    items[choices[i]] = 1;
   }
+  for (let remaining = 100 - types; remaining > 0; remaining--)
+    items[choices[randomInt(types)]]++;
   const factor = bonuses.multiplier(p,at);
   const base = bonuses.scale({items,coins:100,crystals:10,bucks:1,greatness:3,tickets:1,snowTokens:3*factor},
     factor,bonuses.greatnessMultiplier(p,at));

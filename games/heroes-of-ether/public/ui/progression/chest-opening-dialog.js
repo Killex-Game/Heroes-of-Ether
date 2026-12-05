@@ -337,7 +337,7 @@
       }
     }
     showReceived(reward, offer) {
-      this.showReward({ ...reward, id: reward.requestId, items: reward.items || {} }, offer);
+      return this.showReward({ ...reward, id: reward.requestId, items: reward.items || {} }, offer);
     }
     showReward(received = null, offer = null) {
       const r = received || this.pendingReward();
@@ -400,6 +400,7 @@
         cell.firstElementChild.alt = "";
       }
       if (!r.slots && r.greatness) add("Величие", window.KillexGreatnessUI.SOURCE, r.greatness);
+      if (r.snowTokens) add("Снежные жетоны", "assets/events/winter-bustle/snow-token.webp", r.snowTokens);
       if (r.winterGifts) add("Ёлочная игрушка «Подарок»", "assets/events/winter-bustle/toy-3.webp", r.winterGifts);
       if (r.scratchPacks) add("Скретч-набор", "assets/boosters/magician_card/icon.webp", r.scratchPacks);
       if (!r.slots && r.vipMs) add("VIP на 1 час", "assets/accounts/vip.png?art=20261123-interface-art");
@@ -422,10 +423,17 @@
         cell.append(piece, el("small", "", name));
         this.rewardGrid.append(cell);
       }
-      this.reward.message.textContent = "";
-      window.KillexWindows.open(this.reward);
-      this.rewardGrid.scrollTop = 0;
-      this.claim.focus({ preventScroll: true });
+      const reveal = () => {
+        this.reward.message.textContent = "";
+        window.KillexWindows.open(this.reward);
+        this.rewardGrid.scrollTop = 0;
+        this.claim.focus({ preventScroll: true });
+      };
+      if (offer?.beforeReveal) {
+        const icons = Array.from(this.rewardGrid.querySelectorAll(".chest-reward-item > img"));
+        return Promise.resolve().then(() => offer.beforeReveal(icons)).then(reveal, reveal);
+      }
+      reveal();
     }
     async perform(action, id) {
       if (this.busy || !id || this.owner.purchasesBlocked()) return;

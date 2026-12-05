@@ -26,10 +26,10 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-present-piles"),
-      load("script","ui/events/winter-bustle/decor.js?v=20261205-snow-rim")];
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-winter-room"),
+      load("script","ui/events/winter-bustle/decor.js?v=20261205-winter-room")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-finale"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261205-present-piles"));
+      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-room"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;

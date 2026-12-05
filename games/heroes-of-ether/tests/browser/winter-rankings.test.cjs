@@ -10,7 +10,7 @@ const { prepareProfile, prepareContext } = require("../helpers/browser-establish
 async function visit(browser, url, token, width, height) {
   const context = await browser.newContext({
     viewport: { width, height }, hasTouch: width < 500,
-    timezoneId: "Asia/Yekaterinburg", reducedMotion: "reduce",
+    timezoneId: "Asia/Yekaterinburg", reducedMotion: width < 500 ? "reduce" : "no-preference",
   });
   try {
     await prepareContext(context);
@@ -49,35 +49,48 @@ async function visit(browser, url, token, width, height) {
     assert.equal(await tops.locator(".clan-pager span").innerText(), "1 / 2");
     await tops.getByRole("button", { name: "Закрыть топы" }).click();
 
+    const first = page.waitForResponse(r=>new URL(r.url()).searchParams.get("scope")==="winterTops");
     await page.locator("#winterShortcut").click();
-    const frame = page.frameLocator(".joker-event-layer iframe");
-    const trigger = frame.getByRole("button", { name: "Топы", exact: true });
-    await trigger.waitFor();
-    await page.locator(".winter-entry[open]").waitFor({ state: "hidden" });
-    await page.clock.install();
-    assert.equal(reads.filter(scope => scope === "winterTops").length, 0);
-    const request = page.waitForResponse(response => new URL(response.url()).searchParams.get("scope") === "winterTops");
-    await trigger.click();
-    const response = await request;
-    assert.equal(response.status(), 200);
+    const response = await first;
+    assert.equal(response.status(),200);
     assert(await response.request().headerValue("X-Killex-Event-View"));
     assert.deepEqual(Object.keys(await response.json()).sort(), ["eventRanking", "profile"]);
-    await checkBoard("Топ мастеров", "Твоё место: 12. Создано игрушек: 1", "игрушек");
-    assert.equal(await tops.locator(".tops-nav button").count(), 2);
-    await checkBoard("Топ арены", "Твоё место: 1. Получено жетонов: 12", "жетонов");
-    const refreshed = page.waitForResponse(response => {
-      const q = new URL(response.url()).searchParams;
-      return q.get("scope") === "winterTops" && q.get("eventBoard") === "arena";
-    });
-    await page.clock.fastForward(31000);
-    assert.equal((await refreshed).status(), 200);
-    await tops.getByRole("button", { name: "Закрыть топы" }).click();
-    await trigger.waitFor();
-    const closedCount = reads.length;
-    await page.clock.fastForward(31000);
-    assert.equal(reads.length, closedCount);
-    await frame.getByRole("link", { name: /В обычное лобби/ }).click();
-    await page.locator(".joker-event-layer iframe").waitFor({ state: "detached" });
+    const frame = page.frameLocator(".joker-event-layer iframe");
+    const ranks = frame.locator(".winter-rankings");
+    for (const [title, own] of [["Топ мастеров","Твоё место: 12. Создано игрушек: 1"],["Топ арены","Твоё место: 1. Получено жетонов: 12"]]) {
+      const card = ranks.locator("section").filter({has:frame.getByRole("heading",{name:title,exact:true})});
+      await card.getByText(own,{exact:true}).waitFor();
+      await card.getByText("Итоги в 00:00 МСК",{exact:true}).waitFor();
+      assert.equal(await card.locator("ol li").count(),10);
+      await card.locator("summary").click();
+      assert.equal(await card.locator("details p").count(),3);
+      await card.getByRole("button",{name:"Следующая страница — " + title}).click();
+      await card.getByText("2 / 2",{exact:true}).waitFor();
+      assert.equal(await card.locator("ol li").count(),2);
+    }
+    assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
+    await frame.locator(".winter-present-button").click();
+    const prizeResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
+      r.url().endsWith("/api/winter-bustle") && r.request().postDataJSON()?.action==="openPresent");
+    await frame.getByRole("button",{name:"Открыть подарок",exact:true}).click();
+    const prize = (await (await prizeResponse).json()).presentPrize;
+    assert(Object.keys(prize.items).length <= 10);
+    const receipt = frame.locator("#chestRewardDialog");
+    if (width >= 500) {
+      const opening = frame.locator(".winter-unwrapping[open]");
+      await opening.waitFor();
+      assert.equal(await receipt.isVisible(),false);
+      assert((await opening.locator(".winter-flying-reward").count()) >= Object.keys(prize.items).length + 6);
+    }
+    await receipt.getByRole("heading",{name:"Новогодний подарок"}).waitFor();
+    assert.equal(await frame.locator(".winter-unwrapping").count(),0);
+    for (const [label,key] of [["Снежные жетоны","snowTokens"],["Величие","greatness"],["Билеты рулетки","tickets"]]) {
+      const line = receipt.locator(".chest-reward-item").filter({has:frame.getByAltText(label,{exact:true})});
+      assert.equal(await line.locator("strong").textContent(), String(prize[key]));
+    }
+    await receipt.getByRole("button",{name:"Отлично",exact:true}).click();
+    await frame.getByRole("link",{name:/В обычное лобби/}).click();
+    await page.locator(".joker-event-layer iframe").waitFor({state:"detached"});
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
 }
@@ -98,7 +111,11 @@ async function visit(browser, url, token, width, height) {
       state.stats = { craft: i, tokens: 13 - i };
       workshop.recordDaily(state, "craft", i, at);
       workshop.recordDaily(state, "tokens", 13 - i, at);
-      if (i === 1) token = session.token;
+      if (i === 1) {
+        token = session.token;
+        state.stage = 2;
+        state.presentsEarned = state.presents = 2;
+      }
     }
     app.httpServer.listen(0, "127.0.0.1");
     await once(app.httpServer, "listening");

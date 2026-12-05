@@ -17,7 +17,10 @@
   const eventTitle=winter?"Новогодняя суета":"Джокер и Фокусник";
   const asset="assets/events/joker/", status=$("queue");
   const tokenArt=winter?KillexWinterBustle.asset("snow-token"):asset+"ruby.webp";
-  const workshop=winter?window.KillexWinterWorkshop(command,message):null;
+  const workshop=winter?window.KillexWinterWorkshop(command,message,(prize,beforeReveal) => chests.showReceived(prize, {
+    beforeReveal,
+    sourceName:"Новогодняя суета", receiptTitle:"Новогодний подарок", theme:"winter", icon:KillexWinterBustle.asset("tree-present")
+  })):null;
   document.addEventListener("dragstart",event=>{
     if(event.target.closest?.("#lobby,#bag,#notice,#scratchLayer"))event.preventDefault();
   });

@@ -6,6 +6,7 @@
   // Future event packs can opt in here with a matching event-lobby.css background.
   const eventLobbyBackgrounds = new Map([
     ["joker-v1", "joker"],
+    ["winter-bustle-v1", "winter"],
     ["easter-hunt-v1", "easter"],
     ["black-friday-v1", "black-friday"],
   ]);

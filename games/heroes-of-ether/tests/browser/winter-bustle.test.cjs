@@ -363,6 +363,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(await groundPresents.getAttribute("data-tier"), finalUpgrade ? "3" : "0");
     assert.equal(await groundPresents.isVisible(), finalUpgrade);
     assert(await frame.locator("body").evaluate(body => !getComputedStyle(body).backgroundImage.includes("url(")));
+    for (const host of [page.locator("#lobby"), frame.locator("#lobby")]) {
+      const background = await host.evaluate(el => getComputedStyle(el).backgroundImage);
+      assert.match(background, /winter-bustle\/tile\.webp/);
+    }
+    const winterClose = frame.locator("#winterUpgradeDialog .winter-close");
+    const referenceClose = frame.locator("#noticeClose");
+    const artwork = el => [getComputedStyle(el).backgroundImage, getComputedStyle(el, "::after").backgroundImage];
+    assert.deepEqual(await winterClose.evaluate(artwork), await referenceClose.evaluate(artwork));
     await frame.locator("#winterFir").evaluate((image) => image.decode());
     assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
     await page.locator(".winter-entry[open]").waitFor({state:"hidden"});
@@ -395,12 +403,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(await frame.locator("#winterStagesDialog").count(), 0);
     assert(await frame.locator("body").evaluate((el) => el.scrollWidth <= innerWidth));
     if (compact) {
-      const [left, tree, right] = await Promise.all(
-        [".winter-craft .winter-portal", "#winterFir", ".winter-boss .winter-portal"].map((s) =>
-          frame.locator(s).boundingBox(),
-        ),
+      const [boss, craft, tree] = await Promise.all(
+        [".winter-boss .winter-portal", ".winter-craft .winter-portal", "#winterFir"].map(s => frame.locator(s).boundingBox())
       );
-      assert(left.x + left.width <= tree.x + 1 && tree.x + tree.width <= right.x + 1);
+      assert(boss.y + boss.height <= craft.y + 1 && craft.x + craft.width <= tree.x + 1);
       await frame.locator(".winter-craft .winter-portal").click();
     }
     const craft = frame.locator("#winterCraft");
@@ -502,6 +508,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     if (compact) await frame.locator(".winter-boss .winter-portal").click();
     const inventorySlots = frame.locator("#equipment");
     await inventorySlots.getByText("741001", {exact:true}).waitFor();
+    const line = await inventorySlots.locator(".booster-slot").evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+    assert.equal(line.length,6);
+    assert(Math.max(...line)-Math.min(...line)<1,"Six slots fit on one row");
     const slotImage = await inventorySlots.locator(".booster-slot").first()
       .evaluate(slot => getComputedStyle(slot).backgroundImage);
     assert.match(slotImage, /\/assets\/ui\/svg\/surfaces\/item_slot_/);

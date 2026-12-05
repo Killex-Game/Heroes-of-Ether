@@ -449,6 +449,7 @@ test("tree present credits its exact draw once, restores receipts, scopes tokens
     assert.equal(after.winterBustle.runs[f.run.id].snowTokens,3*factor);
     assert.equal(after.winterBustle.runs[f.run.id].presentsEarned,1);
     assert.equal(Object.values(r.items).reduce((a,b)=>a+b),100*factor);
+    assert(Object.keys(r.items).length >= 1 && Object.keys(r.items).length <= 10);
     for(const [id,count] of Object.entries(r.items)) assert.equal(after.inventory[id]-(before.inventory[id]||0),count);
     assert.throws(()=>f.apply(f.input("openPresent")),/нет подарков/);
     const restarted=new ProfileStore({filePath:file,now:()=>at});
