@@ -884,6 +884,52 @@
           "refId": "B"
         }
       ]
+    },
+    {
+      "id": 23,
+      "title": "Трафик на подключение к арене",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "killex-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 77,
+        "w": 24,
+        "h": 7
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "custom": {
+            "spanNulls": false
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "8 * sum by (arena) (rate(killex_room_socket_written_bytes_total{job=\"killex\"}[5m]) and on(job, instance, arena) rate(killex_room_socket_connected_seconds_total{job=\"killex\"}[5m])) / (sum by (arena) (rate(killex_room_socket_connected_seconds_total{job=\"killex\"}[5m]) and on(job, instance, arena) rate(killex_room_socket_written_bytes_total{job=\"killex\"}[5m])) > 0)",
+          "legendFormat": "К игроку · {{arena}}",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "killex-prometheus"
+          },
+          "expr": "8 * sum by (arena) (rate(killex_room_socket_read_bytes_total{job=\"killex\"}[5m]) and on(job, instance, arena) rate(killex_room_socket_connected_seconds_total{job=\"killex\"}[5m])) / (sum by (arena) (rate(killex_room_socket_connected_seconds_total{job=\"killex\"}[5m]) and on(job, instance, arena) rate(killex_room_socket_read_bytes_total{job=\"killex\"}[5m])) > 0)",
+          "legendFormat": "От игрока · {{arena}}",
+          "refId": "B"
+        }
+      ],
+      "description": "Средний входящий и исходящий поток за пять минут в расчёте на одно открытое соединение. Время подключения учитывается и после выхода игрока. При отсутствии игроков в арене линия прерывается."
     }
   ]
 }
