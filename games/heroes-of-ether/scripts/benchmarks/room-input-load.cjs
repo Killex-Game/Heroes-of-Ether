@@ -244,7 +244,7 @@ if (process.env.LOAD_CLIENT === "1") {
     const at = Math.floor(gameNow() / 60000) * 60000;
     events = new (require("../../src/server/events/event-manager").EventManager)({ now: () => at });
     events.apply("fixture", "start", { requestId: randomUUID(), revision: events.data.revision,
-      eventId: require("../../src/server/events/" + kind).manifest.id });
+      eventId: kind });
     events.now = gameNow;
   }
   const app = createGameServer({
@@ -288,7 +288,7 @@ if (process.env.LOAD_CLIENT === "1") {
     testBots: { enabled: withBots, maxActive: 16, boostersEnabled: withBots },
   });
   // Isolated transport experiment only. Live servers keep compression disabled.
-  if (coordinated && process.env.LOAD_COMPRESSION === "1") {
+  if (process.env.LOAD_COMPRESSION === "1") {
     app.wss.options.perMessageDeflate = {
       clientNoContextTakeover: true, serverNoContextTakeover: true,
       concurrencyLimit: 4, threshold: 1024,
@@ -639,8 +639,8 @@ if (process.env.LOAD_CLIENT === "1") {
       const resourceBefore=resources.sample();
       const cpu = process.cpuUsage(),
         start = performance.now();
-      const socketBytes = () => [...app.wss.clients].reduce((sum, ws) => sum + (ws._socket?.bytesWritten || 0), 0);
-      const socketBytesBefore = socketBytes();
+      const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
+      const before = socketSample();
       await sleep(duration);
       // Timers may wake slightly before their fractional deadline. Keep the
       // promised full measurement window instead of weakening its assessment.
@@ -648,6 +648,10 @@ if (process.env.LOAD_CLIENT === "1") {
         await sleep(Math.ceil(duration - (performance.now() - start)));
       const elapsed = performance.now() - start,
         usage = process.cpuUsage(cpu);
+      const after = socketSample();
+      const socketMs = after.socketConnectedMs - before.socketConnectedMs;
+      const written = after.socketBytes - before.socketBytes;
+      const read = after.socketReadBytes - before.socketReadBytes;
       const resourceUsage=resources.delta(resourceBefore);
       const cpuProfile=stopCpuProfile ? await stopCpuProfile() : null;
       const samples = await askAll({ type: "stats" });
@@ -690,6 +694,7 @@ if (process.env.LOAD_CLIENT === "1") {
       }
       const row = {
         configuration: { incrementalSettlement: !!profiles.settlementCache,
+          compression: !!app.wss.options.perMessageDeflate,
           gameClockOffsetMs: Number(process.env.LOAD_GAME_OFFSET_MS || 0), seedClockVersion: 2,
           profileWorker: !!profiles.arenaPreparer, stateWorkerCount: app.stateWorkers.lanes.length,
           configuredStateWorkers:app.stateWorkers.maxWorkers,stateWorkerRoomLimit:app.stateWorkers.maxRooms,
@@ -730,7 +735,10 @@ if (process.env.LOAD_CLIENT === "1") {
         resourceUsage,
         ...(cpuProfile?{cpuProfile}:{}),
         ...(gcObserver?{mainThreadGc:{...q(gcSamples),totalMs:gcSamples.reduce((a,b)=>a+b,0)}}:{}),
-        socketMbps: Math.max(0, socketBytes() - socketBytesBefore) * 8 / elapsed / 1000,
+        socketMbps: written * 8 / elapsed / 1000,
+        socketSeconds: socketMs / 1000,
+        socketOutKbitPerPeer: socketMs > 0 ? 8 * written / socketMs : null,
+        socketInKbitPerPeer: socketMs > 0 ? 8 * read / socketMs : null,
         rssMB: process.memoryUsage().rss / 1048576,
         heapUsedMB: process.memoryUsage().heapUsed / 1048576,
         tickGaps: q(tickGaps),

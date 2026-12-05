@@ -107,6 +107,9 @@ function render(sample, now = Date.now()) {
       emit("room_parts", room.parts, "gauge", label);
       emit("room_projectiles", room.projectiles, "gauge", label);
       emit("room_socket_written_bytes_total", room.socketBytes, "counter", label);
+      emit("room_socket_read_bytes_total", room.socketReadBytes, "counter", label);
+      emit("room_socket_connected_seconds_total", room.socketConnectedMs / 1000, "counter", label);
+      emit("room_connected_sockets", room.sockets, "gauge", label);
       emit("room_socket_buffered_bytes", room.bufferedBytes, "gauge", label);
       emit("chat_deliveries_total", room.chatDeliveries, "counter", label);
       for (const action of actions)

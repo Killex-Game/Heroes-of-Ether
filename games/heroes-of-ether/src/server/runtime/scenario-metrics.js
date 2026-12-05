@@ -54,6 +54,9 @@ function project(raw) {
       "parts",
       "projectiles",
       "socketBytes",
+      "socketReadBytes",
+      "socketConnectedMs",
+      "sockets",
       "bufferedBytes",
       "chatDeliveries",
     ]) {
@@ -70,10 +73,12 @@ function project(raw) {
   return data;
 }
 class ScenarioMetrics {
-  constructor() {
+  constructor(now = () => Math.floor(performance.now())) {
+    this.now = now;
     this.data = Object.fromEntries(modes.map((m) => [m, entry(m)]));
     this.active = { ordinary: new Map(), joker: new Map(), winter: new Map() };
-    this.retired = { ordinary: 0, joker: 0, winter: 0 };
+    this.retired = Object.fromEntries(Object.keys(this.active).map(mode =>
+      [mode, { socketBytes: 0, socketReadBytes: 0, socketConnectedMs: 0 }]));
     this.clients = new WeakMap();
   }
   action(mode, key, count = 1) {
@@ -88,14 +93,19 @@ class ScenarioMetrics {
     this.data[mode].chatDeliveries += recipients;
   }
   socket(mode, ws, socket) {
-    if (!socket || !Number.isFinite(socket.bytesWritten)) return;
-    const start = socket.bytesWritten;
-    this.active[mode].set(ws, { socket, start });
+    if (!socket || !Number.isFinite(socket.bytesWritten) || this.active[mode].has(ws)) return;
+    const connection = { socket, written: socket.bytesWritten, read: socket.bytesRead || 0, at: this.now() };
+    this.active[mode].set(ws, connection);
     this.action(mode, "join");
     ws.once("close", () => {
       this.active[mode].delete(ws);
-      this.retired[mode] += Math.max(0, socket.bytesWritten - start);
+      this.countSocket(this.retired[mode], connection, this.now());
     });
+  }
+  countSocket(row, { socket, written, read, at }, now) {
+    row.socketBytes += Math.max(0, socket.bytesWritten - written);
+    row.socketReadBytes += Math.max(0, (socket.bytesRead || 0) - read);
+    row.socketConnectedMs += now - at;
   }
   client(mode, ws, p, now) {
     const previous = this.clients.get(ws) || { first: false, last: -Infinity };
@@ -125,6 +135,7 @@ class ScenarioMetrics {
     this.clients.set(ws, previous);
   }
   snapshot(rooms, joker, winter=[]) {
+    const now = this.now();
     for (const [mode, list] of [
       ["ordinary", rooms],
       ["joker", joker],
@@ -132,9 +143,10 @@ class ScenarioMetrics {
     ]) {
       const row = this.data[mode];
       row.rooms = row.players = row.parts = row.projectiles = row.bufferedBytes = 0;
-      row.socketBytes = this.retired[mode];
-      for (const [ws, { socket, start }] of this.active[mode]) {
-        row.socketBytes += Math.max(0, socket.bytesWritten - start);
+      Object.assign(row, this.retired[mode]);
+      row.sockets = this.active[mode].size;
+      for (const [ws, connection] of this.active[mode]) {
+        this.countSocket(row, connection, now);
         row.bufferedBytes += ws.bufferedAmount || 0;
       }
       for (const room of list) {

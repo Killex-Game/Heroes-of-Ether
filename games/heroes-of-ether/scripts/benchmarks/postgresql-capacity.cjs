@@ -48,8 +48,9 @@ async function main(){
   if(realistic)require('./realistic-lobby-plan.cjs').detachLobby(fixtureData,rooms*perRoom,5,linkedLobby);
   fs.writeFileSync(fixture,JSON.stringify(fixtureData),{mode:0o600});
   const fixtureSha256=require('node:crypto').createHash('sha256').update(fs.readFileSync(fixture)).digest('hex');
-  const protocol=process.env.CAPACITY_PROTOCOL||require('../../public/shared/arena-wire').PROTOCOL;
-  assert(['sferorumiya-state-v8','sferorumiya-state-v9','sferorumiya-state-v10'].includes(protocol),'Unsupported benchmark protocol');
+  const wire=require('../../public/shared/arena-wire');
+  const protocol=process.env.CAPACITY_PROTOCOL||wire.ROOM_HEADER_PROTOCOL;
+  assert([wire.PROTOCOL,wire.SCHEMA_PROTOCOL,wire.PLAYER_SCHEMA_PROTOCOL,wire.ROOM_HEADER_PROTOCOL].includes(protocol),'Unsupported benchmark protocol');
   const summary={at:new Date().toISOString(),gameClock,rooms,perRoom,protocol,fixtureSha256,players:rooms*perRoom,lobby:5,phaseSeconds:30,mode:'database',
     scope:'Synthetic PostgreSQL schema and loopback WebSocket clients; no browser FPS or long-run guarantee',evidence:null};
   summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:'config/arena-state-workers.json'};

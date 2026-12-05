@@ -57,6 +57,42 @@ test("room counts and socket byte counters include closed connections once", () 
   assert.equal(data.ordinary.actions.join, 1);
 });
 
+test("socket time and both byte counters include overlapping sessions entirely between scrapes", () => {
+  let now = 0;
+  const metrics = new ScenarioMetrics(() => now);
+  const a = new EventEmitter(), b = new EventEmitter();
+  const sa = { bytesWritten: 40, bytesRead: 10 }, sb = { bytesWritten: 50, bytesRead: 30 };
+  metrics.socket("winter", a, sa);
+  metrics.socket("winter", a, sa);
+  now = 250;
+  metrics.socket("winter", b, sb);
+  sa.bytesRead += 15;
+  sb.bytesWritten += 80;
+  now = 500;
+  a.emit("close");
+  now = 750;
+  const live = project(metrics.snapshot([], []));
+  assert.equal(live.winter.socketConnectedMs, 1000);
+  assert.equal(live.winter.sockets, 1);
+  b.emit("close");
+  now = 2000;
+  const scenarios = project(metrics.snapshot([], []));
+  assert.equal(scenarios.winter.socketConnectedMs, 1000);
+  assert.equal(scenarios.winter.sockets, 0);
+  assert.equal(scenarios.winter.players, 0);
+  assert.equal(scenarios.winter.actions.join, 2);
+  assert.equal(scenarios.ordinary.socketReadBytes, 0);
+  const result = render({ at: now, game: { capturedAt: now, metrics: { scenarios } } }, now);
+  for (const [name, count] of [
+    ["socket_written_bytes_total", 80], ["socket_read_bytes_total", 15],
+    ["socket_connected_seconds_total", 1], ["connected_sockets", 0],
+  ]) assert.ok(result.includes(`killex_room_${name}{arena="winter"} ${count}\n`));
+  const legacy = render({ at: now, game: { capturedAt: now, metrics: {
+    scenarios: { winter: { socketBytes: 80 } },
+  } } }, now);
+  assert.doesNotMatch(legacy, /room_socket_connected_seconds|room_socket_read_bytes|room_connected_sockets/);
+});
+
 test("client telemetry uses bounded fixed buckets and discards duplicate, oversized and inconsistent samples", () => {
   const metrics = new ScenarioMetrics(),
     ws = {};

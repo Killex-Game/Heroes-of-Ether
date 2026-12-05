@@ -52,6 +52,7 @@ process.on("message", async (m) => {
     if (m.type === "connect") {
       const c = {
         seq: 0,
+        decoder: new wire.Decoder(),
         audit: require("./load-ack-audit.cjs").createAckAudit(m.token),
         boosters: m.boosters,
         potion:m.potion,potionPending:false,potionReadyAt:0,
@@ -63,7 +64,7 @@ process.on("message", async (m) => {
       clients.push(c);
       c.ws = new WebSocket(
         m.url,
-        [process.env.LOAD_PROTOCOL || wire.PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
+        [process.env.LOAD_PROTOCOL || wire.ROOM_HEADER_PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
         {
           headers: { Cookie: "sferorumiya_session=" + m.token },
         },
@@ -103,12 +104,11 @@ process.on("message", async (m) => {
             c.packetSizes = Object.fromEntries(
               Object.entries(v).map(([k, value]) => [k, Buffer.byteLength(JSON.stringify(value))]),
             );
-          // The 35 renderers normally run on 35 other machines. This driver parses
-          // actual packets and ACKs them, but does not render/decode 35 entire worlds
-          // on the same two CPU cores as the server under test.
-          const ownRow = (v.playersDelta?.upsert || v.players)?.find((p) =>
-            (Array.isArray(p) ? p[0] : p.id) === c.playerId);
-          const previousSerial = c.serial, me = wire.unpackPlayerChange(ownRow);
+          const diagnosePlayer = process.env.LOAD_WIRE_DIAG === "1" && c === clients[0];
+          const previousIds = diagnosePlayer && v.playersDelta?.refs && !v.stateReset
+            ? [...c.decoder.players.keys()].sort() : null;
+          const frame = c.decoder.decode(v);
+          const previousSerial = c.serial, me = frame.players?.find(player => player.id === c.playerId);
           if (me?.spawnSerial !== undefined) c.serial = me.spawnSerial;
           if (me?.x !== undefined) c.x = me.x;
           if (me?.y !== undefined) c.y = me.y;
@@ -119,16 +119,16 @@ process.on("message", async (m) => {
             for (const [key, value] of Object.entries(v))
               c.fieldBytes[key] = (c.fieldBytes[key] || 0) + Buffer.byteLength(JSON.stringify(value));
             if (c === clients[0]) for (const p of v.playersDelta?.upsert || [])
-              for (const [key, value] of Object.entries(wire.unpackPlayerChange(p))) {
+              for (const [key, value] of Object.entries(wire.playerWireFields(p, previousIds))) {
                 const label = "samplePlayer:" + key;
                 c.fieldBytes[label] = (c.fieldBytes[label] || 0) + Buffer.byteLength(JSON.stringify(value));
               }
           }
-          gapContext.record(c, at, previousSerial, v.stateSequence);
+          gapContext.record(c, at, previousSerial, frame.stateSequence);
           if (c.last !== null) c.gaps.push(at - c.last);
           c.last = at;
-          if (v.stateSequence)
-            setTimeout(() => send(c, { type: "stateAck", sequence: v.stateSequence }), 60);
+          if (frame.stateSequence)
+            setTimeout(() => send(c, { type: "stateAck", sequence: frame.stateSequence }), 60);
         }),
       );
       await once(c.ws, "open");
@@ -192,7 +192,8 @@ process.on("message", async (m) => {
       const elapsed = performance.now() - start;
       const cpu = process.cpuUsage(driverCpu);
       result = {
-        driver: { clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
+        driver: { protocol: clients[0]?.ws.protocol, extensions: clients[0]?.ws.extensions,
+          clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },
         connections: clients.filter((c) => c.ws.readyState === 1).length,
         rooms: [...new Set(clients.map((c) => c.roomId))].map((roomId) => {

@@ -82,6 +82,8 @@ class ArenaDirectory {
   }
 
   expand() {
+    // Rooms stay resident. At the global limit no population change can add one.
+    if (this.rooms.size >= this.policy.maximumArenas) return;
     if (this.levelGroups) {
       // Include the current remnant population when choosing new rooms.
       const counts = this.census().rooms;
