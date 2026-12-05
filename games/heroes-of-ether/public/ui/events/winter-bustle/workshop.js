@@ -260,6 +260,12 @@
     scene.prepend(left);
     left.append(scene.querySelector(".winter-boss"), scene.querySelector(".winter-craft"));
     const rankings = winterRanks(scene);
+    const giftRate = node("span","winter-gift-rate");
+    const rateQuantity = node("strong");
+    giftRate.setAttribute("role","img");
+    giftRate.append("10 игрушек → ",rateQuantity,image(rules.asset("tree-present")));
+    const treeColumn = scene.querySelector(".winter-tree");
+    const rankingColumn = scene.querySelector(".winter-rankings");
     const pile = node("div","winter-gift-pile");
     pile.setAttribute("aria-hidden","true");
     scene.querySelector(".winter-tree-picture").append(pile);
@@ -328,10 +334,12 @@
     );
     function arrange() {
       if (compact.matches) {
+        treeColumn.prepend(giftRate);
         craftSheet.body.append(craftBody);
         bossSheet.body.append(bossBody);
       } else {
         for (const modal of [craftSheet, bossSheet]) if (modal.root.open) modal.root.close();
+        rankingColumn.prepend(giftRate);
         craftPane.append(craftBody);
         bossPane.append(bossBody);
       }
@@ -407,6 +415,9 @@
       if (upgradeButton.disabled !== locked) upgradeButton.disabled = locked;
       if (displayed !== stage) {
         displayed = stage;
+        setText(rateQuantity, String(stage));
+        const unit = stage === 1 ? "подарок" : stage === 5 ? "подарков" : "подарка";
+        giftRate.setAttribute("aria-label", "За 10 созданных игрушек: " + stage + " " + unit + " под ёлкой");
         upgradeButton.hidden = stage === 5;
         setText($("winterPhase"), "Стадия " + stage + " из 5 - " + stageNames[stage - 1]);
         $("winterFir").src = rules.stages[stage - 1].image;
@@ -437,8 +448,6 @@
       const art = image(rules.asset("tree-present"));
       art.className = "winter-present-art";
       const balance = node("strong","","Под ёлкой: " + number(state.presents));
-      const rate = node("p","","За каждые 10 созданных игрушек на этой стадии: " + state.stage +
-        ". До следующей десятки: " + (10 - (state.presentProgress || 0)) + ".");
       const open = button("Открыть подарок", async () => {
         open.disabled = true;
         let reveal;
@@ -459,9 +468,7 @@
         reveal.showPresent(result.presentPrize, result.loadout?.items || [], rules);
       },"winter-primary");
       open.disabled = pending || !state.active || state.stage < 2 || !state.presents;
-      body.replaceChildren(art,balance,rate);
-      if (state.stage < 2) body.append(node("p","","Открытие доступно после первого улучшения ёлки."));
-      body.append(open);
+      body.replaceChildren(art,balance,open);
       presentSheet.root.showModal();
     }
     async function craft(rows = []) {

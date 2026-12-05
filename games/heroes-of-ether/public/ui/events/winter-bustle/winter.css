@@ -789,6 +789,25 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   gap:clamp(8px,1.3vh,16px);
   align-content:center;
 }
+.winter-rankings { position: relative; }
+.winter-gift-rate {
+  position: absolute;
+  top: 0;
+  right: calc(100% + clamp(6px, .75vw, 14px));
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: .28em;
+  padding: .25em .5em;
+  border: 1px solid #c7a773;
+  border-radius: .65em;
+  background: #fff5e3;
+  color: #284b3b;
+  font-size: clamp(11px, .87vw, 14px);
+  white-space: nowrap;
+}
+.winter-gift-rate img { width: 1.4em; height: 1.4em; object-fit: contain; }
+.winter-tree > .winter-gift-rate { position: static; align-self: flex-end; }
 .winter-tree-actions {
   display:flex;
   align-items:stretch;

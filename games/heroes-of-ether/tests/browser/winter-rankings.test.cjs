@@ -111,7 +111,15 @@ async function visit(browser, url, token, width, height) {
       assert(await card.getByRole("button",{name:"Следующая страница — " + title}).isDisabled());
     }
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
+    const rate=frame.locator(".winter-gift-rate");
+    assert.equal(await rate.textContent(),"10 игрушек → 2");
+    const [badge,treeColumn,rightPanel]=await Promise.all([rate,frame.locator(".winter-tree"),ranks].map(loc=>loc.boundingBox()));
+    assert(badge.x+badge.width<=rightPanel.x && badge.x>=treeColumn.x-1);
+    assert(Math.abs(badge.y-(width >= 500 ? rightPanel.y : treeColumn.y))<=2);
     await frame.locator(".winter-present-button").click();
+    const giftBody=frame.locator("#winterPresentDialog .winter-sheet-body");
+    assert.equal(await giftBody.locator("p").count(),0);
+    assert.deepEqual((await giftBody.innerText()).split(/\n+/).map(s=>s.trim()).filter(Boolean),["Под ёлкой: " + (width >= 500 ? 2 : 1),"Открыть подарок"]);
     let openRequests = 0;
     page.on("request", r => {
       if (r.method() === "POST" && r.url().endsWith("/api/winter-bustle") && r.postDataJSON()?.action === "openPresent") openRequests++;

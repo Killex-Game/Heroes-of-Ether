@@ -424,6 +424,15 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(await frame.getByRole("button", {name:"Все стадии"}).count(), 0);
     assert.equal(await frame.locator("#winterStagesDialog").count(), 0);
     assert(await frame.locator("body").evaluate((el) => el.scrollWidth <= innerWidth));
+    const rate=frame.locator(".winter-gift-rate strong");
+    assert.equal(await rate.innerText(),finalUpgrade ? "4" : "1");
+    if (!finalUpgrade) {
+      await frame.locator(".winter-present-button").click();
+      const present=frame.locator("#winterPresentDialog");
+      assert.equal(await present.locator("p").count(),0);
+      assert(await present.getByRole("button",{name:"Открыть подарок"}).isDisabled());
+      await present.getByRole("button",{name:"Закрыть",exact:true}).click();
+    }
     if (compact) {
       const [boss, craft, tree] = await Promise.all(
         [".winter-boss .winter-portal", ".winter-craft .winter-portal", "#winterFir"].map(s => frame.locator(s).boundingBox())
@@ -537,6 +546,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(after.alchemy.natural, 0);
     const progress = workshop.view(after, run);
     assert.equal(progress.stage, finalUpgrade ? 5 : 2);
+    assert.equal(await rate.innerText(),String(progress.stage));
     assert.equal(progress.chests.length, 3);
     assert.equal(progress.toys.gift, 0);
     assert.equal(progress.toys.snowman, 2);
