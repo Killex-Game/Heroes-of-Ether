@@ -29,7 +29,7 @@ test("24 концепта: доступ по ID, автоматический п
   const file = path.join(temporary(t, "preview-accessories"), "profiles.json");
   const { store, auth, p } = fixture(t, file),
     wallet = structuredClone(p.wallet);
-  assert.equal(catalog.items.filter((x) => x.previewOnly).length, 24);
+  assert.equal(catalog.items.filter((x) => x.previewOnly).length, 22);
   assert.equal(store.view(p).wardrobe.owned.length, 24);
   const stranger = store.find(store.open().token);
   stranger.name = "Killex";

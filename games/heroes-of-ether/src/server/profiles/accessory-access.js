@@ -1,12 +1,13 @@
 "use strict";
 const catalog = require("../../../public/shared/accessory-catalog");
 const preview = require("../../../config/accessory-preview.json");
+const previewEligible = item => item?.previewOnly || item?.eventId === "winter-bustle";
 if (
   typeof preview.enabled !== "boolean" ||
   !Array.isArray(preview.profileIds) ||
   !Array.isArray(preview.accessoryIds) ||
   preview.profileIds.some((id) => typeof id !== "string" || !id) ||
-  preview.accessoryIds.some((id) => !catalog.item(id)?.previewOnly)
+  preview.accessoryIds.some((id) => !previewEligible(catalog.item(id)))
 )
   throw Error("Некорректная настройка тестового гардероба.");
 // Серверная витрина для конкретных ID. Имя, клиентские флаги и кошелёк не дают доступ.
@@ -15,7 +16,7 @@ function isOwned(profile, id, rules = catalog.scope(profile?.outfit)) {
     rules.isOwned(profile, id) ||
     !!(
       preview.enabled &&
-      rules.item(id)?.previewOnly &&
+      previewEligible(rules.item(id)) &&
       preview.profileIds.includes(profile?.id) &&
       preview.accessoryIds.includes(id)
     )

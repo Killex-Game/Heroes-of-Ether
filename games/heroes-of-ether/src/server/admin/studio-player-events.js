@@ -60,7 +60,7 @@ function history(p, manager) {
     }
   }
   facts("Джокер и Фокусник", p.joker?.runs, s => "Победы - " + s.wins + ", добыто камней - " + s.earned + ", остаток - " + s.gems);
-  facts("Зимняя суета", p.winterBustle?.runs, s => "Стадия ёлки - "+s.stage+", снежные жетоны - "+s.snowTokens+", победы - "+(s.stats.wins || 0));
+  facts("Новогодняя суета", p.winterBustle?.runs, s => "Стадия ёлки - "+s.stage+", снежные жетоны - "+s.snowTokens+", победы - "+(s.stats.wins || 0));
   facts("Чёрная пятница", p.blackFriday?.runs, s => "Жетоны - " + s.tokens + ", заказы - " + s.completedOrders + ", сундуки - " + (s.openedChests || 0));
   facts("Пасхальная охота", p.easter?.runs, s => "Найдено яиц - " + s.found.reduce((a,b) => a+b,0) + ", фрагменты - " + s.fragments + ", игры - " + s.games);
   facts("Удачная неделя", p.eventAchievements, s => "Получено степеней - " + Object.values(s.claimed).reduce((a,b) => a+b,0));

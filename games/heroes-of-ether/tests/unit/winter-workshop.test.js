@@ -360,3 +360,46 @@ test("failed disk write leaves the previous stage and receipt intact; committed 
   assert.throws(()=>f.apply({...request,stage:3}),/другой операции/);
   assert.deepEqual(f.p(),committed);
 });
+
+test("the fifth stage permanently unlocks the regalia, wardrobe and ice fir for its sender",t=>{
+  const file=path.join(temporary(t,"winter-finale"),"profiles.json");
+  const f=fixture(file), receiver=f.store.open(), gift=rules.finale.gift;
+  const {token,store}=f;
+  const input={action:"gift",giftId:gift.id,confirmed:true,targetId:receiver.profile.id,requestId:randomUUID()};
+  const shelf=()=>album.view(f.p()).find(x=>x.id==="winter-bustle").sendingGift;
+  store.transactProfile(token,randomUUID(),"prepare-final-tree",p=>{
+    const s=winter.enter(p,f.run);
+    s.stage=4; s.toys={...rules.stages[4].requires}; p.wallet.crystals=200;
+  });
+  assert.equal(shelf().unlocked,false);
+  assert.throws(()=>store.setAccessory(token,{slot:"hat",accessoryId:"polar_hat",requestId:randomUUID()}),/пятой стадии/);
+  assert.throws(()=>store.socialAction(token,input),/пятой стадии/);
+  const target=f.input("upgrade",{stage:5}), before=structuredClone(f.p());
+  const disk=t.mock.method(store,"save",()=>{throw Error("disk full");});
+  assert.throws(()=>f.apply(target),/disk full/); disk.mock.restore(); assert.deepEqual(f.p(),before);
+  f.apply(target); f.apply(target);
+  assert.throws(()=>f.apply(f.input("upgrade",{stage:5})),/стадию/);
+  assert.equal(shelf().unlocked,true);
+  assert.equal(f.p().winterBustle.chests.length,3);
+  assert.deepEqual(store.view(f.p()).eventRegalia,store.publicPlayer(f.p().id).eventRegalia);
+  assert.equal(store.publicPlayer(f.p().id).eventRegalia[0].awardedAt,at);
+  for (const id of rules.finale.accessories) {
+    const item=require("../../public/shared/accessory-catalog").item(id);
+    assert.equal(item.eventId,"winter-bustle");
+    assert.ok(store.view(f.p()).wardrobe.owned.includes(id));
+    store.setAccessory(token,{slot:item.slot,accessoryId:id,requestId:randomUUID()});
+  }
+  const reloaded=new ProfileStore({filePath:file,now:()=>at});
+  assert.equal(reloaded.socialState(token).catalog.find(g=>g.id===gift.id).unlocked,true);
+  assert.equal(reloaded.view(reloaded.find(token)).eventRegalia.length,1);
+  assert.deepEqual(reloaded.view(reloaded.find(token)).wardrobe.equipped,{hat:"polar_hat",bow:"snow_pattern"});
+  reloaded.socialAction(token,input); assert.equal(reloaded.socialAction(token,input).replay,true);
+  assert.equal(reloaded.find(token).wallet.crystals,100);
+  assert.equal(reloaded.find(receiver.token).social.gifts.find(g=>g.id===gift.id).count,1);
+  assert.equal(reloaded.socialState(receiver.token).catalog.find(g=>g.id===gift.id).unlocked,false);
+  assert.throws(()=>reloaded.socialAction(receiver.token,{...input,targetId:f.p().id,requestId:randomUUID()}),/пятой стадии/);
+  const legacy=structuredClone(f.p()); delete legacy.winterBustle.runs[f.run.id].completedAt;
+  legacy.winterBustle.chests=[];
+  assert.equal(winter.regalia(legacy)[0].awardedAt,null);
+  assert.ok(rules.finale.accessories.every(id=>reloaded.view(legacy).wardrobe.owned.includes(id)));
+});

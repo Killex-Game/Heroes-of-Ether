@@ -188,7 +188,7 @@
         card.id = "winterEventButton";
         image.className = "event-card-banner winter-banner";
         this.winterImage=image;
-        title.textContent = "Зимняя суета";
+        title.textContent = "Новогодняя суета";
         this.winterStatus = status;
         card.append(el("span", "event-card-action", "Войти в зимнее лобби"));
         card.onclick = () => { if (!card.disabled) window.JokerTransition.enterWinter(); };

@@ -4,7 +4,7 @@
 // Uploading JSON never loads JavaScript or changes reward catalogs.
 const packs = Object.freeze({
   "winter-bustle-v1": Object.freeze({
-    id: "winter-bustle-v1", title: "Зимняя суета",
+    id: "winter-bustle-v1", title: "Новогодняя суета",
     achievements: [...require("./winter-bustle/achievements").definitions, ...require("./lucky-week/lucky-week").achievements],
     linkedEvents: ["lucky-week"],
     hats: [], bows: [], rewards: ["snowball", "nut"],

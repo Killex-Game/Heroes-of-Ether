@@ -5,6 +5,8 @@ const shopCatalogs = new WeakMap();
 // grants no sending rights. These checks run only on catalog reads and gifts.
 function unlocked(profile, gift) {
   if (!gift.eventId) return true;
+  if (gift.eventId === "winter-bustle")
+    return require("../../../public/shared/accessory-catalog").completedWinterRun(profile) !== null;
   if (gift.eventId === "black-friday")
     return Object.values(profile.blackFriday?.runs || {}).some(run => Number.isSafeInteger(run.finalAt));
   if (gift.eventId === "easter-hunt")

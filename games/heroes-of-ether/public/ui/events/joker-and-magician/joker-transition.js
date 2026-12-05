@@ -2,7 +2,7 @@
 (() => {
   const child = document.body.hasAttribute("data-joker-entry");
   let winter = new URLSearchParams(location.search).get("event")==="winter";
-  const title = () => winter ? "Зимняя суета" : "Джокер и Фокусник";
+  const title = () => winter ? "Новогодняя суета" : "Джокер и Фокусник";
   const lobbyEndpoint = () => winter ? "/api/winter-bustle/lobby" : "/api/joker/lobby";
   const resources = new Map();
   function load(tag, url) {
@@ -28,8 +28,8 @@
     if(preparation)return preparation;
     const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-snow-rim"),
       load("script","ui/events/winter-bustle/decor.js?v=20261205-snow-rim")];
-    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261204-workshop"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-tops"));
+    if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-finale"),
+      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-finale"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;

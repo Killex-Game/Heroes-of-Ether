@@ -264,7 +264,8 @@
       slot: "hat",
       name: "Шапка полярника",
       icon: "assets/accessories/hats/polar_hat.webp?art=20261123-interface-art",
-      previewOnly: true,
+      eventReward: true,
+      eventId: "winter-bustle",
       bonus: {
         freezeReduction: 15,
       },
@@ -427,7 +428,8 @@
       slot: "bow",
       name: "Снежный узор",
       icon: "assets/accessories/bows/snow_pattern.webp?art=20261123-interface-art",
-      previewOnly: true,
+      eventReward: true,
+      eventId: "winter-bustle",
       bonus: {},
       ability: {
         boosterId: "freeze",
@@ -578,6 +580,11 @@
     const current=scope(value), hat=current.item(value?.hat), bow=current.item(value?.bow);
     return (hat?.slot==="hat" ? hat.bonus[stat] || 0 : 0)+(bow?.slot==="bow" ? bow.bonus[stat] || 0 : 0);
   }
+  function completedWinterRun(profile) {
+    const runs = profile.winterBustle?.runs;
+    for (const id in runs) if (Object.hasOwn(runs,id) && runs[id].stage === 5) return id;
+    return null;
+  }
   function owned(profile, accessory) {
     if (!accessory) return false;
     const id = accessory.id;
@@ -587,6 +594,7 @@
     if (accessory.studioOnly || byId.get(id)?.price) return false;
     if (accessory.previewOnly) return false;
     if (!accessory.eventReward) return !accessory.titleDegree && !byId.get(id)?.titleDegree;
+    if (accessory.eventId === "winter-bustle") return completedWinterRun(profile) !== null;
     const trophies = profile.easter?.trophies || [];
     if (id === "rabbit_ears") return trophies.length > 0;
     if (id === "carrot_bow")
@@ -646,5 +654,5 @@
   }
   return {get items(){return (published || base).items;},get revision(){return (published || base).revision;},
     base,titleSets,slots,item,outfit,bonus,potionStrength,isOwned:(p,id)=>scope(p?.outfit).isOwned(p,id),
-    scope,resolve,refresh,provisionalBuffs,abilityList,buffText,descriptionFor };
+    completedWinterRun,scope,resolve,refresh,provisionalBuffs,abilityList,buffText,descriptionFor };
 });

@@ -63,7 +63,7 @@
       window.KillexBoosterTooltip.attach(item, {
         name: earned.name,
         usage:
-          earned.description + "\nПолучена: " + new Date(earned.awardedAt).toLocaleString("ru-RU"),
+          earned.description + (Number.isFinite(earned.awardedAt) ? "\nПолучена: " + new Date(earned.awardedAt).toLocaleString("ru-RU") : ""),
       });
       add(item, earned.awardedAt);
     }

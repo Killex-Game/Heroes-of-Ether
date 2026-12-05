@@ -14,7 +14,7 @@ const events = [
     banner: "assets/events/black-friday/banner.webp", pictures: blackFriday.albumPictures },
   { id: "joker-and-magician", title: "Джокер и Фокусник", banner: "assets/events/joker/map-banner.webp",
     pictures: p => require("./joker-and-magician/joker-rewards").albumPictures(p) },
-  { id:"winter-bustle", title:"Зимняя суета", banner:"assets/events/winter-bustle/album-5.webp",
+  { id:"winter-bustle", title:"Новогодняя суета", banner:"assets/events/winter-bustle/album-5.webp",
     pictures:p=>require("./winter-bustle/workshop").albumPictures(p) },
 ];
 const rewardPerPicture = 50;
@@ -40,7 +40,8 @@ function shelf(profile, event, pictures = event.pictures(profile)) {
     sendingGift: (() => {
       const gift = require("../profiles/gift-catalog").gifts.find(g => g.eventId === event.id);
       return gift ? { id: gift.id, name: gift.name, icon: gift.icon, price: gift.price,
-        unlocked: items.some(art => art.owned), unlockHint: gift.unlockHint } : null;
+        unlocked: gift.eventId === "winter-bustle" ? require("../profiles/event-gift-unlocks").unlocked(profile,gift) : items.some(art => art.owned),
+        unlockHint: gift.unlockHint } : null;
     })(),
   };
 }

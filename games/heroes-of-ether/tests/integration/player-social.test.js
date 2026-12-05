@@ -190,6 +190,7 @@ function earnEventGifts({ store, a }) {
     state.fragmentCounts.fill(1, 0, 12);
     state.fragments = 12;
     p.joker = { runs: { "completed-joker": { wins: 100 } } };
+    require("../../src/server/events/winter-bustle/workshop").enter(p,{id:"completed-winter"}).stage=5;
     for (let i = 0; i < 5; i++) days[date - i] = {
       food: 150, mass: 5000, life: 1, claimed: ["food", "mass", "life"], exchanges: { coins: 2 },
     };

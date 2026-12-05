@@ -180,7 +180,7 @@ function createGameServer({
   );
   profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" : winter.positions.has(id) ? "Арена Злой белки" :
     profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" :
-      presence.location(id)==="winter-lobby" ? "Зимняя суета" : null;
+      presence.location(id)==="winter-lobby" ? "Новогодняя суета" : null;
   profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
   profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
   // Reads and unrelated lobby changes must not settle the day ahead of queued

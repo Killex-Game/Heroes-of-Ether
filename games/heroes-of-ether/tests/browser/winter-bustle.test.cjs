@@ -45,7 +45,11 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     hero.inventory.snowball = 10;
     hero.inventory.rocket = 741001;
     hero.quickSlots = ["snowball", "rocket", "warheads", "glove", "web", "cake"];
-    Object.assign(workshop.enter(hero, run).toys, { ball: 10, snowman: 10, gift: 10 });
+    const finalUpgrade = width < 500;
+    const tree = workshop.enter(hero, run);
+    tree.stage = finalUpgrade ? 4 : 1;
+    const required = require("../../public/shared/winter-bustle").stages[tree.stage].requires;
+    Object.assign(tree.toys, required);
     await context.addCookies([{ name: "sferorumiya_session", value: session.token, url }]);
     // A sparse checkout can read pre-existing art from the developer's full checkout.
     if (process.env.KILLEX_TEST_ASSETS) {
@@ -313,7 +317,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await page.locator("#winterShortcut").click();
       await requested;
       const loading = page.locator(".winter-entry[open]");
-      assert.equal(await loading.locator("h2").innerText(), "Зимняя суета");
+      assert.equal(await loading.locator("h2").innerText(), "Новогодняя суета");
       assert(await loading.evaluate(node => node.contains(document.elementFromPoint(innerWidth/2, innerHeight/2))));
     } finally { releaseWorkshop(); }
     const frame = page.frameLocator("iframe");
@@ -374,12 +378,12 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       if (id === "star") assert.match(await frame.locator("#winterHint").innerText(), /^Доступно [\d\s]+ величия\.$/);
       await craft.click();
       await frame.locator('[data-toy="' + id + '"] small')
-        .filter({hasText:id === "ball" ? /^×11$/ : /^×1$/}).waitFor();
+        .filter({hasText:new RegExp("^×" + ((required[id] || 0) + 1) + "$")}).waitFor();
       if (id === "ball") assert(await craft.isDisabled());
       else {
         const player = app.profiles.find(session.token),
           view = workshop.view(player, run);
-        assert.equal(view.toys.star, 1);
+        assert.equal(view.toys.star, finalUpgrade ? 11 : 1);
         assert(view.greatness >= view.greatnessFloor);
         assert.equal(await craft.isDisabled(), view.greatness - 5 < view.greatnessFloor);
       }
@@ -442,12 +446,18 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterUpgrade").click();
     await frame.locator("#winterUpgradeDialog .winter-primary").click();
     await frame.locator("#winterRewardDialog").waitFor();
-    assert.equal(await frame.locator("#winterRewardDialog .winter-prizes figure").count(), 2);
+    const prizes = frame.locator("#winterRewardDialog .winter-prizes");
+    assert.equal(await prizes.locator("figure").count(), finalUpgrade ? 6 : 2);
+    if (finalUpgrade) {
+      for (const caption of ["Красная огненная коза 2027","Снежный узор","Шапка полярника","100 кристаллов"])
+        await prizes.getByText(caption, {exact:false}).waitFor();
+      await prizes.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    }
     await frame.locator("#winterRewardDialog .winter-primary").click();
     const after = app.profiles.find(session.token);
     assert.equal(after.alchemy.natural, 0);
     const progress = workshop.view(after, run);
-    assert.equal(progress.stage, 2);
+    assert.equal(progress.stage, finalUpgrade ? 5 : 2);
     assert.equal(progress.chests.length, 3);
     assert.equal(progress.toys.gift, 0);
     assert.equal(progress.toys.snowman, 2);

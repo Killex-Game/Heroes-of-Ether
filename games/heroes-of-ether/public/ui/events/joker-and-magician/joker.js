@@ -14,7 +14,7 @@
   } else {
     for (const image of document.querySelectorAll("img[data-joker-src]")) image.src = image.dataset.jokerSrc;
   }
-  const eventTitle=winter?"Зимняя суета":"Джокер и Фокусник";
+  const eventTitle=winter?"Новогодняя суета":"Джокер и Фокусник";
   const asset="assets/events/joker/", status=$("queue");
   const tokenArt=winter?KillexWinterBustle.asset("snow-token"):asset+"ruby.webp";
   const workshop=winter?window.KillexWinterWorkshop(command,message):null;

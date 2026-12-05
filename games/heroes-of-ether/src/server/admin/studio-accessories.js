@@ -30,7 +30,7 @@ function summary(i) {
   return {id:i.id,artId:i.artId || i.id,slot:i.slot,icon:i.icon,name:i.name,
     description:i.editorDescription ?? (i.description?.startsWith("За вход на арену по клавише E:") ? "" : i.description || ""),
     onSale:i.onSale ?? !!i.price,price:i.price || 0,currency:i.currency || "crystals",titleDegree:i.titleDegree || 0,
-    source:i.eventReward ? "Награда события" : i.previewOnly ? "Тестовый гардероб" : i.titleDegree ? "Титул" : "",
+    source:i.eventId === "winter-bustle" ? "Новогодняя суета - за пятую стадию ёлки" : i.eventReward ? "Награда события" : i.previewOnly ? "Тестовый гардероб" : i.titleDegree ? "Титул" : "",
     bonus:i.bonus || {},abilities:catalog.abilityList(i).map(a => ({boosterId:a.boosterId,count:a.count}))};
 }
 function view(store) {

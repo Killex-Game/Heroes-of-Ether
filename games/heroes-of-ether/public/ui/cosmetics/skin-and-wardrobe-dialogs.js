@@ -53,6 +53,7 @@
   }
   function accessoryDetails(item) {
     const details = el("div", "accessory-details");
+    if (item.eventId === "winter-bustle") details.append(el("span", "", "Новогодняя суета - за пятую стадию ёлки."));
     const abilities = window.KillexAccessories.abilityList(item);
     if (abilities.length) {
       const key = el("kbd", "accessory-key", "E");

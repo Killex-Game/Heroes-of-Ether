@@ -65,6 +65,8 @@ const gifts = Object.freeze(
     description: "Золотая статуэтка на удачу. Декоративный подарок.", durationMs: 0, category: "event",
     icon: "assets/profile/gifts/event-v1/golden-lucky-cat.webp", eventId: "black-friday",
     unlockHint: "Заверши заказы Мани и получи итоговую награду Чёрной пятницы." }),
+  Object.freeze({ ...require("../../../public/shared/winter-bustle").finale.gift,
+    description:"Ёлочка из прозрачного льда с золотой гирляндой.", durationMs:0, category:"event" }),
   Object.freeze({ id: "joker_mask", name: "Маска Джокера", currency: "crystals", price: 100,
     description: "Фарфоровая маска придворного шута с золотыми бубенцами.", durationMs: 0, category: "event",
     icon: "assets/profile/gifts/event-v1/joker-mask.webp", eventId: "joker-and-magician",

@@ -113,13 +113,13 @@
       header = lobby.querySelector("header");
     document.body.dataset.winter = "true";
     window.KillexWinterDecor.setActive(true);
-    document.title = "Зимняя суета | Герои Эфира";
+    document.title = "Новогодняя суета | Герои Эфира";
     originalBoard.hidden = true;
     lobby.querySelector(".event-title").hidden = true;
     header.querySelector(".ruby").src = rules.asset("snow-token");
     header.querySelector(".ruby").alt = "Снежные жетоны";
     header.querySelector("a").textContent = "‹ В обычное лобби";
-    const heading = node("h1", "", "Зимняя суета");
+    const heading = node("h1", "", "Новогодняя суета");
     header.querySelector("a").after(heading);
     const scene = node("div", "winter-room");
     scene.innerHTML =
@@ -368,6 +368,22 @@
           const picture = node("figure");
           picture.append(image(next.albumImage), node("figcaption", "", "Картина для Альбома"));
           prizes.append(chests, picture);
+          if (next.stage === rules.stages.length) {
+            const {regalia, accessories, gift} = rules.finale;
+            const extra = [
+              [regalia.image, "Регалия «" + regalia.name + "»"],
+              ...accessories.map(id => {
+                const item = window.KillexAccessories.item(id);
+                return [item.icon, item.name + " - в гардероб"];
+              }),
+              [gift.icon, "Можно дарить «" + gift.name + "» за " + gift.price + " кристаллов"],
+            ];
+            for (const [icon, caption] of extra) {
+              const figure = node("figure");
+              figure.append(image(icon), node("figcaption", "", caption));
+              prizes.append(figure);
+            }
+          }
           reward.body.append(
             node("p", "", "Стадия " + next.stage + " - " + stageNames[next.stage - 1]),
             prizes,

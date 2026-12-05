@@ -183,7 +183,7 @@
     }
     title(id) {
       const winter = this.owner.profile?.winterBustle?.chests?.find(c => c.id === id);
-      if (winter) return {...winter,source:"winter",chestName:"Зимний сундук",name:"Зимняя суета",
+      if (winter) return {...winter,source:"winter",chestName:"Зимний сундук",name:"Новогодняя суета",
         icon:"assets/events/winter-bustle/winter-chest.webp"};
       const friday = this.owner.profile?.fridayChests?.find((c) => c.id === id);
       if (friday)

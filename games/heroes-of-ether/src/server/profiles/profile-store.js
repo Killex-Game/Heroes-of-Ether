@@ -1001,7 +1001,7 @@ class ProfileStore {
       jokerChests: (profile.joker?.chests||[]).map(({id,stored,expiresAt})=>({id,stored,expiresAt})),
       jokerPendingChest:!!profile.joker?.pendingChest,
       jokerPacks: (profile.joker?.packs || 0) + (profile.joker?.deck || (profile.joker?.lastPrize && !profile.joker.lastPrize.seen) ? 1 : 0),
-      eventRegalia: [...blackFriday.regalia(profile),...require("../events/joker-and-magician/joker-rewards").regalia(profile)],
+      eventRegalia: [...blackFriday.regalia(profile),...require("../events/joker-and-magician/joker-rewards").regalia(profile),...winterWorkshop.regalia(profile)],
       eventVersion: this.events?.stamp(this.now()) || "0:closed",
       quests: quests.view(
         profile,
@@ -1166,7 +1166,7 @@ class ProfileStore {
       vkUrl: p.personal?.vkUrl || "",
       social: social.view(this, p, false, viewerId === p.id),
       regalia: dailyRankings.publicRegalia(p),
-      eventRegalia: [...blackFriday.regalia(p),...require("../events/joker-and-magician/joker-rewards").regalia(p)],
+      eventRegalia: [...blackFriday.regalia(p),...require("../events/joker-and-magician/joker-rewards").regalia(p),...winterWorkshop.regalia(p)],
       easter: { trophies: easter.view(p, this.events, this.now()).trophies },
       seasonTrophies: personalTrophies.view(p),
       clanQuestMedals: structuredClone(p.clanQuestMedals || []),
@@ -1518,13 +1518,13 @@ class ProfileStore {
       input.requestId,
       JSON.stringify(["accessory", input.slot, input.accessoryId]),
       (p) => {
-        if (input.accessoryId && !accessoryAccess.isOwned(p,input.accessoryId,rules))
-          throw new BoosterError(
-            rules.item(input.accessoryId)?.eventReward
-              ? "Сначала собери все четыре коллекции Пасхальной охоты."
-              : "Этот аксессуар пока недоступен.",
-            409,
-          );
+        if (input.accessoryId && !accessoryAccess.isOwned(p,input.accessoryId,rules)) {
+          const item = rules.item(input.accessoryId);
+          if (item?.eventId === "winter-bustle")
+            throw new BoosterError("Укрась ёлку до пятой стадии в «Новогодней суете».",409);
+          throw new BoosterError(item?.eventReward ? "Сначала собери все четыре коллекции Пасхальной охоты."
+            : "Этот аксессуар пока недоступен.",409);
+        }
         p.outfit = rules.outfit({...p.outfit,[input.slot]:input.accessoryId});
         if (input.accessoryId) wardrobeState.mark(p, "accessory:" + input.accessoryId);
       },

@@ -91,6 +91,7 @@ function upgrade(p,run,target,at=Date.now()) {
   if (needs.some(([id,amount])=>(s.toys[id] || 0)<amount)) fail("Для украшения ёлки не хватает игрушек.");
   for (const [id,n] of needs) s.toys[id] -= n;
   s.stage = target;
+  if (target === catalog.stages.length) s.completedAt = at;
   for (let i=0; i<3; i++) {
     const chest = {id:"winter-"+randomUUID(),runId:run.id,stage:target,at,receivedAt:at};
     treasury.queue(p,chest,at);
@@ -105,6 +106,13 @@ function gift(p,manager,at) {
   const s = enter(p,run);
   add(s.toys,"gift",1);
   achievements.record(p,s,{gifts:1});
+}
+function regalia(p) {
+  const runId = require("../../../../public/shared/accessory-catalog").completedWinterRun(p);
+  if (!runId) return [];
+  const w = p.winterBustle;
+  const awardedAt = w.runs[runId].completedAt ?? w.chests.find(c => c.runId === runId && c.stage === 5)?.at ?? null;
+  return [{...catalog.finale.regalia, runId, awardedAt, description:"За пятую стадию ёлки в «Новогодней суете»."}];
 }
 function albumPictures(p) {
   let stage = 1;
@@ -133,6 +141,7 @@ function validate(p) {
       !integer(s.mittenUntil) || !object(s.toys) || !object(s.stats) ||
       Object.entries(s.toys).some(([key,n])=>!catalog.recipes.some(r=>r.id===key) || !integer(n)) ||
       !achievements.validStats(s)) bad();
+    if (s.completedAt !== undefined && (s.stage !== catalog.stages.length || !integer(s.completedAt))) bad();
     if (s.daily !== undefined) {
       if (!object(s.daily)) bad();
       const totals = {craft:0,tokens:0};
@@ -160,4 +169,4 @@ function validate(p) {
     seen.add(c.id);
   }
 }
-module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,albumPictures,validate};
+module.exports = {runAt,view,enter,add,recordDaily,craft,upgrade,gift,regalia,albumPictures,validate};

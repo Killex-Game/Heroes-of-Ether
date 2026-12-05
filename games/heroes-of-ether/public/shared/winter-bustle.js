@@ -23,5 +23,12 @@
     {ball:30, snowman:20, gift:20, berry:20, cane:20, snowflake:5},
     {ball:50, snowman:45, gift:40, berry:35, cane:30, snowflake:20, star:10},
   ].map((requires, i) => ({stage:i+1,requires,image:asset("fir-"+(i+1)),albumImage:i ? asset("album-"+(i+1)) : null}));
-  return {asset,recipes,stages,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
+  const finale = {
+    regalia: {id:"fire-goat-2027", name:"Красная огненная коза 2027", image:asset("fire-goat-2027")},
+    gift: {id:"ice_fir", name:"Ёлочка из льда", icon:"assets/profile/gifts/event-v1/ice-fir.webp",
+      price:100, currency:"crystals", eventId:"winter-bustle",
+      unlockHint:"Укрась ёлку до пятой стадии в «Новогодней суете», чтобы дарить ледяную ёлочку."},
+    accessories: ["snow_pattern","polar_hat"],
+  };
+  return {asset,recipes,stages,finale,mittenCost:250,mittenDuration:3600000,mittenFactor:3};
 });

@@ -193,6 +193,11 @@ class EventManager {
       if (fs.statSync(filePath).size > 8 * 1024 * 1024)
         throw Error("Хранилище событий превышает допустимый размер.");
       this.data = validate(JSON.parse(fs.readFileSync(filePath, "utf8")));
+      for (const {manifest: saved} of [...this.data.prepared, ...this.data.runs]) {
+        if (saved.id === "winter-bustle" && saved.contentPack === "winter-bustle-v1" &&
+            ["Новогодние хлопоты", "Зимняя суета"].includes(saved.title))
+          saved.title = packs["winter-bustle-v1"].title;
+      }
     }
   }
   prepared() {
