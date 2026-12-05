@@ -5,6 +5,7 @@ const fs = require("node:fs"),
   { once } = require("node:events"),
   { randomUUID } = require("node:crypto"),
   engines = require("playwright");
+const {prepareProfile, prepareContext} = require("../helpers/browser-established-profile");
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
@@ -29,7 +30,7 @@ fs.mkdirSync(out, { recursive: true });
     });
     profiles.events = events;
     const auth = profiles.open();
-    const testProfile = profiles.find(auth.token);
+    const testProfile = prepareProfile(profiles, auth);
     testProfile.level = 12;
     testProfile.progress.xp =
       require("../../src/server/progression/experience-progression").xpForLevel(12);
@@ -63,34 +64,32 @@ fs.mkdirSync(out, { recursive: true });
         context = await browser.newContext({
           viewport: { width: 1366, height: 900 },
         });
+      await prepareContext(context);
       await context.addCookies([
         { name: "sferorumiya_session", value: auth.token, url, httpOnly: true },
       ]);
       const page = await context.newPage(),
         errors = [],
         missing = [];
-      // Fresh profiles must finish the mandatory first nickname and claim the
-      // daily reward before event announcements. Do not bypass production UI.
-      await page.addLocatorHandler(page.locator("#personalDialog[open]"), async () => {
-        await page.locator("#profileNickname").fill("Исследователь");
-        await page.locator("#personalDialog").getByRole("button", { name: "Сохранить", exact: true }).click();
-      });
-      await page.addLocatorHandler(page.locator(".daily-login-dialog[open]"), async () => {
-        await page.locator(".daily-login-dialog").getByRole("button", { name: "Забрать награду", exact: true }).click();
-      });
-      await page.addLocatorHandler(page.locator("#titleEarnedDialog[open]"), async () => {
-        await page.locator("#titleEarnedDialog").getByRole("button", { name: "Отлично", exact: true }).click();
-      });
-      await page.addLocatorHandler(page.locator("#collectionEarnedDialog[open]"), async () => {
-        await page.locator("#collectionEarnedDialog").getByRole("button", { name: "Отлично", exact: true }).click();
-      });
+      // Arena progress granted by the fixture can queue several notices at once.
+      // Only acknowledge the focused window so a newer notice can be handled first.
+      for (const [dialog, name] of [
+        ["#releaseNotesDialog", "Закрыть новости"],
+        ["#achievementNotice", "Отлично"],
+        ["#titleEarnedDialog", "Отлично"],
+        ["#collectionEarnedDialog", "Отлично"],
+        [".daily-login-dialog", "Забрать награду"],
+      ]) {
+        await page.addLocatorHandler(page.locator(dialog + "[open]:focus-within"), notice =>
+          notice.getByRole("button", {name, exact:true}).click(), {noWaitAfter:true});
+      }
       page.on("pageerror", (e) => errors.push(e.stack || e.message));
       page.on("response", (r) => {
         if (r.status() === 404) missing.push(new URL(r.url()).pathname);
       });
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
-      await page.getByRole("button", { name: "Закрыть объявление об ивенте" }).click();
+      await page.waitForFunction(() => !window.KillexBoot?.active);
       for (const width of [1366, 390]) {
         await page.setViewportSize({ width, height: 900 });
         await page.locator("#petsSection").click();
@@ -108,16 +107,19 @@ fs.mkdirSync(out, { recursive: true });
       await wardrobe.getByRole("button", { name: "Шапки", exact: true }).click();
       const lockedEars = wardrobe.locator('[data-accessory-id="rabbit_ears"]');
       assert.equal(await lockedEars.getAttribute("data-locked"), "true");
-      assert.equal(await lockedEars.locator(".accessory-lock").isVisible(), true);
-      assert.equal(await lockedEars.getByRole("button").isEnabled(), false);
+      assert.equal(await lockedEars.isHidden(), true);
+      assert.equal(await lockedEars.locator("button").isEnabled(), false);
+      const lockedHat = wardrobe.locator('.accessory-card[data-locked="true"]:not([hidden])').first();
+      await lockedHat.locator(".accessory-lock").waitFor();
+      assert.equal(await lockedHat.locator("button").isEnabled(), false);
       assert.equal(
         await wardrobe.locator('[data-accessory-id="novice_hat"] .accessory-lock').isVisible(),
         false,
       );
       for (const width of [1366, 390, 320]) {
         await page.setViewportSize({ width, height: 900 });
-        await lockedEars.scrollIntoViewIfNeeded();
-        const geometry = await lockedEars.evaluate((card) => {
+        await lockedHat.scrollIntoViewIfNeeded();
+        const geometry = await lockedHat.evaluate((card) => {
           const r = card.getBoundingClientRect(),
             lock = card.querySelector(".accessory-lock").getBoundingClientRect();
           return {
@@ -137,7 +139,7 @@ fs.mkdirSync(out, { recursive: true });
           lockInside: true,
           dimmed: true,
         });
-        await lockedEars.screenshot({ path: path.join(out, `${engine}-locked-hat-${width}.png`) });
+        await lockedHat.screenshot({ path: path.join(out, `${engine}-locked-hat-${width}.png`) });
       }
       await wardrobe.getByRole("button", { name: "Бабочки", exact: true }).click();
       assert.equal(
@@ -511,6 +513,7 @@ fs.mkdirSync(out, { recursive: true });
         .getByRole("button", { name: "Шапки", exact: true })
         .click();
       const ears = page.locator("[data-accessory-id=rabbit_ears]");
+      await ears.waitFor({state:"visible"});
       assert.equal(await ears.getAttribute("data-locked"), "false");
       assert.equal(await ears.locator(".accessory-lock").isVisible(), false);
       assert.ok(!(await ears.textContent()).includes("+25%"));
