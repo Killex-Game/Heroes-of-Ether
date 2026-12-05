@@ -848,14 +848,50 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 
 dialog.winter-unwrapping[open] {
   position:fixed; inset:0; margin:0; padding:0; border:0; width:100%; height:100%;
-  max-width:none; max-height:none; background:transparent; color:#fff1d2;
-  display:grid; place-items:center; overflow:hidden; box-shadow:none;
+  max-width:none; max-height:none; border-radius:0; background:transparent; color:#fff1d2;
+  display:grid; grid-template:1fr auto 1fr / minmax(0,1fr); align-items:center;
+  justify-items:center; overflow:hidden; box-shadow:none; isolation:isolate;
 }
-.winter-unwrapping::backdrop {background:#151023d9}
-.winter-gift-stage {width:clamp(94px,18vmin,180px); aspect-ratio:1; position:relative; isolation:isolate}
+.winter-unwrapping::backdrop {background:#0b1528ec}
+#winterPresentRewards {
+  grid-area:1/1; align-self:center; font:750 clamp(22px,4vmin,39px)/1.12 var(--game-font,system-ui);
+  color:#ffe49b; text-shadow:0 2px 3px #331d1d,0 0 20px #ec964b73; margin:0;
+}
+.winter-gift-stage {grid-area:2/1; width:clamp(94px,18vmin,180px); aspect-ratio:1; position:absolute; z-index:2; pointer-events:none}
+.winter-gift-stage[hidden] {display:none}
 .winter-box-base,.winter-box-lid {position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
 .winter-box-base {clip-path:inset(48% 0 0)}
 .winter-box-lid {clip-path:inset(0 0 52%); transform-origin:30% 46%}
-.winter-gift-glow {position:absolute; inset:-70%; background:radial-gradient(ellipse,#ffe79ec9, #ffc4584a 30%,transparent 66%); pointer-events:none}
-.winter-flying-reward {position:absolute; left:50%; top:34%; width:clamp(24px,5vmin,48px); aspect-ratio:1; object-fit:contain; pointer-events:none}
-.winter-unwrapping button.winter-skip {position:absolute; bottom:max(5%,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); background:#342b34; color:#fff1dd; border:1px solid #ac9068; border-radius:9px; padding:8px 18px}
+.winter-gift-stage[data-opened] :is(.winter-box-base,.winter-box-lid) {opacity:0}
+.winter-gift-glow {position:absolute; inset:-70%; opacity:0; background:radial-gradient(ellipse,#ffe79ec9, #ffc4584a 30%,transparent 66%)}
+.winter-reward-line {
+  grid-area:2/1; display:flex; align-items:start; justify-content:safe center;
+  width:calc(100% - 24px); box-sizing:border-box; gap:clamp(4px,.6vw,11px);
+  margin:0; padding:22px 4px 14px; scroll-padding-inline:6px; list-style:none;
+  overflow:auto hidden; scrollbar-width:thin; scrollbar-color:#80744e55 transparent;
+}
+.winter-reward-line li {
+  --reward-color:238 181 86;
+  flex:0 0 clamp(58px,calc(92vw / var(--reward-types) - 8px),100px);
+  position:relative; isolation:isolate; display:grid; justify-items:center; align-items:center;
+  gap:6px; padding:0; margin:0; border:0; opacity:0;
+}
+.winter-reward-line li[data-landed], .winter-unwrapping[data-ready] li {opacity:1}
+.winter-reward-line li::before {
+  content:""; position:absolute; z-index:-1; inset:-8% -10% 12%;
+  background:radial-gradient(ellipse closest-side,rgb(var(--reward-color) / .64),rgb(var(--reward-color) / .21) 65%,transparent);
+}
+.winter-reward-line img {
+  display:block; width:75%; aspect-ratio:1; object-fit:contain;
+  filter:drop-shadow(0 2px 2px #0b0c1aab) drop-shadow(0 0 4px rgb(var(--reward-color) / .48));
+}
+.winter-reward-line strong {
+  color:#d5ff9f; font:750 clamp(15px,2.4vmin,24px)/1.1 var(--game-font,system-ui);
+  text-shadow:0 2px 2px #101524; font-variant-numeric:tabular-nums;
+}
+.winter-flying-reward {position:fixed; z-index:3; object-fit:contain; pointer-events:none}
+.winter-unwrapping button.winter-collect {
+  grid-area:3/1; margin:0; border:1px solid #efc579; border-radius:11px; padding:9px 26px;
+  background:linear-gradient(#ffe49c,#e3ae4c); color:#422e1e; font-weight:750;
+}
+.winter-collect:disabled {visibility:hidden}

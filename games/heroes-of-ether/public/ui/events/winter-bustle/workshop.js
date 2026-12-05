@@ -105,57 +105,6 @@
     bulbs.forEach(([x, y], i) => light(x, y, i, false));
     if (stage === 5) light(512, 181, 1, true);
   }
-  async function unwrapPresent(icons) {
-    if (KillexMotionPreference.matches || document.hidden || !icons.length) return;
-    const overlay = node("dialog", "winter-unwrapping");
-    overlay.setAttribute("aria-label","Открытие новогоднего подарка");
-    const stage = node("div","winter-gift-stage"), glow = node("div","winter-gift-glow");
-    const box = image(rules.asset("tree-present")), lid = image(box.src);
-    box.className = "winter-box-base"; lid.className = "winter-box-lid";
-    stage.setAttribute("aria-hidden","true"); stage.append(glow,box,lid);
-    const skip = button("К наградам",()=>overlay.close(),"winter-skip");
-    overlay.append(stage,skip); document.body.append(overlay);
-    const animations = [];
-    const play = (el,frames,options) => {
-      const motion = el.animate(frames,{fill:"both",easing:"ease-out",...options});
-      animations.push(motion);
-      return motion.finished.catch(()=>{});
-    };
-    const close = () => { if (overlay.open) overlay.close(); };
-    const hidden = () => { if (document.hidden) close(); };
-    document.addEventListener("visibilitychange",hidden);
-    window.addEventListener("pagehide",close,{once:true});
-    try {
-      overlay.showModal();
-      const done = new Promise(resolve=>overlay.addEventListener("close",resolve,{once:true}));
-      play(box,[{transform:"scale(.8)"},{transform:"scale(1.05)",offset:.65},{transform:"scale(1)"}],{duration:280});
-      play(lid,[{transform:"scale(.8)"},{transform:"scale(1.05)",offset:.65},{transform:"scale(1)"}],{duration:280});
-      play(lid,[{transform:"none"},{transform:"translate(-12%,-47%) rotate(-12deg)",offset:.48},
-        {transform:"translate(-63%,8%) rotate(-31deg)"}],{duration:620,delay:280});
-      play(glow,[{opacity:0,transform:"scale(.4)"},{opacity:1,transform:"scale(1.15)",offset:.55},
-        {opacity:.55,transform:"scale(1)"}],{duration:950,delay:290});
-      const radius = Math.min(innerWidth*.36, innerHeight*.31, 220);
-      const flights = icons.map((icon,i) => {
-        const reward = image(icon.currentSrc || icon.src);
-        reward.className = "winter-flying-reward";stage.append(reward);
-        const ray = i % 2 ? icons.length - 1 - Math.floor(i / 2) : i / 2;
-        const angle = (-158 + 136 * ray / Math.max(1, icons.length - 1)) * Math.PI / 180;
-        const distance = radius * (i%2 ? .77 : 1);
-        const x = Math.cos(angle)*distance, y = Math.sin(angle)*distance;
-        return play(reward,[{opacity:0,transform:"translate(-50%,0) scale(.25)"},
-          {opacity:1,offset:.21},
-          {opacity:1,transform:`translate(calc(-50% + ${x}px),${y}px) scale(1)`,offset:.78},
-          {opacity:.86,transform:`translate(calc(-50% + ${x*1.1}px),${y+12}px) scale(.98)`}],
-          {duration:730,delay:470 + i * 58});
-      });
-      await Promise.race([done,Promise.all(flights)]);
-    } finally {
-      document.removeEventListener("visibilitychange",hidden);
-      window.removeEventListener("pagehide",close);
-      animations.forEach(a=>a.cancel()); close(); overlay.remove();
-    }
-  }
-
   function winterRanks(scene) {
     const aside = node("aside", "winter-rankings");
     aside.setAttribute("aria-label", "Суточные топы события");
@@ -224,7 +173,7 @@
     return {stop, refresh() { boards.forEach(board=>board.refresh()); }};
   }
 
-  window.KillexWinterWorkshop = function mount(command, message, showPresentReward) {
+  window.KillexWinterWorkshop = function mount(command, message) {
     const $ = (id) => document.getElementById(id),
       lobby = $("lobby"),
       originalBoard = lobby.querySelector(".event-board");
@@ -406,14 +355,22 @@
         ". До следующей десятки: " + (10 - (state.presentProgress || 0)) + ".");
       const open = button("Открыть подарок", async () => {
         open.disabled = true;
+        let reveal;
+        try {
+          reveal = await import("./present-opening.js?v=20261205-reward-line");
+        } catch {
+          open.disabled = false;
+          message("Новогодний подарок", "Не удалось загрузить подарок. Попробуй ещё раз.");
+          return;
+        }
+        if (!presentSheet.root.open || !open.isConnected || !state.active) return;
         const result = await run("openPresent",{});
         if (!result?.presentPrize) {
           open.disabled = !state.active || state.stage < 2 || !state.presents;
           return;
         }
-        if (!presentSheet.root.open) return;
-        presentSheet.root.close();
-        await showPresentReward(result.presentPrize, unwrapPresent);
+        if (presentSheet.root.open) presentSheet.root.close();
+        reveal.showPresent(result.presentPrize, result.loadout?.items || [], rules);
       },"winter-primary");
       open.disabled = pending || !state.active || state.stage < 2 || !state.presents;
       body.replaceChildren(art,balance,rate);

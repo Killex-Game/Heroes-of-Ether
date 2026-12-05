@@ -70,25 +70,35 @@ async function visit(browser, url, token, width, height) {
     }
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
     await frame.locator(".winter-present-button").click();
+    let openRequests = 0;
+    page.on("request", r => {
+      if (r.method() === "POST" && r.url().endsWith("/api/winter-bustle") && r.postDataJSON()?.action === "openPresent") openRequests++;
+    });
     const prizeResponse = page.waitForResponse(r=>r.request().method()==="POST" &&
       r.url().endsWith("/api/winter-bustle") && r.request().postDataJSON()?.action==="openPresent");
     await frame.getByRole("button",{name:"Открыть подарок",exact:true}).click();
     const prize = (await (await prizeResponse).json()).presentPrize;
     assert(Object.keys(prize.items).length <= 10);
-    const receipt = frame.locator("#chestRewardDialog");
+    const reveal = frame.locator(".winter-unwrapping[open]");
+    await reveal.waitFor();
+    const claim = reveal.getByRole("button",{name:"Получить",exact:true});
     if (width >= 500) {
-      const opening = frame.locator(".winter-unwrapping[open]");
-      await opening.waitFor();
-      assert.equal(await receipt.isVisible(),false);
-      assert((await opening.locator(".winter-flying-reward").count()) >= Object.keys(prize.items).length + 6);
+      await reveal.locator(".winter-flying-reward").first().waitFor({state:"attached"});
+      assert(await reveal.locator(".winter-collect").isDisabled());
     }
-    await receipt.getByRole("heading",{name:"Новогодний подарок"}).waitFor();
-    assert.equal(await frame.locator(".winter-unwrapping").count(),0);
-    for (const [label,key] of [["Снежные жетоны","snowTokens"],["Величие","greatness"],["Билеты рулетки","tickets"]]) {
-      const line = receipt.locator(".chest-reward-item").filter({has:frame.getByAltText(label,{exact:true})});
-      assert.equal(await line.locator("strong").textContent(), String(prize[key]));
-    }
-    await receipt.getByRole("button",{name:"Отлично",exact:true}).click();
+    await frame.locator('.winter-unwrapping[data-ready="true"]').waitFor();
+    assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
+    const received = await reveal.locator("li").evaluateAll(tiles=>tiles.map(tile=>({
+      name:tile.querySelector("img").alt, count:Number(tile.querySelector("strong").textContent.replace(/[^0-9]/g,"")),
+      top:tile.getBoundingClientRect().top, color:getComputedStyle(tile).getPropertyValue("--reward-color")
+    })));
+    assert(new Set(received.map(item=>item.color)).size > 1);
+    assert(Math.max(...received.map(item=>item.top))-Math.min(...received.map(item=>item.top)) < 1);
+    for(const [name,key] of [["Снежные жетоны","snowTokens"],["Величие","greatness"],["Билеты рулетки","tickets"]])
+      assert.equal(received.find(item=>item.name===name).count,prize[key]);
+    await claim.click(); await reveal.waitFor({state:"detached"});
+    assert.equal(openRequests,1);
+    assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
     await frame.getByRole("link",{name:/В обычное лобби/}).click();
     await page.locator(".joker-event-layer iframe").waitFor({state:"detached"});
     assert.deepEqual(errors, []);
