@@ -55,7 +55,7 @@ test("one minute of gathering is separate from five minutes of combat and a time
   service.settle(b);
   assert.equal(profile.joker.runs.event.wins,0);
   assert.equal(profile.joker.runs.event.gems,8);
-  assert.equal(profile.joker.packs,1);
+  assert.equal(profile.joker.runs.event.packs,1);
   assert.equal(profile.joker.runs.event.achievements.joker_podium,0);
   assert(profile.joker.lastResult.timedOut);assert(!profile.joker.lastWin);
 });

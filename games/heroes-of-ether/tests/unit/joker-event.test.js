@@ -118,10 +118,10 @@ test("scratch currency ranges include both endpoints and VIP always grants one h
 test("one selected card is credited including empty, other two are revealed only after committing",()=>{
  const p={wallet:{bucks:0,coins:0,crystals:0},inventory:{},joker:{runs:{r:{wins:0,gems:0,earned:0}},packs:1,chests:[]}};
  const store={transactProfile:(_t,_id,_sig,fn)=>fn(p)};const doIt=(action,input={})=>mutate(store,"t",{action,requestId:randomUUID(),...input},"r",1000);
- doIt("scratch");const id=p.joker.deck.id;assert.equal(privateView(p,"r").deck,id);assert(!JSON.stringify(privateView(p,"r")).includes('"cards"'));
- doIt("scratch");assert.equal(p.joker.deck.id,id);p.joker.deck.cards=[{kind:"coins",amount:500},{kind:"empty",amount:0},{kind:"vip",amount:3600000}];
- doIt("choose",{deck:id,slot:1});assert.equal(p.wallet.coins,0);assert.equal(p.account,undefined);assert.equal(p.joker.lastPrize.cards.length,3);
- assert.throws(()=>doIt("choose",{deck:id,slot:0}));doIt("dismiss",{deck:id});assert(p.joker.lastPrize.seen);
+ doIt("scratch");const id=p.joker.runs.r.deck.id;assert.equal(privateView(p,"r").deck,id);assert(!JSON.stringify(privateView(p,"r")).includes('"cards"'));
+ doIt("scratch");assert.equal(p.joker.runs.r.deck.id,id);p.joker.runs.r.deck.cards=[{kind:"coins",amount:500},{kind:"empty",amount:0},{kind:"vip",amount:3600000}];
+ doIt("choose",{deck:id,slot:1});assert.equal(p.wallet.coins,0);assert.equal(p.account,undefined);assert.equal(p.joker.runs.r.lastPrize.cards.length,3);
+ assert.throws(()=>doIt("choose",{deck:id,slot:0}));doIt("dismiss",{deck:id});assert(p.joker.runs.r.lastPrize.seen);
 });
 test("victory ×3 includes personal podium, expires after one hour, 100 wins unlock album and medal",()=>{
  const p={wallet:{bucks:250},inventory:{}},store={transactProfile:(t,i,s,fn)=>fn(p)};

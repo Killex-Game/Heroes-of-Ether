@@ -9,13 +9,14 @@ const boostUntil = (p,runId) => p.winterBustle?.runs?.[runId]?.mittenUntil || 0;
 
 function mutate(store,token,input,run,at,batch) {
   const {action,requestId,runId,toy,stage,selection=[]} = input;
-  if (!["craft","upgrade","mitten"].includes(action) || typeof runId !== "string" || !runId || runId.length > 80)
+  if (!["craft","upgrade","mitten","openPresent"].includes(action) || typeof runId !== "string" || !runId || runId.length > 80)
     throw new BoosterError("Неизвестное действие зимнего события.");
   if ((action==="craft" && !catalog.recipes.some(r=>r.id===toy)) || (action!=="craft" && toy!==undefined) ||
       (action==="upgrade" ? !Number.isInteger(stage) || stage<2 || stage>5 : stage!==undefined) ||
       !Array.isArray(selection) || (toy!=="snowman" && selection.length))
     throw new BoosterError("Проверь выбранную игрушку и стадию ёлки.");
   const items = exchange.selection(selection);
+  if (action === "openPresent") return require("./tree-presents").open(store,token,input,run,at,batch);
   const identity = JSON.stringify(["winter-bustle",action,runId,toy,stage,items]);
   return store.transactProfile(token,requestId,identity,p => {
     if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);

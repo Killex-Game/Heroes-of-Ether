@@ -339,7 +339,8 @@ test("mitten triples ranked plus capped field tokens and both victory boosters; 
   winter.payout(p(),run.id,2,{id:"timeout",end:at+HOUR,timedOut:true},5,2);
   assert.equal(state.snowTokens,42);assert.equal(state.stats.wins,1);assert.equal(state.stats.battles,2);
   winter.payout(p(),run.id,3,{id:"none",end:at+HOUR+1,timedOut:false},0,3);
-  const latest=winter.view(p(),null).lastResult;
+  assert.equal(winter.view(p(),null).lastResult,null);
+  const latest=winter.view(p(),run).lastResult;
   assert.equal(latest.id,"none");assert.equal(latest.tokens,0);assert.equal(latest.nuts,0);
   assert.equal(state.stats.battles,2);
 });
@@ -402,4 +403,60 @@ test("the fifth stage permanently unlocks the regalia, wardrobe and ice fir for 
   legacy.winterBustle.chests=[];
   assert.equal(winter.regalia(legacy)[0].awardedAt,null);
   assert.ok(rules.finale.accessories.every(id=>reloaded.view(legacy).wardrobe.owned.includes(id)));
+});
+
+test("only new crafts build tree presents, carrying incomplete tens across upgrades",()=>{
+  const {p,run,apply,input} = fixture();
+  const s = winter.enter(p(),run);
+  s.stats.craft = 120;
+  s.toys.gift = 10;
+  require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(p(),900);
+  p().inventory.hook = 3200;
+  for (let i=0;i<9;i++) apply(input("craft",{toy:"ball"}));
+  const balance = () => winter.view(p(),run);
+  assert.deepEqual([balance().presents,balance().presentProgress],[0,9]);
+  const batch = input("craft",{toy:"snowman",selection:[{id:"hook",count:3100}]});
+  apply(batch); apply(batch);
+  assert.deepEqual([balance().presents,balance().presentProgress],[4,0]);
+  assert.throws(()=>apply(input("openPresent")),/улучши/);
+  p().alchemy.natural = 100;
+  apply(input("craft",{toy:"ball"}));
+  apply(input("upgrade",{stage:2}));
+  for (let stage=2;stage<=5;stage++) {
+    const current = winter.enter(p(),run);
+    current.stage = stage;
+    p().inventory.hook = 2000;
+    const before = current.presents;
+    apply(input("craft",{toy:"snowman",selection:[{id:"hook",count:2000}]}));
+    assert.deepEqual([balance().presents,balance().presentProgress],[before+stage*2,1]);
+  }
+  winter.gift(p(), {data:{runs:[run]}}, at);
+  assert.equal(balance().presentProgress,1);
+});
+test("tree present credits its exact draw once, restores receipts, scopes tokens and presents to the run",t=>{
+  for (const [vip,premium] of [[false,false],[true,false],[false,true],[true,true]]) {
+    const file=path.join(temporary(t,"winter-present"),"profiles.json");
+    const f=fixture(file), p=f.p(), s=winter.enter(p,f.run);
+    s.stage=2; s.presents=1; s.presentsEarned=1;
+    p.account = {...require("../../src/server/accounts/account-benefits").fresh(),vipUntil:vip?at+HOUR:0,premiumUntil:premium?at+HOUR:0};
+    const request=f.input("openPresent"), before=structuredClone(p);
+    const {presentPrize:r}=f.apply(request), after=f.p();
+    const factor=vip?2:1, greatness=premium?2:1;
+    for(const [key,count] of [["coins",100],["crystals",10],["bucks",1]])
+      assert.equal(after.wallet[key]-before.wallet[key],count*factor);
+    assert.equal(after.greatness-before.greatness,3*greatness);
+    assert.equal(after.roulette.tickets-before.roulette.tickets,1);
+    assert.equal(after.winterBustle.runs[f.run.id].snowTokens,3*factor);
+    assert.equal(after.winterBustle.runs[f.run.id].presentsEarned,1);
+    assert.equal(Object.values(r.items).reduce((a,b)=>a+b),100*factor);
+    for(const [id,count] of Object.entries(r.items)) assert.equal(after.inventory[id]-(before.inventory[id]||0),count);
+    assert.throws(()=>f.apply(f.input("openPresent")),/нет подарков/);
+    const restarted=new ProfileStore({filePath:file,now:()=>at});
+    const replay=winter.mutate(restarted,f.token,request,null,at+HOUR);
+    assert(replay.replay); assert.deepEqual(replay.presentPrize,r);
+    const next={...f.run,id:"next-run"};
+    for (const key of ["snowTokens","presents","presentsEarned","presentProgress"]) assert.equal(winter.view(after,next)[key],0);
+    assert.equal(winter.view(after,null).snowTokens,0);
+    assert.throws(()=>winter.mutate(restarted,f.token,{...request,requestId:randomUUID()},next,at+HOUR),/закончился/);
+  }
 });

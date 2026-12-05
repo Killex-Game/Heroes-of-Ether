@@ -975,7 +975,7 @@ function createGameServer({
           const token = sessionToken(req), profile = requireLobby(token, { allowBoss:event });
           eventViews.check(profile.id,eventView);
           if (eventView && !eventViews.current(profile.id)) throw Object.assign(new BoosterError("Открой событие снова.",409),{code:"EVENT_VIEW_EXPIRED"});
-          let chestReceipt;
+          let chestReceipt, presentPrize;
           if (req.method === "POST") {
             const input = await playableBody(req);
             eventViews.check(profile.id,eventView);
@@ -990,13 +990,14 @@ function createGameServer({
               await durableLobbyAction(token, batch => event.equip(token, input, batch), { check: () => event.canEquip(profile.id) });
             }
             else if (event===winter) {
-              await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,input,event.run(),wallNow(),batch),
+              const result = await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,input,event.run(),wallNow(),batch),
                 {check:()=>eventViews.check(profile.id,eventView)});
+              presentPrize = result.presentPrize;
             }
             else {
               if (joker.positions.has(profile.id)) throw new BoosterError("Действие доступно после боя.",409);
               const runId=joker.run()?.id;
-              if (["boost","buyChest"].includes(input.action) && runId!==input.runId)
+              if (["boost","buyChest","scratch","choose","dismiss"].includes(input.action) && runId!==input.runId)
                 throw new BoosterError("Обнови окно события.",409);
               const result=await durableLobbyAction(token, batch => require("./events/joker-and-magician/joker-rewards").mutate(
                 profiles,token,input,joker.run()?.id,wallNow(),batch));
@@ -1009,6 +1010,7 @@ function createGameServer({
             registrationCleanup.touch(current.id);
           }
           const view = event.state(current);
+          if (presentPrize) view.presentPrize = presentPrize;
           if (event === joker) view.lastChest = chestReceipt || current.joker?.lastChest || null;
           const knownState = req.headers["x-killex-event-state"];
           if (req.method === "GET" && knownState) {

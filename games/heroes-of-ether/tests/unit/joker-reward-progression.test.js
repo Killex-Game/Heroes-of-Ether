@@ -27,7 +27,7 @@ test("every eligible scratch booster uses its tier's inclusive bounds", () => {
 test("scratch awards only the chosen currency once and gems can buy an event chest",()=>{
   const store=new ProfileStore({persist:false});
   const now=Date.now(),runId="active";
-  for(const [selected,active] of [[0,runId],[1,runId],[0,undefined]]){
+  for(const [selected,active] of [[0,runId],[1,runId]]){
     const {token}=store.open(), deck=randomUUID(), requestId=randomUUID();
     store.transactProfile(token,randomUUID(),"fixture",p=>{
       p.greatness=9;
@@ -59,21 +59,21 @@ test("an unfinished legacy pack reveals coins instead of ether and persists the 
   const cards = [{kind:"bucks",amount:3},{kind:"crystals",amount:17},{kind:"bucks",amount:1}];
   store.transactProfile(token,randomUUID(),"legacy-pack",p=>{
     p.wallet.bucks = 9;
-    p.joker = {runs:{},chests:[],packs:0,deck:{id:deck,cards}};
+    p.joker = {runs:{legacy:{wins:0,earned:0,gems:0,boostUntil:0}},chests:[],packs:0,deck:{id:deck,cards}};
   });
   const request = {action:"choose",deck,slot:0,requestId:randomUUID()};
   const before = store.find(token).wallet.coins;
-  mutate(store,token,request,undefined,at);
-  const prize = store.find(token).joker.lastPrize;
+  mutate(store,token,request,"legacy",at);
+  const prize = store.find(token).joker.runs.legacy.lastPrize;
   for(const i of [0,2]){
     assert.equal(prize.cards[i].kind,"coins");
     assert.ok(prize.cards[i].amount>=30 && prize.cards[i].amount<=150);
   }
   assert.deepEqual(prize.cards[1],cards[1]);
   const restored = new ProfileStore({filePath});
-  mutate(restored,token,request,undefined,at+500);
+  mutate(restored,token,request,"legacy",at+500);
   const p = restored.find(token);
-  assert.deepEqual(p.joker.lastPrize,prize);
+  assert.deepEqual(p.joker.runs.legacy.lastPrize,prize);
   assert.equal(p.wallet.coins,before+prize.cards[0].amount);
   assert.equal(p.wallet.bucks,9);
 });
@@ -241,7 +241,7 @@ test("early exit drops all field gems and a rejoined player only earns new picku
     const j=store.find(token).joker;
     assert.equal(j.runs[run.id].gems,9);assert.equal(j.runs[run.id].wins,0);
     assert.equal(j.lastResult.fieldGems,1);assert.equal(store.find(second).joker.runs[run.id].gems,0);
-    assert.equal(j.packs,1);assert.equal(j.runs[run.id].achievements.joker_podium,0);
+    assert.equal(j.runs[run.id].packs,1);assert.equal(j.runs[run.id].achievements.joker_podium,0);
     assert.equal(j.runs[run.id].achievements.joker_gems,9);
     assert.equal(j.runs[run.id].achievements.joker_pursuit,1);
     assert.deepEqual(Object.values(j.runs[run.id].dailyEarned),[9]);
@@ -269,7 +269,7 @@ test("seasonal achievements reset, old chests retain real rewards and read notic
   const oldBalance=profile().wallet.coins;
   request("openChest",{chestId:one});
   assert(profile().wallet.coins>oldBalance);
-  request("scratch");
+  assert.throws(()=>request("scratch"),/закончился/);
   assert.deepEqual(profile().joker.runs.first.achievements,prior);
   runId="next";
   const fresh=()=>achievements.view(profile(),active(runId),at);
@@ -282,4 +282,24 @@ test("seasonal achievements reset, old chests retain real rewards and read notic
   assert.equal(profile().greatness,before+100);
   assert.equal(fresh().find(d=>d.id==="joker_multiplier").claimed,1);
   assert.deepEqual(profile().joker.runs.first.achievements,prior);
+});
+
+test("closed runs cannot supply scratch packs, pending gems or an unfinished deck to the next run",()=>{
+  const store=new ProfileStore({persist:false}), {token}=store.open(), at=Date.now();
+  const req=(action,id,extra={})=>mutate(store,token,{action,requestId:randomUUID(),runId:id,...extra},id,at);
+  const old="original",next="second";
+  const deck="legacy-unfinished-deck";
+  store.transactProfile(token,randomUUID(),"legacy",p=>{
+    p.joker={runs:{[old]:{wins:1,gems:55,earned:55,boostUntil:0}},chests:[],packs:7,pendingGems:12,
+      deck:{id:deck,cards:[{kind:"gems",amount:5},{kind:"coins",amount:100},{kind:"empty",amount:0}]}};
+  });
+  assert.equal(privateView(store.find(token),old).packs,7);
+  for(const id of [undefined,next]){
+    const v=privateView(store.find(token),id);
+    assert.deepEqual([v.packs,v.deck,v.lastPrize,v.gems],[0,null,null,0]);
+    assert.throws(()=>req("choose",id,{deck,slot:0}));
+    assert.throws(()=>req("scratch",id));
+    assert.throws(()=>req("buyChest",id,{mode:"reserve"}));
+  }
+  assert.equal(privateView(store.find(token),old).gems,55);
 });

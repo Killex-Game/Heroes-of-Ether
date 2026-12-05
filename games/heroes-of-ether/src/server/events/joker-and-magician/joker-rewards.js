@@ -65,15 +65,39 @@ function grantCard(p,r,at,runId){
   else if(r.kind==="boosters")p.inventory[r.id]=(p.inventory[r.id]||0)+r.amount;
   else if(r.kind==="greatness")p.greatness+=r.amount;
   else if(r.kind==="gems"){
-    if(runId)enter(p,runId).gems+=r.amount;
-    else p.joker.pendingGems=(p.joker.pendingGems||0)+r.amount;
+    if(!runId) throw new BoosterError("Событие закончилось.",409);
+    enter(p,runId).gems+=r.amount;
   }
   else if(r.kind==="coins" || r.kind==="crystals")p.wallet[r.kind]+=r.amount;
 }
 const emptyRun=()=>({wins:0,earned:0,gems:0,boostUntil:0});
+// Legacy packs had no run key. Only associate them with an identifiable
+// existing run, before the next run can be created on this profile.
+function legacyScratchRun(j) {
+  if (!j || !(j.packs || j.deck || j.lastPrize)) return null;
+  const ids = Object.keys(j.runs);
+  return ids.length === 1 ? ids[0] : null;
+}
+function scratchState(p,id) {
+  if (!id) return null;
+  const j = p.joker;
+  return legacyScratchRun(j) === id ? j : j?.runs?.[id];
+}
+function packCount(p,run) {
+  if (run?.manifest?.contentPack !== "joker-v1") return 0;
+  const s = scratchState(p,run.id);
+  return (s?.packs || 0) + Number(!!(s?.deck || (s?.lastPrize && !s.lastPrize.seen)));
+}
 function enter(p,id){
-  p.joker ||= {runs:{},chests:[],packs:0};
-  achievements.migrate(p.joker);
+  p.joker ||= {runs:{},chests:[]};
+  const j = p.joker;
+  const previous = legacyScratchRun(j);
+  for (const key of ["packs","deck","lastPrize"]) {
+    if (previous && j[key] !== undefined) j.runs[previous][key] = j[key];
+    delete j[key];
+  }
+  delete j.pendingGems;
+  achievements.migrate(j);
   return p.joker.runs[id] ||= emptyRun();
 }
 function creditGems(p,runId,amount,at,runStart) {
@@ -99,7 +123,7 @@ function payout(p,runId,rank,battle,damage,collected=0,activeRunId=runId){
     joker_podium:Number(!battle.timedOut && damage>0 && rank>=1 && rank<=3),joker_gems:gems});
   creditGems(p,runId,gems,battle.end,battle.runStartsAt);
   const result={id:battle.id,runId,gems,base,factor,fieldGems,rank,damage,at:battle.end,timedOut:!!battle.timedOut};
-  p.joker.packs++;
+  if (activeRunId === runId) s.packs = (s.packs || 0) + 1;
   p.joker.lastResult=result;
   if (!battle.timedOut) {
     if (++s.wins===100) s.medalAt=battle.end;
@@ -116,13 +140,17 @@ function albumPictures(p){
 }
 function privateView(p,id){
   const j=p.joker,run=j?.runs?.[id]||emptyRun();
-  const last = j?.lastPrize;
+  const scratch = scratchState(p,id);
+  const last = scratch?.lastPrize;
   const lastPrize = last && {...last,cards:last.cards.map(card=>{
     const item=card.kind==="boosters" && BOOSTERS.get(card.id);
     return item ? {...card,name:item.name,icon:item.icon} : card;
   })};
-  return {...run,gems:run.gems+(j?.pendingGems||0),boostHours:1,pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:j?.packs||0,deck:j?.deck?.id||null,
-    lastPrize:lastPrize||null,lastWin:j?.lastWin||null,lastResult:j?.lastResult||j?.lastWin||null,medal:!!run.medalAt};
+  const lastWin = id && j?.lastWin?.runId === id ? j.lastWin : null;
+  const lastResult = id && j?.lastResult?.runId === id ? j.lastResult : lastWin;
+  return {wins:run.wins,earned:run.earned,gems:run.gems,boostUntil:run.boostUntil,boostHours:1,
+    pendingChest:j?.pendingChest?.id||null,ether:p.wallet.bucks,packs:scratch?.packs||0,deck:scratch?.deck?.id||null,
+    lastPrize:lastPrize||null,lastWin,lastResult,medal:!!run.medalAt};
 }
 function rollChest(p,at,int=randomInt){
   const base={items:{},coins:50+int(51),crystals:15+int(26),greatness:3};
@@ -142,7 +170,10 @@ function openChest(p,reward,store,at,sourceRunId,activeRunId){
   for(const [id,n] of Object.entries(reward.items||{}))p.inventory[id]=(p.inventory[id]||0)+n;
   if (activeRunId && activeRunId===sourceRunId) achievements.record(p,enter(p,activeRunId),{joker_chests:1});
   p.greatness+=reward.greatness||0;
-  if(reward.scratchPacks)p.joker.packs+=reward.scratchPacks;
+  if(reward.scratchPacks && activeRunId && activeRunId===sourceRunId) {
+    const s = enter(p,activeRunId);
+    s.packs = (s.packs || 0) + reward.scratchPacks;
+  }
   if(reward.vipMs){
     p.account ||= accounts.fresh();
     p.account.vipUntil=Math.max(at,p.account.vipUntil||0)+reward.vipMs;
@@ -163,7 +194,12 @@ function mutate(store,token,input,runId,at,batch){
       if(!Array.isArray(saved)||JSON.stringify(saved.slice(0,identity.length))!==signature||!saved[identity.length])
         throw new BoosterError("Этот номер уже использован.",409);
       reward=saved[identity.length];
-    }else reward=bonuses.preview(rollChest(player,at),player,store.rouletteConfig,at,store.events,"joker");
+    }else {
+      reward=bonuses.preview(rollChest(player,at),player,store.rouletteConfig,at,store.events,"joker");
+      const source = action === "openChest" ? player.joker?.chests.find(c=>c.id===chestId)?.runId :
+        action === "claimPurchase" ? player.joker?.pendingChest?.runId : runId;
+      if (!runId || source !== runId) delete reward.scratchPacks;
+    }
     signature=JSON.stringify([...identity,reward]);
   }
   const result=store.transactProfile(token,requestId,signature,p=>{
@@ -184,7 +220,9 @@ function mutate(store,token,input,runId,at,batch){
       delete p.joker.pendingChest;return;
     }
     if(action==="scratch"||action==="choose"||action==="dismiss"){
-      const j=p.joker;
+      if (!runId || (input.runId !== undefined && input.runId !== runId))
+        throw new BoosterError("Этот запуск события уже закончился.",409);
+      const j=enter(p,runId);
       if(action==="dismiss"){
         if(j?.lastPrize?.deck===deck)j.lastPrize.seen=true;
         return;
@@ -217,10 +255,9 @@ function mutate(store,token,input,runId,at,batch){
     if(action==="buyChest"){
       if(mode==="reserve" && p.joker.pendingChest)return;
       if(!["reserve","open","store"].includes(mode))throw new BoosterError("Выбери, как получить сундук.");
-      const available=s.gems+(p.joker.pendingGems||0);
+      const available=s.gems;
       if(available<CHEST)throw new BoosterError("Нужно 50 драгоценных камней.",409);
       s.gems=available-CHEST;
-      delete p.joker.pendingGems;
       if(mode==="reserve")p.joker.pendingChest={id:"joker-"+randomUUID(),runId,at};
       else if(mode==="open")openChest(p,reward,store,at,runId,runId);
       else {
@@ -233,4 +270,4 @@ function mutate(store,token,input,runId,at,batch){
   },undefined,undefined,batch);
   return opening?{...result,lastChest:reward}:result;
 }
-module.exports={manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,creditGems,rankedBase,payout,regalia,albumPictures,privateView,mutate,art};
+module.exports={enter,scratchState,packCount,manifest,CARD_ODDS,chestPool,chestBonuses,rollChest,rollCard,grantCard,creditGems,rankedBase,payout,regalia,albumPictures,privateView,mutate,art};

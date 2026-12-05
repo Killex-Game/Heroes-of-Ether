@@ -1,0 +1,67 @@
+"use strict";
+const {randomInt} = require("node:crypto");
+const {BOOSTERS, BoosterError} = require("../../boosters/booster-catalog");
+const bonuses = require("../../progression/chest-bonuses");
+const lite = require("../../accounts/lite-account");
+const receipts = require("../../profiles/operation-receipts");
+const tiers = new Set(["common","advanced","rare","clan","event"]);
+const pool = [...BOOSTERS.values()].filter(item => item.ready && tiers.has(item.tier)).map(item => item.id);
+
+function addCraft(state, quantity) {
+  const count = (state.presentProgress || 0) + quantity;
+  const added = Math.floor(count / 10) * state.stage;
+  const balance = (state.presents || 0) + added;
+  const earned = (state.presentsEarned || 0) + added;
+  if (![count,balance,earned].every(Number.isSafeInteger))
+    throw new BoosterError("Достигнут предел подарков.",409);
+  state.presentProgress = count % 10;
+  state.presents = balance;
+  state.presentsEarned = earned;
+}
+
+function available(p,runId) {
+  const state = p.winterBustle?.runs?.[runId];
+  if (!state || state.stage < 2) throw new BoosterError("Сначала улучши ёлку.",409);
+  if (!state.presents) throw new BoosterError("Под ёлкой пока нет подарков.",409);
+  return state;
+}
+function draw(p,store,at) {
+  const items = {};
+  for (let i=0; i<100; i++) {
+    const id = pool[randomInt(pool.length)];
+    items[id] = (items[id] || 0) + 1;
+  }
+  const factor = bonuses.multiplier(p,at);
+  const base = bonuses.scale({items,coins:100,crystals:10,bucks:1,greatness:3,tickets:1,snowTokens:3*factor},
+    factor,bonuses.greatnessMultiplier(p,at));
+  return bonuses.preview(base,p,store.rouletteConfig,at,store.events,"winter");
+}
+function open(store,token,input,run,at,batch) {
+  const {requestId,runId} = input;
+  const key = JSON.stringify(["winter-bustle","openPresent",runId]).slice(0,-1) + ",";
+  const p = store.find(token,batch?.next);
+  const recorded = receipts.read(p,requestId);
+  let prize;
+  if (recorded !== receipts.MISSING) {
+    if (!recorded.startsWith(key)) throw new BoosterError("Этот номер уже использован.",409);
+    prize = JSON.parse(recorded)[3];
+  } else {
+    if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);
+    available(p,runId);
+    prize = draw(p,store,at);
+  }
+  const signature = key + JSON.stringify(prize) + "]";
+  const result = store.transactProfile(token,requestId,signature,draft => {
+    const state = available(draft,runId);
+    const {add} = require("./workshop");
+    for (const key of ["coins","crystals","bucks"]) add(draft.wallet,key,prize[key]);
+    add(draft,"greatness",prize.greatness);
+    add(state,"snowTokens",prize.snowTokens);
+    for (const [id,count] of Object.entries(prize.items)) add(draft.inventory,id,count);
+    lite.grantTickets(draft,1);
+    bonuses.opened(draft,store.rouletteConfig,at,store.events,"winter");
+    state.presents--;
+  },undefined,undefined,batch);
+  return {...result,presentPrize:prize};
+}
+module.exports = {addCraft,open};

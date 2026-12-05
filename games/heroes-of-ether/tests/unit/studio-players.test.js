@@ -31,7 +31,7 @@ test("owner cabinet projects game fields without tokens, receipt archives or hid
   assert.deepEqual(p, before);
   assert.ok(detail.fields.some(field => field.id === "inventory.alchemy_strength"));
   assert.ok(detail.fields.some(field => field.id === "ingredient.leaf"));
-  assert.equal(detail.fields.find(field => field.id === "joker.packs").value, 2);
+  assert(!detail.fields.some(field => field.id.startsWith("joker.")));
   assert.ok(detail.facts.some(field => field.group === "Достижения"));
   assert(!JSON.stringify(detail).includes("hidden-deck"));
   for (const key of ["receipts","arenaReceipts","joker","transactions","personal"]) assert(!Object.hasOwn(detail,key));

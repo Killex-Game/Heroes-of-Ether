@@ -753,3 +753,31 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   transform: translateY(-45%);
   background-position: center;
 }
+
+.winter-present-button {display:inline-flex; align-items:center; gap:5px}
+.winter-present-button img {width:24px; height:24px; object-fit:contain}
+#winterPresentDialog .winter-sheet-body {display:grid; gap:10px; text-align:center; justify-items:center}
+.winter-present-art {position:relative; isolation:isolate; display:grid; place-items:center; width:120px; height:100px}
+.winter-present-art img {grid-area:1/1; width:86px; height:86px; object-fit:contain}
+.winter-present-art img:first-child {clip-path:inset(51% 0 0)}
+.winter-present-art img:last-child {clip-path:inset(0 0 49%)}
+.winter-present-open::before {content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(ellipse,#ffe39a 10%,transparent 68%)}
+.winter-present-open img:last-child {transform:translateY(-13px) rotate(-8deg)}
+.winter-present-prizes {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px 14px; align-items:start}
+.winter-present-prizes details {grid-column:1/-1}
+.winter-present-prizes summary {cursor:pointer; font-weight:700}
+.winter-present-items {list-style:none; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(123px,1fr)); gap:5px}
+.winter-present-items li {display:flex; align-items:center; gap:5px; text-align:left}
+.winter-present-items img {width:24px; height:24px; object-fit:contain}
+@media (prefers-reduced-motion:no-preference) {
+  .winter-present-open img:last-child {animation:winter-lift-lid .7s ease-out both}
+  .winter-present-open::before, .winter-present-prizes {animation:winter-show-prize .45s .25s ease-out both}
+}
+@keyframes winter-lift-lid {
+  0%,32% {transform:translateY(0)} 16% {transform:translateY(-2px) rotate(3deg)}
+  68% {transform:translateY(-21px) rotate(-11deg)} 100% {transform:translateY(-13px) rotate(-8deg)}
+}
+@keyframes winter-show-prize {from {opacity:0; transform:translateY(4px)} to {opacity:1; transform:none}}
+.winter-gift-pile {position:absolute; inset:0; pointer-events:none; isolation:isolate}
+.winter-gift-pile img {position:absolute; bottom:1%; height:auto; display:block}

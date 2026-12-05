@@ -7,20 +7,16 @@ const friday = require("../events/black-friday/black-friday");
 const eggs = require("../../../public/shared/easter-rules").eggs;
 const winter = require("../events/winter-bustle/workshop");
 
-function jokerState(p) { return p.joker ||= { runs: {}, chests: [], packs: 0 }; }
 function fields(p, store, at, add) {
   const group = "События";
-  add("joker.packs", group, "Неоткрытые скретч-наборы", p.joker?.packs || 0,
-    n => { jokerState(p).packs = n; });
-  add("joker.pendingGems", group, "Камни Джокера между событиями", p.joker?.pendingGems || 0,
-    n => { jokerState(p).pendingGems = n; });
   const run = store.events?.active?.(at);
   if (run?.manifest.contentPack === "joker-v1") {
+    const rewards = require("../events/joker-and-magician/joker-rewards");
+    add("joker." + run.id + ".packs", group, "Неоткрытые скретч-наборы", rewards.scratchState(p,run.id)?.packs || 0,
+      n => { rewards.enter(p,run.id).packs = n; });
     for (const [key, label] of [["gems", "Камни текущего Джокера"], ["boostUntil", "Тройная ставка до"]])
       add("joker." + run.id + "." + key, group, label, p.joker?.runs[run.id]?.[key] || 0, n => {
-        const j = jokerState(p);
-        joker.migrate(j);
-        const saved = j.runs[run.id] ||= { wins: 0, earned: 0, gems: 0, boostUntil: 0 };
+        const saved = rewards.enter(p,run.id);
         saved[key] = n;
       }, key === "boostUntil" ? {format: "date", max: 8640000000000000} : {});
   }

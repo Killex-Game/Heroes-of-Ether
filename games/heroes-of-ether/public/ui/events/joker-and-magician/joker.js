@@ -144,7 +144,7 @@
   const pendingWinterCommands=new Map();
   async function command(action,args={}){
     if(sending)return null;sending=true;++rev;
-    const keep= winter && ["craft","upgrade","mitten"].includes(action);
+    const keep= winter && ["craft","upgrade","mitten","openPresent"].includes(action);
     const identity=JSON.stringify([state?.runId,action,args]);
     const requestId=keep && pendingWinterCommands.get(identity) || window.KillexRequestIds.create();
     if(keep)pendingWinterCommands.set(identity,requestId);
@@ -235,6 +235,9 @@
       $("dailyPrizes").append(line);
     }
     ranking("leaders",s.top);
+    if(deckId && deckId !== s.deck && deckId !== s.lastPrize?.deck) {
+      deck.close(); deckId=null; ++scratchCycle;
+    }
     if(s.deck && deckId!==s.deck)showDeck(s.deck);
     else if(s.lastPrize&&!s.lastPrize.seen && !deckId && !s.deck)reopenResult(s.lastPrize);
     const result=s.lastResult || s.lastWin;

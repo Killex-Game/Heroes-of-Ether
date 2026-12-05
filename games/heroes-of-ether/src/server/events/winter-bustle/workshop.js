@@ -39,11 +39,13 @@ function view(p, run, store, now) {
   const chests = (p.winterBustle?.chests || []).map(({id,runId,stage,at,stored,expiresAt,reward}) =>
     ({id,runId,stage,at,stored,expiresAt,
       ...(reward && {reward:chestBonuses.preview({id,...reward},p,store?.rouletteConfig,now,store?.events,"winter")})}));
-  const lastResult = p.winterBustle?.lastResult || null;
-  if (!run) return {active:false,chests,lastResult};
+  const savedResult = p.winterBustle?.lastResult;
+  const lastResult = run && savedResult?.runId === run.id ? savedResult : null;
+  if (!run) return {active:false,snowTokens:0,chests,lastResult};
   const s = p.winterBustle?.runs?.[run.id] || fresh();
   return {active:true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
     toys:Object.fromEntries(catalog.recipes.map(({id})=>[id,s.toys[id] || 0])), snowTokens:s.snowTokens,
+    presents:s.presents || 0, presentsEarned:s.presentsEarned || 0, presentProgress:s.presentProgress || 0,
     mittenUntil:s.mittenUntil, natural:p.alchemy?.natural || 0, coins:p.wallet.coins, ether:p.wallet.bucks,
     greatness:p.greatness || 0, greatnessFloor:greatnessFloor(p), inventory:exchange.ingredients(p), chests,
     lastResult};
@@ -80,6 +82,7 @@ function craft(p,run,toyId,selection=[],at=Date.now()) {
     s.snowTokens -= cost;
   }
   add(s.toys,toyId,quantity);
+  require("./tree-presents").addCraft(s,quantity);
   achievements.record(p,s,{...changes,craft:quantity,["make_"+toyId]:quantity});
   recordDaily(s,"craft",quantity,at);
 }
@@ -141,6 +144,10 @@ function validate(p) {
       !integer(s.mittenUntil) || !object(s.toys) || !object(s.stats) ||
       Object.entries(s.toys).some(([key,n])=>!catalog.recipes.some(r=>r.id===key) || !integer(n)) ||
       !achievements.validStats(s)) bad();
+    if ((s.presents !== undefined && !integer(s.presents)) ||
+        (s.presentsEarned !== undefined && !integer(s.presentsEarned)) ||
+        (s.presents || 0) > (s.presentsEarned || 0) ||
+        (s.presentProgress !== undefined && (!integer(s.presentProgress) || s.presentProgress > 9))) bad();
     if (s.completedAt !== undefined && (s.stage !== catalog.stages.length || !integer(s.completedAt))) bad();
     if (s.daily !== undefined) {
       if (!object(s.daily)) bad();

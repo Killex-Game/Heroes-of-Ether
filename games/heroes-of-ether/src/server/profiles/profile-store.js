@@ -1000,7 +1000,7 @@ class ProfileStore {
       ),
       jokerChests: (profile.joker?.chests||[]).map(({id,stored,expiresAt})=>({id,stored,expiresAt})),
       jokerPendingChest:!!profile.joker?.pendingChest,
-      jokerPacks: (profile.joker?.packs || 0) + (profile.joker?.deck || (profile.joker?.lastPrize && !profile.joker.lastPrize.seen) ? 1 : 0),
+      jokerPacks: require("../events/joker-and-magician/joker-rewards").packCount(profile,this.events?.active?.(this.now())),
       eventRegalia: [...blackFriday.regalia(profile),...require("../events/joker-and-magician/joker-rewards").regalia(profile),...winterWorkshop.regalia(profile)],
       eventVersion: this.events?.stamp(this.now()) || "0:closed",
       quests: quests.view(

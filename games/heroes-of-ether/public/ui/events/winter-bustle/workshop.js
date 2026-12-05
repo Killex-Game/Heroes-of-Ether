@@ -127,7 +127,39 @@
     lobby.append(scene);
     const tops = button("Топы", () => parent.JokerTransition.openWinterTops(window), "winter-tops");
     tops.setAttribute("aria-haspopup", "dialog");
-    scene.querySelector(".winter-tree").append(tops);
+    const pile = node("div","winter-gift-pile");
+    pile.setAttribute("aria-hidden","true");
+    scene.querySelector(".winter-tree-picture").append(pile);
+    // Each group adds boxes to the existing arrangement. Keep the centre of
+    // the tree visible, with larger parcels behind the smaller foreground row.
+    const parcels = [
+      [1,39,2,20,0], [5,51,4,19,150], [5,58,1,13,16],
+      [50,23,4,19,166], [50,30,1,15,0], [50,69,4,19,24], [50,74,1,12,175],
+      [100,4,2,18,0], [100,13,1,12,24], [100,79,3,18,156], [100,87,1,12,0],
+      [100,43,0,13,161], [100,65,0,10,8]
+    ];
+    let pileSize = 0;
+    function showPile(earned) {
+      const size = earned >= 100 ? 100 : earned >= 50 ? 50 : earned >= 5 ? 5 : earned >= 1 ? 1 : 0;
+      if (pileSize === size) return;
+      pileSize = size;
+      const boxes = [];
+      for (const [threshold,left,depth,width,hue] of parcels) {
+        if (threshold > size) break;
+        const box = image(rules.asset("tree-present"));
+        box.style.left = left + "%";
+        box.style.width = width + "%";
+        box.style.zIndex = 5 - depth;
+        if (hue) box.style.filter = "hue-rotate(" + hue + "deg)";
+        boxes.push(box);
+      }
+      pile.replaceChildren(...boxes);
+    }
+    const present = button("", () => showPresent(), "winter-present-button");
+    present.setAttribute("aria-haspopup","dialog");
+    present.append(image(rules.asset("tree-present")),node("span"));
+    scene.querySelector(".winter-tree").append(present,tops);
+    const presentSheet = dialog("winterPresentDialog","Новогодний подарок");
     scene.querySelector(".winter-kit").append(kit);
     $("winterBossArt").src = rules.asset("boss-ready");
     $("winterMitten").firstElementChild.src = rules.asset("mitten");
@@ -229,6 +261,9 @@
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       const locked = !state.active || pending;
       tops.disabled = !state.active;
+      showPile(state.presentsEarned || 0);
+      present.disabled = locked;
+      setText(present.lastChild,"Подарки под ёлкой · " + number(state.presents));
       const cannotCraft = locked || balance < selected.amount;
       if (craft.disabled !== cannotCraft) craft.disabled = cannotCraft;
       const upgradeButton = $("winterUpgrade");
@@ -259,6 +294,51 @@
         pending = false;
         updateWorkshop();
       }
+    }
+    function showPresent() {
+      const body = presentSheet.body;
+      const art = node("div","winter-present-art");
+      art.setAttribute("aria-hidden","true");
+      art.append(image(rules.asset("tree-present")),image(rules.asset("tree-present")));
+      const balance = node("strong","","Под ёлкой: " + number(state.presents));
+      const rate = node("p","","За каждые 10 созданных игрушек на этой стадии: " + state.stage +
+        ". До следующей десятки: " + (10 - (state.presentProgress || 0)) + ".");
+      const open = button("Открыть подарок", async () => {
+        open.disabled = true;
+        const result = await run("openPresent",{});
+        if (!result?.presentPrize) {
+          open.disabled = !state.active || state.stage < 2 || !state.presents;
+          return;
+        }
+        if (!presentSheet.root.open) return;
+        const prize = result.presentPrize;
+        art.classList.add("winter-present-open");
+        const prizes = node("div","winter-present-prizes");
+        const entries = Object.entries(prize.items);
+        const items = new Map((result.loadout?.items || []).map(item=>[item.id,item]));
+        const details = node("details");
+        details.append(node("summary","","Бустеры ×" + number(entries.reduce((sum,[,n])=>sum+n,0))));
+        const list = node("ul","winter-present-items");
+        for (const [id,count] of entries) {
+          const item = items.get(id), row = node("li");
+          if (item?.icon) row.append(image(item.icon));
+          row.append(node("span","",(item?.name || id) + " ×" + number(count)));
+          list.append(row);
+        }
+        details.append(list);
+        prizes.append(details);
+        for (const [key,label] of [["coins","Монеты"],["crystals","Кристаллы"],["bucks","Эфир"],
+          ["greatness","Величие"],["tickets","Билеты рулетки"],["snowTokens","Снежные жетоны"],
+          ["winterGifts","Ёлочная игрушка «Подарок»"],["fridayTokens","Жетоны Мани"]]) {
+          if (prize[key]) prizes.append(node("span","",label + " ×" + number(prize[key])));
+        }
+        body.replaceChildren(art,prizes,button("Готово",()=>presentSheet.root.close(),"winter-primary"));
+      },"winter-primary");
+      open.disabled = pending || !state.active || state.stage < 2 || !state.presents;
+      body.replaceChildren(art,balance,rate);
+      if (state.stage < 2) body.append(node("p","","Открытие доступно после первого улучшения ёлки."));
+      body.append(open);
+      presentSheet.root.showModal();
     }
     async function craft(rows = []) {
       const success = await run("craft", { toy: selected.id, selection: rows });
@@ -413,10 +493,11 @@
     return {
       battle() {
         parent.JokerTransition.closeWinterTops(window);
-        for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients])
+        for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients, presentSheet])
           if (d.root.open) d.root.close();
       },
       render(s) {
+        if (state && (state.runId !== s.runId || !s.active) && presentSheet.root.open) presentSheet.root.close();
         state = s;
         setText($("wallet"), number(s.snowTokens));
         updateWorkshop();
