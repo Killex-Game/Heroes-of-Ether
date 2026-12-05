@@ -725,7 +725,7 @@
         "Улучшить ёлку",
         async () => {
           b.disabled = true;
-          const result = await run("upgrade", { stage: next.stage });
+          const result = await run("upgrade", { stage: next.stage, quotedRecipe: JSON.stringify(next.requires) });
           if (!result) {
             b.disabled = false;
             return;

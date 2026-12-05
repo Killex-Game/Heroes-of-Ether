@@ -21,7 +21,8 @@ function fixture(filePath) {
   const store = new ProfileStore({filePath,now:()=>at});
   store.events = events;
   const {token} = store.open(), p=()=>store.find(token);
-  const input = (action,extra={})=>({action,runId:run.id,requestId:randomUUID(),...extra});
+  const input = (action,extra={})=>({action,runId:run.id,requestId:randomUUID(),
+    ...(action === "upgrade" && {quotedRecipe:JSON.stringify(rules.stages[extra.stage-1].requires)}),...extra});
   const apply = req=>winter.mutate(store,token,req,run,at);
   return {events,run,store,token,p,input,apply};
 }
@@ -214,6 +215,12 @@ test("four upgrades each issue three queued chests with a deadline and one perma
   const f=fixture(file);
   for (let i=0;i<7;i++) treasury.receive(f.p(),clan.grant(f.p(),"low",at).id,at);
   const stages=rules.stages.slice(1);
+  assert.deepEqual(stages.map(stage=>stage.requires),[
+    {ball:10,snowman:10,gift:10},
+    {ball:30,snowman:30,gift:30,berry:20},
+    {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:5},
+    {ball:50,snowman:50,gift:100,berry:75,cane:30,snowflake:20,star:10},
+  ]);
   const s=winter.enter(f.p(),f.run);
   for(const stage of stages)for(const [id,n] of Object.entries(stage.requires))s.toys[id]=(s.toys[id] || 0)+n;
   for(const stage of stages){

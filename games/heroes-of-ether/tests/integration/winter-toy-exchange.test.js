@@ -35,6 +35,52 @@ function fixture(t) {
   return {app, profiles, filePath, run, token, configure, input, apply, player, state};
 }
 
+test("old paid tree stages survive a recipe change; the next upgrade debits only the confirmed new recipe", async t => {
+  const f = fixture(t);
+  const oldCost = {ball:30,snowman:20,gift:20,berry:20,cane:20,snowflake:5};
+  const newCost = {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:5};
+  const previous = f.input({action:"upgrade",stage:3});
+  const previousIdentity = JSON.stringify(["winter-bustle","upgrade",f.run.id,null,3,[]]);
+  f.profiles.transactProfile(f.token,previous.requestId,previousIdentity,p => {
+    Object.assign(winter.enter(p,f.run), {stage:3,toys:{...oldCost}});
+  });
+  const openTree = new ProfileStore({filePath:f.filePath,now:()=>now});
+  try {
+    const saved = structuredClone(openTree.find(f.token));
+    assert(winter.mutate(openTree,f.token,previous,null,now).replay);
+    assert.deepEqual(openTree.find(f.token),saved);
+  } finally { await openTree.close(); }
+
+  f.app.httpServer.listen(0,"127.0.0.1");
+  await once(f.app.httpServer,"listening");
+  const url = "http://127.0.0.1:"+f.app.httpServer.address().port+"/api/winter-bustle";
+  const send = async input => {
+    const res = await fetch(url,{method:"POST",headers:{Cookie:"sferorumiya_session="+f.token,
+      "Content-Type":"application/json"},body:JSON.stringify(input)});
+    return {status:res.status,body:await res.json()};
+  };
+  const upgrade = f.input({action:"upgrade",stage:4,quotedRecipe:JSON.stringify(newCost)});
+  assert.equal((await send(upgrade)).status,409);
+  assert.deepEqual(f.state().toys,oldCost);
+  assert.equal(f.state().stage,3);
+
+  f.configure(f.token,{toys:{...newCost,ball:41,star:2}});
+  const before = structuredClone(f.player());
+  for (const quotedRecipe of [undefined,JSON.stringify(oldCost)]) {
+    const res = await send({...upgrade,quotedRecipe});
+    assert.equal(res.status,409);
+    assert.match(res.body.error,/Обнови страницу/);
+    assert.deepEqual(f.player(),before);
+  }
+  assert.equal((await send(upgrade)).status,200);
+  assert.equal(f.state().stage,4);
+  assert.deepEqual(f.state().toys,{ball:1,snowman:0,gift:0,berry:0,cane:0,snowflake:0,star:2});
+  assert.equal(f.player().winterBustle.chests.length,3);
+  const paid = structuredClone(f.player());
+  assert.equal((await send(upgrade)).status,200);
+  assert.deepEqual(f.player(),paid);
+});
+
 test("selection requires exactly 100 owned toys on the completed tree; currency and scope come from the server", t => {
   const f = fixture(t);
   f.configure(f.token, {stage:4,toys:{ball:250,gift:50}});

@@ -9,7 +9,7 @@ const exchange = require("../../shop/booster-exchange");
 const boostUntil = (p,runId) => p.winterBustle?.runs?.[runId]?.mittenUntil || 0;
 
 function mutate(store,token,input,run,at,batch) {
-  const {action,requestId,runId,toy,stage,selection=[],currency,quotedAmount} = input;
+  const {action,requestId,runId,toy,stage,selection=[],currency,quotedAmount,quotedRecipe} = input;
   if (typeof runId !== "string" || !runId || runId.length > 80)
     throw new BoosterError("Неизвестный запуск зимнего события.");
   if (action === "exchangeToys" || action === "buyWinterChest")
@@ -25,11 +25,14 @@ function mutate(store,token,input,run,at,batch) {
     throw new BoosterError("Выбери доступную валюту для этой игрушки.",400);
   if (quotedAmount !== undefined && (toy !== "gift" || quotedAmount !== recipe.amount))
     throw new BoosterError("Цена изменилась. Обнови мастерскую.",409);
+  if (quotedRecipe !== undefined && (action !== "upgrade" || typeof quotedRecipe !== "string" || quotedRecipe.length > 256))
+    throw new BoosterError("Проверь выбранный набор игрушек.");
   const items = exchange.selection(selection);
   if (action === "openPresent") return treePresents.open(store,token,input,run,at,batch);
   const operation = ["winter-bustle",action,runId,toy,stage,items];
   if (currency !== undefined && currency !== recipe.cost) operation.push(currency);
   if (quotedAmount !== undefined) operation.push(quotedAmount);
+  if (quotedRecipe !== undefined) operation.push(quotedRecipe);
   const identity = JSON.stringify(operation);
   return store.transactProfile(token,requestId,identity,p => {
     if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);
@@ -38,7 +41,12 @@ function mutate(store,token,input,run,at,batch) {
       if (toy === "gift" && quotedAmount === undefined) throw new BoosterError("Цена изменилась. Обнови мастерскую.",409);
       return workshop.craft(p,run,toy,selection,at,currency);
     }
-    if (action === "upgrade") return workshop.upgrade(p,run,stage,at);
+    if (action === "upgrade") {
+      // A receipt still replays after a price change. Only stage 2 kept its original recipe.
+      if ((stage > 2 || quotedRecipe !== undefined) && quotedRecipe !== JSON.stringify(catalog.stages[stage-1].requires))
+        throw new BoosterError("Набор игрушек для улучшения изменился. Обнови страницу и проверь новый набор.",409);
+      return workshop.upgrade(p,run,stage,at);
+    }
     const state = workshop.enter(p,run);
     if (state.mittenUntil>at) throw new BoosterError("Варежка ещё действует.",409);
     if (p.wallet.bucks<catalog.mittenCost) throw new BoosterError("Для варежки нужно 250 Эфира.",409);
