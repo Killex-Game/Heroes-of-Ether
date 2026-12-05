@@ -608,10 +608,29 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         return battle;
       };
     }, hero.id);
-    await frame.locator("#split").evaluate(button => button.click());
+    if (compact) {
+      await page.setViewportSize({width:844,height:390});
+      const stick = await frame.locator("#joystick").boundingBox(), split = await frame.locator("#split").boundingBox();
+      const finger = (id,box) => ({id,x:box.x+box.width/2,y:box.y+box.height/2});
+      const first = finger(1,stick), second = finger(2,split);
+      const touch = await context.newCDPSession(page);
+      for(const [type,touchPoints] of [["touchStart",[first]],["touchStart",[first,second]],["touchEnd",[first]],["touchEnd",[]]])
+        await touch.send("Input.dispatchTouchEvent",{type,touchPoints});
+      await touch.detach();
+    } else await frame.locator("#split").evaluate(button => button.click());
     const cells = await (await arenaFrame.waitForFunction(() => window.decodedSplitIds)).jsonValue();
     assert(cells.every(id => typeof id === "string") && new Set(cells).size === cells.length);
     assert(rosterEdits > 0);
+    if(compact){
+      const gauge = await frame.locator("#power").evaluate(panel => {
+        const {left,right} = panel.getBoundingClientRect();
+        return [...panel.querySelectorAll(".elixir-heading strong,.elixir-scale span:not([hidden]),.elixir-track")].every(node=>{
+          const rect=node.getBoundingClientRect();return rect.left>=left && rect.right<=right+0.5;
+        });
+      });
+      assert(gauge, "All mobile elixir labels fit inside the meter");
+      await page.setViewportSize({width,height});
+    }
     advanceClock(60000);
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
     await frame.locator("#arena canvas").first().press("w");
@@ -699,6 +718,18 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     });
     assert(snowball.slot.includes("20261203-rims") && snowball.rendered && snowball.center > 200);
     assert.deepEqual(snowball.corners, [0,0,0,0]);
+    await frame.getByRole("button", { name: "← В лобби" }).click();
+    assert.match(await frame.locator("#notice").evaluate(el=>getComputedStyle(el).backgroundImage), /255, 248, 235/);
+    const artworkURLs = await referenceClose.evaluate(artwork);
+    for(const [i,name] of ["button_round_default","icon_close"].entries()){
+      assert(artworkURLs[i].includes(name), artworkURLs[i]);
+      assert(await referenceClose.evaluate(async(el,url)=>{
+        const image=new Image();image.src=url.match(/url\(["']?([^"')]+)/)[1];
+        await image.decode();return image.naturalWidth>0;
+      },artworkURLs[i]));
+    }
+    await referenceClose.click();
+    assert.equal(await frame.locator("#notice").isVisible(),false);
     await frame.getByRole("button", { name: "← В лобби" }).click();
     await frame.locator("#actions").getByRole("button", { name: "Выйти" }).click();
     await frame.locator("#lobby:not([hidden])").waitFor();

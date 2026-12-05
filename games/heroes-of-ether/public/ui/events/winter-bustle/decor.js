@@ -81,7 +81,8 @@
   const lightsOnlyWindows = "#eventsDialog, #petsDialog, .pet-confirm, #hallOfFameDialog, .hall-detail-dialog, .winter-lobby-tops";
   function* frameHosts() {
     const treeLobby = document.body.dataset.winter === "true" && !document.getElementById("lobby")?.hidden;
-    for (const frame of decorations) {
+    const arena = document.body.dataset.screen === "arena";
+    for (const frame of arena ? [] : decorations) {
       const host = document.querySelector(frame.selector);
       if (host) yield [host, treeLobby ? lightsOnly : frame];
     }
@@ -243,6 +244,9 @@
   const observer = new MutationObserver((changes) => {
     if (scheduled) return;
     for (const change of changes) {
+      if (document.body.dataset.screen === "arena" && change.target.closest?.("#arena") &&
+          change.type === "attributes" && !change.target.matches("dialog,[role=dialog],[role=alertdialog]") &&
+          !canvases.has(change.target) && !change.target.querySelector(windowSelector)) continue;
       if (change.type === "attributes" || Array.from(change.addedNodes).some(containsFrame) ||
           Array.from(change.removedNodes).some(containsFrame) ||
           (canvases.has(change.target) && !canvases.get(change.target).canvas.isConnected)) {

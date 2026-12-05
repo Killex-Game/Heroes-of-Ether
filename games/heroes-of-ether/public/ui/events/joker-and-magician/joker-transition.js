@@ -26,8 +26,8 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-reward-summaries"),
-      load("script","ui/events/winter-bustle/decor.js?v=20261205-reward-line")];
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-boss-controls"),
+      load("script","ui/events/winter-bustle/decor.js?v=20261205-boss-controls")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-snow-token"),
       load("script","ui/events/winter-bustle/workshop.js?v=20261205-reward-summaries"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261202-exchange-hints").catch(()=>{});

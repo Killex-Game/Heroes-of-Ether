@@ -61,7 +61,9 @@ function packEtherMap(food) {
   return JSON.stringify({etherLayout: {styles, points: points.toString("base64")}});
 }
 class JokerBattle {
-  constructor(people,start,rng=Math.random,mechanics=defaults) {
+  constructor(people,start,rng=Math.random,mechanics=defaults,eventKey="joker") {
+    this.eventKey=eventKey;
+    this.shieldHits=new Map();
     this.startMass=mechanics.jokerStartMass;
     this.weapons=battleWeapons(mechanics);
     this.fightMs=mechanics.jokerFightSeconds*1000;
@@ -212,7 +214,28 @@ class JokerBattle {
     }
     for(const p of this.players)p.guardUntil=now+4500;
   }
+  nextSnowToken(previous) {
+    const minDistanceSq=(WIDTH*WIDTH+HEIGHT*HEIGHT)*0.4**2;
+    let best, bestClearance=-Infinity;
+    for(const east of [false,true])for(const south of [false,true]){
+      const insetX=.045+.045*this.rng(), insetY=.045+.045*this.rng();
+      const x=WIDTH*(east?1-insetX:insetX), y=HEIGHT*(south?1-insetY:insetY);
+      if((x-previous.x)**2+(y-previous.y)**2 < minDistanceSq)continue;
+      let clearance=Infinity;
+      for(const player of this.players){
+        if(player.dead || player.abandoned)continue;
+        for(const cell of this.bodies(player)){
+          clearance=Math.min(clearance,Math.hypot(cell.x-x,cell.y-y)-radius(cell.mass));
+        }
+      }
+      // Once clear of nearby players, vary the destination across eligible corners.
+      const score=Math.min(clearance,Math.min(WIDTH,HEIGHT)*.22)+this.rng();
+      if(score>bestClearance){bestClearance=score;best={x,y};}
+    }
+    return best;
+  }
   spawnRuby(previous) {
+    if(previous && this.eventKey==="winter")return this.nextSnowToken(previous);
     const coordinate=(size,last)=>{
       if(last==null)return size*(.1+.8*this.rng());
       return size*((last<size/2?.74:.08)+.18*this.rng());

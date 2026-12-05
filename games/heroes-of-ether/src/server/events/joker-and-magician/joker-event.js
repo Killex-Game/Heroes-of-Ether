@@ -106,7 +106,7 @@ class BossEvent {
     let room=this.nextRoom(run.id,at);
     if(!room){
       const settings=mechanics.values(this.store.data);
-      room=new JokerBattle([],at,Math.random,settings);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+settings.jokerWaitSeconds*1000;
+      room=new JokerBattle([],at,Math.random,settings,this.rules.key);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+settings.jokerWaitSeconds*1000;
       room.queueNatural = (actor,amount,complete) => {
         const token = room.tokens.get(actor.id);
         const operation = this.rules.key+"-ether";
@@ -378,6 +378,8 @@ class BossEvent {
       const ws=this.peers.get(id);
       if(ws?.readyState!==WebSocket.OPEN || ws.bufferedAmount>=65536)continue;
       if(snapshot){
+        const life=room.shieldHits?.get(id);
+        if(life!=null && this.positions.get(id)===room) ws.send(JSON.stringify({type:"shieldHit",room:room.id,life}));
         view ||= room.view(payload.now);
         if (ws.etherRoom !== room.id) {
           ws.send((ws.packedEtherMap && room.packedEtherMap) || room.etherMap);
@@ -443,6 +445,7 @@ class BossEvent {
       out ||= JSON.stringify(snapshot?{battle:view,now:payload.now}:payload);
       ws.send(out);
     }
+    if(snapshot)room.shieldHits?.clear();
     if(next)room.lastWireFrame=next;
   }
   replyAfterFinish(ws, msg) {

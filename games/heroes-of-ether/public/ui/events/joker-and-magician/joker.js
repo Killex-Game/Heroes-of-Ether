@@ -377,6 +377,11 @@
         return;
       }
       const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}
+      if(m.type==="shieldHit"){
+        if(battle?.id===connectedRoom && m.room===connectedRoom &&
+           battle.players.some(p=>p.id===connectedProfile && p.life===m.life)) effectsAudio.play("shield");
+        return;
+      }
       if(m.finished){
         finished=true;
         if(typeof m.confirmRoom==="string" && m.confirmRoom===connectedRoom && socket.readyState===WebSocket.OPEN)
@@ -412,7 +417,6 @@
         if(prior&&mine){
           if(prior.life!==mine.life)effectsAudio.play("defeat");
           else if(mine.parts.length<prior.parts.length&&mine.mass>=prior.mass-1)effectsAudio.play("merge");
-          if(mine.shield&&!prior.shield)effectsAudio.play("shield");
         }
         battle=m.battle;
         for(const player of battle.players)for(const cell of player.parts)cell.radius??=16+2.5*Math.sqrt(cell.mass);
@@ -457,6 +461,9 @@
     const size = Math.max(image.naturalWidth, image.naturalHeight);
     tile.width = tile.height = size;
     const paint = tile.getContext("2d");
+    paint.beginPath();
+    paint.arc(size/2,size/2,size/2,0,Math.PI*2);
+    paint.clip();
     const light = paint.createRadialGradient(size*.42, size*.33, 0, size*.5, size*.52, size*.60);
     light.addColorStop(0, "#e3eef1");
     light.addColorStop(.67, "#a5b8c6");
@@ -484,7 +491,9 @@
     }
   }
   const stamp=(id,x,y,r)=>{const a=art[id];if(a?.complete&&a.naturalWidth)ctx.drawImage(a,x-r,y-r,2*r,2*r);};
-  function drawPickup(point,icon){
+  function drawPickup(point,icon,visible){
+    if(point.x+30<visible.left || point.x-30>visible.right ||
+       point.y+30<visible.top || point.y-30>visible.bottom)return;
     orb(point.x,point.y,29,"#86536d66");stamp(icon,point.x,point.y,22);stamp("shell",point.x,point.y,30);
   }
   const gauge = $("power"), marks = [...gauge.querySelectorAll(".elixir-scale > span")];
@@ -584,8 +593,8 @@
       if(!foodRenderer.draw(ctx,f,scale*dpr))orb(f.x,f.y,f.radius||6,"#f2bf54");
     }
     foodRenderer.drawVisible(ctx,visible);
-    for(const e of b.elixirs)drawPickup(e,"elixir");
-    if(b.ruby)drawPickup(b.ruby,"ruby");
+    for(const e of b.elixirs)drawPickup(e,"elixir",visible);
+    if(b.ruby)drawPickup(b.ruby,"ruby",visible);
     const portrait=b.hp<50000&&art.wounded.naturalWidth?"wounded":"joker";
     if(emotes.active.size)emotes.prune(frameTime);
     const layers=actors.drawLayers ||= actors.players.filter(p=>!(p.respawnAt>now)).flatMap(player=>player.parts.map(cell=>({player,cell,r:cell.radius})));
@@ -599,12 +608,14 @@
           body.y+margin < -y/scale || body.y-margin > (h-y)/scale) continue;
       if(layer.boss){
         const part=layer.boss;
-        orb(part.x,part.y,part.r,winter ? "#9caebb" : "#6a293b");
-        ctx.save();ctx.clip();ctx.imageSmoothingQuality="high";
         const fitted = winterPortraits[portrait];
-        if (fitted) ctx.drawImage(fitted,part.x-part.r,part.y-part.r,2*part.r,2*part.r);
-        else stamp(portrait,part.x,part.y,part.r);
-        ctx.restore();
+        if(fitted)ctx.drawImage(fitted,part.x-part.r,part.y-part.r,2*part.r,2*part.r);
+        else {
+          orb(part.x,part.y,part.r,winter ? "#9caebb" : "#6a293b");
+          ctx.save();ctx.clip();ctx.imageSmoothingQuality="high";
+          stamp(portrait,part.x,part.y,part.r);
+          ctx.restore();
+        }
         if(b.bossShield)shields.draw(ctx,{effects:[{id:b.bossShield,remainingMs:1}]},{x:part.x,y:part.y,radius:part.r});
         if(b.bossControls?.length){
           ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -696,10 +707,17 @@
   function split(){
     if(!battle || !ws || ws.readyState!==1 || $("split").disabled || $("notice").open)return;
     const me=battle.players.find(p=>p.id===state.id);if(!me)return;
-    const point=target||battle.boss;splitSeq=Math.max(splitSeq,me.splitSequence)+1;
+    const point=target||battle.boss;splitSeq=Math.max(splitSeq,me.splitSequence ?? 0)+1;
     ws.send(JSON.stringify({key:"Space",x:point.x,y:point.y,life:me.life,sequence:splitSeq,room:battle.id}));
   }
-  $("split").onclick=split;
+  const splitButton=$("split");
+  splitButton.onpointerdown=e=>{
+    if(e.button!==0)return;
+    e.preventDefault();
+    split();
+  };
+  splitButton.onclick=e=>{if(e.detail===0)split();};
+  splitButton.onkeydown=e=>{if(e.code==="Space" || e.key==="Enter")e.stopPropagation();};
   let lastFeed=-Infinity;
   function feed(){
     if(!battle || ws?.readyState!==1 || modalOpen())return;

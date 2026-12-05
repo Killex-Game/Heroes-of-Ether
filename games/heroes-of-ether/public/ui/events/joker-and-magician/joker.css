@@ -447,3 +447,31 @@ dialog{color:var(--paper);background:#322236;border:1px solid #b69375;border-rad
     pointer-events: auto;
   }
 }
+
+#arena { font-family: var(--game-font,Inter,Arial,sans-serif); }
+#arena :is(#split,#feed) {
+  font-family: inherit;
+  font-weight: 700;
+  color: #fff4dc;
+  touch-action: none;
+  z-index: 4;
+}
+#arena #split:disabled { color: #eadbce; }
+#arena #omen b {
+  display: inline-block;
+  max-width: 90vw;
+  color: #fff6db;
+  background: #292330;
+  line-height: 1.35;
+}
+#arena #bossBar { box-sizing: border-box; max-width: 100%; }
+#arena .elixir-heading { white-space: nowrap; line-height: 1.2; }
+#arena .elixir-gauge { font-family: inherit; }
+@media (pointer:coarse) and (orientation: landscape) {
+  #arena .combat-tray { grid-template-columns: clamp(94px, 16vw, 150px) minmax(0,max-content); }
+  #arena .elixir-heading > span { font-size: 0; }
+  #arena .elixir-heading img { width: 16px; height: 18px; }
+  #arena .elixir-heading strong { font-size: 12px; }
+  #arena .elixir-scale { margin-inline-end: 8px; }
+  #arena .elixir-scale > span { font-size: 10px; }
+}

@@ -51,7 +51,7 @@
       this.deadline = el("time", "manya-deadline");
       heading.append(title, this.deadline);
       this.balance = el("strong", "manya-balance");
-      const close = button("×", () => this.dialog.close(), "manya-close");
+      const close = button("×", () => this.dialog.close(), "manya-close chest-modal-close");
       close.setAttribute("aria-label", "Закрыть лавку");
       const controls = el("div", "manya-header-controls");
       controls.append(this.balance);

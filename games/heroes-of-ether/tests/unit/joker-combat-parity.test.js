@@ -108,3 +108,25 @@ test("event equipment mirrors usable ordinary boosters except potions, and the f
   assert.equal(battle.physics.hazards?.items.length || 0,0);
   assert(battle.elixirs.length>0);
 });
+
+test("winter pickup relocates away from the previous token, including when a player stands at the centre",()=>{
+  for(const sample of [0,.5,.999999]){
+    const battle=new JokerBattle([],1000,()=>sample,undefined,"winter");
+    let last={x:battle.width/2,y:battle.height/2};
+    for(let i=0;i<20;i++){
+      const next=battle.spawnRuby(last);
+      assert(Math.hypot(next.x-last.x,next.y-last.y)>=.4*Math.hypot(battle.width,battle.height));
+      assert(next.x>0 && next.x<battle.width && next.y>0 && next.y<battle.height);
+      last=next;
+    }
+  }
+});
+test("boss shield feedback records the player whose shield actually blocked a projectile",()=>{
+  const {battle}=pair(),[shooter,target]=battle.players;
+  battle.forming=true;
+  battle.prepareUse(target,"golden_shield",1100,target.x,target.y)();
+  assert.equal(battle.shieldHits.size,0);
+  battle.prepareUse(shooter,"rocket",1150,target.x,target.y)();
+  for(let t=1150;t<=3600;t+=50)battle.physics.combat.update(t);
+  assert.deepEqual([...battle.shieldHits],[[target.id,target.life]]);
+});

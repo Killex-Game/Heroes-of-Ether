@@ -188,7 +188,7 @@ body #lobby #playButton.connection-pending {
   }
 }
 
-/* One theme-aware close control, shared with the mini-profile. */
+/* Shared gold close control, including event pages loaded in their own frame. */
 body
   :is(
     .booster-close,
@@ -212,10 +212,7 @@ body
   border-image: none !important;
   border-radius: 50% !important;
   background: transparent
-    var(
-      --ui-art-controls-button_round_default-svg,
-      url("../../assets/ui/svg/controls/button_round_default.svg?art=20261123-interface-art")
-    )
+    url("../../assets/ui/svg/controls/button_round_default.svg?art=20261123-interface-art")
     center/100% 100% no-repeat !important;
   box-shadow: none !important;
   color: transparent !important;
@@ -233,10 +230,7 @@ body
     .notification-close,
     #closeSettings
   ):hover {
-  background-image: var(
-    --ui-art-controls-button_round_hover-svg,
-    url("../../assets/ui/svg/controls/button_round_hover.svg?art=20261123-interface-art")
-  ) !important;
+  background-image: url("../../assets/ui/svg/controls/button_round_hover.svg?art=20261123-interface-art") !important;
 }
 body
   :is(

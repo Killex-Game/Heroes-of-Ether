@@ -937,3 +937,22 @@ dialog.winter-unwrapping[open] {
   background:linear-gradient(#ffe49c,#e3ae4c); color:#422e1e; font-weight:750;
 }
 .winter-collect:disabled {visibility:hidden}
+
+/* Boss results, warnings and equipment share the event's workshop palette. */
+body[data-winter="true"] :is(#notice, #bag) {
+  color-scheme: light;
+  color: #29483c;
+  background: linear-gradient(145deg, #fff8eb, #f3e5cd);
+  border: 2px solid #b99b67;
+}
+body[data-winter="true"] :is(#notice, #bag)::backdrop { background: #122a2790; }
+body[data-winter="true"] :is(#noticeTitle, #bagTitle) { color: #29483c; }
+body[data-winter="true"] :is(#actions button, #unequip) {
+  background: linear-gradient(#355b49, #284b3b);
+  border: 1px solid #aa915a;
+  color: #fff2d4;
+}
+body[data-winter="true"] #bagItems button {
+  background: #fff8e9; color: #29483c; border-color: #b99b67;
+}
+body[data-winter="true"] #bagItems .item-stock { color: #615337; }

@@ -10,6 +10,11 @@ class JokerCombat extends Combat {
     this.battle=battle;
     this.bossTarget={id:"joker-boss",lifeId:"joker-boss",effects:{}};
   }
+  shieldSound(shot,target,part){
+    super.shieldSound(shot,target,part);
+    if(target===this.bossTarget || target.bot)return;
+    this.battle.shieldHits.set(target.id,target.life);
+  }
   updateProjectiles(now){
     const previous=this.shots;
     super.updateProjectiles(now);

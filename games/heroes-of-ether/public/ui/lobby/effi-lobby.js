@@ -22,7 +22,7 @@
         </g>
       </svg>
     </div>
-    <div class="effi-lobby-bubble"><strong>Эффи</strong><p></p><button class="effi-lobby-dismiss" type="button" aria-label="Скрыть Эффи" title="Скрыть Эффи">×</button></div>`;
+    <div class="effi-lobby-bubble"><strong>Эффи</strong><p></p><button class="effi-lobby-dismiss chest-modal-close" type="button" aria-label="Скрыть Эффи" title="Скрыть Эффи">×</button></div>`;
   document.body.append(root);
   const copy = root.querySelector("p"), words = greeting.split(" ");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");

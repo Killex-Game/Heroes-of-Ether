@@ -48,7 +48,7 @@
       art = el("img", "effi-character"); art.src = "assets/characters/effi/guide.webp?art=20261123-interface-art";
       art.width = 213; art.height = 320; art.alt = "Эффи"; art.draggable = false;
       bubble = el("div", "effi-bubble");
-      const close = el("button", "effi-close", "×"); close.type = "button";
+      const close = el("button", "effi-close chest-modal-close", "×"); close.type = "button";
       close.setAttribute("aria-label", "Скрыть подсказку Эффи"); close.onclick = () => hide();
       copy = el("p", "effi-copy"); copy.setAttribute("aria-hidden", "true");
       accessible = el("p", "effi-accessible"); accessible.setAttribute("role", "status");
