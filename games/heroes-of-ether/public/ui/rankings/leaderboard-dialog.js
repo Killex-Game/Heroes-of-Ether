@@ -482,12 +482,11 @@
         month: "2-digit",
         hour: "2-digit",
         minute: "2-digit",
-        ...(winter ? { timeZone: "Europe/Moscow" } : {}),
       });
       panel.append(
         window.KillexResourceText.render(
           el("p", "event-ranking-intro"),
-          winter ? `${winter.rule} Итоги ${deadline} МСК.${board.settled ? " Призы начислены." : ""}` : board.settled
+          winter ? `${winter.rule} Итоги ${deadline}.${board.settled ? " Призы начислены." : ""}` : board.settled
             ? `Итоги ${deadline}. Призы начислены.`
             : joker ? `Драгоценные камни за победы над Джокером и за место по урону. Итоги ${deadline}.`
             : alchemy ? `Итоги ${deadline}. Считаются зелья, сваренные за день.`

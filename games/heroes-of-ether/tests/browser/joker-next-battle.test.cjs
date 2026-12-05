@@ -10,6 +10,7 @@ const { chromium } = require("playwright");
 const { WebSocketServer } = require("ws");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { JokerEvent } = require("../../src/server/events/joker-and-magician/joker-event");
+const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 
 const publicDir = path.resolve(__dirname, "../../public");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
@@ -17,6 +18,45 @@ const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/cs
 const fixture = winter => '<!doctype html><style>iframe{width:1100px;height:700px}</style>' +
   '<script>window.JokerTransition={view:"test-window",ownsFrame:()=>true,leave(){}}</script>' +
   '<iframe src="/joker.html' + (winter ? '?event=winter' : '') + '"></iframe>';
+
+async function checkBossBadges(frame,page,ws,battle,winter) {
+  const ids = ["golden_shield","hook","laser","mega_poison","poison","stone","freeze"];
+  if (winter) {
+    await page.setViewportSize({width:844,height:390});
+    await page.locator("iframe").evaluate(el=>{el.style.width="820px";el.style.height="370px";});
+  }
+  await frame.evaluate(() => {
+    const tiles = new WeakMap(), paint = CanvasRenderingContext2D.prototype;
+    const renderer = KillexEffects.Renderer.prototype, badge = renderer.badge;
+    const clear = paint.clearRect, draw = paint.drawImage;
+    const sample = window.bossBadges = {frames:0,visible:[]};
+    renderer.badge = function(id,...args) {
+      const tile = badge.call(this,id,...args);
+      if (this.images.get(this.icons.get(id)?.url) instanceof HTMLCanvasElement) tiles.set(tile,id);
+      return tile;
+    };
+    paint.clearRect = function(...args) {
+      if(this.canvas.id==="field"){ sample.frames++; sample.visible=[]; }
+      return clear.apply(this,args);
+    };
+    paint.drawImage = function(image,...args) {
+      const id=tiles.get(image);
+      if(id && this.canvas.id==="field") {
+        const [x,y,w,h]=args;
+        if(x>=0 && y>=0 && x+w<=this.canvas.clientWidth && y+h<=this.canvas.clientHeight) sample.visible.push(id);
+      }
+      return draw.call(this,image,...args);
+    };
+  });
+  ws.send(JSON.stringify({effectIcons:ids.map(id=>{const {name,icon}=BOOSTERS.get(id);return {id,name,icon};})}));
+  const me=battle.players[0], boss={id:0,x:me.x+15,y:me.y-20,r:55,mass:300};
+  const snapshot={...battle,forming:false,boss,bossParts:[boss],bossShield:"golden_shield",bossControls:ids};
+  ws.send(JSON.stringify({battle:snapshot,now:Date.now()}));
+  await frame.waitForFunction(ids=>ids.every(id=>window.bossBadges.visible.includes(id)),ids);
+  const before=await frame.evaluate(()=>window.bossBadges.frames);
+  ws.send(JSON.stringify({battle:{...snapshot,bossShield:null,bossControls:[]},now:Date.now()}));
+  await frame.waitForFunction(before=>window.bossBadges.frames>=before+3 && !window.bossBadges.visible.length,before);
+}
 
 async function checkInterruptedChat(browser, url, sockets, session, battle, winter) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 850 } });
@@ -35,9 +75,51 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
     const frame = page.frames().find(frame => frame.url().includes("/joker.html"));
     const showBattle = ws => ws.send(JSON.stringify({ battle, now: Date.now() }));
     showBattle(first);
+    await frame.locator("#arena").waitFor({state:"visible"});
+    const splits = [];
+    first.on("message", raw => {const packet = JSON.parse(raw); if (packet.key === "Space") splits.push(packet);});
+    await require("../helpers/game-space")(page, frame);
+    assert.equal(splits.length, 0, "A boss arena behind a dialog cannot receive Space");
+    // A non-modal parent menu need not move keyboard focus out of the arena iframe.
+    await frame.locator("#leave").focus();
+    await page.evaluate(() => {
+      const menu = document.createElement("div");
+      menu.id = "parent-menu";
+      menu.popover = "manual";
+      menu.append(document.createElement("button"));
+      document.body.append(menu);
+      menu.showPopover();
+    });
+    assert(await page.evaluate(() => document.activeElement.tagName === "IFRAME"));
+    await page.keyboard.press("Space");
+    await page.locator("#parent-menu").evaluate(menu => menu.remove());
+    const emote = frame.locator(".arena-emote-key").first();
+    await emote.evaluate(button => button.addEventListener("click", () => {button.dataset.testClicks = String(Number(button.dataset.testClicks || 0) + 1);},true));
+    await emote.click();
+    // The emote normally blurs after a mouse click. Exercise the focused HUD case too.
+    await emote.focus();
+    assert(await emote.evaluate(button => button === document.activeElement));
+    const splitPacket = (async () => {
+      for await (const [raw] of on(first, "message", { signal: AbortSignal.timeout(5000) })) {
+        if (JSON.parse(raw).key === "Space") return true;
+      }
+    })();
+    await page.keyboard.down("Space");
+    await page.keyboard.down("Space");
+    await page.keyboard.up("Space");
+    assert(await splitPacket);
+    assert.equal(splits.length,1,"Holding Space after focusing a HUD button sends one split");
+    assert.equal(await emote.getAttribute("data-test-clicks"),"1","Space cannot replay the emote");
+    assert(await frame.locator("#notice").isHidden());
     await frame.locator(".arena-chat-toggle").click();
     const text = "  Атакуем вместе!  ";
-    await frame.locator(".chat-input").fill(text);
+    const chatInput = frame.locator(".chat-input");
+    await chatInput.fill("  Атакуем");
+    await chatInput.press("End");
+    await chatInput.press("Space");
+    await chatInput.pressSequentially("вместе!  ");
+    assert.equal(await chatInput.inputValue(), text);
+    assert.equal(splits.length,1,"Typing a space in chat cannot split the player");
     const incoming = (async () => {
       for await (const [raw] of on(first, "message", { signal: AbortSignal.timeout(5000) })) {
         const packet = JSON.parse(raw);
@@ -71,6 +153,7 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
     await frame.locator(".arena-chat-toggle").click();
     assert.equal(await frame.locator(".arena-chat-label").textContent(), "Чат арены");
     assert.equal(sent.length, 0);
+    await checkBossBadges(frame,page,second,battle,winter);
   } finally {
     sockets.off("connection", track);
     await page.close();
@@ -198,6 +281,42 @@ async function checkLobbyPollBackoff(browser, url, session, winter) {
   } finally { await page.close(); }
 }
 
+async function checkResultRewards(browser, url, session, winter) {
+  const page = await browser.newPage();
+  session.room = null;
+  session.conditional = false;
+  session.result = {id:"finished",rank:1,damage:100,gems:10,tokens:10,nuts:10,snowballs:10,presents:1};
+  try {
+    await page.goto(url + (winter ? "/?event=winter" : "/"));
+    const frame = page.frameLocator("iframe");
+    const notice = frame.locator("#notice[open]");
+    await notice.waitFor();
+    const icons = notice.locator("#noticeText img");
+    assert.equal(await icons.count(), winter ? 4 : 2);
+    for (const icon of await icons.all()) {
+      await icon.hover();
+      assert(await frame.locator("#boosterTooltip").isHidden(), "Reward hovered with the pointer must stay unobstructed");
+      assert(await icon.evaluate(img => {
+        const bounds = img.getBoundingClientRect();
+        return img.alt && !img.closest("[title],[data-booster-hint]") &&
+          document.elementFromPoint(bounds.x + bounds.width/2, bounds.y + bounds.height/2) === img;
+      }));
+      const buttons = notice.locator("#actions button");
+      assert(await buttons.evaluateAll(items => items.every(button => {
+        const b = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(b.x + b.width/2, b.y + b.height/2));
+      })), "Reward controls must be reachable beneath the pointer");
+    }
+    if (winter) {
+      await notice.getByRole("button",{name:"Хорошо"}).click();
+      await frame.locator('[data-toy="berry"]').hover();
+      const tip = frame.getByRole("tooltip");
+      await tip.locator('img[data-resource="natural"]').waitFor();
+      assert.equal((await tip.locator("p").innerText()).trim(), "100");
+    }
+  } finally { delete session.result; await page.close(); }
+}
+
 async function main() {
   const store = new ProfileStore({ persist: false });
   const owner = store.open();
@@ -234,7 +353,7 @@ async function main() {
           }
         }
         const selected = pathname === "/api/winter-bustle" ? winterState : state;
-        res.end(JSON.stringify({ ...selected, room: session.room, queued: false, now: Date.now() }));
+        res.end(JSON.stringify({ ...selected, lastResult: session.result, room: session.room, queued: false, now: Date.now() }));
       } else if (pathname.startsWith("/api/")) {
         res.setHeader("Content-Type", "application/json");
         res.end("{}");
@@ -256,6 +375,10 @@ async function main() {
   try {
     browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
     const url = "http://127.0.0.1:" + server.address().port;
+    for (const winter of [true, false]) {
+      await checkResultRewards(browser, url, session, winter);
+      console.log("Passed reward hover for", winter ? "squirrel" : "joker");
+    }
     for (const scenario of ["already-closed", "late-close", "lost-connection"]) {
       await runScenario(browser, url, sockets, session, scenario);
       console.log("Passed", scenario);

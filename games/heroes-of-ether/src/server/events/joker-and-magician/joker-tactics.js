@@ -165,11 +165,19 @@ class JokerTactics {
     this.projectiles(now);
   }
   view(now){
+    const combat=this.game.physics.combat, target=combat.bossTarget;
+    const active=Object.keys(target.effects).filter(id=>target.effects[id]>now);
+    for (const tick of this.game.burns) {
+      if (!tick.owner.abandoned && tick.remaining>0 && !active.includes(tick.boosterId)) active.push(tick.boosterId);
+    }
+    const pull=combat.pulls.get(target.id);
+    if(pull?.kind==="hook" && pull.startedAt+pull.duration>now) active.push("hook");
+    if(combat.laserSlowed.has(target)) active.push("laser");
     const l=this.lasers,rope=this.escapeRope;
     const ropes=rope && now<this.escapeUntil && this.parts.includes(rope.part) &&
       (rope.part.x!==rope.x || rope.part.y!==rope.y)
       ? [{x:rope.x,y:rope.y,tx:rope.part.x,ty:rope.part.y,until:this.escapeUntil}] : [];
-    return {bossShield:this.shield(now)||null,bossControls:["web","stone","freeze"].filter(id=>this.game.physics.combat.bossTarget.effects[id]>now),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
+    return {bossShield:this.shield(now)||null,bossControls:active.sort(),bossParts:this.parts.map(p=>({id:p.id,x:p.x,y:p.y,r:this.radius(p),mass:Math.min(20000,Math.max(0,this.game.hp)/3)*p.share})),
       rays:l?{x:l.part.x,y:l.part.y,r:this.radius(l.part),angle:l.angle,count:RADIAL_LASER_COUNT,armed:now>=l.fire,reach:this.game.physics.boosters.get("laser").reach}:null,ropes,
       splits:this.splitCount,escapes:this.escapes};
   }

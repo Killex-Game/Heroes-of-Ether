@@ -977,7 +977,7 @@ function createGameServer({
           const token = sessionToken(req), profile = requireLobby(token, { allowBoss:event });
           eventViews.check(profile.id,eventView);
           if (eventView && !eventViews.current(profile.id)) throw Object.assign(new BoosterError("Открой событие снова.",409),{code:"EVENT_VIEW_EXPIRED"});
-          let chestReceipt, presentPrize;
+          let chestReceipt, presentPrize, presentPrizes;
           if (req.method === "POST") {
             const input = await playableBody(req);
             eventViews.check(profile.id,eventView);
@@ -995,6 +995,7 @@ function createGameServer({
               const result = await durableLobbyAction(token, batch => winterRules.mutate(profiles,token,input,event.run(),wallNow(),batch),
                 {check:()=>eventViews.check(profile.id,eventView)});
               presentPrize = result.presentPrize;
+              presentPrizes = result.presentPrizes;
             }
             else {
               if (joker.positions.has(profile.id)) throw new BoosterError("Действие доступно после боя.",409);
@@ -1013,6 +1014,7 @@ function createGameServer({
           }
           const view = event.state(current);
           if (presentPrize) view.presentPrize = presentPrize;
+          if (presentPrizes) view.presentPrizes = presentPrizes;
           if (event === joker) view.lastChest = chestReceipt || current.joker?.lastChest || null;
           const knownState = req.headers["x-killex-event-state"];
           if (req.method === "GET" && knownState) {

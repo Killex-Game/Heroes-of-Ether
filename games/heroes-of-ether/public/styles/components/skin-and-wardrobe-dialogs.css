@@ -196,7 +196,7 @@
 }
 .cosmetics-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
   border-top: 1px solid #c9ad7e;

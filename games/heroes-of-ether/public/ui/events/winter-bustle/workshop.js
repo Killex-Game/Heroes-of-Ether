@@ -29,7 +29,6 @@
     greatness: "величия",
   };
   const sources = {
-    natural: "Природный эфир берётся из генератора.",
     boosters: "1 бустер - 1 очко. 1 зелье - 10 очков.",
     coins: "Можно найти на обычной арене или получить при открытии сундука.",
     snowTokens: "Снежные жетоны можно получить в бою со Злой белкой.",
@@ -111,6 +110,7 @@
       tile.append(image(icon));
       if (amount) tile.append(amount);
       grid.append(tile);
+      return tile;
     }
     add(rules.asset("winter-chest"),"Зимний сундук","За улучшение ёлки ты получаешь три зимних сундука.",node("small","","×3"));
     add(stage.albumImage,"Картина для Альбома","Картина с этой стадией ёлки добавится в твой Альбом.");
@@ -123,8 +123,8 @@
         const abilities = catalog.abilityList(item);
         const details = [item.bonusLabel,item.editorDescription ?? item.description];
         if (abilities.length) details.push("За вход на арену по клавише E: " +
-          abilities.map(a => a.name + " ×" + a.count).join(", ") + ".");
-        add(item.icon,item.name,["Навсегда в гардероб.",...details.filter(Boolean)].join(" "));
+          abilities.map(a => "×" + a.count + "\u00a0" + a.name).join(", "));
+        add(item.icon,item.name,["Навсегда в гардероб.",...details.filter(Boolean)].join(" ")).dataset.accessorySlot = item.slot;
       }
       add(gift.icon,gift.name,"После улучшения ёлки можно дарить «" + gift.name +
         "». Каждая отправка стоит " + gift.price + " кристаллов.",standings.value(gift.currency,gift.price));
@@ -150,7 +150,7 @@
     const aside = node("aside", "winter-rankings event-standings");
     aside.setAttribute("aria-label", "Суточные топы события");
     scene.append(aside);
-    const time = new Intl.DateTimeFormat("ru-RU", {timeZone:"Europe/Moscow", hour:"2-digit", minute:"2-digit"});
+    const time = new Intl.DateTimeFormat("ru-RU", {hour:"2-digit", minute:"2-digit"});
     const summary = node("div","event-rank-summary");
     const prizeRows = node("div","event-ranking-prizes"), prizeTitle = node("h2","","Награды за места");
     summary.append(prizeTitle,prizeRows); aside.append(summary);
@@ -202,7 +202,7 @@
           if (signal.aborted) return;
           const signature = JSON.stringify(board);
           if (last !== signature) {
-            setText(date, "Итоги в " + time.format(board.endsAt) + " МСК");
+            setText(date, "Итоги в " + time.format(board.endsAt));
             list.replaceChildren(...board.rows.map(row => window.KillexEventStandings.playerRow(row,{
               mine:profile?.id, avatar:parent.KillexPlayerProfile?.avatar, tag:"li",
             })));
@@ -261,7 +261,7 @@
     header.querySelector("a").after(heading);
     const scene = node("div", "winter-room");
     scene.innerHTML =
-      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance"><span class="winter-natural-label"></span><strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
+      '<section class="winter-craft winter-card" aria-labelledby="winterShopTitle"><h2 id="winterShopTitle">Мастерская</h2><div class="winter-card-body"><p class="winter-balance"><strong id="winterNatural"></strong></p><h3>Ёлочные игрушки</h3><div class="winter-recipes" role="group" aria-label="Выбор игрушки"></div><p id="winterCost"></p><p id="winterHint"></p><button id="winterCraft" class="winter-primary" type="button"></button></div></section><section class="winter-tree" aria-labelledby="winterTreeTitle"><div class="winter-tree-picture"><img id="winterFir" alt=""><div class="winter-lights" aria-hidden="true"></div></div><h2 id="winterTreeTitle">Новогодняя ёлка</h2><span id="winterPhase"></span><button id="winterUpgrade" class="winter-primary" type="button">Улучшить ёлку</button></section><section class="winter-boss winter-card" aria-labelledby="winterBossTitle"><h2 id="winterBossTitle">Злая белка</h2><div class="winter-card-body"><img id="winterBossArt" alt=""><div class="winter-kit"></div><button type="button" id="winterMitten"><img alt=""><span></span></button></div></section>';
     lobby.append(scene);
     const left = node("div", "winter-left");
     scene.prepend(left);
@@ -293,7 +293,7 @@
     present.setAttribute("aria-haspopup","dialog");
     present.append(image(rules.asset("tree-present")),node("span"));
     const actions = node("div","winter-tree-actions");
-    const exchangeToys = button("", () => showTrade(true), "winter-exchange-button");
+    const exchangeToys = button("", () => showTrade(), "winter-exchange-button");
     exchangeToys.id = "winterExchangeToys";
     exchangeToys.hidden = true;
     exchangeToys.append(image("assets/currencies/ether/icon-128.webp"), "Обмен игрушек");
@@ -302,7 +302,7 @@
     scene.querySelector(".winter-tree").append(actions);
     const finalPrizes = node("section","winter-finale-strip");
     finalPrizes.setAttribute("aria-labelledby","winterFinalTitle");
-    const finalTitle = node("h2","","Награды за 5-ю стадию");
+    const finalTitle = node("h2","","Призы за украшенную ёлочку");
     finalTitle.id = "winterFinalTitle";
     finalPrizes.append(finalTitle,stagePrizes(rules.stages.at(-1)));
     left.prepend(finalPrizes);
@@ -331,7 +331,7 @@
     const upgrade = dialog("winterUpgradeDialog", "Улучшить ёлку");
     const reward = dialog("winterRewardDialog", "Ёлка украшена!"),
       ingredients = dialog("winterIngredients", "Материалы для снеговика");
-    const trade = dialog("winterTrade", "Зимний сундук");
+    const trade = dialog("winterTrade", "Обмен игрушек");
     let refreshTrade;
     trade.root.addEventListener("close", () => { if (!trade.root.open) refreshTrade = null; });
     const compact = matchMedia("(max-width:575px), (max-width:950px) and (max-height:500px)");
@@ -339,7 +339,6 @@
       bossPane = scene.querySelector(".winter-boss");
     const craftBody = craftPane.querySelector(".winter-card-body"),
       bossBody = bossPane.querySelector(".winter-card-body");
-    setResourceLabel(craftBody.querySelector(".winter-natural-label"), "Природный эфир");
     const craftSheet = dialog("winterCraftSheet", "Мастерская"),
       bossSheet = dialog("winterBossSheet", "Злая белка");
     function portal(pane, title, picture, sheet, caption) {
@@ -380,7 +379,7 @@
     let state,
       selected = rules.recipes[0],
       displayed = 0,
-      pending = false;
+      pending = false, chestError = "";
     const cane = rules.recipes.find(recipe => recipe.id === "cane");
     const paymentActions = node("div", "winter-payment");
     paymentActions.setAttribute("role", "group");
@@ -396,7 +395,7 @@
       buy.setAttribute("aria-label", caption);
       buy.dataset.tooltipScrollable = "true";
       buy.dataset.boosterHintName = cane.name;
-      buy.dataset.boosterHint = ["Стоимость: " + cost + ".", sources[currency]].filter(Boolean).join(" ");
+      buy.dataset.boosterHint = [cost, sources[currency]].filter(Boolean).join(" ");
       paymentActions.append(buy);
       caneButtons.set(currency, buy);
     }
@@ -405,21 +404,31 @@
     const recipeGrid = craftBody.querySelector(".winter-recipes");
     for (const recipe of rules.recipes) {
       const b = button("", () => {
+        chestError = "";
         selected = recipe;
         updateWorkshop();
       });
       b.dataset.toy = recipe.id;
       b.dataset.boosterHintName = recipe.name;
       const prices = recipe.currencies?.map(currency => price(recipe,currency)).join(" или ") || price(recipe);
-      b.dataset.boosterHint = [prices + ".", sources[recipe.cost]].filter(Boolean).join(" ");
+      b.dataset.boosterHint = [prices, sources[recipe.cost]].filter(Boolean).join(" ");
       b.title = b.dataset.boosterHint;
       b.append(image(recipe.image), node("span", "", recipe.name), node("small"));
       recipeGrid.append(b);
       recipeButtons.set(recipe.id, b);
     }
-    const buyChest = button("", () => showTrade(false), "winter-buy-chest");
+    const buyChest = button("", async () => {
+      if (!state?.active || pending) return;
+      if (state.snowTokens < rules.winterChestPrice) {
+        window.KillexBoosterTooltip?.show(buyChest);
+        return;
+      }
+      chestError = "";
+      await run("buyWinterChest", {}, text => { chestError = text; });
+    }, "winter-buy-chest");
     buyChest.id = "winterBuyChest";
-    buyChest.setAttribute("aria-haspopup", "dialog");
+    buyChest.dataset.boosterHintName = "Зимний сундук";
+    buyChest.dataset.tooltipScrollable = "true";
     buyChest.setAttribute("aria-label", "Зимний сундук за " + rules.winterChestPrice + " снежных жетонов");
     const chestPrice = node("small", "", String(rules.winterChestPrice));
     chestPrice.append(image(rules.asset("snow-token"), "снежных жетонов"));
@@ -428,7 +437,7 @@
     function updateWorkshop() {
       const stock = state.toys || {},
         stage = state.stage || 1;
-      setText($("winterNatural"), number(state.natural));
+      setResourceLabel($("winterNatural"), number(state.natural) + " природного эфира");
       for (const r of rules.recipes) {
         const qty = stock[r.id] || 0,
           b = recipeButtons.get(r.id);
@@ -449,8 +458,11 @@
           : selected.cost === "greatness"
             ? Math.max(0, state.greatness - state.greatnessFloor)
             : state[selected.cost] || 0;
-      setResourceLabel($("winterHint"), selected.cost === "greatness"
-        ? "Доступно " + number(balance) + " величия." : sources[selected.cost]);
+      const hint = $("winterHint");
+      const hintRole = chestError ? "alert" : "note";
+      if (hint.getAttribute("role") !== hintRole) hint.setAttribute("role", hintRole);
+      setResourceLabel(hint, chestError || (selected.cost === "greatness"
+        ? "Доступно " + number(balance) + " величия" : sources[selected.cost] || ""));
       const craft = $("winterCraft");
       setText(craft, selected.cost === "boosters" ? "Выбрать материалы" : "Создать игрушку");
       craft.hidden = craftingCane;
@@ -461,8 +473,13 @@
           if (buy.getAttribute("aria-disabled") !== unavailable) buy.setAttribute("aria-disabled", unavailable);
         }
       }
-      buyChest.hidden = !state.active;
-      buyChest.disabled = locked;
+      if (buyChest.hidden !== !state.active) buyChest.hidden = !state.active;
+      if (buyChest.disabled !== locked) buyChest.disabled = locked;
+      const canAffordChest = state.snowTokens >= rules.winterChestPrice;
+      const chestDisabled = String(locked || !canAffordChest);
+      if (buyChest.getAttribute("aria-disabled") !== chestDisabled) buyChest.setAttribute("aria-disabled", chestDisabled);
+      const chestHint = (canAffordChest ? "" : "Нужно ") + rules.winterChestPrice + " снежных жетонов";
+      if (buyChest.dataset.boosterHint !== chestHint) buyChest.dataset.boosterHint = chestHint;
       exchangeToys.hidden = !state.active || stage !== rules.stages.length;
       exchangeToys.disabled = locked;
       if (trade.root.open) refreshTrade?.();
@@ -511,56 +528,49 @@
         updateWorkshop();
       }
     }
-    function showTrade(isExchange) {
-      if (!state?.active || pending || (isExchange && state.stage !== rules.stages.length)) return;
-      const title = trade.root.querySelector("h2");
-      setText(title,isExchange ? "Обмен игрушек" : "Зимний сундук");
+    function showTrade() {
+      if (!state?.active || pending || state.stage !== rules.stages.length) return;
       const card = node("div","winter-trade-price");
-      card.append(image(isExchange ? "assets/currencies/ether/icon-128.webp" : rules.asset("winter-chest")));
+      card.append(image("assets/currencies/ether/icon-128.webp"));
       const cost = node("strong");
-      if (isExchange) setResourceLabel(cost, rules.toyExchangeCost + " игрушек за " + rules.toyExchangeYield + " личный Эфир");
-      else cost.append("Цена: " + rules.winterChestPrice + " ", image(rules.asset("snow-token"), "снежных жетонов"));
+      setResourceLabel(cost, rules.toyExchangeCost + " игрушек за " + rules.toyExchangeYield + " личный Эфир");
       card.append(cost);
       const remaining = node("small","winter-trade-remaining");
-      if (isExchange) card.append(remaining);
+      card.append(remaining);
       const fields = [];
       const list = node("div","winter-trade-toys");
-      if (isExchange) {
-        for (const toy of rules.recipes) {
-          const label = node("label");
-          const name = node("span","",toy.name);
-          const stock = node("small");
-          const input = node("input");
-          input.type = "number"; input.inputMode = "numeric"; input.min = "0"; input.step = "1";
-          input.placeholder = "0";
-          input.setAttribute("aria-label",toy.name);
-          input.oninput = () => refreshTrade?.();
-          name.append(stock);
-          label.append(image(toy.image), name, input);
-          fields.push({toy, input, stock});
-          list.append(label);
-        }
+      for (const toy of rules.recipes) {
+        const label = node("label");
+        const name = node("span","",toy.name);
+        const stock = node("small");
+        const input = node("input");
+        input.type = "number"; input.inputMode = "numeric"; input.min = "0"; input.step = "1";
+        input.placeholder = "0";
+        input.setAttribute("aria-label",toy.name);
+        input.oninput = () => refreshTrade?.();
+        name.append(stock);
+        label.append(image(toy.image), name, input);
+        fields.push({toy, input, stock});
+        list.append(label);
       }
       const total = node("output");
       const error = node("p","winter-trade-error");
       error.setAttribute("role","alert");
-      const confirm = button(isExchange ? "Обменять" : "Купить сундук", async () => {
+      const confirm = button("Обменять", async () => {
         if (confirm.disabled) return;
-        const args = isExchange ? {selection:fields.filter(row => row.input.valueAsNumber > 0)
-          .map(({toy,input}) => ({id:toy.id, quantity:input.valueAsNumber}))} : {};
+        const selection = fields.filter(row => row.input.valueAsNumber > 0)
+          .map(({toy,input}) => ({id:toy.id, quantity:input.valueAsNumber}));
         setResourceLabel(error,"");
-        const result = await run(isExchange ? "exchangeToys" : "buyWinterChest", args, text => setResourceLabel(error,text));
+        const result = await run("exchangeToys", {selection}, text => setResourceLabel(error,text));
         if (result && trade.root.open && trade.body.contains(confirm)) trade.root.close();
       },"winter-primary");
       const footer = node("div","winter-trade-footer");
       footer.append(total,confirm);
-      trade.body.replaceChildren(card);
-      if (isExchange) trade.body.append(list);
-      trade.body.append(error,footer);
+      trade.body.replaceChildren(card,list,error,footer);
       refreshTrade = () => {
         let sum = 0, valid = true;
         const exchangesLeft = Math.max(0, rules.toyExchangeLimit - (state.toyExchangesUsed || 0));
-        if (isExchange) setText(remaining, "Обменов осталось: " + exchangesLeft + " из " + rules.toyExchangeLimit);
+        setText(remaining, "Обменов осталось: " + exchangesLeft + " из " + rules.toyExchangeLimit);
         for (const {toy,input,stock} of fields) {
           const available = state.toys?.[toy.id] || 0;
           setText(stock,"В запасе: " + number(available));
@@ -571,10 +581,8 @@
           sum += qty;
           input.disabled = pending || !exchangesLeft || (!available && !qty);
         }
-        setResourceLabel(total,isExchange ? "Выбрано: " + number(sum) + " / " + rules.toyExchangeCost
-          : number(state.snowTokens) + " снежных жетонов");
-        const ready = isExchange ? exchangesLeft > 0 && valid && sum === rules.toyExchangeCost && state.stage === rules.stages.length
-          : state.snowTokens >= rules.winterChestPrice;
+        setText(total, "Выбрано: " + number(sum) + " / " + rules.toyExchangeCost);
+        const ready = exchangesLeft > 0 && valid && sum === rules.toyExchangeCost && state.stage === rules.stages.length;
         confirm.disabled = pending || !state.active || !ready;
       };
       refreshTrade();
@@ -591,48 +599,55 @@
       }
       const balance = node("strong");
       let opening = false;
-      const open = button("Открыть подарок", async () => {
+      async function openPresents(quantity, control) {
         if (state.stage < 2) {
-          window.KillexBoosterTooltip?.show(open);
+          window.KillexBoosterTooltip?.show(control);
           return;
         }
-        if (opening || pending || !state.active || !state.presents) return;
+        if (opening || pending || !state.active || state.presents < quantity) return;
         opening = true;
         refreshPresent();
         try {
           const reveal = await JokerTransition.preparePresent();
           if (!presentSheet.root.open || !open.isConnected || !state.active) return;
-          const result = await run("openPresent",{});
-          if (!result?.presentPrize) return;
+          const result = await run("openPresent",quantity === 1 ? {} : {quantity});
+          const prizes = quantity === 1 && result?.presentPrize ? [result.presentPrize] : result?.presentPrizes;
+          if (!prizes || prizes.length !== quantity) return;
           if (presentSheet.root.open) presentSheet.root.close();
-          reveal.showPresent(result.presentPrize, result.loadout?.items || [], rules);
+          reveal.showPresent(prizes, result.loadout?.items || [], rules);
         } catch {
           message("Новогодний подарок", "Не удалось открыть подарок. Попробуй ещё раз.");
         } finally {
           opening = false;
           if (open.isConnected && presentSheet.root.open) refreshPresent();
         }
-      },"winter-primary");
+      }
+      const actions = node("div","winter-present-actions");
+      const open = button("Открыть подарок", () => openPresents(1,open),"winter-primary");
+      const three = button("Открыть 3 подарка", () => openPresents(3,three),"winter-primary");
+      actions.append(open,three);
       refreshPresent = () => {
         setText(balance, "Под ёлкой: " + number(state.presents));
         const firstStage = state.stage < 2;
-        const disabled = opening || pending || !state.active || (!firstStage && !state.presents);
-        if (open.disabled !== disabled) open.disabled = disabled;
-        if (firstStage && !open.hasAttribute("aria-disabled")) {
-          open.setAttribute("aria-disabled", "true");
-          open.dataset.boosterHintName = "Открыть подарок";
-          open.dataset.boosterHint = "Сначала улучши ёлку до 2-й стадии.";
-          open.dataset.tooltipScrollable = "true";
-        } else if (!firstStage && open.hasAttribute("aria-disabled")) {
-          open.removeAttribute("aria-disabled");
-          delete open.dataset.boosterHintName;
-          delete open.dataset.boosterHint;
-          delete open.dataset.tooltipScrollable;
-          if (open.getAttribute("aria-describedby") === "boosterTooltip") window.KillexBoosterTooltip?.show(null);
+        for (const [control, quantity] of [[open,1],[three,3]]) {
+          const disabled = opening || pending || !state.active || (!firstStage && state.presents < quantity);
+          if (control.disabled !== disabled) control.disabled = disabled;
+          if (firstStage && !control.hasAttribute("aria-disabled")) {
+            control.setAttribute("aria-disabled", "true");
+            control.dataset.boosterHintName = control.textContent;
+            control.dataset.boosterHint = "Сначала улучши ёлку до 2-й стадии.";
+            control.dataset.tooltipScrollable = "true";
+          } else if (!firstStage && control.hasAttribute("aria-disabled")) {
+            control.removeAttribute("aria-disabled");
+            delete control.dataset.boosterHintName;
+            delete control.dataset.boosterHint;
+            delete control.dataset.tooltipScrollable;
+            if (control.getAttribute("aria-describedby") === "boosterTooltip") window.KillexBoosterTooltip?.show(null);
+          }
         }
       };
       refreshPresent();
-      body.replaceChildren(art,balance,open);
+      body.replaceChildren(art,balance,actions);
       presentSheet.root.showModal();
     }
     async function craft(rows = [], currency) {
@@ -737,6 +752,7 @@
           }
           upgrade.root.close();
           reward.body.replaceChildren();
+          setText($("winterRewardDialogTitle"), next.stage === rules.stages.length ? finalTitle.textContent : "Ёлка украшена!");
           const prizes = stagePrizes(next);
           reward.body.append(
             node("p", "", "Стадия " + next.stage + " - " + stageNames[next.stage - 1]),

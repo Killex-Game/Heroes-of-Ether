@@ -3,9 +3,14 @@
   const colors = new Map();
   const fmt = new Intl.NumberFormat("ru-RU");
 
-  async function iconGlow(icon) {
+  function iconGlow(icon) {
     const src = icon.src;
-    if (colors.has(src)) return colors.get(src);
+    if (!colors.has(src)) {
+      colors.set(src, sampleGlow(icon).catch(()=>{colors.delete(src);}));
+    }
+    return colors.get(src);
+  }
+  async function sampleGlow(icon) {
     // One tiny read per distinct icon. Weight opaque midtones so the white
     // highlight and the transparent outline do not tint every reward grey.
     await icon.decode();
@@ -27,13 +32,10 @@
     if (!tone) return;
     const channels = [tone.r,tone.g,tone.b].map(n=>n/tone.w);
     const gain = 240/Math.max(1,...channels);
-    const color = channels.map(n=>Math.round(n*gain)).join(" ");
-    colors.set(src,color);
-    return color;
+    return channels.map(n=>Math.round(n*gain)).join(" ");
   }
 
-  function contents(prize, inventory, rules) {
-    const catalog = new Map(inventory.map(item=>[item.id,item]));
+  function contents(prize, catalog, rules) {
     const rows = Object.entries(prize.items).map(([id,count])=>{
       const item = catalog.get(id);
       return {name:item?.name || id, src:item?.icon || "assets/boosters/"+id+"/icon.png", count};
@@ -52,24 +54,39 @@
     return rows;
   }
 
-  function showPresent(prize,inventory,rules) {
+  function showPresent(prizes,inventory,rules) {
+    if (!Array.isArray(prizes)) prizes = [prizes];
+    const catalog = new Map(inventory.map(item=>[item.id,item]));
     const overlay = document.createElement("dialog");
     overlay.className = "winter-unwrapping";
     overlay.setAttribute("aria-labelledby","winterPresentRewards");
-    overlay.innerHTML = '<h2 id="winterPresentRewards">Твои награды</h2><div class="winter-gift-stage" aria-hidden="true"><div class="winter-gift-glow"></div><img class="winter-box-base" alt=""><img class="winter-box-lid" alt=""></div><ul class="winter-reward-line" aria-label="Награды подарка" tabindex="0"></ul><button class="winter-collect" type="button" disabled>Получить</button>';
-    const list = overlay.querySelector("ul"), claim = overlay.querySelector("button");
-    const stage = overlay.querySelector(".winter-gift-stage"), base=stage.querySelector(".winter-box-base"), lid=stage.querySelector(".winter-box-lid");
-    base.src = rules.asset("tree-present-base");
-    lid.src = rules.asset("tree-present-lid");
-    const tiles = contents(prize,inventory,rules).map(({name,src,count})=>{
-      const tile = document.createElement("li"), icon = new Image(), value=document.createElement("strong");
-      tile.title = name; icon.src = src; icon.alt = name; icon.draggable=false;
-      value.textContent = "×" + fmt.format(count);
-      tile.append(icon,value); list.append(tile);
-      iconGlow(icon).then(color=>{ if(color) tile.style.setProperty("--reward-color",color); }).catch(()=>{});
-      return tile;
+    overlay.dataset.quantity = String(prizes.length);
+    overlay.innerHTML = '<h2 id="winterPresentRewards">Твои награды</h2><div class="winter-gift-stages" aria-hidden="true"></div><div class="winter-reward-rows"></div><button class="winter-collect" type="button" disabled>Получить</button>';
+    const claim = overlay.querySelector("button"), stages = overlay.querySelector(".winter-gift-stages"),
+      rows = overlay.querySelector(".winter-reward-rows");
+    const gifts = prizes.map((prize,index)=>{
+      const stage = document.createElement("div"), list = document.createElement("ul");
+      stage.className = "winter-gift-stage";
+      stage.innerHTML = '<div class="winter-gift-glow"></div><img class="winter-box-base" alt=""><img class="winter-box-lid" alt="">';
+      const base = stage.querySelector(".winter-box-base"), lid = stage.querySelector(".winter-box-lid");
+      base.src = rules.asset("tree-present-base");
+      lid.src = rules.asset("tree-present-lid");
+      stages.append(stage);
+      list.className = "winter-reward-line";
+      list.setAttribute("aria-label",prizes.length === 1 ? "Награды подарка" : "Награды подарка " + (index + 1));
+      list.tabIndex = 0;
+      rows.append(list);
+      const tiles = contents(prize,catalog,rules).map(({name,src,count})=>{
+        const tile = document.createElement("li"), icon = new Image(), value=document.createElement("strong");
+        tile.title = name; icon.src = src; icon.alt = name; icon.draggable=false;
+        value.textContent = "×" + fmt.format(count);
+        tile.append(icon,value); list.append(tile);
+        iconGlow(icon).then(color=>{ if(color) tile.style.setProperty("--reward-color",color); });
+        return tile;
+      });
+      list.style.setProperty("--reward-types",String(tiles.length));
+      return {stage,base,lid,list,tiles};
     });
-    list.style.setProperty("--reward-types",String(tiles.length));
     document.body.append(overlay);
     const active = new Set();
     let finished = false;
@@ -83,7 +100,7 @@
       finished = true;
       active.forEach(motion=>motion.cancel());
       overlay.dataset.ready = "true";
-      stage.hidden = true;
+      stages.hidden = true;
       claim.disabled=false;
       claim.focus({preventScroll:true});
     }
@@ -101,8 +118,7 @@
     document.addEventListener("visibilitychange",hidden);
     overlay.showModal();
 
-    async function reveal() {
-      if (window.KillexMotionPreference.matches || document.hidden) {finish();return;}
+    async function revealGift({stage,base,lid,list,tiles}) {
       await play(stage,[{opacity:0,transform:"scale(.52)"},{opacity:1,transform:"scale(1.09)",offset:.72},{transform:"scale(1)"}],{duration:280});
       if (finished) return;
       const origin=base.getBoundingClientRect();
@@ -138,9 +154,9 @@
           }finally{fly.remove();}
         }));
       }
-      finish();
     }
-    reveal().catch(finish);
+    if (window.KillexMotionPreference.matches || document.hidden) finish();
+    else Promise.all(gifts.map(revealGift)).then(finish,finish);
   }
   window.KillexWinterPresent = Object.freeze({showPresent});
 })();

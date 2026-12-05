@@ -28,7 +28,7 @@
     close.onclick = () => dialog.close();
     head.append(el("h2", "", "Все титулы"), close);
     const summary = el("div", "title-road-summary");
-    summary.append(window.KillexResourceText.render(el("strong"), "Ваше величие: " + number(greatness)));
+    summary.append(window.KillexResourceText.render(el("strong"), number(greatness) + " величия"));
     const current = el("button", "sf-button sf-tertiary", "К моему прогрессу");
     current.type = "button"; summary.append(current);
     const guide = window.KillexResourceText.render(el("p", "title-catalog-note"), "Получай величие и открывай титулы. Медаль, рамка и аксессуары остаются навсегда. Содержимое каждого сундука показано рядом.");

@@ -33,8 +33,8 @@
 .effi-currency-card p { text-wrap:pretty; }
 .effi-tour-card h2, .effi-primer h2 { color:#254c60; font-family:inherit; font-weight:700; font-size:19px; line-height:1.16; margin:0; }
 .effi-tour-card p, .effi-primer p { font-size:14px; line-height:1.4; margin:6px 0 0; }
-.effi-tour-actions { grid-column:1/-1; display:flex; align-items:center; justify-content:flex-end; gap:6px; }
-.effi-tour-actions small { margin-right:auto; color:#705941; font-size:12px; font-variant-numeric:tabular-nums; }
+.effi-tour-actions { grid-column:1/-1; position:relative; display:flex; align-items:center; justify-content:center; gap:6px; padding-inline:38px; }
+.effi-tour-actions small { position:absolute; inset-inline-start:0; color:#705941; font-size:12px; font-variant-numeric:tabular-nums; }
 .effi-tour-actions button, .effi-primer footer button { min-height:35px; height:auto; padding:6px 13px; width:auto; min-width:0; margin:0; font-size:14px; }
 .effi-tour-actions button[hidden] { display:none; }
 .effi-primer[open] {
@@ -54,7 +54,7 @@
 .effi-binding { display:grid; grid-template-columns:minmax(180px,46%) 1fr; align-items:center; gap:8px; padding:4px 2px; border-top:1px solid #ddcaa78a; font-size:13px; }
 .effi-caps { display:flex; flex-wrap:wrap; gap:3px; }
 .effi-caps .description-key { width:auto; min-width:22px; height:25px; font-size:13px; padding-inline:4px; }
-.effi-primer footer { display:flex; justify-content:flex-end; gap:8px; padding:9px 16px 12px; border-top:1px solid #d5b77f; }
+.effi-primer footer { display:flex; justify-content:center; gap:8px; padding:9px 16px 12px; border-top:1px solid #d5b77f; }
 .effi-primer-status:empty { display:none; }
 .effi-primer .effi-primer-status { padding:3px 16px; color:#9c3138; }
 @media(max-width:520px) {

@@ -435,7 +435,7 @@ class JokerBattle {
       if (id==="web") {combat.pulls.delete(combat.bossTarget.id);combat.completedPulls.delete(combat.bossTarget.id);}
     }
     if(rule.ticks){
-      this.burns.push({owner:p,damage:shot.damage,next:now+rule.period,period:rule.period,remaining:rule.ticks});
+      this.burns.push({boosterId:shot.boosterId,owner:p,damage:shot.damage,next:now+rule.period,period:rule.period,remaining:rule.ticks});
       return;
     }
     damage(this,p,shot.damage);

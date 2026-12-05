@@ -6,7 +6,7 @@ const assert = require("node:assert/strict"),
 const engines = require("playwright");
 const { Arena, radiusForMass } = require("../../src/server/arena/arena-simulation");
 const { createGameServer } = require("../../src/server/game-server");
-const output = path.resolve(__dirname, "../../../../artifacts/arena-feedback-20261025/motion");
+const output = process.env.KILLEX_TEST_ARTIFACTS || path.resolve(__dirname, "../../../../artifacts/arena-feedback-20261025/motion");
 fs.mkdirSync(output, { recursive: true });
 (async () => {
   for (const engine of ["chromium", "firefox", "webkit"]) {
@@ -18,7 +18,7 @@ fs.mkdirSync(output, { recursive: true });
     const profile = profiles.find(session.token);
     profile.name = "Проверка деления";
     profile.loginReward = {date:require("../../src/server/accounts/account-benefits").loginRewardDay(Date.now()), day:1};
-    profile.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+    profile.personal = { nameSet: true, introPending: false, guidePending: false, gender: "male", vkUrl: "" };
     const arena = new Arena({ etherCount: 0 }),
       app = createGameServer({
         arena, profiles,
@@ -38,9 +38,14 @@ fs.mkdirSync(output, { recursive: true });
       page.on("pageerror", (e) => errors.push(e.message));
       const url = `http://127.0.0.1:${app.httpServer.address().port}`;
       await page.context().addCookies([{name:"sferorumiya_session",value:session.token,url}]);
-      await page.addLocatorHandler(page.locator("#releaseNotesDialog[open]"), d => d.getByRole("button",{name:"Закрыть новости"}).click());
+      const {prepareContext,clearInitialDialogs} = require("../helpers/browser-established-profile");
+      await prepareContext(page.context());
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
+      await clearInitialDialogs(page);
+      await require("../helpers/game-space")(page, page);
+      await page.locator("#playButton").press("Space");
+      assert.equal(await page.locator("body").getAttribute("data-screen"),"lobby");
       await page.locator("#playButton").click();
       await page.locator("#arena").waitFor({ state: "visible" });
       const p = [...arena.players.values()][0];
@@ -87,8 +92,14 @@ fs.mkdirSync(output, { recursive: true });
         app.tick();
       }, 50);
       await page.waitForTimeout(650);
+      await require("../helpers/game-space")(page, page);
+      assert.equal(p.parts?.length || 1, 1, "Dialog input did not split the player");
       await page.mouse.move(1050, 450);
-      await page.keyboard.press("Space");
+      await page.locator("#leaveButton").focus();
+      await page.keyboard.down("Space");
+      await page.keyboard.down("Space");
+      await page.keyboard.up("Space");
+      assert(await page.locator("#leaveConfirmDialog").isHidden(), "Space cannot activate the focused HUD button");
       await page.waitForFunction(
         () => motionFrames.filter((f) => f.bodies.filter((b) => !b.kind).length === 2).length >= 12,
       );

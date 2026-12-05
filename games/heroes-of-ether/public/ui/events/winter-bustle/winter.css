@@ -221,7 +221,7 @@ body[data-winter="true"] #lobby h1 {
 .winter-balance {
   margin: 0;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 8px;
   padding-bottom: 10px;
   border-bottom: 1px solid #d5c0a0;
@@ -245,6 +245,7 @@ body[data-winter="true"] #lobby h1 {
 .winter-room #winterMitten[aria-disabled="true"],
 .winter-sheet #winterMitten[aria-disabled="true"],
 .winter-payment button[aria-disabled="true"],
+.winter-buy-chest[aria-disabled="true"],
 #winterPresentDialog button[aria-disabled="true"],
 .winter-sheet button:disabled {
   opacity: 0.55;
@@ -283,6 +284,9 @@ body[data-winter="true"] #lobby h1 {
 #winterCost {
   margin: 13px 0 3px;
   font-weight: 700;
+  line-height: 1.4;
+  block-size: 1lh;
+  overflow: auto;
 }
 .winter-payment {
   display: grid;
@@ -294,7 +298,20 @@ body[data-winter="true"] #lobby h1 {
   margin: 0 0 12px;
   color: #645744;
   font-size: 13px;
-  min-height: 2.35em;
+  line-height: 1.4;
+  block-size: 2lh;
+  overflow: auto;
+}
+.winter-craft .winter-card-body, #winterCraftSheet .winter-card-body {
+  container: winter-recipe / inline-size;
+}
+@container winter-recipe (max-width: 340px) {
+  #winterCost { block-size: 2lh; }
+  #winterHint { block-size: 3lh; }
+}
+#winterCraft, .winter-payment .winter-primary {
+  box-sizing: border-box;
+  block-size: max(36px, 2.7em);
 }
 .winter-room button.winter-primary,
 .winter-sheet button.winter-primary,
@@ -451,6 +468,10 @@ dialog.winter-sheet::backdrop {
 .winter-sheet-body p {
   margin: 0 0 0.8em;
 }
+.winter-sheet-body > button.winter-primary {
+  display: block;
+  margin-inline: auto;
+}
 .winter-required {
   list-style: none;
   padding: 0;
@@ -530,7 +551,12 @@ dialog.winter-sheet::backdrop {
 .winter-material input::-webkit-inner-spin-button {appearance: none;}
 .winter-material input:invalid {border-color: #9c3d27;}
 .winter-material button {width: 30px; height: 30px; padding: 0;}
-.winter-material-footer {display: flex; align-items: center; justify-content: flex-end; gap: 12px; border-top: 1px solid #b99a62; padding-top: 8px;}
+.winter-material-footer, .winter-trade-footer {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.winter-material-footer {border-top: 1px solid #b99a62; padding-top: 8px;}
 .winter-material-footer output {font-weight: 700; white-space: nowrap;}
 .winter-material-footer .winter-primary {margin: 0;}
 .winter-buy-chest small {display:inline-flex;align-items:center;gap:3px;}
@@ -557,7 +583,6 @@ dialog.winter-sheet::backdrop {
   border-radius:6px; background:#fffaf0; color:inherit; font:inherit; text-align:center;
 }
 .winter-trade-toys input:invalid {border-color:#9c3d27}
-.winter-trade-footer {display:flex;justify-content:space-between;align-items:center;gap:8px}
 .winter-trade-footer output {font-variant-numeric:tabular-nums}
 #winterTrade .winter-trade-error {margin:0;color:#873020}
 .winter-trade-error:empty {display:none}
@@ -794,6 +819,7 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
 :is(.winter-present-button,.winter-exchange-button) {display:inline-flex; align-items:center; gap:5px}
 .winter-present-button img {width:24px; height:24px; object-fit:contain}
 #winterPresentDialog .winter-sheet-body {display:grid; gap:10px; text-align:center; justify-items:center}
+.winter-present-actions {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; max-width:100%}
 .winter-present-art {position:relative; width:clamp(96px,16vmin,124px); aspect-ratio:1}
 .winter-gift-pile {
   position: absolute;
@@ -958,6 +984,33 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   .winter-boss #winterBossArt {width:50px; height:44px}
   .winter-tree-actions button {font-size:11px; padding:4px}
 }
+@media (min-width:951px) and (min-height:590px) {
+  .winter-room {
+    align-content: stretch;
+    grid-template-rows: max-content minmax(min-content,1fr);
+  }
+  .winter-left {
+    align-content: stretch;
+    grid-template-rows: minmax(max-content,1fr) max-content max-content;
+  }
+  .winter-finale-strip {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: clamp(8px,1vw,16px);
+  }
+  .winter-finale-strip h2 {font-size:clamp(16px,1.35vw,22px)}
+  .winter-finale-strip .winter-prizes {
+    display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); align-content:center;
+  }
+  .winter-finale-strip .winter-prize-icon {
+    min-width:0; max-width:none; gap:4px; font-size:clamp(11px,.88vw,14px);
+  }
+  .winter-finale-strip .winter-prize-icon > img {
+    width:clamp(40px,3.8vw,64px); height:clamp(40px,3.8vw,64px); max-width:100%;
+  }
+  .winter-finale-strip [data-accessory-slot="hat"] > img {width:clamp(36px,3vw,50px)}
+  .winter-finale-strip [data-accessory-slot="bow"] > img {width:36px;height:36px}
+}
 @media (max-width:575px) {
   .winter-room {grid-template-columns:minmax(0,1.22fr) minmax(0,1fr);grid-template-rows:repeat(5,auto);gap:8px;align-content:start}
   .winter-gift-badges {grid-column:1/-1;grid-row:1}
@@ -1003,14 +1056,17 @@ dialog.winter-unwrapping[open] {
   grid-area:1/1; align-self:center; font:750 clamp(22px,4vmin,39px)/1.12 var(--game-font,system-ui);
   color:#ffe49b; text-shadow:0 2px 3px #331d1d,0 0 20px #ec964b73; margin:0;
 }
-.winter-gift-stage {grid-area:2/1; width:clamp(94px,18vmin,180px); aspect-ratio:1; position:absolute; z-index:2; pointer-events:none}
-.winter-gift-stage[hidden] {display:none}
+.winter-gift-stages {grid-area:2/1; position:absolute; z-index:2; pointer-events:none; display:flex; justify-content:center; gap:clamp(8px,2vw,24px)}
+.winter-gift-stages[hidden] {display:none}
+.winter-gift-stage {width:clamp(94px,18vmin,180px); aspect-ratio:1; position:relative}
+.winter-unwrapping[data-quantity="3"] .winter-gift-stage {width:clamp(58px,16vmin,126px)}
 .winter-box-base,.winter-box-lid {position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
 .winter-box-lid {transform-origin:49% 53%}
 .winter-gift-stage[data-opened] :is(.winter-box-base,.winter-box-lid) {opacity:0}
 .winter-gift-glow {position:absolute; inset:-70%; opacity:0; background:radial-gradient(ellipse,#ffe79ec9, #ffc4584a 30%,transparent 66%)}
+.winter-reward-rows {grid-area:2/1; width:100%; min-width:0; max-height:72dvh; overflow-y:auto; display:grid; grid-template-columns:minmax(0,1fr); justify-items:center}
 .winter-reward-line {
-  grid-area:2/1; display:flex; align-items:start; justify-content:safe center;
+  display:flex; align-items:start; justify-content:safe center;
   width:calc(100% - 24px); box-sizing:border-box; gap:clamp(4px,.6vw,11px);
   margin:0; padding:22px 4px 14px; scroll-padding-inline:6px; list-style:none;
   overflow:auto hidden; scrollbar-width:thin; scrollbar-color:#80744e55 transparent;
@@ -1034,6 +1090,10 @@ dialog.winter-unwrapping[open] {
   color:#d5ff9f; font:750 clamp(15px,2.4vmin,24px)/1.1 var(--game-font,system-ui);
   text-shadow:0 2px 2px #101524; font-variant-numeric:tabular-nums;
 }
+.winter-unwrapping[data-quantity="3"] .winter-reward-line {padding-block:clamp(3px,1.3dvh,12px)}
+.winter-unwrapping[data-quantity="3"] .winter-reward-line li {gap:3px}
+.winter-unwrapping[data-quantity="3"] .winter-reward-line img {height:clamp(25px,9dvh,66px)}
+.winter-unwrapping[data-quantity="3"] .winter-reward-line strong {font-size:clamp(13px,2.4vmin,20px)}
 .winter-flying-reward {position:fixed; z-index:3; object-fit:contain; pointer-events:none}
 .winter-unwrapping button.winter-collect {
   grid-area:3/1; margin:0; border:1px solid #efc579; border-radius:11px; padding:9px 26px;

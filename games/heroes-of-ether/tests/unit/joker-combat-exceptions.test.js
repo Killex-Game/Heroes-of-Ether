@@ -43,6 +43,35 @@ test("Joker alternates standard shield types; shots reflect, pierce, or remove t
   hit("pet_glove",116020,"axe");assert(!b.tactics.shield(116020));
   b.tactics.equipShield(116100);hit("awl",116110);assert(!b.tactics.shield(116110));
 });
+test("boss effects reach full and sparse frames, stack across players and vanish with the actual effect",()=>{
+  const {b,hit,combat,target,p}=encounter(), wire=require("../../public/shared/joker-wire");
+  let keys, decoded;
+  const expectIcons=(now,ids)=>{
+    const packed=wire.pack(b.view(now)), updates=wire.updates(packed.frame,keys);
+    decoded=wire.readUpdate(keys ? wire.sparseUpdate(updates.delta,keys) : updates.full,decoded);
+    assert.deepEqual(wire.expand(decoded.frame,JSON.parse(packed.roster)).bossControls,[...ids].sort());
+    keys=updates.keys;
+  };
+  expectIcons(1000,[]);
+  hit("poison",1000);hit("mega_poison",1000);
+  const second=b.addPlayer({id:"second"});
+  b.impact({boosterId:"poison",damage:1000},b.boss,1300,second);
+  hit("hook",1300);hit("stone",1300);
+  expectIcons(1300,["poison","mega_poison","hook","stone"]);
+  hit("web",1400);hit("snowball",1400);
+  b.tactics.equipShield(1400);
+  combat.laserSlowed.add(target);
+  const shield=b.tactics.shield(1400);
+  expectIcons(1400,["poison","mega_poison","stone","web","freeze",shield,"laser"]);
+  hit("awl",1401);combat.laserSlowed.clear();
+  for(let at=1500;at<=5000;at+=50) b.advance(at,.05);
+  expectIcons(5000,["poison","mega_poison","freeze"]);
+  for(let at=5050;at<=5300;at+=50) b.advance(at,.05);
+  expectIcons(5300,["mega_poison","freeze"]);
+  p.abandoned=true;
+  expectIcons(5301,["freeze"]);
+  expectIcons(12000,[]);
+});
 test("one minute of gathering is separate from five minutes of combat and a timeout pays the battle reward without a victory",t=>{
   const b=new JokerBattle([{id:"a"}],1000);b.forming=true;
   assert.equal(b.view(60000).fightEndsAt,null);b.begin(61000);assert.equal(b.view(61000).fightEndsAt,361000);

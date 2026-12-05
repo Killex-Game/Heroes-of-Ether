@@ -6,8 +6,8 @@ const START=Date.parse('2026-11-20T12:00:00+03:00'),WEEK=7*86400000;
 let at=START-10*86400000;
 const store=new ProfileStore({now:()=>at,promotionConfig:config}),auth=store.open();
 store.setPersonal(auth.token,{name:'Участник ярмарки',expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});
-const p=()=>store.find(auth.token);p().personal.introPending=false;p().skinId=require('../../public/shared/player-identity').skins[0].id;
-const app=createGameServer({profiles:store,autoTick:false,testBots:{enabled:false}}),engine=process.argv[2]||'chromium';
+const p=()=>store.find(auth.token);p().personal.introPending=false;p().personal.guidePending=false;p().skinId=require('../../public/shared/player-identity').skins[0].id;
+const app=createGameServer({profiles:store,autoTick:false,testBots:{enabled:false},mockPaymentsEnabled:true}),engine=process.argv[2]||'chromium';
 const out=path.resolve(process.env.PROMOTIONS_OUTPUT_ROOT || path.resolve(__dirname,'../../../../artifacts/weekend-promotions-20261114'),(process.env.PROMOTIONS_AUTO_ONLY?'auto-':'browser-')+engine);fs.mkdirSync(out,{recursive:true});
 const report={engine,offers:[],overlaps:[],errors:[],missing:[]};let browser;
 async function close(page){for(let i=0;i<5;i++){await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.waitForTimeout(30);}}
@@ -48,6 +48,10 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
  for(let i=0;i<overlap.length;i++){
   await page.locator('.promotion-tab[data-product-id="'+overlap[i]+'"]').click();
   const desktop=await capture(page,'overlap-'+i+'-desktop.png');await page.setViewportSize({width:390,height:844});const mobile=await capture(page,'overlap-'+i+'-mobile.png');for(const viewport of [{width:320,height:568},{width:621,height:900},{width:844,height:390}]){await page.setViewportSize(viewport);await capture(page,'overlap-'+i+'-'+viewport.width+'.png');}await page.setViewportSize({width:1366,height:900});report.overlaps.push({id:overlap[i],desktop,mobile});
+  for (const screen of ['desktop','mobile']) {
+   const first=report.overlaps[0][screen], current=report.overlaps[i][screen];
+   for (const key of ['x','y','width','height','button']) assert.deepEqual(current[key],first[key],screen+' offer layout: '+key);
+  }
  }
  // A real UI confirmation consumes only the selected weekly offer.
  await page.locator('.promotion-tab[data-product-id="'+overlap[2]+'"]').click();const before=structuredClone(p());await page.locator('.promotion-buy').click();await page.locator('#mockPaymentDialog').getByRole('button',{name:'Подтвердить',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#mockPaymentDialog').dataset.state==='success');

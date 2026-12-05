@@ -99,7 +99,6 @@
         this.clockOffset = this.clockStamp - Date.now();
       }
       const offers = this.available();
-      this.offerCount = offers.length;
       this.trigger.hidden = offers.length === 0;
       if (!offers.length && this.dialog.open) this.dialog.close();
       this.trigger.dataset.empty = String(!offers.length);
@@ -109,24 +108,26 @@
       this.nextDeadline = active.length ? Math.min(...active.map(p => profile.promotionEndsAt[p.id])) : null;
       this.empty.hidden = !!offers.length;
       this.grid.hidden = !offers.length;
-      this.tabs.hidden = offers.length < 2;
+      this.tabs.hidden = !offers.length;
       const offer = offers.find(p => p.id === this.selected) || offers[0];
       this.selected = offer?.id;
       const renderKey = JSON.stringify([offers, this.selected, offer && window.KillexVirtualProducts.priceQuote(offer, profile), profile?.promotionEndsAt, this.preview, offers.map(p => profile?.promotions?.includes(p.id) && profile?.promotionEndsAt?.[p.id] > Date.now() + this.clockOffset)]);
       if (renderKey === this.renderKey) { this.updateCountdown(); return; }
       this.renderKey = renderKey;
-      this.tabs.replaceChildren();
-      for (const item of offers) {
-        const tab = el("button", "promotion-tab");
-        const icon = el("img"); icon.src = window.KillexArtRevision.url(isClanBundle(item) ? clanBundleIcon : item.icon); icon.alt = ""; icon.width = icon.height = 40;
-        tab.append(icon,el("span","",item.name));
-        tab.type = "button";
-        tab.dataset.productId = item.id;
-        tab.setAttribute("aria-pressed", String(item.id === this.selected));
-        tab.onclick = () => { this.selected = item.id; this.render();
-          [...this.tabs.children].find(n=>n.dataset.productId===item.id)?.focus({preventScroll:true}); };
-        this.tabs.append(tab);
+      const tabKey = JSON.stringify(offers.map(item => [item.id, item.name, isClanBundle(item) ? clanBundleIcon : item.icon]));
+      if (tabKey !== this.tabKey) {
+        this.tabKey = tabKey;
+        this.tabs.replaceChildren(...offers.map(item => {
+          const tab = el("button", "promotion-tab");
+          const icon = el("img"); icon.src = window.KillexArtRevision.url(isClanBundle(item) ? clanBundleIcon : item.icon); icon.alt = ""; icon.width = icon.height = 40;
+          tab.append(icon,el("span","",item.name));
+          tab.type = "button";
+          tab.dataset.productId = item.id;
+          tab.onclick = () => { this.selected = item.id; this.render(); };
+          return tab;
+        }));
       }
+      for (const tab of this.tabs.children) tab.setAttribute("aria-pressed", String(tab.dataset.productId === this.selected));
       this.grid.replaceChildren();
       this.title.textContent = offer?.name || "Акции";
       if (offer) this.renderOffer(offer, profile);
@@ -138,7 +139,6 @@
       const items = rewards(offer);
       const palettes = ["gold","ice","emerald","flame","violet","rose","ice","gold","flame","violet","emerald","emerald","gold","violet","flame","rose","emerald","rose","flame","gold","flame","violet","flame","ice","emerald","gold"];
       this.dialog.dataset.palette = offer.weekendId ? palettes[offer.number-1] : offer.milestone ? "violet" : "gold";
-      this.dialog.style.setProperty("--offer-width", (Math.max(isClanBundle(offer) ? 400 : 520, items.length * 174 + 74) + (this.offerCount > 1 ? 104 : 0)) + "px");
       const list = el("ul", "promotion-rewards");
       for (const item of items) {
         const row = el("li");

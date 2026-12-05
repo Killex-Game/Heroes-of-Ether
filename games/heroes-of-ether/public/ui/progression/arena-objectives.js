@@ -44,7 +44,7 @@
       refresh();
       position();
     });
-    // Space operates the focused disclosure, not the arena split action.
+    // Keep keyboard activation of the disclosure out of the arena controls.
     toggle.addEventListener("keydown", (event) => {
       if (event.code === "Space" || event.code === "Enter") event.stopPropagation();
     });

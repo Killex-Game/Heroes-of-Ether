@@ -20,10 +20,10 @@
   ].map(([id,name,cost,amount,currencies], i) => ({id,name,cost,amount,currencies,image:asset("toy-" + (i + 1))}));
   const stages = [
     {},
-    {ball:10, snowman:10, gift:10},
-    {ball:30, snowman:30, gift:30, berry:20},
-    {ball:40, snowman:40, gift:50, berry:40, cane:20, snowflake:5},
-    {ball:50, snowman:50, gift:100, berry:75, cane:30, snowflake:20, star:10},
+    {ball:10, snowman:10, gift:10, snowflake:5},
+    {ball:30, snowman:30, gift:30, berry:20, snowflake:10},
+    {ball:40, snowman:40, gift:50, berry:40, cane:20, snowflake:15},
+    {ball:50, snowman:50, gift:100, berry:75, cane:30, snowflake:30, star:10},
   ].map((requires, i) => ({stage:i+1,requires,image:asset("fir-"+(i+1)),albumImage:i ? asset("album-"+(i+1)) : null}));
   const finale = {
     regalia: {id:"fire-goat-2027", name:"Красная огненная коза 2027", image:asset("fire-goat-2027")},

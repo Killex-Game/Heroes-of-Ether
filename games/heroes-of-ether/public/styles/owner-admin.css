@@ -336,7 +336,7 @@ dialog::backdrop {
 }
 .dialog-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 10px;
 }
 #retry {

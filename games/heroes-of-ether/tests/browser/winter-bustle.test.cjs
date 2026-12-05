@@ -18,6 +18,14 @@ async function resourceCopy(locator) {
     return copy.textContent;
   });
 }
+async function assertCenteredActions(dialog, selector) {
+  const offset = await dialog.evaluate((host, selector) => {
+    const buttons = [...host.querySelectorAll(selector)].map(button => button.getBoundingClientRect());
+    const box = host.getBoundingClientRect();
+    return (buttons[0].left + buttons.at(-1).right - box.left - box.right) / 2;
+  }, selector);
+  assert(Math.abs(offset) <= 1, selector + " shifted from the dialog center by " + offset + " px");
+}
 async function visit(app, browser, url, run, width, height, advanceClock) {
   const context = await browser.newContext({
     viewport: { width, height },
@@ -371,7 +379,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";
     });
     assert(tokenSrc, "Winter lobby must load the current snow token");
-    const preview = frame.getByRole("region",{name:"Награды за 5-ю стадию"});
+    const preview = frame.getByRole("region",{name:"Призы за украшенную ёлочку"});
     assert.equal(await preview.locator(".winter-prize-icon").count(),7);
     await preview.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
     const stripBox = await preview.boundingBox(), bossBox = await frame.locator(".winter-boss").boundingBox();
@@ -382,7 +390,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     if (compact) await bow.tap(); else await bow.hover();
     const tip = frame.locator("#boosterTooltip");
     await tip.waitFor(); assert(await tip.locator('img[data-resource="iceShield"]').isVisible());
-    assert.match(await resourceCopy(tip),/Заморозка ×3/);
+    assert.match(await resourceCopy(tip),/×3\s+Заморозка/iu);
     const key = tip.locator("kbd.description-key");
     assert.equal(await key.textContent(), "E");
     assert(await key.evaluate(el => getComputedStyle(el).borderBottomWidth === "3px"));
@@ -447,6 +455,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     if (!finalUpgrade) {
       await frame.locator(".winter-present-button").click();
       const present=frame.locator("#winterPresentDialog");
+      await assertCenteredActions(present, ".winter-present-actions button");
       assert.equal(await present.locator("p").count(),0);
       const lockedPresent = present.getByRole("button",{name:"Открыть подарок"});
       assert(await lockedPresent.isDisabled());
@@ -468,6 +477,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await frame.locator(".winter-craft .winter-portal").click();
     }
     const craft = frame.locator("#winterCraft");
+    const craftPanel = frame.locator(compact ? "#winterCraftSheet" : ".winter-craft");
+    let recipeLayout;
     for (const [toy, price] of Object.entries({ball:"100 природного эфира",snowman:"1 зелье - 10 очков",
       gift:"при открытии сундука",berry:"100 природного эфира",cane:"50 снежных жетонов или 50 кристаллов",
       snowflake:"100 снежных жетонов",star:"5 величия"})) {
@@ -476,6 +487,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       const hint = frame.locator("#boosterTooltip:popover-open p");
       await hint.waitFor();
       assert((await resourceCopy(hint)).includes(price));
+      await recipe.click();
+      const bounds = await Promise.all([craftPanel.boundingBox(), frame.locator(".winter-recipes").boundingBox()]);
+      if (recipeLayout) assert.deepEqual(bounds, recipeLayout, "Changing the toy must keep the workshop and recipe grid stationary");
+      recipeLayout = bounds;
     }
     await frame.locator('[data-toy="gift"]').click();
     assert.match(await resourceCopy(frame.locator("#winterCost")),/500 монет/);
@@ -511,6 +526,8 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await route.continue();
     };
     await page.route("**/api/winter-bustle", holdCane);
+    await payCrystals.press("Space");
+    assert.deepEqual(payments, [], "Space cannot craft a toy using crystals");
     try {
       await payTokens.press("Enter");
       assert(await payTokens.isDisabled() && await payCrystals.isDisabled());
@@ -530,7 +547,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     for (const id of ["ball", "star"]) {
       await frame.locator('[data-toy="' + id + '"]').click();
       assert(await caneActions.isHidden() && await craft.isVisible());
-      if (id === "star") assert.match(await resourceCopy(frame.locator("#winterHint")), /^Доступно [\d\s]+ величия\.$/);
+      if (id === "star") assert.match(await resourceCopy(frame.locator("#winterHint")), /^Доступно [\d\s]+ величия$/);
       await craft.click();
       await frame.locator('[data-toy="' + id + '"] small')
         .filter({hasText:new RegExp("^×" + ((required[id] || 0) + 1) + "$")}).waitFor();
@@ -546,6 +563,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator('[data-toy="snowman"]').click();
     await craft.click();
     const picker = frame.locator("#winterIngredients");
+    await assertCenteredActions(picker, ".winter-material-footer button");
     assert(await picker.locator(".winter-material").count() >= 30);
     for (const size of (compact ? [{width:320,height:568}, {width,height}] :
         [{width:844,height:390}, {width,height}])) {
@@ -599,8 +617,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(craftIds[0],craftIds[1]);
     if (compact) await frame.locator("#winterCraftSheet .winter-close").click();
     await frame.locator("#winterUpgrade").click();
+    await assertCenteredActions(frame.locator("#winterUpgradeDialog"), ".winter-sheet-body > .winter-primary");
     await frame.locator("#winterUpgradeDialog .winter-primary").click();
     await frame.locator("#winterRewardDialog").waitFor();
+    await assertCenteredActions(frame.locator("#winterRewardDialog"), ".winter-sheet-body > .winter-primary");
     const prizes = frame.locator("#winterRewardDialog .winter-prizes");
     assert.equal(await prizes.locator(".winter-prize-icon").count(), finalUpgrade ? 7 : 2);
     if (finalUpgrade) {
@@ -724,7 +744,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       for(const [type,touchPoints] of [["touchStart",[first]],["touchStart",[first,second]],["touchEnd",[first]],["touchEnd",[]]])
         await touch.send("Input.dispatchTouchEvent",{type,touchPoints});
       await touch.detach();
-    } else await frame.locator("#split").evaluate(button => button.click());
+    } else {
+      await arenaFrame.evaluate(() => document.activeElement?.blur());
+      await page.keyboard.press("Space");
+    }
     const cells = await (await arenaFrame.waitForFunction(() => window.decodedSplitIds)).jsonValue();
     assert(cells.every(id => typeof id === "string") && new Set(cells).size === cells.length);
     assert(rosterEdits > 0);

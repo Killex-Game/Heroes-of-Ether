@@ -8,7 +8,7 @@ const fixture = require("../helpers/black-friday-fixture")();
 fixture.command("stop", { runId: fixture.run.id });
 const profile = fixture.store.find(fixture.user.token);
 profile.name = "Арден";
-profile.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+profile.personal = { nameSet: true, introPending: false, guidePending: false, gender: "male", vkUrl: "" };
 profile.level = 30;
 profile.progress.xp = require("../../src/server/progression/experience-progression").xpForLevel(30);
 profile.wallet.coins = 100000;
@@ -128,12 +128,10 @@ async function checkHud(page, label) {
     nodes.map(node => { const r = node.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
   for (const bounds of all) assert(bounds.left >= 0 && bounds.right <= page.viewportSize().width + 1, "HUD inside screen");
   await top.focus();
-  const partsBefore = [...app.rooms.values()].flatMap(r => [...r.arena.players.values()])
-    .find(p => p.profileId === profile.id)?.parts?.length;
   await page.keyboard.press("Space");
-  assert.equal(await top.getAttribute("aria-expanded"), "false", "Keyboard disclosure");
-  assert.equal([...app.rooms.values()].flatMap(r => [...r.arena.players.values()])
-    .find(p => p.profileId === profile.id)?.parts?.length, partsBefore, "Space did not split player");
+  assert.equal(await top.getAttribute("aria-expanded"), "true", "Space keeps the focused panel open");
+  await page.keyboard.press("Enter");
+  assert.equal(await top.getAttribute("aria-expanded"), "false", "Enter toggles the focused panel");
   await quests.click();
   await objectives(page, 9, true);
   assert.equal(await page.locator("#arenaObjectives").isVisible(), false, "No empty objectives button");
@@ -299,14 +297,14 @@ async function checkActions(page) {
     assert(notice.scroll <= 1 && notice.top >= 0 && notice.bottom <= size.height && notice.last,
       "Release notice fits: " + JSON.stringify({ size, notice }));
     await page.locator("#releaseNotesDialog").screenshot({ path: path.join(artifacts, engine + "-release-" + size.width + ".png") });
-    await page.locator("#releaseNotesDialog").getByRole("button", { name: "Понятно", exact: true }).click();
+    await page.locator("#releaseNotesDialog").getByRole("button", { name: "Закрыть новости", exact: true }).click();
   }
   await page.reload();
   await page.waitForFunction(() => !document.getElementById("playButton").disabled && !window.KillexBoot.active);
   await page.waitForTimeout(150);
   assert.equal(await page.locator("#releaseNotesDialog[open]").count(), 0, "Seen release not repeated after reload");
   assert.equal(await page.locator(".lobby-foot").textContent(),
-    "Герои Эфира · " + await page.evaluate(() => window.KillexRelease.version));
+    "Герои Эфира, " + await page.evaluate(() => window.KillexRelease.version));
   report.checks.push({ case: "release notice once, settings replay, five viewports" });
   const titles = [["novice", "Новичок"], ["experienced", "Опытный"], ["expert", "Знаток"], ["sage", "Мудрец"],
     ["master", "Мастер"], ["pro", "Профи"], ["prince", "Принц"], ["king", "Король"], ["emperor", "Император"], ["boss", "Герой"]];

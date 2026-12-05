@@ -2,16 +2,17 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { once } = require("node:events");
-const { chromium } = require(process.env.KILLEX_PLAYWRIGHT || "playwright");
+const playwright = require(process.env.KILLEX_PLAYWRIGHT || "playwright");
 const { createGameServer } = require("../../src/server/game-server");
 const workshop = require("../../src/server/events/winter-bustle/workshop");
 const { prepareProfile, prepareContext } = require("../helpers/browser-established-profile");
 
-async function visit(browser, url, token, width, height) {
+async function visit(browser, url, token, width, height, timezoneId, endsAt) {
   const context = await browser.newContext({
     viewport: { width, height }, hasTouch: width < 500,
-    timezoneId: "Asia/Yekaterinburg", reducedMotion: width < 500 ? "reduce" : "no-preference",
+    timezoneId, reducedMotion: width < 500 ? "reduce" : "no-preference",
   });
+  context.setDefaultTimeout(30000);
   try {
     await prepareContext(context);
     await context.addCookies([{ name: "sferorumiya_session", value: token, url }]);
@@ -31,12 +32,15 @@ async function visit(browser, url, token, width, height) {
     await page.goto(url,{waitUntil:"domcontentloaded"});
     await page.waitForFunction(() => !window.KillexBoot?.active && !document.querySelector("#playButton").disabled);
     const tops = page.locator("#topsDialog[open]");
+    const options = {timeZone: timezoneId, hour:"2-digit", minute:"2-digit"};
+    const localTime = new Intl.DateTimeFormat("ru-RU", options).format(endsAt);
+    const localDeadline = new Intl.DateTimeFormat("ru-RU", {...options, day:"2-digit", month:"2-digit"}).format(endsAt);
     async function checkBoard(name, own, unit) {
       const label = tops.getByRole("button", { name, exact: true });
       await label.click();
       await tops.locator(".ranking-board-bar h3", { hasText: name }).waitFor();
       assert.equal(await label.getAttribute("aria-pressed"), "true");
-      assert((await tops.locator(".event-ranking-intro").innerText()).includes("00:00 МСК"));
+      assert((await tops.locator(".event-ranking-intro").innerText()).includes("Итоги " + localDeadline + "."));
       assert.equal(await tops.locator(".event-ranking-prize").count(), 3);
       assert.equal(await tops.locator(".ranking-columns span").last().innerText(), unit);
       assert.equal(await tops.locator(".clan-my-rank").innerText(), own);
@@ -75,13 +79,19 @@ async function visit(browser, url, token, width, height) {
         const {top,right,bottom,left}=room.querySelector(selector).getBoundingClientRect();
         return {top,right,bottom,left};
       };
-      return {first:box(".winter-finale-strip"),last:box(".winter-craft"),prizes:box(".event-rank-summary"),
+      return {headerBottom:room.parentElement.querySelector("header").getBoundingClientRect().bottom,
+        chest:box(".winter-finale-strip .winter-prize-icon > img"),
+        first:box(".winter-finale-strip"),last:box(".winter-craft"),prizes:box(".event-rank-summary"),
         table:box(".winter-rankings .winter-card"),limit:box(".winter-gift-limit"),
         rate:box(".winter-gift-rate"),wallet:box(".winter-token-wallet"),pile:box(".winter-gift-pile"),
         fir:box(".winter-tree-picture"),overflow:room.scrollWidth-room.clientWidth};
     });
     const close=(a,b)=>Math.abs(a-b)<=1;
     assert(close(layout.first.top,layout.prizes.top) && close(layout.last.bottom,layout.table.bottom),JSON.stringify(layout));
+    if (width >= 951) {
+      assert(layout.first.top >= layout.headerBottom && layout.first.top-layout.headerBottom <= 20,JSON.stringify(layout));
+      assert(layout.chest.bottom-layout.chest.top >= 40,JSON.stringify(layout));
+    }
     assert(close(layout.limit.top,layout.rate.top) && close(layout.rate.top,layout.wallet.top),JSON.stringify(layout));
     assert(layout.limit.right<=layout.rate.left+1 && layout.wallet.left-layout.rate.right>=0 && layout.wallet.left-layout.rate.right<=6);
     assert(layout.overflow<=1 && layout.pile.left>=layout.fir.left-1 && layout.pile.right<=layout.fir.right+1);
@@ -99,7 +109,7 @@ async function visit(browser, url, token, width, height) {
       await tab.click();
       const panel = ranks.getByRole("tabpanel");
       await panel.getByText(own,{exact:true}).waitFor();
-      await panel.getByText("Итоги в 00:00 МСК",{exact:true}).waitFor();
+      await panel.getByText("Итоги в " + localTime,{exact:true}).waitFor();
       const rows = panel.locator("li.leaderboard-row");
       assert.equal(await rows.count(),10);
       const tenth = rows.nth(9).locator(".clan-rank");
@@ -141,7 +151,7 @@ async function visit(browser, url, token, width, height) {
     }
     assert.equal(await frame.getByRole("button",{name:"Топы",exact:true}).count(),0);
     const limit = frame.locator(".winter-gift-limit");
-    assert.equal(await limit.innerText(), (width >= 500 ? "0" : "1") + "/500");
+    assert.equal(await limit.innerText(), (width >= 500 ? "0" : "3") + "/500");
     const help = frame.locator("#boosterTooltip:popover-open p").filter({hasText:"только 10 бустеров"});
     if (width >= 500) {
       await limit.hover();
@@ -168,7 +178,9 @@ async function visit(browser, url, token, width, height) {
     await frame.locator(".winter-present-button").click();
     const giftBody=frame.locator("#winterPresentDialog .winter-sheet-body");
     assert.equal(await giftBody.locator("p").count(),0);
-    assert.deepEqual((await giftBody.innerText()).split(/\n+/).map(s=>s.trim()).filter(Boolean),["Под ёлкой: " + (width >= 500 ? 2 : 1),"Открыть подарок"]);
+    assert.equal(await giftBody.locator("strong").innerText(), "Под ёлкой: " + (width >= 500 ? 4 : 1));
+    const batchButton = giftBody.getByRole("button",{name:"Открыть 3 подарка",exact:true});
+    assert.equal(await batchButton.isEnabled(), width >= 500);
     let openRequests = 0;
     page.on("request", r => {
       if (r.method() === "POST" && r.url().endsWith("/api/winter-bustle") && r.postDataJSON()?.action === "openPresent") openRequests++;
@@ -182,32 +194,43 @@ async function visit(browser, url, token, width, height) {
           if(!(added instanceof Element)||!added.matches(".winter-flying-reward"))continue;
           const overlay=added.closest(".winter-unwrapping[open]");
           if(!overlay||!added.isConnected)continue;
-          window.winterObservedRewardFlight={connected:true,claimDisabled:overlay.querySelector(".winter-collect").disabled};
+          window.winterObservedRewardFlight={boxes:overlay.querySelectorAll(".winter-gift-stage").length,claimDisabled:overlay.querySelector(".winter-collect").disabled};
           observer.disconnect();return;
         }
       });
       observer.observe(body,{childList:true,subtree:true});
     });
-    await frame.getByRole("button",{name:"Открыть подарок",exact:true}).click();
-    const prize = (await (await prizeResponse).json()).presentPrize;
-    assert(Object.keys(prize.items).length <= 10);
+    if (width >= 500) await batchButton.click();
+    else await giftBody.getByRole("button",{name:"Открыть подарок",exact:true}).click();
+    const result = await (await prizeResponse).json();
+    const giftPrizes = width >= 500 ? result.presentPrizes : [result.presentPrize];
+    assert.equal(giftPrizes.length,width >= 500 ? 3 : 1);
     const reveal = frame.locator(".winter-unwrapping[open]");
     await reveal.waitFor();
     const claim = reveal.getByRole("button",{name:"Получить",exact:true});
     await frame.locator('.winter-unwrapping[data-ready="true"]').waitFor();
     if(width>=500){
-      assert.deepEqual(await reveal.evaluate(()=>window.winterObservedRewardFlight),{connected:true,claimDisabled:true},
+      assert.deepEqual(await reveal.evaluate(()=>window.winterObservedRewardFlight),{boxes:3,claimDisabled:true},
         "The reward must visibly fly from the open present while collection is disabled");
     }
     assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
-    const received = await reveal.locator("li").evaluateAll(tiles=>tiles.map(tile=>({
-      name:tile.querySelector("img").alt, count:Number(tile.querySelector("strong").textContent.replace(/[^0-9]/g,"")),
-      top:tile.getBoundingClientRect().top, color:getComputedStyle(tile).getPropertyValue("--reward-color")
-    })));
-    assert(new Set(received.map(item=>item.color)).size > 1);
-    assert(Math.max(...received.map(item=>item.top))-Math.min(...received.map(item=>item.top)) < 1);
-    for(const [name,key] of [["Снежные жетоны","snowTokens"],["Величие","greatness"],["Билеты рулетки","tickets"]])
-      assert.equal(received.find(item=>item.name===name).count,prize[key]);
+    const lines = reveal.getByRole("list");
+    assert.equal(await lines.count(),giftPrizes.length);
+    let previousBottom = 0;
+    for (const [i,prize] of giftPrizes.entries()) {
+      assert(Object.keys(prize.items).length <= 10);
+      const line = lines.nth(i), bounds = await line.boundingBox();
+      assert(bounds.y >= previousBottom - 1);
+      previousBottom = bounds.y + bounds.height;
+      const received = await line.locator("li").evaluateAll(tiles=>tiles.map(tile=>({
+        name:tile.querySelector("img").alt, count:Number(tile.querySelector("strong").textContent.replace(/[^0-9]/g,"")),
+        top:tile.getBoundingClientRect().top, color:getComputedStyle(tile).getPropertyValue("--reward-color")
+      })));
+      assert(new Set(received.map(item=>item.color)).size > 1);
+      assert(Math.max(...received.map(item=>item.top))-Math.min(...received.map(item=>item.top)) < 1);
+      for(const [name,key] of [["Снежные жетоны","snowTokens"],["Величие","greatness"],["Билеты рулетки","tickets"]])
+        assert.equal(received.find(item=>item.name===name).count,prize[key]);
+    }
     await claim.click(); await reveal.waitFor({state:"detached"});
     assert.equal(openRequests,1);
     assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
@@ -219,6 +242,7 @@ async function visit(browser, url, token, width, height) {
 
 async function checkLimit(browser, url, token) {
   const page = await browser.newPage({ viewport: {width: 1440, height: 900}, reducedMotion: "reduce" });
+  page.setDefaultTimeout(30000);
   try {
     await prepareContext(page.context());
     await page.context().addCookies([{name:"sferorumiya_session", value:token, url}]);
@@ -236,18 +260,35 @@ async function checkLimit(browser, url, token) {
         await page.screenshot({path:require("node:path").join(process.env.KILLEX_TEST_ARTIFACTS, name + ".png")});
     };
     await screenshot("winter-present-limit");
-    for (const opening of [500,501]) {
+    for (const quantity of [3,1]) {
       await frame.locator(".winter-present-button").click();
       const contents = frame.locator("#winterPresentDialog .winter-sheet-body");
       assert.equal(await contents.locator("p").count(),0);
-      await contents.getByRole("button",{name:"Открыть подарок"}).click();
+      await contents.getByRole("button",{name:quantity === 3 ? "Открыть 3 подарка" : "Открыть подарок",exact:true}).click();
       const reveal = frame.locator('.winter-unwrapping[data-ready="true"]');
       await reveal.waitFor();
-      const rows = reveal.locator("li");
-      if (opening === 500) {
-        assert(await rows.count() > 1);
+      const lines = reveal.getByRole("list");
+      assert.equal(await lines.count(),quantity);
+      if (quantity === 3) {
+        assert(await lines.first().locator("li").count() > 1);
         assert(await reveal.getByAltText("Монеты",{exact:true}).isVisible());
+        for (const size of [{width:390,height:844},{width:667,height:375},{width:1440,height:900}]) {
+          await page.setViewportSize(size);
+          const boxes = await lines.evaluateAll(nodes => nodes.map(n => {
+            const box = n.getBoundingClientRect();
+            return {left:box.left,right:box.right,top:box.top,bottom:box.bottom};
+          }));
+          assert(boxes.every(box=>box.left>=0 && box.right<=size.width && box.top>=0 && box.bottom<=size.height));
+          assert(boxes[0].bottom<=boxes[1].top+1 && boxes[1].bottom<=boxes[2].top+1);
+        }
+        for (const i of [1,2]) {
+          assert.equal(await lines.nth(i).locator("li").count(),1);
+          assert.equal(await lines.nth(i).getByAltText("Торт").count(),1);
+          assert.equal(await lines.nth(i).locator("strong").innerText(),"×10");
+        }
+        await screenshot("winter-three-present-rewards");
       } else {
+        const rows = lines.first().locator("li");
         assert.equal(await rows.count(),1);
         assert.equal(await rows.locator("img").getAttribute("alt"),"Торт");
         assert.equal(await rows.locator("strong").innerText(),"×10");
@@ -295,22 +336,25 @@ async function checkLimit(browser, url, token) {
       if (i === 1) {
         token = session.token;
         state.stage = 2;
-        state.presentsEarned = state.presents = 2;
+        state.presentsEarned = state.presents = 4;
       }
     }
     app.httpServer.listen(0, "127.0.0.1");
     await once(app.httpServer, "listening");
-    browser = await chromium.launch({ channel: "chrome" });
-    for (const [width, height] of [[1440, 900], [390, 844]])
-      await visit(browser, "http://127.0.0.1:" + app.httpServer.address().port, token, width, height);
+    const engine = process.env.KILLEX_BROWSER || "chromium";
+    browser = await playwright[engine].launch(engine === "chromium" ? { channel: "chrome" } : {});
+    const endsAt = require("../../src/server/rankings/event-leaderboards").dayEnd(
+      require("../../src/server/rankings/event-leaderboards").dayAt(at));
+    for (const [width, height, zone] of [[1440, 900, "Asia/Yekaterinburg"], [390, 844, "America/Los_Angeles"]])
+      await visit(browser, "http://127.0.0.1:" + app.httpServer.address().port, token, width, height, zone, endsAt);
     const session = app.profiles.open();
     const tree = workshop.enter(prepareProfile(app.profiles, session), run);
     tree.stage = 2;
-    tree.presents = 2;
-    tree.presentsEarned = 501;
+    tree.presents = 4;
+    tree.presentsEarned = 503;
     tree.snowTokens = 1234567;
     await checkLimit(browser, "http://127.0.0.1:" + app.httpServer.address().port, session.token);
-    console.log("PASS winter rankings in both lobbies, MSK day, page, prizes and own score on desktop and mobile");
+    console.log("PASS winter rankings in both lobbies, local deadlines in two time zones, paging, prizes and own score");
   } finally {
     await browser?.close();
     await app.close();

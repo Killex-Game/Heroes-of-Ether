@@ -30,10 +30,11 @@ function fullPresentsOpened(state) {
   return Math.min(fullPresentLimit, opened);
 }
 
-function available(p,runId) {
+function available(p,runId,quantity) {
   const state = p.winterBustle?.runs?.[runId];
   if (!state || state.stage < 2) throw new BoosterError("Сначала улучши ёлку.",409);
   if (!state.presents) throw new BoosterError("Под ёлкой пока нет подарков.",409);
+  if (state.presents < quantity) throw new BoosterError("Под ёлкой меньше трёх подарков.",409);
   return state;
 }
 function draw(p,store,at) {
@@ -53,33 +54,39 @@ function draw(p,store,at) {
   return bonuses.preview(base,p,store.rouletteConfig,at,store.events,"winter");
 }
 function open(store,token,input,run,at,batch) {
-  const {requestId,runId} = input;
+  const {requestId,runId,quantity=1} = input;
+  if (quantity !== 1 && quantity !== 3) throw new BoosterError("Можно открыть один или три подарка.",400);
   const key = JSON.stringify(["winter-bustle","openPresent",runId]).slice(0,-1) + ",";
   const p = store.find(token,batch?.next);
   const recorded = receipts.read(p,requestId);
-  let prize, full;
+  let prizes;
   if (recorded !== receipts.MISSING) {
     if (!recorded.startsWith(key)) throw new BoosterError("Этот номер уже использован.",409);
-    prize = JSON.parse(recorded)[3];
+    const saved = JSON.parse(recorded)[3];
+    prizes = Array.isArray(saved) ? saved : [saved];
+    if (prizes.length !== quantity) throw new BoosterError("Этот номер уже использован.",409);
   } else {
     if (run?.id !== runId) throw new BoosterError("Этот запуск события уже закончился.",409);
-    full = fullPresentsOpened(available(p,runId)) < fullPresentLimit;
-    prize = full ? draw(p,store,at) : {items:{cake:10}};
+    const opened = fullPresentsOpened(available(p,runId,quantity));
+    prizes = Array.from({length:quantity}, (_, i) =>
+      opened + i < fullPresentLimit ? draw(p,store,at) : {items:{cake:10}});
   }
-  const signature = key + JSON.stringify(prize) + "]";
+  const signature = key + JSON.stringify(quantity === 1 ? prizes[0] : prizes) + "]";
   const result = store.transactProfile(token,requestId,signature,draft => {
-    const state = available(draft,runId);
+    const state = available(draft,runId,quantity);
     const {add} = require("./workshop");
-    for (const [id,count] of Object.entries(prize.items)) add(draft.inventory,id,count);
-    if (full) {
+    const remainingFull = fullPresentLimit - fullPresentsOpened(state);
+    for (const [index,prize] of prizes.entries()) {
+      for (const [id,count] of Object.entries(prize.items)) add(draft.inventory,id,count);
+      if (index >= remainingFull) continue;
       for (const key of ["coins","crystals","bucks"]) add(draft.wallet,key,prize[key]);
       add(draft,"greatness",prize.greatness);
       add(state,"snowTokens",prize.snowTokens);
       lite.grantTickets(draft,1);
       bonuses.opened(draft,store.rouletteConfig,at,store.events,"winter");
     }
-    state.presents--;
+    state.presents -= quantity;
   },undefined,undefined,batch);
-  return {...result,presentPrize:prize};
+  return quantity === 1 ? {...result,presentPrize:prizes[0]} : {...result,presentPrizes:prizes};
 }
 module.exports = {grant,addCraft,fullPresentsOpened,open};

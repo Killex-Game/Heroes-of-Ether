@@ -210,16 +210,31 @@ test("a paid gift at the previous price can still replay its original receipt",(
   assert(f.apply(request).replay);
   assert.deepEqual(f.p(),before);
 });
+test("every tree upgrade requires its last snowflake before any toys are spent", () => {
+  for (const stage of rules.stages.slice(1)) {
+    const f = fixture();
+    const state = winter.enter(f.p(), f.run);
+    state.stage = stage.stage - 1;
+    Object.assign(state.toys, stage.requires);
+    state.toys.snowflake--;
+    const before = structuredClone(f.p());
+    assert.throws(() => f.apply(f.input("upgrade", {stage: stage.stage})), /не хватает игрушек/);
+    assert.deepEqual(f.p(), before);
+    state.toys.snowflake++;
+    f.apply(f.input("upgrade", {stage: stage.stage}));
+    assert.equal(winter.enter(f.p(), f.run).toys.snowflake, 0);
+  }
+});
 test("four upgrades each issue three queued chests with a deadline and one permanent album image, including disk replay",t=>{
   const file=path.join(temporary(t,"winter-progress"),"profiles.json");
   const f=fixture(file);
   for (let i=0;i<7;i++) treasury.receive(f.p(),clan.grant(f.p(),"low",at).id,at);
   const stages=rules.stages.slice(1);
   assert.deepEqual(stages.map(stage=>stage.requires),[
-    {ball:10,snowman:10,gift:10},
-    {ball:30,snowman:30,gift:30,berry:20},
-    {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:5},
-    {ball:50,snowman:50,gift:100,berry:75,cane:30,snowflake:20,star:10},
+    {ball:10,snowman:10,gift:10,snowflake:5},
+    {ball:30,snowman:30,gift:30,berry:20,snowflake:10},
+    {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:15},
+    {ball:50,snowman:50,gift:100,berry:75,cane:30,snowflake:30,star:10},
   ]);
   const s=winter.enter(f.p(),f.run);
   for(const stage of stages)for(const [id,n] of Object.entries(stage.requires))s.toys[id]=(s.toys[id] || 0)+n;
@@ -465,6 +480,7 @@ test("only new crafts build tree presents, carrying incomplete tens across upgra
   const s = winter.enter(p(),run);
   s.stats.craft = 120;
   s.toys.gift = 10;
+  s.toys.snowflake = 5;
   require("../../src/server/events/ether-alchemy/ether-alchemy").creditNatural(p(),900);
   p().inventory.hook = 3200;
   for (let i=0;i<9;i++) apply(input("craft",{toy:"ball"}));
@@ -515,6 +531,51 @@ test("tree present credits its exact draw once, restores receipts, scopes tokens
     assert.equal(winter.view(after,null).snowTokens,0);
     assert.throws(()=>winter.mutate(restarted,f.token,{...request,requestId:randomUUID()},next,at+HOUR),/закончился/);
   }
+});
+
+test("three gifts are one operation with separate draws and receipts survive reopening", t => {
+  const file = path.join(temporary(t,"winter-three-presents"),"profiles.json");
+  const f = fixture(file);
+  f.store.transact(f.token,randomUUID(),"pre-batch save",p=>{
+    Object.assign(winter.enter(p,f.run),{stage:2,presentsEarned:502,presents:4});
+    p.account = {...require("../../src/server/accounts/account-benefits").fresh(),vipUntil:at+HOUR,premiumUntil:at+HOUR};
+  });
+  const req = f.input("openPresent",{quantity:3}), before = structuredClone(f.p()), save = f.store.save;
+  for (const quantity of [0,2,4,3.5,"3",null])
+    assert.throws(()=>f.apply({...req,quantity}), /один или три/);
+  f.store.save = () => { throw Error("failed batch write"); };
+  assert.throws(()=>f.apply(req), /failed batch write/);
+  f.store.save = save;
+  assert.deepEqual(f.p(),before);
+  const {presentPrizes} = f.apply(req), after = structuredClone(f.p());
+  assert.equal(presentPrizes.length,3);
+  const inventory = {...before.inventory};
+  for (const [i,prize] of presentPrizes.entries()) {
+    if (i===2) assert.deepEqual(prize,{items:{cake:10}});
+    else {
+      assert.equal(prize.coins,200);
+      assert.equal(prize.greatness,6);
+      assert.equal(prize.winterGifts,1);
+      assert.equal(Object.values(prize.items).reduce((a,b)=>a+b,0),200);
+    }
+    for (const [id,count] of Object.entries(prize.items)) inventory[id]=(inventory[id]||0)+count;
+  }
+  assert.deepEqual(after.inventory,inventory);
+  assert.equal(after.wallet.coins-before.wallet.coins,400);
+  assert.equal(after.greatness-before.greatness,12);
+  assert.equal(after.roulette.tickets-before.roulette.tickets,2);
+  const state = winter.view(after,f.run);
+  assert.equal(state.fullPresentsOpened,500);
+  assert.equal(state.presents,1);
+  assert.equal(state.toys.gift,2);
+  assert.equal(state.snowTokens,12);
+  assert.throws(()=>f.apply({...req,quantity:1}),/уже использован/);
+  assert.throws(()=>f.apply({...req,requestId:randomUUID()}),/меньше трёх/);
+  const reopened = new ProfileStore({filePath:file,now:()=>at});
+  const replay = winter.mutate(reopened,f.token,req,null,at+HOUR);
+  assert.equal(replay.replay,true);
+  assert.deepEqual(replay.presentPrizes,presentPrizes);
+  assert.deepEqual(reopened.find(f.token),after);
 });
 
 test("the 500th full tree present and the following cakes retain their own receipts across writes and runs", t => {

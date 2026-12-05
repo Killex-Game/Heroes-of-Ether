@@ -92,14 +92,18 @@
   }
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
-  function message(title,copy,buttons){
+  function message(title,copy,buttons,resourceOptions){
     const dlg=$("notice");$("noticeTitle").textContent=title;
-    window.KillexResourceText.render($("noticeText"),copy);
+    window.KillexResourceText.render($("noticeText"),copy,resourceOptions);
     $("actions").replaceChildren();
     for(const [label,action] of buttons||[["Хорошо",null]]){
       const b=document.createElement("button");b.textContent=label;b.onclick=()=>{dlg.close();action?.()};$("actions").append(b);
     }
     if(!dlg.open)dlg.showModal();
+  }
+  function battleResult(title, result, prizes, buttons){
+    const text = "Твой урон: "+num(result.damage)+". Место: "+result.rank+".\n"+prizes;
+    message(title, text, buttons, {iconTitles:false});
   }
   async function api(body){
     const prior = lastPoll;
@@ -215,8 +219,9 @@
       const w=s.lastResult;
       if(w && !s.room && sessionStorage.getItem("winter-result")!==w.id){
         sessionStorage.setItem("winter-result",w.id);
-        const prizes="Снежные жетоны: "+num(w.tokens)+(w.nuts?". Орехи: "+num(w.nuts)+". Снежки: "+num(w.snowballs):"")+(w.presents?". Новогодние подарки: "+num(w.presents):"")+".";
-        message(w.timedOut?"Время боя вышло":"Злая белка побеждена!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prizes);
+        const prizes=[["снежных жетонов",w.tokens],["орехов",w.nuts],["снежков",w.snowballs],["новогодних подарков",w.presents]]
+          .filter(([,count],index)=>index===0 || count>0).map(([name,count])=>"×"+num(count)+"\u00a0"+name).join("  ");
+        battleResult(w.timedOut?"Время боя вышло":"Злая белка побеждена!", w, prizes);
       }
       if(!battle)music("lobby");
       return;
@@ -247,9 +252,9 @@
       shownWin=result.id;
       if(sessionStorage.getItem("joker-win")!==shownWin){
         sessionStorage.setItem("joker-win",shownWin);const w=result;
-        const prize="Получено: "+num(w.gems)+" драгоценных камней и один скретч-набор."+
+        const prize="×"+num(w.gems)+"\u00a0драгоценных камней  ×1\u00a0скретч-набор"+
           (w.damage===0 && w.gems===0 ? "\nДля получения драгоценных камней нужно нанести урон Джокеру." : "");
-        message(w.timedOut?"Время вышло. Джокер скрылся!":"Джокер пойман!","Твой урон: "+num(w.damage)+". Место: "+w.rank+".\n"+prize,
+        battleResult(w.timedOut?"Время вышло. Джокер скрылся!":"Джокер пойман!", w, prize,
           [["Открыть набор",()=>command("scratch")],["В лобби события",null]]);
       }
     }
@@ -767,12 +772,15 @@
   function aim(e){if(!worldTransform)return;const rect=bounds();const me=battle?.players.find(p=>p.id===state.id);if(me&&motion.camera)target=KillexArenaView.movementTarget(me,{x:e.clientX-rect.left,y:e.clientY-rect.top},motion.camera,rect.width,rect.height,battle);}
   canvas.onpointermove=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);if(performance.now()-lastInput>100)send();};
   canvas.onpointerdown=e=>{lastPointer={clientX:e.clientX,clientY:e.clientY};aim(e);send();};
+  KillexControls.setArenaSplit(split);
   window.addEventListener("keydown",e=>{if(!battle||modalOpen()||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
     if(chat.root.contains(e.target)||e.target.closest?.("input,textarea,select,[contenteditable=true]"))return;
     const emote=KillexEmotes.key(e);if(emote){e.preventDefault();sendEmote(emote);return;}
-    if(e.code==="Enter"||e.code==="NumpadEnter"){e.preventDefault();chat.expand(true);chat.panel.input.focus();return;}
+    if(e.code==="Enter"||e.code==="NumpadEnter"){
+      if(e.target.closest?.('button,a[href],summary,[role="button"],[role="tab"],[role="switch"]'))return;
+      e.preventDefault();chat.expand(true);chat.panel.input.focus();return;
+    }
     if(e.code==="KeyW"){e.preventDefault();feeding=true;feed();return;}
-    if(e.code==="Space"){e.preventDefault();split();return;}
     const s=hud.find(v=>"Key"+v.key===e.code);if(s){e.preventDefault();send(s.key);}});
   async function start(){
     try{

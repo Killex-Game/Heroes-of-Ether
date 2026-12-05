@@ -10,6 +10,7 @@
     ["snowTokens", "Снежные жетоны", "assets/events/winter-bustle/snow-token.webp?art=20261205-snow-token", /снежн(?:ые|ых|ыми|ым|ый|ого|ому|ом)\s+жетон(?:ами|ов|ам|ах|ом|а|у|е|ы)?/iu],
     ["manyaTokens", "Жетоны Мани", "assets/events/black-friday/token-v2.webp?art=20261123-interface-art", /жетон(?:ами|ов|ам|ах|ом|а|у|е|ы)?\s+Мани/iu],
     ["gems", "Драгоценные камни", "assets/events/joker/ruby.webp", /драгоценн(?:ые|ых|ыми|ым|ый|ого|ому|ом)\s+(?:камень|камн(?:ей|ями|ям|ях|ем|ю|я|е|и))/iu],
+    ["scratchPacks", "Скретч-набор", "assets/boosters/magician_card/icon.webp", /скретч-набор(?:ами|ам|ах|ов|ом|а|у|е|ы)?/iu],
     ["tickets", "Билеты рулетки", "assets/roulette/ticket-v2.webp?art=20261123-interface-art", /билет(?:ами|ов|ам|ах|ом|а|у|е|ы)?\s+(?:рулетки|в рулетку|на рулетку)/iu],
     ["coins", "Монеты", "assets/currencies/coins/icon-64.webp", /(?:монетк(?:ами|ам|ах|ой|и|а|у|е)|монеток|монет(?:ами|ам|ах|ой|ою|а|ы|у|е)?)/iu],
     ["crystals", "Кристаллы", "assets/currencies/crystals/icon-64.webp", /кристалл(?:ами|ам|ах|ов|ом|а|у|ы|е)?/iu],
@@ -25,8 +26,10 @@
   const words = new RegExp("(?<![\\p{L}\\p{N}_])(?:" +
     resources.map(([, , , word]) => "(" + word.source + ")").join("|") +
     ")(?![\\p{L}\\p{N}_])", "giu");
-  function appendResources(node, value) {
-    const source = String(value);
+  const integer = String.raw`\d+(?:[ \u00a0\u202f]\d{3})*`;
+  const quantity = new RegExp(String.raw`(?::[ \t]*|[ \u00a0]*×[ \u00a0]*)(${integer}(?:[–-]${integer})?)(?=$|\s|[.!?,](?!\d))`, "uy");
+  function appendResources(node, value, { iconTitles = true } = {}) {
+    const source = String(value ?? "");
     let at = 0;
     for (const match of source.matchAll(words)) {
       if (/геро(?:и|ев|ям|ями|ях)\s+$/iu.test(source.slice(0, match.index)) && /^эфира$/iu.test(match[0])) continue;
@@ -34,18 +37,27 @@
       const img = document.createElement("img");
       img.src = url;
       img.alt = match[0];
-      img.title = label;
+      if (iconTitles) img.title = label;
       img.className = "game-resource-icon" + (id === "greatness" ? " greatness-icon" : "");
       img.dataset.resource = id;
       img.width = img.height = 18;
-      node.append(source.slice(at, match.index), img);
+      const before = source.slice(at, match.index);
+      node.append(before);
       at = match.index + match[0].length;
+      quantity.lastIndex = at;
+      const amount = quantity.exec(source);
+      if (amount && (amount[0].startsWith(":") || !/\d\s*$/u.test(before))) {
+        node.append("×" + amount[1] + "\u00a0");
+        at = quantity.lastIndex;
+      }
+      node.append(img);
+      if (source[at] === "." && (at + 1 === source.length || /\s/u.test(source[at + 1]))) at++;
     }
     node.append(source.slice(at));
   }
-  function render(node, value) {
+  function render(node, value, options) {
     const fragment = document.createDocumentFragment();
-    appendResources(fragment, value);
+    appendResources(fragment, value, options);
     node.replaceChildren(fragment);
     return node;
   }

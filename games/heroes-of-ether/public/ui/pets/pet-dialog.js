@@ -116,7 +116,7 @@
         promo.setAttribute("aria-label", "Открыть питомцев");
         promo.onclick = () => this.open();
         promo.onkeydown = (e) => {
-          if (e.code === "Enter" || e.code === "Space") {
+          if (e.code === "Enter") {
             e.preventDefault();
             this.open();
           }

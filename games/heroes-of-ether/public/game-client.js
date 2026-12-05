@@ -1364,6 +1364,7 @@
     )
       nextFeedAt = now + (me.feedCooldownMs ?? 200);
   }
+  window.KillexControls.setArenaSplit(split);
   addEventListener("keydown", (event) => {
     if (event.isComposing) return;
     if (arenaChat?.root.contains(event.target) &&
@@ -1419,18 +1420,6 @@
         feedHeld = true;
         feed();
       }
-      return;
-    }
-    if (
-      event.code === "Space" &&
-      phase === "arena" &&
-      !event.ctrlKey &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.target?.closest("input, textarea, select, [contenteditable], dialog")
-    ) {
-      event.preventDefault();
-      if (!event.repeat) split();
       return;
     }
     if (accessoryAbilityUI?.handleKey(event)) {

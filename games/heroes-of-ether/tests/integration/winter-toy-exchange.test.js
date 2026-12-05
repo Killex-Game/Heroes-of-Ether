@@ -37,8 +37,8 @@ function fixture(t) {
 
 test("old paid tree stages survive a recipe change; the next upgrade debits only the confirmed new recipe", async t => {
   const f = fixture(t);
-  const oldCost = {ball:30,snowman:20,gift:20,berry:20,cane:20,snowflake:5};
-  const newCost = {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:5};
+  const oldCost = {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:5};
+  const newCost = {ball:40,snowman:40,gift:50,berry:40,cane:20,snowflake:15};
   const previous = f.input({action:"upgrade",stage:3});
   const previousIdentity = JSON.stringify(["winter-bustle","upgrade",f.run.id,null,3,[]]);
   f.profiles.transactProfile(f.token,previous.requestId,previousIdentity,p => {
