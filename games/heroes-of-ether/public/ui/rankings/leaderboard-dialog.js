@@ -500,57 +500,16 @@
                 : `Итоги ${deadline}. Считаются подобранные яйца без множителя.`,
         ),
       );
-      const icons = {
-        greatness: ["assets/menu/classic/128/achievements.webp?art=20261123-interface-art", "величия"],
-        bucks: ["assets/currencies/ether/icon-128.webp?art=20261123-interface-art", "эфира"],
-        coins: ["assets/currencies/coins/icon-128.webp?art=20261123-interface-art", "монет"],
-        crystals: ["assets/currencies/crystals/icon-128.webp?art=20261123-interface-art", "кристаллов"],
-        tickets: ["assets/roulette/ticket-v2.webp?art=20261123-interface-art", "билетов"],
-      };
-      const rewards = (prize) => {
-        const list = el("span", "event-ranking-reward");
-        for (const key of ["greatness", "bucks", "tickets", "coins", "crystals"]) {
-          if (!prize[key]) continue;
-          const item = el("span"),
-            icon = el("img");
-          icon.src = icons[key][0];
-          icon.alt = icons[key][1];
-          item.append(document.createTextNode(number(prize[key]) + " "), icon);
-          list.append(item);
-        }
-        return list;
-      };
+      const {rewards,placePrizes,playerRow} = window.KillexEventStandings;
       const prizeList = el("aside", "event-ranking-prizes");
       prizeList.setAttribute("aria-label", "Награды топа событий");
-      for (const prize of board.prizes) {
-        const card = el("div", "event-ranking-prize");
-        const place = el("strong", "event-prize-place");
-        place.textContent = `${prize.from}-${prize.to} места`;
-        card.append(place, rewards(prize));
-        prizeList.append(card);
-      }
+      placePrizes(prizeList,board.prizes);
       panel.append(prizeList);
       const rows = el("div", "ranking-table ranking-players-table");
-      for (const player of board.rows) {
-        const row = el(this.winterLobby ? "div" : "button", "clan-ranking-player leaderboard-row");
-        row.dataset.place = player.rank;
-        row.dataset.playerId = player.id;
-        if (!this.winterLobby) {
-          row.type = "button";
-          row.onclick = () => window.KillexPlayerProfile.open(player.id);
-        }
-        row.classList.toggle("clan-ranking-self", player.id === data.profile.id);
-        const name = el("span", "clan-rank-name", window.KillexIdentity.label(player));
-        name.classList.toggle("name-premium", !!player.account?.premium);
-        name.classList.toggle("name-vip", !player.account?.premium && !!player.account?.vip);
-        row.append(
-          el("span", "clan-rank", player.rank),
-          window.KillexPlayerProfile.avatar(player),
-          name,
-          el("strong", "ranking-score", number(player.score)),
-        );
-        rows.append(row);
-      }
+      for (const player of board.rows) rows.append(playerRow(player, {
+        mine:data.profile.id, avatar:window.KillexPlayerProfile.avatar,
+        open:this.winterLobby ? null : id => window.KillexPlayerProfile.open(id),
+      }));
       if (!board.rows.length)
         rows.append(
           el(

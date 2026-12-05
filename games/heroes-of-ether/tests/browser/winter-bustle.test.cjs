@@ -363,15 +363,22 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";
     });
     assert(tokenSrc, "Winter lobby must load the current snow token");
-    const finalPrizes = frame.getByRole("button",{name:"Награды за 5-ю стадию",exact:true});
-    const preview = frame.getByRole("dialog",{name:"Награды за 5-ю стадию",exact:true});
-    await finalPrizes.click();
-    for(const text of ["Зимний сундук ×3","Картина для Альбома","Красная огненная коза 2027","Снежный узор",
-      "Шапка полярника","100 кристаллов","250 величия"]) await preview.getByText(text,{exact:false}).waitFor();
-    assert.equal(await preview.locator("figure").count(),6);
-    await preview.locator("figure img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
-    await preview.getByRole("button",{name:"Закрыть",exact:true}).click();
-    assert.equal(await finalPrizes.evaluate(el=>document.activeElement===el),true);
+    const preview = frame.getByRole("region",{name:"Награды за 5-ю стадию"});
+    assert.equal(await preview.locator(".winter-prize-icon").count(),7);
+    await preview.locator("img").evaluateAll(images=>Promise.all(images.map(img=>img.decode())));
+    const stripBox = await preview.boundingBox(), bossBox = await frame.locator(".winter-boss").boundingBox();
+    assert(stripBox.y + stripBox.height <= bossBox.y + 1);
+    const bow = preview.getByRole("button",{name:"Снежный узор",exact:true});
+    const bowBox = await bow.locator("img").boundingBox();
+    assert(bowBox.width <= 36 && bowBox.height <= 36);
+    if (compact) await bow.tap(); else await bow.hover();
+    const tip = frame.locator("#boosterTooltip");
+    await tip.waitFor(); assert.match(await tip.innerText(),/Ледяной щит/);
+    assert.match(await tip.innerText(),/Заморозка ×3/);
+    await preview.getByRole("button",{name:"Шапка полярника"}).focus();
+    assert.match(await tip.innerText(),/15%/);
+    await page.keyboard.press("Escape"); await tip.waitFor({state:"hidden"});
+    assert.equal(await preview.getByRole("img",{name:"Кристаллы"}).count(),1);
 
     await expectLightsOnly(frame.locator("#lobby"));
     const groundPresents = frame.locator(".winter-gift-pile");
@@ -508,10 +515,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterUpgradeDialog .winter-primary").click();
     await frame.locator("#winterRewardDialog").waitFor();
     const prizes = frame.locator("#winterRewardDialog .winter-prizes");
-    assert.equal(await prizes.locator("figure").count(), finalUpgrade ? 6 : 2);
+    assert.equal(await prizes.locator(".winter-prize-icon").count(), finalUpgrade ? 7 : 2);
     if (finalUpgrade) {
-      for (const caption of ["Красная огненная коза 2027","Снежный узор","Шапка полярника","100 кристаллов"])
-        await prizes.getByText(caption, {exact:false}).waitFor();
+      for (const name of ["Красная огненная коза 2027","Снежный узор","Шапка полярника","Ёлочка из льда","Главная ёлка"])
+        await prizes.getByRole("button",{name,exact:true}).waitFor();
       await prizes.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
     }
     await frame.locator("#winterRewardDialog .winter-primary").click();

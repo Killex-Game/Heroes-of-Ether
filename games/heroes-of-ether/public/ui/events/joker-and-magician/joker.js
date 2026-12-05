@@ -17,6 +17,7 @@
   const eventTitle=winter?"Новогодняя суета":"Джокер и Фокусник";
   const asset="assets/events/joker/", status=$("queue");
   const tokenArt=winter?KillexWinterBustle.asset("snow-token"):asset+"ruby.webp";
+  const standings = window.KillexEventStandings;
   const workshop=winter?window.KillexWinterWorkshop(command,message):null;
   document.addEventListener("dragstart",event=>{
     if(event.target.closest?.("#lobby,#bag,#notice,#scratchLayer"))event.preventDefault();
@@ -195,8 +196,9 @@
     }
     list.replaceChildren();
     if(!rows.length){const empty=document.createElement("li");empty.className="empty";empty.textContent="Пока нет победителей";list.append(empty);return;}
-    rows.forEach((p,i)=>{const li=document.createElement("li"),label=document.createElement("span"),val=document.createElement("b");
-      label.textContent=(i+1)+". "+p.name;val.textContent=num(p.score??p.damage);li.append(label,val);list.append(li)});
+    for (const [i,player] of rows.entries()) {
+      list.append(standings.playerRow({...player,rank:i+1},{mine:state.id,tag:"li"}));
+    }
   }
   const rankingTime = new Intl.DateTimeFormat("ru-RU",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
   const boostTerm=()=>state?.boostHours===1?"1 час":"3 часа";
@@ -230,10 +232,7 @@
     $("chestPriceGem").hidden=!!s.pendingChest;
     if(s.pendingChest && promptedPurchase!==s.pendingChest && !s.room && !new URLSearchParams(location.search).has("chest") && !document.querySelector("dialog[open]"))chooseChest(s.pendingChest);$("scratch").disabled=!(s.packs||s.deck||s.lastPrize&&!s.lastPrize.seen);
     $("scratchCaption").textContent=s.deck?"Продолжить":s.lastPrize&&!s.lastPrize.seen?"Результат":"В запасе "+num(s.packs);
-    if(s.prizes&&!$("dailyPrizes").childElementCount)for(const p of s.prizes){
-      const line=document.createElement("p");line.textContent=p.from+"-"+p.to+" место: "+p.coins+" монет, "+p.crystals+" кристаллов, "+p.bucks+" эфира, билеты рулетки "+p.tickets;
-      $("dailyPrizes").append(line);
-    }
+    standings.placePrizes($("dailyPrizes"),s.prizes);
     ranking("leaders",s.top);
     if(deckId && deckId !== s.deck && deckId !== s.lastPrize?.deck) {
       deck.close(); deckId=null; ++scratchCycle;
