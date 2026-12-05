@@ -271,7 +271,7 @@ fs.mkdirSync(out, { recursive: true });
       const eggIcon = prize.locator('img[alt="Пасхальное яйцо"]');
       await eggIcon.evaluate(img => img.decode());
       assert.ok(!(await prize.textContent()).includes("Пасхальное яйцо"));
-      assert.match(await eggIcon.getAttribute("src"), /egg-sun/);
+      assert.equal(await eggIcon.getAttribute("src"), require("../../public/shared/easter-rules").asset("egg-sun"));
       await dialog.waitFor({ state: "visible" });
       assert.equal(await dialog.locator(".easter-counter strong").first().textContent(), "169");
       const measure = () =>
@@ -318,29 +318,25 @@ fs.mkdirSync(out, { recursive: true });
         });
       }
       await page.setViewportSize({ width: 1366, height: 900 });
-      for (let i = 0; i < 12; i++) {
-        assert.equal(
-          await dialog.locator(".easter-exchange").textContent(),
-          "Обменять набор на сундук",
-        );
-        await dialog.locator(".easter-exchange").click();
-        await page.waitForFunction(
-          (n) =>
-            document.querySelector(".easter-footer button").textContent.includes("(" + n + ")"),
-          i + 1,
-        );
+      const destination = page.locator("dialog.chest-destination");
+      async function storeChests(count) {
+        for (let i = 1; i <= count; i++) {
+          await dialog.getByRole("button", {name:"Обменять набор на сундук", exact:true}).click();
+          await destination.getByRole("button", {name:"В сокровищницу", exact:true}).click();
+          await dialog.getByRole("button", {name:"В сокровищницу (" + i + ")", exact:true}).waitFor();
+        }
       }
       assert.equal(await dialog.locator("[data-found=true]").count(), 0);
-      assert.deepEqual(await dialog.locator(".easter-counter strong").allTextContents(), [
-        "49",
-        "49",
-        "49",
-        "49",
-      ]);
-      assert.deepEqual(
-        profiles.find(auth.token).easter.runs[events.active().id].eggs,
-        [49, 49, 49, 49],
-      );
+      const baselineEggBoosters = profiles.find(auth.token).inventory.easter_egg || 0;
+      const capacity = profiles.view(profiles.find(auth.token)).clanChests.capacity;
+      assert.equal(capacity, 7);
+      await storeChests(capacity);
+      const fullStock = profiles.find(auth.token).easter.runs[events.active().id].eggs.slice();
+      await dialog.locator(".easter-exchange").click();
+      await destination.getByRole("button", {name:"В сокровищницу", exact:true}).click();
+      await page.getByText("Сокровищница заполнена, сундук не влазит!", {exact:true}).waitFor();
+      await destination.getByRole("button", {name:"Закрыть", exact:true}).click();
+      assert.deepEqual(profiles.find(auth.token).easter.runs[events.active().id].eggs, fullStock);
       assert.ok(!profiles.view(profiles.find(auth.token)).wardrobe.owned.includes("rabbit_ears"));
       // Fixed sealed outcomes exercise all twelve collection pieces without a probabilistic test.
       profiles.find(auth.token).easter.chests.forEach((c, i) => (c.reward.fragmentId = i));
@@ -355,9 +351,11 @@ fs.mkdirSync(out, { recursive: true });
         .getByRole("button", { name: "Да", exact: true })
         .click();
       await page.locator("#chestRewardDialog").waitFor({ state: "visible" });
-      assert.ok(
-        (await page.locator("#chestRewardDialog").textContent()).includes("Пасхальное яйцо"),
-      );
+      const rewardEgg = page.locator("#chestRewardDialog .chest-reward-item").filter({
+        has: page.getByRole("img", {name:"Пасхальное яйцо", exact:true}),
+      });
+      assert.equal(await rewardEgg.locator("strong").textContent(), "3");
+      await rewardEgg.locator("img").evaluate(img => img.decode());
       assert.ok(
         (await page.locator("#chestRewardDialog").textContent()).includes("Новый фрагмент"),
       );
@@ -382,12 +380,10 @@ fs.mkdirSync(out, { recursive: true });
             profile: { easter: { chests: [{ id: reward.id, reward }] } },
           },
           ui = new window.KillexChestUI(owner),
-          open = window.KillexWindows.open,
           results = [];
         ui.confirm.id = "fragmentPreviewConfirm";
         ui.reward.id = "fragmentPreviewReward";
         ui.selected = reward.id;
-        window.KillexWindows.open = () => {};
         try {
           for (let index = 0; index < 48; index++) {
             reward.fragment = { index, duplicate: index % 2 === 1 };
@@ -402,7 +398,7 @@ fs.mkdirSync(out, { recursive: true });
             });
           }
         } finally {
-          window.KillexWindows.open = open;
+          if (ui.reward.open) ui.reward.close();
           ui.confirm.remove();
           ui.reward.remove();
         }
@@ -433,8 +429,8 @@ fs.mkdirSync(out, { recursive: true });
       await page.setViewportSize({ width: 1366, height: 900 });
       await page.locator("#chestRewardDialog").getByRole("button", { name: "Отлично" }).click();
       await page.waitForFunction(() => !document.getElementById("chestRewardDialog").open);
-      assert.equal(profiles.find(auth.token).inventory.easter_egg, 10);
-      assert.equal(profiles.find(auth.token).easter.chests.filter((c) => c.stored).length, 7);
+      assert.equal(profiles.find(auth.token).inventory.easter_egg, baselineEggBoosters + 3);
+      assert.equal(profiles.find(auth.token).easter.chests.filter((c) => c.stored).length, capacity - 1);
       await page.evaluate(() =>
         document.querySelectorAll("dialog[open]").forEach((d) => d.close()),
       );
@@ -444,6 +440,20 @@ fs.mkdirSync(out, { recursive: true });
           chestId: c.id,
           requestId: randomUUID(),
         });
+      assert.equal(profiles.find(auth.token).easter.runs[events.active().id].fragments, capacity);
+      await page.reload();
+      await page.waitForFunction(() => !window.KillexBoot?.active && !document.getElementById("playButton").disabled);
+      await page.locator("#eventsSection").click();
+      await page.locator('[data-event-index="2"]').click();
+      await storeChests(12 - capacity);
+      assert.equal(await dialog.locator("[data-found=true]").count(), capacity);
+      assert.deepEqual(await dialog.locator(".easter-counter strong").allTextContents(), ["49","49","49","49"]);
+      assert.deepEqual(profiles.find(auth.token).easter.runs[events.active().id].eggs, [49,49,49,49]);
+      const remaining = [...profiles.find(auth.token).easter.chests];
+      remaining.forEach((chest, i) => { chest.reward.fragmentId = capacity + i; });
+      for (const chest of remaining) {
+        E.mutate(profiles, auth.token, {action:"open", chestId:chest.id, requestId:randomUUID()});
+      }
       assert.equal(profiles.find(auth.token).easter.runs[events.active().id].fragments, 12);
       assert.equal(profiles.find(auth.token).easter.trophies.length, 0);
       assert.equal(E.album(profiles.find(auth.token)).length, 1);
