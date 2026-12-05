@@ -291,6 +291,38 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
           Math.abs(top + snowHeight * seat - rim) <= 1.1;
       }));
     assert(snowOnly, "Balances, Status and Roulette show snow only");
+    // Compare the rendered face with and without its snow layer. This catches
+    // clipped multi-layer backgrounds even when the pseudo-element box fits.
+    const play = page.locator("#playButton");
+    const shots = [];
+    for (const style of ["", "#playButton { --winter-drift-c: none !important; }"]) {
+      shots.push((await play.screenshot({scale:"css", animations:"disabled", style})).toString("base64"));
+    }
+    const snowRows = await play.evaluate(async (button, images) => {
+      const left = Math.floor(parseFloat(getComputedStyle(button, "::after").left));
+      const pixels = await Promise.all(images.map(async source => {
+        const img = new Image();
+        img.src = "data:image/png;base64," + source;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0);
+        return ctx.getImageData(left, 0, 64, 10).data;
+      }));
+      return Array.from({length:10}, (_,y) => {
+        let changed = 0;
+        for (let x=0; x<64; x++) {
+          const i = (64*y+x)*4;
+          if (Math.abs(pixels[0][i]-pixels[1][i]) > 32) changed++;
+        }
+        return changed;
+      });
+    }, shots);
+    assert(Math.max(...snowRows.slice(1,4)) > 12 && snowRows.slice(7).every(n => n < 2),
+      "The painted snow should just overlap the Play rim: " + snowRows);
+
     for (const button of await page.locator("#walletStatus .currency-add, #playButton, #accountButton").all()) {
       await button.scrollIntoViewIfNeeded();
       assert(await button.evaluate(node => {

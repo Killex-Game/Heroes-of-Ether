@@ -92,11 +92,13 @@ dialog > .winter-edges {
 .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
   left: max(24px, 9%);
   right: max(24px, 9%);
-  height: 18px;
+  /* Leave room for the whole drift. Its lower blue contour sits 2px inside
+     the rim at any sprite width; the sprig stays centred on the rim. */
+  height: 32px;
   transform: translateY(-50%);
   background-image: var(--winter-drift-c), var(--winter-berries);
   background-size: min(43%, 106px) auto, auto 18px;
-  background-position: left bottom 6px, right center;
+  background-position: left calc(75% - 6px), right center;
 }
 /* On a stacked wallet, keep each cap within the gap above its own row. */
 @media (max-width: 960px), (pointer: coarse) and (max-width: 1366px) and (max-height: 650px) {
@@ -106,7 +108,7 @@ dialog > .winter-edges {
 }
 @media (max-width: 900px) {
   .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
-    background-size: 32% auto, auto 12px;
+    background-size: min(32%, 106px) auto, auto 12px;
   }
 }
 body[data-winter="true"]:not([data-screen="arena"]) {

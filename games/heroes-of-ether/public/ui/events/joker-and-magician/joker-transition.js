@@ -26,7 +26,7 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-snow-rim"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-play-snow"),
       load("script","ui/events/winter-bustle/decor.js?v=20261205-snow-rim")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-finale"),
       load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-finale"));
