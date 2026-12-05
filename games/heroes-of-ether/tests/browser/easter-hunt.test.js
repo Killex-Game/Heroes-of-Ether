@@ -507,11 +507,16 @@ fs.mkdirSync(out, { recursive: true });
         await page.screenshot({ path: path.join(out, engine + "-album-" + width + ".png") });
       }
       const balance = profiles.find(auth.token).wallet.bucks;
-      const activeAlbum = album.locator(".event-album-footer").filter({has: page.getByRole("button", { name:"Забрать 400 эфира" })});
-      assert.equal(await activeAlbum.locator('img[data-resource="bucks"]').count(),1);
-      await album.getByRole("button", { name: "Забрать 400 эфира" }).click();
-      await album.getByRole("button", { name: "Награды получены" }).waitFor();
-      assert.equal(profiles.find(auth.token).wallet.bucks, balance + 400);
+      const shelf = album.locator(".event-album-event").filter({
+        has: page.getByRole("heading", {name:"Пасхальная охота", exact:true}),
+      });
+      const albumPrize = 4 * 50;
+      const price = shelf.locator('.event-album-footer img[data-resource="bucks"]');
+      assert.equal(await price.count(), 1);
+      assert.equal(await price.getAttribute("alt"), "эфира");
+      await shelf.getByRole("button", { name:"Забрать " + albumPrize + " эфира" }).click();
+      await shelf.getByRole("button", { name:"Награды получены" }).waitFor();
+      assert.equal(profiles.find(auth.token).wallet.bucks, balance + albumPrize);
       await album.getByRole("button", { name: "К событиям", exact: true }).click();
       await page
         .locator("#eventsDialog")
