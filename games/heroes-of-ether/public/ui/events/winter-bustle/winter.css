@@ -43,7 +43,7 @@ dialog > .winter-edges {
 .winter-trim-active[data-screen="lobby"] #lobby .progress-summary {
   padding-block-start: clamp(8px, .85vw, 15px);
 }
-/* Center the body of each snowcap on a flat section of the visible top border. */
+/* Rest the lower painted contour on the rim; the small icicles can hang past it. */
 .winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton, #playButton:not(.connection-pending))::after {
   content: "";
   position: absolute;
@@ -51,7 +51,7 @@ dialog > .winter-edges {
   z-index: 2;
   top: 0;
   bottom: auto;
-  transform: translateY(-44%);
+  transform: translateY(var(--snow-seat, -74%));
   background-repeat: no-repeat;
 }
 .winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton)::after {
@@ -74,6 +74,7 @@ dialog > .winter-edges {
 }
 .winter-trim-active[data-screen="lobby"] #walletStatus .sf-currency-bucks::after {
   width: 48%;
+  --snow-seat: -80%;
   aspect-ratio: 450 / 46;
   background-image: var(--winter-drift-a);
 }
@@ -83,9 +84,10 @@ dialog > .winter-edges {
   background-image: var(--winter-drift-c);
 }
 .winter-trim-active[data-screen="lobby"] #rouletteButton::after {
+  /* Leave the right end clear for the ticket counter. */
+  top: -1px;
   left: max(14px, 10%);
-  aspect-ratio: 450 / 46;
-  background-image: var(--winter-drift-a);
+  width: min(62%, 104px, calc(90% - 3.5em));
 }
 .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
   left: max(24px, 9%);
@@ -93,8 +95,14 @@ dialog > .winter-edges {
   height: 18px;
   transform: translateY(-50%);
   background-image: var(--winter-drift-c), var(--winter-berries);
-  background-size: 43% auto, auto 18px;
-  background-position: left center, right center;
+  background-size: min(43%, 106px) auto, auto 18px;
+  background-position: left bottom 6px, right center;
+}
+/* On a stacked wallet, keep each cap within the gap above its own row. */
+@media (max-width: 960px), (pointer: coarse) and (max-width: 1366px) and (max-height: 650px) {
+  .winter-trim-active[data-screen="lobby"] :where(#walletStatus .sf-currency, #accountButton, #rouletteButton)::after {
+    max-width: 62px;
+  }
 }
 @media (max-width: 900px) {
   .winter-trim-active[data-screen="lobby"] #playButton:not(.connection-pending)::after {
@@ -724,7 +732,17 @@ body[data-winter] #boosterTooltip p {margin: 4px 0 0;}
   height: clamp(8px, 1.15vw, 16px);
   background: url("../../../assets/events/winter-bustle/drift2.webp?v=20261203-rims") center top / contain no-repeat;
 }
+.winter-trim-active #eventsDialog .event-card:is([data-event-index="2"], [data-event-index="3"])::after {
+  top: -1px;
+  right: auto;
+  width: min(75%, 108px);
+  height: auto;
+  aspect-ratio: var(--card-drift-aspect, 450 / 76);
+  transform: translateY(var(--snow-seat, -74%));
+}
 .winter-trim-active #eventsDialog .event-card[data-event-index="3"]::after {
+  --card-drift-aspect: 450 / 46;
+  --snow-seat: -80%;
   background-image: url("../../../assets/events/winter-bustle/drift0.webp?v=20261203-rims");
 }
 .winter-trim-active #eventsDialog .event-card[data-event-index="4"]::after {

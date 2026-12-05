@@ -70,6 +70,7 @@
     return im.naturalWidth ? im : null;
   }
   const snow = ["drift0", "drift1", "drift2"];
+  const snowSeat = [0.80, 0.74, 0.74]; // Lower contour, excluding hanging icicles.
   const decorations = frames.map(([selector, ...sprigs]) => ({
     selector, sprigs, assets: snow.concat(sprigs.map(([, kind, size]) => "sprig-" + kind + "-" + size)),
   }));
@@ -219,13 +220,15 @@
       const im = art("drift" + i);
       if (!im) continue;
       const corner = Math.max(radii[0].x, radii[1].x) + 2 * scale;
-      const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale, width - 2 * corner);
-      if (size <= 0) continue;
+      const aspect = im.naturalHeight / im.naturalWidth;
+      const availableAbove = modalSpace ? modalSpace.top : gutter || rim.top;
+      const size = Math.min(width * (i === 1 ? 0.26 : 0.19), 212 * scale, width - 2 * corner,
+        20 * scale / aspect, availableAbove / (aspect * snowSeat[i]));
+      if (size * aspect < 2) continue;
       const x = Math.max(corner, Math.min(width - corner - size, width * fraction - size / 2));
       if (occupied.some(([a, b]) => x < b + 4 && x + size > a - 4)) continue;
-      const thick = Math.min(20 * scale, (size * im.height) / im.width);
-      const desiredTop = (gutter ? -rim.top : 0) - thick * 0.44;
-      const top = modalSpace ? Math.max(desiredTop, -modalSpace.top - rim.top) : desiredTop;
+      const thick = size * aspect;
+      const top = (gutter ? -rim.top : 0) - thick * snowSeat[i];
       ctx.drawImage(im, x, top, size, thick);
     }
   }

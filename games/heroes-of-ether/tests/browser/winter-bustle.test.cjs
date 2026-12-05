@@ -272,10 +272,19 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const snowOnly = await page.locator("#walletStatus .sf-currency, #accountButton, #rouletteButton").evaluateAll(nodes =>
       nodes.every(node => {
         const drift = getComputedStyle(node, "::after");
-        const rim = node.classList.contains("sf-currency") ? parseFloat(getComputedStyle(node, "::before").top) : 0;
-        const top = parseFloat(drift.top) + new DOMMatrixReadOnly(drift.transform).m42;
+        const currency = node.classList.contains("sf-currency");
+        const rim = currency ? parseFloat(getComputedStyle(node, "::before").top) : 0;
+        const top = node.clientTop + parseFloat(drift.top) + new DOMMatrixReadOnly(drift.transform).m42;
+        const snowHeight = parseFloat(drift.height);
+        const seat = drift.backgroundImage.includes("drift0.webp") ? 0.80 : 0.74;
+        const counter = node.querySelector("#rouletteTicketBadge:not([hidden])");
+        if (counter && getComputedStyle(counter).position === "absolute") {
+          const snowRight = node.getBoundingClientRect().left + node.clientLeft +
+            parseFloat(drift.left) + parseFloat(drift.width);
+          if (snowRight > counter.getBoundingClientRect().left - 2) return false;
+        }
         return drift.backgroundImage.includes("/drift") && !drift.backgroundImage.includes("/sprig-") &&
-          top < rim && top + parseFloat(drift.height) > rim;
+          Math.abs(top + snowHeight * seat - rim) <= 1.1;
       }));
     assert(snowOnly, "Balances, Status and Roulette show snow only");
     for (const button of await page.locator("#walletStatus .currency-add, #playButton, #accountButton").all()) {
