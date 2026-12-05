@@ -42,12 +42,12 @@ test("recovering a roulette request stays pending even after the last ticket or 
   const fs = require("node:fs"), vm = require("node:vm"), path = require("node:path");
   const element = () => Object.assign(control(), {
     dataset: {}, parentElement: {}, classList: { toggle() {} },
-    replaceChildren() {}, querySelector() { return element(); },
+    append() {}, replaceChildren() {}, querySelector() { return element(); },
   });
   const pageControls = new Map();
   const context = { window: { KillexControls: { state } },
     document: {
-      createElement: element,
+      createElement: element, createDocumentFragment: element,
       getElementById(id) {
         if (!pageControls.has(id)) pageControls.set(id, element());
         return pageControls.get(id);
@@ -55,8 +55,9 @@ test("recovering a roulette request stays pending even after the last ticket or 
     },
     clearTimeout() {},
   };
-  vm.runInNewContext(fs.readFileSync(path.join(__dirname,
-    "../../public/ui/roulette/roulette-dialog.js"), "utf8"), context);
+  for (const script of ["progression/greatness-label.js", "roulette/roulette-dialog.js"]) {
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, "../../public/ui", script), "utf8"), context);
+  }
   const ui = Object.create(context.window.KillexRouletteUI.prototype);
   Object.assign(ui, {
     profile: { roulette: { available: false, tickets: 0 } },
