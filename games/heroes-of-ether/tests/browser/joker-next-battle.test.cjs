@@ -14,10 +14,10 @@ const { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
 
 const publicDir = path.resolve(__dirname, "../../public");
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml" };
-const fixture = winter => '<!doctype html><style>iframe{width:1100px;height:700px}</style>' +
+  ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml", ".mp3": "audio/mpeg", ".wav": "audio/wav" };
+const fixture = boss => '<!doctype html><style>iframe{width:1100px;height:700px}</style>' +
   '<script>window.JokerTransition={view:"test-window",ownsFrame:()=>true,leave(){}}</script>' +
-  '<iframe src="/joker.html' + (winter ? '?event=winter' : '') + '"></iframe>';
+  '<iframe src="/joker.html' + (boss ? '?event=' + encodeURIComponent(boss) : '') + '"></iframe>';
 
 async function checkBossBadges(frame,page,ws,battle,winter) {
   const ids = ["golden_shield","hook","laser","mega_poison","poison","stone","freeze"];
@@ -317,6 +317,48 @@ async function checkResultRewards(browser, url, session, winter) {
   } finally { delete session.result; await page.close(); }
 }
 
+async function checkBossMusic(browser, url, sockets, session, battle, boss, track, joinInProgress = false) {
+  const page = await browser.newPage();
+  const downloads = [];
+  page.on("request", request => downloads.push(new URL(request.url()).pathname));
+  const waiting = "/assets/events/before-the-blizzard-ticks.mp3";
+  session.room = "music";
+  let socket;
+  try {
+    const connected = once(sockets, "connection", {signal:AbortSignal.timeout(10000)});
+    await page.goto(url + (boss ? "/?event=" + boss : "/"));
+    [socket] = await connected;
+    const frame = page.frames().find(child => child.url().includes("/joker.html"));
+    const snapshot = fields => socket.send(JSON.stringify({battle:{...battle,...fields},now:Date.now()}));
+    const playing = path => frame.waitForFunction(path => {
+      const audio = document.getElementById("music");
+      return audio.currentSrc.endsWith(path) && !audio.paused && audio.currentTime > 0;
+    }, path);
+    if (!joinInProgress) {
+      snapshot({forming:true});
+      await frame.locator("#field").click();
+      await playing(waiting);
+      if (track) assert(!downloads.includes(track));
+    }
+    const me = battle.players[0];
+    snapshot({forming:false,bossParts:[{id:0,x:me.x,y:me.y,r:55,mass:300}]});
+    await frame.locator("#field").click();
+    if (track) await playing(track);
+    else {
+      await frame.waitForFunction(() => {
+        const audio = document.getElementById("music");
+        return audio.paused && !audio.hasAttribute("src");
+      });
+      assert(!downloads.some(path => path.endsWith("/battle.wav") || path.endsWith("/neon-blizzard.mp3")));
+    }
+    assert.equal(downloads.includes(waiting), !joinInProgress);
+  } finally {
+    await page.close();
+    socket?.terminate();
+    session.room = null;
+  }
+}
+
 async function main() {
   const store = new ProfileStore({ persist: false });
   const owner = store.open();
@@ -335,7 +377,7 @@ async function main() {
       const { pathname, searchParams } = new URL(req.url, "http://127.0.0.1");
       if (pathname === "/") {
         res.setHeader("Content-Type", "text/html; charset=utf-8");
-        res.end(fixture(searchParams.get("event") === "winter"));
+        res.end(fixture(searchParams.get("event")));
       } else if (pathname === "/api/joker" || pathname === "/api/winter-bustle") {
         if (req.method === "POST") {
           let body = "";
@@ -379,6 +421,10 @@ async function main() {
       await checkResultRewards(browser, url, session, winter);
       console.log("Passed reward hover for", winter ? "squirrel" : "joker");
     }
+    await checkBossMusic(browser, url, sockets, session, battle, null, "/assets/events/joker/battle.wav");
+    await checkBossMusic(browser, url, sockets, session, battle, "winter", "/assets/events/winter-bustle/neon-blizzard.mp3", true);
+    await checkBossMusic(browser, url, sockets, session, battle, "unscored", null);
+    console.log("Passed shared countdown, individual boss tracks, direct entry and unscored boss");
     for (const scenario of ["already-closed", "late-close", "lost-connection"]) {
       await runScenario(browser, url, sockets, session, scenario);
       console.log("Passed", scenario);

@@ -4,7 +4,17 @@
   const $=id=>document.getElementById(id),numbers=new Intl.NumberFormat("ru-RU"),num=n=>numbers.format(Math.round(n||0));
   const motionPreference=window.KillexMotionPreference || matchMedia("(prefers-reduced-motion: reduce)");
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
-  const winter=new URLSearchParams(location.search).get("event")==="winter";
+  const bossEvent = new URLSearchParams(location.search).get("event") ?? "joker";
+  const winter = bossEvent === "winter";
+  const combatTrack = new Map([
+    ["joker", "assets/events/joker/battle.wav"],
+    ["winter", "assets/events/winter-bustle/neon-blizzard.mp3"],
+  ]).get(bossEvent);
+  const musicTracks = {
+    lobby: bossEvent === "joker" ? "assets/events/joker/lobby.wav" : null,
+    waiting: "assets/events/before-the-blizzard-ticks.mp3",
+    battle: combatTrack,
+  };
   const eventKey=winter?"winter-bustle":"joker", bossName=winter?"Злая белка":"Джокер";
   let firstState, lastPoll;
   let nextPollAt = 0, pollBackoffMs = 0;
@@ -79,7 +89,8 @@
   function music(mode) {
     musicMode = mode;
     const player = $("music");
-    if (winter && mode !== "battle") {
+    const track = musicTracks[mode];
+    if (!track) {
       if (player.hasAttribute("src")) {
         player.pause();
         player.removeAttribute("src");
@@ -89,19 +100,18 @@
       return;
     }
     const volume = Math.max(0, Math.min(100, Number(prefs.musicVolume ?? 100))) / 100;
-    player.volume = (winter ? 0.38 : 0.6) * volume;
+    player.volume = (mode === "waiting" || winter ? 0.38 : 0.6) * volume;
     if (document.hidden || prefs.music === false || !player.volume) {
       player.pause();
       return;
     }
     if (player.dataset.mode !== mode) {
       player.dataset.mode = mode;
-      player.src = winter ? "assets/events/winter-bustle/neon-blizzard.mp3" : asset + mode + ".wav";
+      player.src = track;
     }
     if (player.paused) player.play().catch(() => {});
   }
-  const resumeMusic = () => music(winter && (!battle || battle.forming || battle.end)
-    ? "lobby" : musicMode || "lobby");
+  const resumeMusic = () => music(musicMode || "lobby");
   for (const event of ["pointerdown", "click", "keydown", "visibilitychange"])
     document.addEventListener(event, resumeMusic, {capture: true});
   window.addEventListener("pageshow", resumeMusic);
@@ -456,7 +466,7 @@
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons,{preload:false});return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
       if(m.error){if(!finished)warnInArena(m.error);return;}
-      if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);if(!winter)music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+      if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);music(m.battle.forming ? "waiting" : "silent");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){
           if(prior.life!==mine.life)effectsAudio.play("defeat");
@@ -630,11 +640,10 @@
     const me=actors.players.find(p=>p.id===state.id);if(!me)return;
     const camera=motion.view(me,w,h,b,dt),scale=camera.scale;
     const x=w/2-camera.x*scale,y=h/2-camera.y*scale;worldTransform={x,y,scale};
-    if (winter) {
-      // Use the same interpolated frame that puts the boss on the field.
-      const mode = !actors.forming && !actors.end && !b.end && actors.bossParts.length ? "battle" : "lobby";
-      if (mode !== musicMode) music(mode);
-    }
+    // Switch tracks on the same presentation frame that first shows the boss.
+    const mode = b.end || actors.end ? "silent" : actors.forming ? "waiting"
+      : actors.bossParts.length ? "battle" : "silent";
+    if (mode !== musicMode) music(mode);
     pointToBoss(actors,w,h);
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
     const visible={left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale,spriteDensity:scale*dpr};

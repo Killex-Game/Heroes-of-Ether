@@ -718,7 +718,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       const audio = document.getElementById("music");
       const play = audio.play;
       audio.play = function() {
-        if (!window.squirrelSpawnFrame) window.prematureWinterMusic = true;
+        if (this.src.endsWith("/neon-blizzard.mp3") && !window.squirrelSpawnFrame) window.prematureWinterMusic = true;
         return play.call(this);
       };
       const readUpdate = JokerWire.readUpdate;
@@ -736,9 +736,13 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     });
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
-    assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
+    await frame.locator('#music[data-mode="waiting"]').waitFor({state:"attached"});
     assert(sockets.includes("/ws/winter-bustle"));
     const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
+    await arenaFrame.waitForFunction(() => {
+      const audio = document.getElementById("music");
+      return audio.currentSrc.endsWith("/before-the-blizzard-ticks.mp3") && !audio.paused && audio.currentTime > 0;
+    });
     const map = await (await arenaFrame.waitForFunction(() => window.decodedWinterEtherMap)).jsonValue();
     const eagerWeapons = await arenaFrame.evaluate(() => performance.getEntriesByType("resource")
       .filter(entry => entry.startTime >= window.bossCombatOpenedAt)
