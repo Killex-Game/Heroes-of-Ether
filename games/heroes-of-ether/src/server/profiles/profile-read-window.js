@@ -103,13 +103,17 @@ class ProfileReadWindow {
     return operation;
   }
   pin(files, revision) {
+    const existing = this.pinRetained(files, revision);
+    if (existing) return existing;
+    const anchor = snapshots.pin(this.file, [], revision);
+    this.current = { pin: anchor, rows: new Map(), bytes: 0, at: this.now(), readers: 0, retired: false };
+    return this.pinRetained(files, revision) || snapshots.pin(this.file, files, revision);
+  }
+  // A running checkpoint can replace the canonical file and unlink its WAL.
+  // Only an already retained base may be extended during that interval.
+  pinRetained(files, revision) {
     this.capture(files);
-    if (!this.current) {
-      const anchor = snapshots.pin(this.file, [], revision);
-      this.current = { pin: anchor, rows: new Map(), bytes: 0, at: this.now(), readers: 0, retired: false };
-      this.capture(files);
-    }
-    if (!this.current) return snapshots.pin(this.file, files, revision);
+    if (!this.current) return null;
     const current = this.current, { pin, rows } = current, window = this;
     const retained = [...rows].sort((a, b) => Number(a[0]) - Number(b[0])).map(([, row]) => row.target);
     current.readers++;

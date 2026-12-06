@@ -65,6 +65,54 @@ function pauseLink(t, directory) {
  return {ready,release,restore:()=>mock.mock.restore()};
 }
 
+async function pauseCheckpoint(t, f) {
+ f.commit(95);
+ await f.journal.requestCheckpoint();
+ const worker=f.journal.worker, send=worker.postMessage.bind(worker);
+ let entered, pending;
+ const ready=new Promise(resolve=>{entered=resolve;});
+ const mock=t.mock.method(worker,'postMessage',message=>{pending=message;entered();});
+ const release=()=>{if(pending){const m=pending;pending=null;mock.mock.restore();send(m);}};
+ f.commit(90);
+ const finished=f.journal.requestCheckpoint();
+ await ready;
+ return {release,finished};
+}
+
+test('Database can verify new commits while the full checkpoint is still writing',{timeout:10000},async t=>{
+ const f=setup(t),old=await f.pin(),before=saved(old);
+ const job=await pauseCheckpoint(t,f);
+ try {
+  f.commit(80);
+  const reading=f.pin();
+  // Both the seal and the lease are local once the captured links are ready.
+  const pin=await Promise.race([reading,new Promise(resolve=>setImmediate(()=>resolve(null)))]);
+  assert.ok(pin,'database reader waited for the complete world rewrite');
+  assert.equal(f.journal.running instanceof Promise,true);
+  assert.equal(f.reader.read(pin).data.profiles.p.coins,80);
+  f.commit(70);
+  job.release();await job.finished;
+  assert.equal(saved(pin).profiles.p.coins,80);
+  assert.deepEqual(saved(old),before);
+  assert.deepEqual(f.reader.read(await f.pin()).data,recover(f.file).data);
+ } finally {job.release();await job.finished;}
+});
+
+test('An expired retained base waits for the canonical checkpoint before a new lease',{timeout:10000},async t=>{
+ let now=10;const f=setup(t,{now:()=>now,maxAgeMs:30});
+ const old=await f.pin(),job=await pauseCheckpoint(t,f);
+ try {
+  now+=31;f.commit(80);
+  let ready=false;const reading=f.pin().then(pin=>{ready=true;return pin;});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(ready,false);
+  job.release();await job.finished;
+  const next=await reading;
+  assert.deepEqual(saved(next),recover(f.file).data);
+  assert.equal(saved(old).profiles.p.coins,100);
+ } finally {job.release();await job.finished;}
+});
+
 test('Delayed async retention leaves the event loop free and preserves concurrent commits and reader order',{timeout:20000},async t=>{
  let hold;t.after(()=>hold?.release());
  const f=setup(t),old=await f.pin(),before=saved(old),directory=path.dirname(old.file);

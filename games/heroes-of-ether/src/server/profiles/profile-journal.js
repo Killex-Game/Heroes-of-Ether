@@ -516,8 +516,20 @@ class ProfileJournal {
   async pinSnapshot() {
     if (this.closed || this.fault) throw Error("Profile journal unavailable");
     if (this.checkpointCapture) { await this.checkpointCapture; return this.pinSnapshot(); }
-    if (this.running) { await this.running; return this.pinSnapshot(); }
     if (this.arenaFlush) { await this.arenaFlush.catch(() => {}); return this.pinSnapshot(); }
+    if (this.running) {
+      if (this.readWindow?.current) {
+        this.sealActive();
+        // The older segments were linked before the worker was allowed to
+        // delete them. Only later commits need to be added to this lease.
+        const tail = segments(this.file).filter(source =>
+          Number(source.slice(source.lastIndexOf("-") + 1)) > this.checkpointRevision);
+        const retained = this.readWindow.pinRetained(tail, this.revision);
+        if (retained) return retained;
+      }
+      await this.running;
+      return this.pinSnapshot();
+    }
     // No await between sealing and linking: a checkpoint cannot start/delete
     // segments in this turn. Hard links keep immutable bytes alive afterwards.
     // The active append is never read or copied by the PostgreSQL worker.
@@ -593,6 +605,7 @@ class ProfileJournal {
     // ready (or the disposable cache has safely fallen back). New commits may
     // continue; they are outside this captured file set.
     const job = this.running, worker = this.worker;
+    this.checkpointRevision = this.revision;
     const capture = this.readWindow?.captureAsync(files) || Promise.resolve();
     this.checkpointCapture = capture;
     capture.then(() => {
