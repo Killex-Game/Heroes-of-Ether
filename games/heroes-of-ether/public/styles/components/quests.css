@@ -95,16 +95,10 @@ img[src*="/quest-medium.webp"] {
   background: linear-gradient(#e6c55d, #ad7c21);
   border-radius: 6px;
 }
-.quest-rewards {
-  flex: 1;
-  padding: 10px 0;
-  border-top: 1px solid #dfc78c;
-  font-size: 12px;
-  line-height: 1.6;
-}
-.quest-rewards p {
-  margin: 3px 0;
-}
+.quest-rewards { font-size: 12px; line-height: 1.35; }
+.quest-rewards p { margin: 0 0 4px; }
+.quest-reward-values { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; }
+.quest-reward-values > span { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
 .quest-tickets {
   display: flex;
   align-items: center;
@@ -211,9 +205,11 @@ body #questsDialog .quest-card[hidden],
   position: absolute;
   z-index: 3;
   top: 100%;
-  left: -6px;
-  right: -6px;
-  padding: 12px;
+  left: 0;
+  width: max-content;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 8px;
   text-align: left;
   color: #58386b;
   background: linear-gradient(#fff8df, #f4e6c2);

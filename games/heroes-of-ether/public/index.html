@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ru" class="game-booting" data-ui-theme="default">
   <head>
+    <script src="shared/browser-abort-compat.js?v=20261123-interface-art"></script>
     <script src="shared/request-identifiers.js?v=20261123-interface-art"></script>
     <script src="shared/game-tab.js?v=20261206-single-tab"></script>
-    <script src="shared/browser-abort-compat.js?v=20261123-interface-art"></script>
     <script src="shared/art-revision.js?v=20261206-lobby-idle"></script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -18,7 +18,7 @@
       #gameLoading { position: fixed; inset: 0; margin: 0; width: 100%; height: 100%; max-width: none; max-height: none; border: 0; background: #112f42; color: #fff1cf; }
     </style>
     <link rel="stylesheet" href="styles/components/arena-joystick.css">
-    <link rel="stylesheet" href="styles/components/arena-emote-hotkeys.css?v=20261203-multitouch"><link rel="stylesheet" href="styles/components/game-loading.css?v=20261123-startup-heroes" />
+    <link rel="stylesheet" href="styles/components/arena-emote-hotkeys.css?v=20261203-multitouch"><link rel="stylesheet" href="styles/components/game-loading.css?v=20261206-game-font" />
     <link
       rel="preload"
       href="assets/fonts/inter/InterVariable.woff2"
@@ -28,7 +28,7 @@
     />
     <link rel="stylesheet" href="styles/base/fonts.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/player-feedback.css?v=20261201-gifts-and-fire" />
-    <link rel="stylesheet" href="styles/components/maintenance.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="styles/components/maintenance.css?v=20261206-game-font" />
     <link rel="stylesheet" href="styles/base/page-and-arena.css?v=20261130-joker-parity" />
     <link rel="stylesheet" href="styles/components/shop-and-quick-slots.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/theme/game-controls.css?v=20261206-roulette-tickets" />
@@ -45,12 +45,12 @@
     <link rel="stylesheet" href="styles/layout/lobby-grid.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/menu-icons.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/shop-sections.css?v=20261130-potions-regalia" />
-    <link rel="stylesheet" href="styles/components/achievement-dialog.css?v=20261205-award-stars" />
+    <link rel="stylesheet" href="styles/components/achievement-dialog.css?v=20261206-compact-title-prizes" />
     <link
       rel="stylesheet"
       href="styles/components/skin-and-wardrobe-dialogs.css?v=20261205-winter-layout-presents"
     />
-    <link rel="stylesheet" href="styles/components/quests.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="styles/components/quests.css?v=20261206-compact-prizes" />
     <link rel="stylesheet" href="styles/components/arena-objectives.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/arena-touch-controls.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/account-dialog.css?v=20261123-interface-art" />
@@ -97,25 +97,25 @@
     <link rel="stylesheet" href="styles/components/sky-lobby.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/avatar-placement.css?20261122-portrait-memory" />
     <link rel="stylesheet" href="styles/components/hall-of-fame.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="ui/events/black-friday/black-friday.css?v=20261205-boss-controls" />
+    <link rel="stylesheet" href="ui/events/black-friday/black-friday.css?v=20261206-game-font" />
     <link rel="stylesheet" href="ui/events/ether-alchemy/ether-alchemy.css?v=20261205-winter-trade" />
     <link rel="stylesheet" href="styles/components/event-lobby.css?v=20261130-joker-rooms" />
   <link rel="stylesheet" href="styles/components/game-interactions.css?v=20261123-interface-art" />
 
-    <link rel="stylesheet" href="styles/components/game-news.css?v=20261123-interface-art" />
-    <link rel="stylesheet" href="styles/components/social-notices.css?v=20261129-gift-notices" />
+    <link rel="stylesheet" href="styles/components/game-news.css?v=20261206-game-font" />
+    <link rel="stylesheet" href="styles/components/social-notices.css?v=20261206-game-font" />
     <link rel="stylesheet" href="styles/components/promo-code.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="styles/components/interface-art.css?v=20261206-lobby-idle" />
     <link rel="stylesheet" href="styles/theme/gold-material.css?v=20261124-saturated-gold" />
     <link rel="stylesheet" href="styles/components/clan-compact-navigation.css?v=20261201-clan-deposit-row" />
     <link rel="stylesheet" href="styles/components/stone-chaos.css?v=20261125-treasury-clan-results" />
-    <link rel="stylesheet" href="/welcome/welcome.css?v=20261128-starlight" />
+    <link rel="stylesheet" href="/welcome/welcome.css?v=20261206-game-font" />
     <script defer src="/welcome/stars.js?v=20261128-starlight"></script>
     <script defer src="/welcome/welcome.js?v=20261128-currency-rose"></script>
     <link rel="stylesheet" href="/welcome/guide.css?v=20261206-effi-sprite" />
     <script src="/welcome/guide-content.js?v=20261128-effi-entry"></script>
     <script src="/welcome/lobby-guide.js?v=20261206-effi-winter"></script>
-  <link rel="stylesheet" href="ui/events/joker-and-magician/joker-transition.css?v=20261203-winter-entry"></head>
+  <link rel="stylesheet" href="ui/events/joker-and-magician/joker-transition.css?v=20261206-game-font"></head>
   <body data-screen="lobby">
     <script src="shared/gold-material.js?v=20261124-saturated-gold"></script>
     <dialog id="gameLoading" open aria-labelledby="gameLoadingTitle" aria-describedby="gameLoadingStatus">
@@ -613,7 +613,7 @@
     <script src="shared/accessory-catalog.js?v=20261205-winter-finale"></script>
     <script src="arena/accessory-renderer.js?v=20261201-title-crowns"></script>
     <script src="arena/shield-renderer.js?v=20261128-arena-specials"></script>
-    <script src="ui/progression/titles-catalog.js?v=20261205-winter-layout-presents"></script>
+    <script src="ui/progression/titles-catalog.js?v=20261206-compact-title-prizes"></script>
     <script src="ui/progression/achievement-dialog.js?v=20261206-lobby-idle"></script>
     <script src="shared/achievement-notifications.js?v=20261205-winter-notices"></script>
     <script src="ui/events/event-announcement.js?v=20261128-alchemy-start"></script>
@@ -654,7 +654,7 @@
     <script src="shared/pet-rules.js?v=20261124-lobby-pets"></script>
     <script src="ui/pets/pet-dialog.js?v=20261205-game-space"></script>
     <script src="ui/cosmetics/accessory-ability-ui.js?v=20261125-gameplay-fixes"></script>
-    <script src="ui/progression/quest-dialog.js?v=20261205-winter-trade"></script>
+    <script src="ui/progression/quest-dialog.js?v=20261206-compact-prizes"></script>
     <script src="shared/roulette-rules.js?v=20261123-interface-art"></script>
     <script src="ui/roulette/roulette-dialog.js?v=20261206-purchases-paused"></script>
     <script src="ui/accounts/account-dialog.js?v=20261206-purchases-paused"></script>

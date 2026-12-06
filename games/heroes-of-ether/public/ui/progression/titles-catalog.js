@@ -76,7 +76,8 @@
       }
       if (t.accountDays) for (const [kind, days] of Object.entries(t.accountDays))
         rewards.append(prize(`assets/accounts/${kind}.png?art=20261123-interface-art`, kind === "vip" ? "VIP" : "Premium", number(days) + " дн."));
-      card.append(header, rewards, contents, appearance);
+      rewards.append(contents);
+      card.append(header, rewards, appearance);
       if (earned && t.state !== "opened") {
         const chest = el("button", "sf-button sf-tertiary title-road-open", "К сундукам");
         chest.type = "button";

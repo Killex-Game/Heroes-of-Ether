@@ -193,19 +193,22 @@
             `${range(chest.common)} обычных, ${range(chest.advanced)} улучшенных, ${range(chest.rare)} редких бустеров`,
           ),
         );
-        rewards.append(
-          window.KillexResourceText.render(el("p"), `${range(chest.coins)} монет и ${range(chest.crystals)} кристаллов`),
+        const values = el("div", "quest-reward-values");
+        values.append(
+          window.KillexResourceText.render(el("span"), range(chest.coins) + " монет"),
+          window.KillexResourceText.render(el("span"), range(chest.crystals) + " кристаллов"),
+          window.KillexGreatnessUI.label(el("span", "", "+" + chest.greatness + " величия")),
         );
-        rewards.append(window.KillexGreatnessUI.label(el("p", "", `+${chest.greatness} величия`)));
+        rewards.append(values);
         const pending = q.pending.find((r) => r.id === row.id);
         const tickets = pending?.tickets ?? (row.completedAt === null ? chest.tickets : 0);
         if (tickets) {
-          const line = el("p", "quest-tickets", `+${tickets}`),
+          const line = el("span", "quest-tickets", `+${tickets}`),
             img = el("img");
           img.src = "assets/roulette/ticket-v2.webp?art=20261123-interface-art";
           img.alt = "билетов рулетки";
           line.append(img);
-          rewards.append(line);
+          values.append(line);
         }
         rewards.id = "quest-rewards-" + row.id;
         rewards.setAttribute("role", "tooltip");
@@ -268,7 +271,11 @@
         card.append(reroll);
         cards.push(card);
       }
+      const focusedQuest = this.grid.contains(document.activeElement) && document.activeElement.matches(".quest-chest-trigger")
+        ? document.activeElement.closest(".quest-card")?.dataset.questId : null;
       this.grid.replaceChildren(...cards);
+      if (focusedQuest) cards.find(card => card.dataset.questId === focusedQuest)
+        ?.querySelector(".quest-chest-trigger")?.focus({preventScroll:true});
       this.paginate();
     }
     paginate() {

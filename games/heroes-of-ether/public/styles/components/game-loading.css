@@ -10,7 +10,7 @@ html body #gameLoading[open] { display: grid; place-items: center; }
 #gameLoading::backdrop { background: #112f42; }
 #gameLoading .boot-content { width: min(640px, 100%); text-align: center; position: relative; }
 #gameLoading .boot-eyebrow { margin: 0 0 12px; color: #b5d5df; font-size: 11px; letter-spacing: .2em; text-transform: uppercase; }
-#gameLoading h1 { margin: 0; color: #fff7e6; font: 700 clamp(44px, 6vw, 78px)/1.02 Georgia, serif; letter-spacing: -.03em; text-shadow: 0 3px 0 #15394c, 0 0 34px #f7d78a33; }
+#gameLoading h1 { margin: 0; color: #fff7e6; font: 700 clamp(44px, 6vw, 78px)/1.02 var(--game-font, "Inter", Arial, sans-serif); letter-spacing: -.03em; text-shadow: 0 3px 0 #15394c, 0 0 34px #f7d78a33; }
 #gameLoading h1 span { display: block; font-size: 1.19em; letter-spacing: .045em; }
 #gameLoading .boot-heroes { position: relative; height: clamp(205px, 33vh, 310px); margin: 18px auto 8px; width: min(520px, 100%); }
 #gameLoading .boot-orbit { position: absolute; width: 54%; aspect-ratio: 1; left: 23%; top: 50%; transform: translateY(-50%); border: 1px solid #f0d59a44; border-radius: 50%; box-shadow: 0 0 60px #71cfee22, inset 0 0 45px #80d4ec11; }

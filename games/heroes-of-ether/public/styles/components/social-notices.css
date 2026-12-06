@@ -18,7 +18,7 @@
 .social-notice-avatar .player-avatar { width: var(--social-avatar-size); height: var(--social-avatar-size); --avatar-size: var(--social-avatar-size); }
 .social-notice-avatar .avatar-disc { width: 100%; height: 100%; }
 .social-notice-avatar .player-account-badge { width: 30px; height: 30px; }
-.social-anonymous-avatar { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid #d6ae62; border-radius: 50%; background: linear-gradient(145deg,#345c72,#152e44); color: #ffe2a5; font: bold 64px Georgia,serif; box-sizing: border-box; }
+.social-anonymous-avatar { display: grid; place-items: center; width: 100%; height: 100%; border: 3px solid #d6ae62; border-radius: 50%; background: linear-gradient(145deg,#345c72,#152e44); color: #ffe2a5; font: bold 64px var(--game-font, "Inter", Arial, sans-serif); box-sizing: border-box; }
 .social-notice-dialog .achievement-earned-name { margin: 0; overflow-wrap: anywhere; }
 .social-notice-dialog .social-status { margin: 0; font-size: 13px; }
 .social-notice-dialog .social-status:empty { display: none; }

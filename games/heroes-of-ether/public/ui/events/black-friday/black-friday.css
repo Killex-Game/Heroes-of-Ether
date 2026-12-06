@@ -181,8 +181,7 @@ body #blackFridayDialog[open] {
   align-items: center;
   justify-content: center;
   font:
-    800 14px Georgia,
-    serif;
+    800 14px var(--game-font, "Inter", Arial, sans-serif);
   color: #fff0b5;
   background: linear-gradient(135deg, #539484, #174d41);
   border: 2px solid #e8c471;
@@ -280,8 +279,7 @@ body #blackFridayDialog[open] {
   margin: 0 0 8px;
   color: #5b3e25;
   font:
-    700 24px/1.15 Georgia,
-    serif;
+    700 24px/1.15 var(--game-font, "Inter", Arial, sans-serif);
 }
 .manya-reset {
   margin: 0 0 14px;

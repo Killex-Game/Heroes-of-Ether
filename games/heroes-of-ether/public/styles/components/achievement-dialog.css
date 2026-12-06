@@ -793,14 +793,18 @@
 .title-road-chest { width: 80px; height: 80px; object-fit: contain; flex: none; }
 .title-road-state { font-size: 12px; padding: 3px 8px; border-radius: 20px; background: #bcb3a433; }
 .title-road-step[data-earned="true"] .title-road-state { background: #77b77a30; }
-.title-road-rewards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.title-road-rewards { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 10px; }
+.title-road-rewards > .title-road-prize { flex: 0 0 auto; flex-direction: row; text-align: start; padding: 5px 9px; gap: 6px; }
+.title-road-rewards > .title-road-prize img { width: 30px; height: 30px; }
+.title-road-rewards > .title-road-prize strong { white-space: nowrap; }
+.title-road-rewards > .title-road-prize small { margin: 0; }
 .title-road-prize { display: flex; align-items: center; min-width: 0; gap: 10px; padding: 8px; border-radius: 9px; background: #bd974816; }
 .title-road-prize img { width: 42px; height: 42px; object-fit: contain; flex: none; }
 .title-road-prize strong, .title-road-prize small { display: block; overflow-wrap: anywhere; }
 .title-road-prize strong { font-size: 14px; line-height: 1.35; }
 .title-road-prize small { margin-top: 3px; font-size: 12px; line-height: 1.35; }
-.title-road-contents { margin: 14px 0; font-size: 14px; }
-.title-road-contents p { margin: 5px 0 0; font-size: 12px; line-height: 1.4; }
+.title-road-contents { flex: 1 1 185px; min-width: 0; padding: 4px 8px; font-size: 14px; }
+.title-road-contents p { margin: 2px 0 0; font-size: 12px; line-height: 1.4; }
 .title-road-appearance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .title-road-appearance .title-road-prize { background: transparent; padding: 4px 0; }
 .title-road-appearance img { width: 56px; height: 56px; }

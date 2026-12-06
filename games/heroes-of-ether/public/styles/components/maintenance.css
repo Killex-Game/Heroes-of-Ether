@@ -24,7 +24,7 @@
 }
 #maintenanceDialog .maintenance-banner{display:block;width:calc(100% + 64px);height:auto;max-height:260px;object-fit:cover;margin:-32px -32px 24px;border-radius:23px 23px 0 0}
 #maintenanceDialog [hidden]{display:none!important}
-#maintenanceDialog .maintenance-symbol{display:grid;place-items:center;margin:4px auto 22px;width:88px;height:88px;border-radius:50%;font:bold 56px/1 Georgia,serif;color:#fff2cf;background:linear-gradient(145deg,#567f99,#163e58);box-shadow:0 0 0 2px #d6b66f,0 10px 30px #17334633}
+#maintenanceDialog .maintenance-symbol{display:grid;place-items:center;margin:4px auto 22px;width:88px;height:88px;border-radius:50%;font:bold 56px/1 var(--game-font, "Inter", Arial, sans-serif);color:#fff2cf;background:linear-gradient(145deg,#567f99,#163e58);box-shadow:0 0 0 2px #d6b66f,0 10px 30px #17334633}
 #maintenanceDialog[data-mode="failure"] .maintenance-symbol{background:linear-gradient(145deg,#a7723d,#784f2b)}
 #maintenanceDialog .maintenance-dates{font-size:14px}
 #maintenanceDialog .maintenance-status:empty{display:none}
