@@ -41,6 +41,9 @@ const { prepareProfile, prepareContext, clearInitialDialogs } = require("../help
     });
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.KillexBoot && !KillexBoot.active && !document.querySelector("#playButton").disabled);
+    const manifest = page.locator('link[rel="manifest"]');
+    assert.equal(await manifest.getAttribute("href"), "/game-manifest.json");
+    assert.equal(await manifest.getAttribute("crossorigin"), "use-credentials");
     await clearInitialDialogs(page);
     await page.waitForFunction(() => document.querySelector('#openSelfProfile img[src*="diamond.webp"]')?.naturalWidth > 0);
     assert.equal(requests.get(diamond), 2);
