@@ -53,6 +53,7 @@
   const hostLoader = child && winter && typeof host?.frameReady === "function";
   const signalKey = "killex.joker.view-change";
   let layer, frame, loading, blocker, opener, entering = false, leaving = false, leaseTimer, busyTimer, frameTimer;
+  let winterArena = false;
   let lastLeaseAt = -Infinity;
   const active = () => !!(entering || layer?.open || blocker?.open);
   function changed() {
@@ -172,11 +173,18 @@
     if (!frame || frame.contentWindow !== source || leaving) return;
     clearTimeout(frameTimer);
     close();
+    if (winter) document.dispatchEvent(new CustomEvent("killex:winter-frame-ready", {detail:source.document}));
     frame.focus();
+  }
+  function setWinterArena(source, active) {
+    if (!winter || !frame || frame.contentWindow !== source || leaving || winterArena === active) return;
+    winterArena = active;
+    changed();
   }
   async function enter(chest, winterEntry = false) {
     if (child || active() || leaving || document.body.dataset.screen === "arena") return;
     winter = winterEntry;
+    winterArena = false;
     entering = true; opener = document.activeElement; changed();
     if (winter) { close(); openLayer(); }
     show();
@@ -191,7 +199,7 @@
     frame = document.createElement("iframe");
     frame.setAttribute("aria-label",title()); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
-    target.searchParams.set("v","20261205-reward-summaries");
+    target.searchParams.set("v","20261206-shared-winter-music");
     if (winter) {
       target.searchParams.set("event","winter");
       frameTimer = setTimeout(() => failed(async () => { await leave(); enter(chest,true); },
@@ -248,6 +256,8 @@
     },
     leave,block,checkBusy,offerEtherTopUp,allowsLobbyDialog,openWinterTops,closeWinterTops,
     currencyShopView:()=>layer?.open && document.getElementById("donationDialog")?.open ? view : null,
+    setWinterArena,
+    get winterLobby(){return winter && !winterArena && (entering || !!layer?.open);},
     get active(){return active();}, get view(){return host ? host.view : view;},
     ownsFrame:win=>!!frame && frame.contentWindow===win};
   if (child) {

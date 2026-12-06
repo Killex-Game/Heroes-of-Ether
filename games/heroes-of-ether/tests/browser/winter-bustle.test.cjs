@@ -379,6 +379,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     }, {times: 1});
     try {
       await page.waitForFunction(() => window.seasonalMusicPlayer?.src.endsWith("/winter-snow-race-v1.mp3"));
+      await page.locator("#winterShortcut").focus();
+      await page.keyboard.press("Shift");
+      await page.waitForFunction(() => !window.seasonalMusicPlayer.paused && window.seasonalMusicPlayer.currentTime > 0.1);
+      await page.evaluate(() => {
+        const audio = window.seasonalMusicPlayer;
+        window.treeMusicInterruptions = [];
+        for (const type of ["pause", "emptied"]) audio.addEventListener(type, () => window.treeMusicInterruptions.push(type));
+      });
       await page.locator("#winterShortcut").click();
       await requested;
       const loading = page.locator(".winter-entry[open]");
@@ -388,7 +396,12 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
-    assert(await page.evaluate(() => window.seasonalMusicPlayer.paused), "regular lobby stops when entering winter lobby");
+    const lobbyMusicPlaying = () => page.waitForFunction(() => {
+      const audio = window.seasonalMusicPlayer;
+      return !audio.paused && audio.currentSrc.endsWith("/winter-snow-race-v1.mp3") && audio.currentTime > 0;
+    });
+    await lobbyMusicPlaying();
+    assert.deepEqual(await page.evaluate(() => window.treeMusicInterruptions), [], "No pause or reload on entering the tree lobby");
     const tour = frame.locator("dialog.winter-effi[open]");
     await tour.waitFor();
     const portrait = tour.locator(".effi-portrait");
@@ -816,12 +829,22 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#play").click();
     await frame.locator("#arena:not([hidden])").waitFor();
     await frame.locator('#music[data-mode="waiting"]').waitFor({state:"attached"});
+    assert(await page.evaluate(() => window.seasonalMusicPlayer.paused), "Lobby music pauses for the countdown");
     assert(sockets.includes("/ws/winter-bustle"));
     const arenaFrame = page.frames().find(f => new URL(f.url()).pathname.endsWith("/joker.html"));
     await arenaFrame.waitForFunction(() => {
       const audio = document.getElementById("music");
       return audio.currentSrc.endsWith("/before-the-blizzard-ticks.mp3") && !audio.paused && audio.currentTime > 0;
     });
+    await frame.locator("#settingsButton").click();
+    const musicVolume = frame.locator("#musicVolume");
+    await musicVolume.press("Home");
+    assert.equal(await page.locator("#musicVolume").inputValue(), "0");
+    assert(await frame.locator("#music").evaluate(audio => audio.paused));
+    await musicVolume.press("End");
+    await frame.locator("#closeSettings").click();
+    await arenaFrame.waitForFunction(() => !document.getElementById("music").paused);
+    assert(await page.evaluate(() => window.seasonalMusicPlayer.paused));
     const map = await (await arenaFrame.waitForFunction(() => window.decodedWinterEtherMap)).jsonValue();
     const eagerWeapons = await arenaFrame.evaluate(() => performance.getEntriesByType("resource")
       .filter(entry => entry.startTime >= window.bossCombatOpenedAt)
@@ -985,8 +1008,12 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#actions").getByRole("button", { name: "Выйти" }).click();
     await frame.locator("#lobby:not([hidden])").waitFor();
     assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
+    await lobbyMusicPlaying();
+    await page.evaluate(() => { window.treeMusicInterruptions.length = 0; });
     await frame.getByRole("link", { name: /В обычное лобби/ }).click();
     await page.locator("iframe").waitFor({ state: "detached" });
+    await lobbyMusicPlaying();
+    assert.deepEqual(await page.evaluate(() => window.treeMusicInterruptions), [], "No pause or reload on leaving the tree lobby");
     if (compact) {
       app.events.apply("test", "stop", {runId:run.id,revision:app.events.data.revision,requestId:randomUUID()});
       await page.evaluate(async () => {
@@ -996,6 +1023,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await page.locator("#winterShortcut").waitFor({state:"hidden"});
       assert.equal(await page.locator(".winter-edges").count(), 0);
       assert.equal(await page.locator("body.winter-trim-active").count(), 0);
+      await page.waitForFunction(() => window.seasonalMusicPlayer.currentSrc.endsWith("/tavern-circle-v1.mp3"));
     }
     assert.deepEqual(errors, []);
     assert.deepEqual(missing, []);

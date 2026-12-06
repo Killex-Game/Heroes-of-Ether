@@ -87,7 +87,9 @@
     window.KillexUITheme.apply(active ? state?.uiTheme : "default");
   }
   function music(mode) {
+    const sceneChanged = mode !== musicMode;
     musicMode = mode;
+    if (winter && sceneChanged && mode !== "lobby") parent.JokerTransition.setWinterArena?.(window, true);
     const player = $("music");
     const track = musicTracks[mode];
     if (!track) {
@@ -97,6 +99,7 @@
         delete player.dataset.mode;
         player.load();
       }
+      if (winter && sceneChanged && mode === "lobby") parent.JokerTransition.setWinterArena?.(window, false);
       return;
     }
     const volume = Math.max(0, Math.min(100, Number(prefs.musicVolume ?? 100))) / 100;

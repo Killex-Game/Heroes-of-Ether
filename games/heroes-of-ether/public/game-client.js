@@ -88,10 +88,25 @@
     const sound = preferences.sound && !cosmos && !window.JokerTransition?.active;
     if (gameAudio.enabled !== sound) gameAudio.setEnabled(sound);
     const playingArena = phase === "arena" && !lifeResult;
-    lobbyMusic.setActive(!window.JokerTransition?.active && (phase === "lobby" || playingArena), cosmos || playingArena);
+    const treeLobby = phase === "lobby" && lobbyMusic.winter && window.JokerTransition?.winterLobby;
+    const ordinaryScene = !window.JokerTransition?.active && (phase === "lobby" || playingArena);
+    lobbyMusic.setActive(Boolean(treeLobby || ordinaryScene), !treeLobby && (cosmos || playingArena));
   }
   document.addEventListener("killex:event-view", syncSceneAudio);
-  document.addEventListener("killex:winter-season", event => lobbyMusic.setWinter(event.detail === true));
+  document.addEventListener("killex:winter-season", event => {
+    const active = event.detail === true;
+    if (!active && window.JokerTransition?.winterLobby) lobbyMusic.setActive(false);
+    lobbyMusic.setWinter(active);
+    if (window.JokerTransition?.winterLobby) syncSceneAudio();
+  });
+  function eventMusicVolume(event) {
+    if (event.target.id === "musicVolume") setAudioVolume("music", Number(event.target.value));
+  }
+  document.addEventListener("killex:winter-frame-ready", ({detail: frameDocument}) => {
+    for (const type of ["pointerdown", "click", "keydown"])
+      frameDocument.addEventListener(type, lobbyMusic.onGesture, true);
+    frameDocument.addEventListener("input", eventMusicVolume);
+  });
   document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
   addEventListener("pageshow", event => { if (event.persisted) syncSceneAudio(); });
   let lifeResult = null,
@@ -1525,24 +1540,25 @@
     applyMassPreference();
     persistPreferences();
   });
+  function setAudioVolume(key, value) {
+    const volume = Math.max(0, Math.min(100, value));
+    preferences[key + "Volume"] = volume;
+    preferences[key] = volume > 0;
+    const audio = key === "sound" ? gameAudio : lobbyMusic;
+    audio.setVolume(volume / 100);
+    if (key === "music") lobbyMusic.setEnabled(preferences.music);
+    syncSceneAudio();
+    applyMassPreference();
+    document.dispatchEvent(
+      new CustomEvent("killex:audio-preferences", {
+        detail: { music: preferences.music, sound: preferences.sound,
+          musicVolume: preferences.musicVolume, soundVolume: preferences.soundVolume },
+      }),
+    );
+  }
   for (const key of ["music", "sound"]) {
     const slider = $(key + "Volume");
-    slider.addEventListener("input", () => {
-      const volume = Math.max(0, Math.min(100, Number(slider.value)));
-      preferences[key + "Volume"] = volume;
-      preferences[key] = volume > 0;
-      const audio = key === "sound" ? gameAudio : lobbyMusic;
-      audio.setVolume(volume / 100);
-      if (key === "music") lobbyMusic.setEnabled(preferences.music);
-      syncSceneAudio();
-      applyMassPreference();
-      document.dispatchEvent(
-        new CustomEvent("killex:audio-preferences", {
-          detail: { music: preferences.music, sound: preferences.sound,
-            musicVolume: preferences.musicVolume, soundVolume: preferences.soundVolume },
-        }),
-      );
-    });
+    slider.addEventListener("input", () => setAudioVolume(key, Number(slider.value)));
     // Persist after a completed adjustment, not for every pointer movement.
     slider.addEventListener("change", persistPreferences);
   }
