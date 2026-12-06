@@ -99,6 +99,15 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
         return draw.call(this, image, ...args);
       };
     });
+    await context.addInitScript(() => {
+      const NativeAudio = window.Audio;
+      window.Audio = class extends NativeAudio {
+        constructor(src) {
+          super(src);
+          if (src?.includes("tavern-circle")) window.seasonalMusicPlayer = this;
+        }
+      };
+    });
     const page = await context.newPage();
     const expectLightsOnly = async host => {
       const rim = host.locator(":scope > .winter-edges");
@@ -369,6 +378,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await route.continue();
     }, {times: 1});
     try {
+      await page.waitForFunction(() => window.seasonalMusicPlayer?.src.endsWith("/winter-snow-race-v1.mp3"));
       await page.locator("#winterShortcut").click();
       await requested;
       const loading = page.locator(".winter-entry[open]");
@@ -378,6 +388,42 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     const frame = page.frameLocator("iframe");
     const compact = width < 500;
     await frame.locator("#winterFir").waitFor();
+    assert(await page.evaluate(() => window.seasonalMusicPlayer.paused), "regular lobby stops when entering winter lobby");
+    const tour = frame.locator("dialog.winter-effi[open]");
+    await tour.waitFor();
+    await tour.locator("img").evaluate(img => img.decode());
+    assert.equal(await tour.locator("small").innerText(), "1 / 9");
+    const nextStep = tour.getByRole("button", {name:"Дальше"});
+    await nextStep.click();
+    assert.equal(await tour.locator("h2").innerText(), "Мастерская");
+    await tour.getByRole("button", {name:"Назад"}).click();
+    await nextStep.click();
+    await tour.getByRole("button", {name:"Отложить экскурсию"}).click();
+    assert(!app.profiles.find(session.token).winterBustle.guideComplete);
+    const winterFrame = page.frames().find(child => child.url().includes("joker.html"));
+    await winterFrame.goto(winterFrame.url());
+    await tour.waitFor();
+    assert.equal(await tour.locator("small").innerText(), "2 / 9");
+    for (let step = 2; step <= 9; step++) {
+      const rect = await tour.locator(".effi-tour-card").evaluate(node => {
+        const b = node.getBoundingClientRect();
+        return b.x >= -1 && b.y >= -1 && b.right <= innerWidth + 1 && b.bottom <= innerHeight + 1;
+      });
+      assert(rect, "guide card outside viewport at step " + step);
+      assert(await tour.locator(".effi-tour-ring").isVisible());
+      if (step < 9) await nextStep.click();
+    }
+    await tour.getByRole("button", {name:"Завершить"}).click();
+    await tour.waitFor({state:"detached"});
+    assert.equal(app.profiles.find(session.token).winterBustle.guideComplete,true);
+    await winterFrame.goto(winterFrame.url());
+    const help = frame.getByRole("button",{name:"Повторить экскурсию с Эффи"});
+    await help.waitFor();
+    assert.equal(await tour.count(),0);
+    await help.click();
+    assert.equal(await tour.locator("small").innerText(),"1 / 9");
+    await tour.getByRole("button", {name:"Отложить экскурсию"}).click();
+
     const tokenSrc = await frame.locator(".winter-gift-badges .winter-token-wallet .ruby").evaluate(async img => {
       await img.decode();
       return img.naturalWidth === 256 && img.src.includes("snow-token.webp?art=20261205-snow-token") ? img.src : "";

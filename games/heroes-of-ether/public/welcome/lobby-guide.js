@@ -46,7 +46,7 @@
     get holding() { return holding(); },
     get waitingForReplay() { return phase === "replay"; },
     startReplay() { if (phase === "replay") start(); },
-    deferWindow,
+    deferWindow, positionCard,
   };
   document.addEventListener("killex:profile", ({detail: p}) => {
     if (!p?.id) return;
@@ -186,13 +186,17 @@
     if (!layer?.isConnected || phase !== "tour" || index > last) return;
     const target = anchor();
     if (!target) return;
+    positionCard(target, card, ring, arrow, steps[index][3] ? $(steps[index][3]) : target);
+  }
+  function positionCard(target, card, ring, arrow, pointed = target) {
+    const doc = target.ownerDocument;
     const clamp = (v, low, high) => Math.max(low, Math.min(v, high));
-    const w = document.documentElement.clientWidth, h = innerHeight, pad = 8;
+    const w = doc.documentElement.clientWidth, h = doc.defaultView.innerHeight, pad = 8;
     const raw = target.getBoundingClientRect();
     const x = clamp(raw.left - 4, 2, w - 3), y = clamp(raw.top - 4, 2, h - 3);
     const right = clamp(raw.right + 4, x + 1, w - 2), bottom = clamp(raw.bottom + 4, y + 1, h - 2);
     Object.assign(ring.style, {left:x+"px", top:y+"px", width:(right-x)+"px", height:(bottom-y)+"px"});
-    const a = (steps[index][3] ? $(steps[index][3]) : target).getBoundingClientRect();
+    const a = pointed.getBoundingClientRect();
     const cx = clamp((a.left+a.right)/2, x, right), cy = clamp((a.top+a.bottom)/2, y, bottom);
     const cw = card.offsetWidth, ch = card.offsetHeight, gap = 30;
     const candidates = [

@@ -14,7 +14,7 @@ function mutate(store,token,input,run,at,batch) {
     throw new BoosterError("Неизвестный запуск зимнего события.");
   if (action === "exchangeToys" || action === "buyWinterChest")
     return require("./toy-exchange").mutate(store,token,input,run,at,batch);
-  if (!["craft","upgrade","mitten","openPresent"].includes(action))
+  if (!["craft","upgrade","mitten","openPresent","finishGuide"].includes(action))
     throw new BoosterError("Неизвестное действие зимнего события.");
   const recipe = action === "craft" && catalog.recipes.find(r=>r.id===toy);
   if ((action==="craft" && !recipe) || (action!=="craft" && toy!==undefined) ||
@@ -48,6 +48,10 @@ function mutate(store,token,input,run,at,batch) {
       return workshop.upgrade(p,run,stage,at);
     }
     const state = workshop.enter(p,run);
+    if (action === "finishGuide") {
+      p.winterBustle.guideComplete = true;
+      return;
+    }
     if (state.mittenUntil>at) throw new BoosterError("Варежка ещё действует.",409);
     if (p.wallet.bucks<catalog.mittenCost) throw new BoosterError("Для варежки нужно 250 Эфира.",409);
     p.wallet.bucks -= catalog.mittenCost;

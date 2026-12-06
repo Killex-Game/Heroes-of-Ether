@@ -44,7 +44,7 @@ function view(p, run, store, now) {
   const lastResult = run && savedResult?.runId === run.id ? savedResult : null;
   if (!run) return {active:false,snowTokens:0,toyExchangesUsed:0,fullPresentsOpened:0,chests,lastResult};
   const s = p.winterBustle?.runs?.[run.id] || fresh();
-  return {active:true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
+  return {active:true, guideComplete:p.winterBustle?.guideComplete === true, runId:run.id, startsAt:run.startsAt, endsAt:run.endsAt, stage:s.stage,
     toys:Object.fromEntries(catalog.recipes.map(({id})=>[id,s.toys[id] || 0])), snowTokens:s.snowTokens,
     toyExchangesUsed:s.toyExchangesUsed ?? 0, fullPresentsOpened:treePresents.fullPresentsOpened(s),
     presents:s.presents || 0, presentsEarned:s.presentsEarned || 0, presentProgress:s.presentProgress || 0,
@@ -152,6 +152,7 @@ function validate(p) {
   if (w === undefined) return;
   const bad = () => { throw Error("Повреждены данные зимнего события."); };
   if (!object(w) || !object(w.runs) || !Array.isArray(w.chests)) bad();
+  if (w.guideComplete !== undefined && typeof w.guideComplete !== "boolean") bad();
   if (w.lastResult !== undefined) {
     const r = w.lastResult;
     if (!object(r) || typeof r.id !== "string" || !r.id || !Object.hasOwn(w.runs,r.runId) ||

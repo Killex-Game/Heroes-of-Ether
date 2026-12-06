@@ -806,8 +806,10 @@
         ],
       );
     };
+    const tour = window.KillexWinterTour(header, command);
     return {
       battle() {
+        tour.pause();
         rankings.stop();
         for (const d of [bossSheet, craftSheet, upgrade, reward, ingredients, presentSheet, trade])
           if (d.root.open) d.root.close();
@@ -827,6 +829,7 @@
         else rankings.stop();
         setText($("wallet"), number(s.snowTokens));
         updateWorkshop();
+        tour.update(s);
       },
     };
   };
