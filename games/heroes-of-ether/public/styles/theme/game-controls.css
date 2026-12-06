@@ -1093,3 +1093,13 @@ body[data-screen="lobby"] #settingsMenu {
 }
 
 img.game-resource-icon { display:inline-block; width:1.25em; height:1.25em; object-fit:contain; vertical-align:-.22em; }
+img.game-resource-icon[data-resource="tickets"] {
+  width: clamp(22px, 1.85em, 30px);
+  height: clamp(16px, 1.4em, 23px);
+  object-fit: cover;
+  vertical-align: -.27em;
+}
+.event-ranking-reward img[src*="/roulette/ticket-v2.webp"],
+.quest-tickets img[src*="/roulette/ticket-v2.webp"] {
+  scale: 1.24;
+}
