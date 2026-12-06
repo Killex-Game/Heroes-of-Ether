@@ -78,12 +78,12 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     const at = n => page.locator('.effi-tour-layer:popover-open[data-step="'+n+'"]').waitFor();
     const first = page.locator("#openSelfProfile");
     await at(0); assert.deepEqual(await open(), []);
-    const checkActionCenter = async wrapper => {
+    const checkActionsRight = async wrapper => {
       const offset = await wrapper.evaluate(container => {
         const buttons = [...container.querySelectorAll("button")].filter(button => button.getClientRects().length);
-        const first = buttons[0].getBoundingClientRect(), last = buttons.at(-1).getBoundingClientRect();
-        const bounds = container.getBoundingClientRect();
-        return Math.abs((first.left + last.right - bounds.left - bounds.right) / 2);
+        const last = buttons.at(-1).getBoundingClientRect();
+        const right = container.getBoundingClientRect().right - parseFloat(getComputedStyle(container).paddingRight);
+        return Math.abs(right - last.right);
       });
       assert.ok(offset <= 2, "guide actions offset " + offset);
     };
@@ -92,7 +92,7 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     await first.click();
     await at(1); assert.deepEqual(await open(), ["playerProfileDialog"]);
     await next.waitFor();
-    await checkActionCenter(layer.locator(".effi-tour-actions"));
+    await checkActionsRight(layer.locator(".effi-tour-actions"));
     await next.click();
     await page.reload();
     await at(2); assert.deepEqual(await open(), ["playerProfileDialog"]);
@@ -129,7 +129,7 @@ test("Эффи ведёт по настоящему лобби, сохраняе
     await primer.waitFor(); assert.deepEqual(await open(), ["effiArenaPrimer"]);
     assert.equal(await primer.locator("kbd").count(), 22);
     await primer.locator("img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
-    await checkActionCenter(primer.locator("footer"));
+    await checkActionsRight(primer.locator("footer"));
     await shot("primer");
     const play = viewport.width === 1366;
     await primer.getByRole("button", {name:play?"На арену":"Остаться в лобби",exact:true}).click();

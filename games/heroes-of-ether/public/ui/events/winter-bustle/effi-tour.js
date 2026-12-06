@@ -98,7 +98,7 @@
       ring = element("div","effi-tour-ring"); arrow = element("div","effi-tour-arrow");
       card = element("section","effi-tour-card");
       const art = element("img","effi-portrait");
-      art.src = "assets/characters/effi/winter-guide.webp"; art.width = art.height = 72; art.alt = "Новогодняя Эффи";
+      art.src = "assets/characters/effi/winter-guide.webp?art=20261206-effi-sprite"; art.width = art.height = 256; art.alt = "Новогодняя Эффи";
       const words = element("div","effi-tour-words"); words.setAttribute("aria-live","polite");
       title = element("h2"); title.id = "winterEffiTitle"; copy = element("p");
       status = element("p","winter-guide-error"); status.setAttribute("role","alert"); status.hidden = true;

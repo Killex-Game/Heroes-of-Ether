@@ -1134,9 +1134,9 @@ body[data-winter="true"] #bagItems .item-stock { color: #615337; }
 .winter-guide-help[hidden] { display:none; }
 dialog.winter-effi[open] { max-width: none; max-height: none; pointer-events:auto; }
 dialog.winter-effi::backdrop { background: transparent; }
-.winter-effi .effi-portrait { height:auto; aspect-ratio:1; border-radius:12px; }
-.winter-effi .effi-tour-card { padding-right:34px; }
-.winter-effi .effi-tour-actions { margin-right:-18px; }
+.winter-effi .effi-tour-card { grid-template-columns:clamp(64px,16vw,88px) minmax(0,1fr); }
+.winter-effi .effi-tour-card .effi-portrait { height:auto; aspect-ratio:1; }
+.winter-effi .effi-tour-words h2 { padding-inline-end:32px; }
 .winter-effi .winter-close { position:absolute; top:6px; right:6px; width:25px; height:25px; }
 .winter-effi .winter-guide-error { color:#8b2f25; }
 @media (max-width:650px) { .winter-guide-help { grid-column:2; } }

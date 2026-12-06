@@ -391,8 +391,19 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(await page.evaluate(() => window.seasonalMusicPlayer.paused), "regular lobby stops when entering winter lobby");
     const tour = frame.locator("dialog.winter-effi[open]");
     await tour.waitFor();
-    await tour.locator("img").evaluate(img => img.decode());
+    const portrait = tour.locator(".effi-portrait");
+    await portrait.evaluate(img => img.decode());
+    assert(await portrait.evaluate(img => img.naturalWidth === 256 && img.getBoundingClientRect().width >= 64));
+    if (process.env.KILLEX_EFFI_PREVIEWS)
+      await tour.locator(".effi-tour-card").screenshot({path:path.join(process.env.KILLEX_EFFI_PREVIEWS,"winter-effi-"+width+".png")});
     assert.equal(await tour.locator("small").innerText(), "1 / 9");
+    const titleFits = () => tour.evaluate(dialog => {
+      const close = dialog.querySelector(".winter-close").getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(dialog.querySelector("h2"));
+      return Array.from(range.getClientRects()).every(r => r.bottom <= close.top || r.top >= close.bottom || r.right + 3 <= close.left);
+    });
+    assert(await titleFits(), "welcome title clears the close button");
     const nextStep = tour.getByRole("button", {name:"Дальше"});
     await nextStep.click();
     assert.equal(await tour.locator("h2").innerText(), "Мастерская");
@@ -411,6 +422,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       });
       assert(rect, "guide card outside viewport at step " + step);
       assert(await tour.locator(".effi-tour-ring").isVisible());
+      const actionsFit = await tour.locator(".effi-tour-actions").evaluate(row => {
+        const buttons = [...row.querySelectorAll("button")].filter(el => !el.hidden);
+        const pager = row.querySelector("small").getBoundingClientRect();
+        const first = buttons[0].getBoundingClientRect(), last = buttons.at(-1).getBoundingClientRect();
+        return pager.right <= first.left && Math.abs(last.right - row.getBoundingClientRect().right) <= 1;
+      });
+      assert(actionsFit, "winter guide navigation at step " + step);
+      assert(await titleFits(), "winter guide title clears the close button at step " + step);
       if (step < 9) await nextStep.click();
     }
     await tour.getByRole("button", {name:"Завершить"}).click();
