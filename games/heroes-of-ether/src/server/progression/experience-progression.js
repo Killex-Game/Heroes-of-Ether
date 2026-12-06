@@ -436,9 +436,11 @@ function applyEvent(p, event, at) {
       event.sequence <= (session.massAccrualSequence || 0)
     )
       return;
+    const bounded = event.ruleVersion === massAccrual.BOUNDED_PAYOUT_VERSION;
+    const currentRule = bounded || [2, 3, 4, 5, 6, 7].includes(event.ruleVersion);
     if (
-      (event.ruleVersion !== undefined && ![2, 3, 4, 5, 6, 7].includes(event.ruleVersion)) ||
-      ([3, 7].includes(event.ruleVersion) && ![1, 2].includes(event.xpMultiplier)) ||
+      (event.ruleVersion !== undefined && !currentRule) ||
+      ((bounded || [3, 7].includes(event.ruleVersion)) && ![1, 2].includes(event.xpMultiplier)) ||
       ([4, 5, 6].includes(event.ruleVersion) && ![1, 3].includes(event.xpMultiplier)) ||
       !integer(event.xpUnits) ||
       !integer(event.killUnits) ||
@@ -447,16 +449,19 @@ function applyEvent(p, event, at) {
     )
       throw Error("Неверное накопление за массу.");
     const denominator = massAccrual.XP_DENOMINATOR * 100;
-    const currentRule = [2, 3, 4, 5, 6, 7].includes(event.ruleVersion);
-    const xpUnits = add(
-      currentRule ? 0 : session.massXpRemainder || 0,
-      event.xpUnits * (100 + accessories.bonus(accessoryAccess.outfit(p), "xp")) +
-        (event.baseXpUnits || 0) * accessories.bonus(accessoryAccess.outfit(p), "massXp"),
-    );
+    const outfit = accessoryAccess.outfit(p);
+    const weightedUnits = event.xpUnits * (100 + accessories.bonus(outfit, "xp")) +
+      (event.baseXpUnits || 0) * accessories.bonus(outfit, "massXp");
+    const multiplier = event.ruleVersion >= 3 ? event.xpMultiplier : 1;
+    const finalUnits = weightedUnits * multiplier;
+    const xpUnits = add(currentRule ? 0 : session.massXpRemainder || 0,
+      bounded ? Math.min(massAccrual.MAX_PAYOUT_XP * denominator, finalUnits) : finalUnits);
     const killUnits = add(currentRule ? 0 : session.massKillRemainder || 0, event.killUnits);
     const round = currentRule ? massAccrual.roundRatio : (n, d) => Math.floor(n / d);
-    const xp = round(add(xpUnits * (event.ruleVersion >= 3 ? event.xpMultiplier : 1), 0), denominator),
-      kills = round(killUnits, massAccrual.KILL_DENOMINATOR);
+    const roundedXp = round(xpUnits, denominator);
+    const xp = bounded ? Math.max(massAccrual.MIN_PAYOUT_XP, roundedXp) : roundedXp;
+    const roundedKills = round(killUnits, massAccrual.KILL_DENOMINATOR);
+    const kills = bounded ? Math.min(massAccrual.MAX_PAYOUT_KILLS, roundedKills) : roundedKills;
     session.massAccrualSequence = event.sequence;
     if (!currentRule) {
       session.massXpRemainder = xpUnits % denominator;

@@ -31,14 +31,14 @@ for (const [vip,premium,xpFactor,killFactor] of [[false,false,1,1],[true,false,2
     for(const mass of [20,500,501,1500,1550,5000,10000,15000,29999,30000,75000,1000000]) for(const n of [1,17,30]){
       const f=fixture(vip,premium,mass); f.run(0,29950,n);
       assert.equal(f.p.progress.session.xp,0); f.step(30000,false,n);
-      assert.equal(f.p.progress.session.xp,Math.min(f.p.progress.arenaXpTarget - f.p.progress.xp, round(mass/200*xpFactor)));
-      assert.equal(f.p.progress.session.kills,round((mass*.0001+n/2)*killFactor));
+      assert.equal(f.p.progress.session.xp,Math.min(f.p.progress.arenaXpTarget - f.p.progress.xp, Math.max(15, Math.min(350, round(mass/200*xpFactor)))));
+      assert.equal(f.p.progress.session.kills,Math.min(75,round((mass*.0001+n/2)*killFactor)));
       progression.validateProgress(f.p);
     }
   });
 }
 test('Half ties down, above half up, no carry into a later payout',()=>{
-  for(const [mass,xp] of [[299,1],[300,1],[301,2],[499,2],[500,2],[501,3]]){
+  for(const [mass,xp] of [[299,15],[300,15],[301,15],[3099,15],[3100,15],[3101,16],[3299,16],[3300,16],[3301,17]]){
     const f=fixture(false,false,mass); f.run(0,60000); assert.equal(f.p.progress.session.xp,xp*2);
   }
   for(const [mass,kills] of [[9999,1],[10000,1],[10001,2],[10500,2]]){
@@ -47,9 +47,9 @@ test('Half ties down, above half up, no carry into a later payout',()=>{
 });
 test('Mass, population and status are sampled at the payout, not averaged',()=>{
   const f=fixture(false,true,20);f.run(0,29950,30);f.actor.mass=50000;f.actor.account={vip:true};
-  f.step(30000,false,2);assert.equal(f.p.progress.session.xp,500);assert.equal(f.p.progress.session.kills,6);
+  f.step(30000,false,2);assert.equal(f.p.progress.session.xp,350);assert.equal(f.p.progress.session.kills,6);
   f.actor.mass=10000;f.actor.account={premium:true};f.run(30000,60000,3);
-  assert.equal(f.p.progress.session.xp,550);assert.equal(f.p.progress.session.kills,11);
+  assert.equal(f.p.progress.session.xp,400);assert.equal(f.p.progress.session.kills,11);
 });
 test('No catch-up for long pauses, no early payout on death or departure',()=>{
   const f=fixture();f.run(0,29950);assert.equal(f.step(900000),null);assert.equal(f.p.progress.session.xp,0);
@@ -105,12 +105,59 @@ test('Gift, potion and accessory XP effects still apply to natural awards',()=>{
   f.run(0,30000);assert.equal(f.p.progress.session.xp,52);assert.equal(f.p.progress.session.kills,3);
 });
 
-test('v7 pays 100 XP for 10000 mass with VIP; persisted v4 through v6 retain their amounts',()=>{
+test('Current rule pays 100 XP for 10000 mass with VIP; persisted v4 through v6 retain their amounts',()=>{
   const old=fixture(true,true),event={type:'massAccrual',lifeId:'life',sequence:1,ruleVersion:4,xpMultiplier:3,xpUnits:10*accrual.XP_DENOMINATOR,baseXpUnits:10*accrual.XP_DENOMINATOR,killUnits:8*accrual.KILL_DENOMINATOR};
   progression.applyEvent(old.p,event,1000);assert.equal(old.p.progress.session.kills,8);
   progression.applyEvent(old.p,{...event,ruleVersion:5,sequence:2},2000);assert.equal(old.p.progress.session.xp,60);
   progression.applyEvent(old.p,{...event,ruleVersion:6,sequence:3,xpUnits:20*accrual.XP_DENOMINATOR},3000);assert.equal(old.p.progress.session.xp,120);
-  const fresh=fixture(true,true,10000),next=fresh.run(0,30000,3);assert.equal(next.ruleVersion,7);assert.equal(fresh.p.progress.session.kills,5);assert.equal(fresh.p.progress.session.xp,100);
+  const fresh=fixture(true,true,10000),next=fresh.run(0,30000,3);assert.equal(next.ruleVersion,8);assert.equal(fresh.p.progress.session.kills,5);assert.equal(fresh.p.progress.session.xp,100);
   const saved=JSON.stringify(fresh.p.progress);progression.applyEvent(fresh.p,next,30001);assert.equal(JSON.stringify(fresh.p.progress),saved);
   for(const multiplier of [undefined,0,3,4,1.5])assert.throws(()=>progression.applyEvent(fresh.p,{...next,sequence:2,xpMultiplier:multiplier},30002));
+});
+
+test('Each full observed tick independently grants 15–350 XP and at most 75 natural kills', () => {
+  for (const [mass, xp, kills] of [[0,15,0], [2800,15,1], [3000,15,1], [3200,16,1],
+    [69800,349,7], [70000,350,7], [70200,350,8], [100000,350,10],
+    [140000,350,14], [200000,350,20], [740000,350,74], [750000,350,75], [760000,350,75]]) {
+    const f = fixture(false, false, mass);
+    f.run(0, 30000);
+    assert.deepEqual([f.p.progress.session.xp, f.p.progress.session.kills], [xp, kills]);
+  }
+  const f = fixture(true, true, 800000);
+  f.actor.giftModifiers = { xp: 1.25 };
+  f.actor.potion = { id: 'knowledge' };
+  f.actor.roseStartedAt = 0;
+  f.actor.roseEndsAt = 60000;
+  f.p.wardrobeState.legacyNovice = true;
+  f.p.outfit = { hat: 'novice_hat' };
+  f.run(0, 30000, 30);
+  assert.deepEqual([f.p.progress.session.xp, f.p.progress.kills], [350, 75]);
+  f.run(30000, 60000, 30);
+  assert.deepEqual([f.p.progress.session.xp, f.p.progress.kills], [700, 150]);
+  progression.applyEvent(f.p, { type: 'absorbed', victimProfileId: 'separate', gain: 20 }, 60001);
+  assert.equal(f.p.progress.session.realAbsorptions, 1);
+  assert.equal(f.p.progress.kills, 152);
+  assert.ok(f.p.progress.session.xp > 700);
+});
+
+test('The tick minimum respects remaining level XP, time observed, life and sequence', () => {
+  const f = fixture(false, false, 20);
+  f.p.progress.arenaXpTarget = f.p.progress.xp + 6;
+  f.run(0, 29950);
+  assert.equal(f.p.progress.session.xp, 0);
+  const e = f.step(30000);
+  assert.equal(f.p.progress.session.xp, 6);
+  progression.applyEvent(f.p, e, 30001);
+  f.run(30000, 60000);
+  assert.equal(f.p.progress.session.xp, 6);
+});
+
+test('Recorded v7 ticks replay with their original floor and ceiling', () => {
+  const f = fixture(true, true, 1000000);
+  for (const [sequence, xp, kills] of [[1,1,1], [2,500,90]]) {
+    progression.applyEvent(f.p, { type: 'massAccrual', ruleVersion: 7, xpMultiplier: 1,
+      lifeId: 'life', sequence, xpUnits: xp * accrual.XP_DENOMINATOR,
+      baseXpUnits: xp * accrual.XP_DENOMINATOR, killUnits: kills * accrual.KILL_DENOMINATOR }, sequence);
+  }
+  assert.deepEqual([f.p.progress.session.xp, f.p.progress.session.kills], [501, 91]);
 });
