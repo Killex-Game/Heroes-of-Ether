@@ -16,7 +16,7 @@ async function run(engine, width) {
   const formattedLevel = attained.toLocaleString("ru-RU");
   const heading = "Уровень " + formattedLevel + " достигнут!";
   player.level = attained - 1;
-  player.roulette.levelGrantedThrough = player.level;
+  player.roulette.levelGrantedThrough = Math.max(6007, player.level);
   player.progress.xp = xpForLevel(attained) - 1;
   player.skinId = "ether-cartographer";
   player.greatness = 5000;
@@ -121,7 +121,7 @@ async function run(engine, width) {
         return original.call(this, value, x, y, ...rest);
       };
       try {
-        await import("/ui/progression/level-share.js?v=20261206-level-card");
+        await import("/ui/progression/level-share.js?v=20261206-portrait-frame");
         await window.KillexLevelBanner(15000, "ether-cartographer");
         return calls;
       } finally { CanvasRenderingContext2D.prototype.fillText = original; }
@@ -130,8 +130,14 @@ async function run(engine, width) {
     assert.equal(new Set(digits.map(d => d[2])).size, 1);
     assert.equal(new Set(digits.map(d => d[3])).size, 1);
     assert(Math.abs((digits[1][1]-digits[0][1]) - (digits[4][1]-digits[3][1])) < .01);
-    assert.equal(await share.getByText("Сохранить баннер").getAttribute("download"), "heroes-of-ether-level-" + attained + ".png");
-    await share.getByRole("button", {name:"Закрыть"}).click();
+    const actions = share.locator(".title-earned-actions button");
+    assert.deepEqual(await actions.allTextContents(), ["Поделиться", "Отлично"]);
+    assert.equal(await share.locator("[download]").count(), 0);
+    await share.getByRole("button", {name:"Поделиться"}).click();
+    assert(await share.isVisible());
+    await share.getByRole("button", {name:"Отлично"}).click();
+    await share.waitFor({state:"detached"});
+    assert(await notice.isVisible());
     await page.reload();
     await notice.waitFor();
     assert.equal(await notice.getByRole("heading").innerText(),heading);

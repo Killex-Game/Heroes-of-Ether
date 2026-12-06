@@ -72,12 +72,32 @@ function fresh(level = 1) {
     lastRequestId: null,
   };
 }
-function grantLevels(p, previousLevel) {
+function grantLevels(p, previousLevel, arenaLevel) {
   const r = (p.roulette ||= fresh(previousLevel));
-  const count = Math.max(0, p.level - r.levelGrantedThrough);
+  // A completed arena life can earn the same level again after an administrative reset.
+  const count = Math.max(0, (arenaLevel ?? p.level) - (arenaLevel === undefined ? r.levelGrantedThrough : previousLevel));
   r.tickets = add(r.tickets, count);
   r.earned = add(r.earned, count);
-  r.levelGrantedThrough = Math.max(p.level, r.levelGrantedThrough);
+  r.levelGrantedThrough = Math.max(arenaLevel ?? p.level, r.levelGrantedThrough);
+  return count;
+}
+// The 122nd arena level was confirmed unpaid before the old high-water rule was replaced.
+// Identify the incident without publishing a profile ID. Balance and receipt share one journal commit.
+function recoverDecemberArenaTicket(p) {
+  const r = p.roulette;
+  if (r.levelGrantedThrough < 6007 || r.recoveredLevel122 === true ||
+      crypto.createHash("sha256").update(p.id).digest("hex") !== "bc358262041dc6b43ff3c649925df9310b3b456ddd6e9e86303fa7ec38286344") return false;
+  const life = p.progress?.lastLife;
+  if (life?.levelReward && typeof life.id === "string" &&
+      crypto.createHash("sha256").update(life.id).digest("hex") === "77378bdfb0bc3f4dd73e910b3477e58344f49a2cc85d82f58fab7778b6b3683a") {
+    if (life.levelReward.tickets > 0) return false;
+    life.levelReward = {...life.levelReward, attainedLevel:122, tickets:1};
+  }
+  r.tickets = add(r.tickets, 1);
+  r.earned = add(r.earned, 1);
+  r.recoveredLevel122 = true;
+  p.revision = add(p.revision, 1);
+  return true;
 }
 function configuration(config = {}) {
   if (
@@ -414,6 +434,7 @@ function mutate(store, token, input, randomInt = crypto.randomInt) {
 module.exports = {
   fresh,
   grantLevels,
+  recoverDecemberArenaTicket,
   configuration,
   available,
   validate,

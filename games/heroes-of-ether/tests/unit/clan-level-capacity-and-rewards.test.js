@@ -155,6 +155,8 @@ test("Новый уровень: 10 монет и 1 кристалл тольк�
     u = store.open(),
     p = store.find(u.token);
   p.progress.xp = 499;
+  p.roulette.levelGrantedThrough = 6007;
+  const beforeTickets = p.roulette.tickets;
   const wallet = { ...p.wallet },
     id = randomUUID(),
     profileId = p.id;
@@ -176,11 +178,13 @@ test("Новый уровень: 10 монет и 1 кристалл тольк�
   assert.equal(updated.level, 2);
   assert.equal(updated.wallet.coins, wallet.coins + 10);
   assert.equal(updated.wallet.crystals, wallet.crystals + 1);
-  assert.deepEqual(updated.progress.lastLife.levelReward, { levels: 1, coins: 10, crystals: 1 });
+  assert.deepEqual(updated.progress.lastLife.levelReward, { levels: 1, attainedLevel: 2, coins: 10, crystals: 1, tickets: 1 });
   batch([finish]);
   const loaded = new ProfileStore({ filePath });
   loaded.applyArenaProgress(randomUUID(), [{ profileId, ...finish }], Date.now());
   assert.deepEqual(loaded.find(u.token).wallet, updated.wallet);
+  assert.equal(loaded.find(u.token).roulette.tickets, beforeTickets + 1);
+  assert.equal(loaded.find(u.token).roulette.levelGrantedThrough, 6007);
 });
 test("Ошибка сохранения награды за уровень откатывает кошелёк и XP; повтор выдаёт один раз", () => {
   const store = new ProfileStore(),

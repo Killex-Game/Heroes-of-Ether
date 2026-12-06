@@ -10,7 +10,7 @@
   function button(label, cls, action) {
     const node = el("button", cls, label);
     node.type = "button";
-    node.addEventListener("click", action);
+    if (action) node.addEventListener("click", action);
     return node;
   }
   function modal(id, cls, title) {
@@ -36,6 +36,8 @@
     const status = el("p", "title-earned-status");
     status.setAttribute("role", "status");
     const actions = el("div", "title-earned-actions");
+    const share = button("Поделиться", "sf-button sf-secondary");
+    actions.append(share, button("Отлично", "sf-button sf-primary", () => preview.close()));
     preview.append(picture, el("p", "title-share-copy", caption), status, actions);
     let url;
     const dismiss = () => preview.close();
@@ -47,30 +49,12 @@
     }, {once:true});
     window.KillexWindows.open(preview);
     try {
-      await import("./level-share.js?v=20261206-level-card");
+      await import("./level-share.js?v=20261206-portrait-frame");
       const blob = await window.KillexLevelBanner(notice.level, notice.skinId);
       if (!preview.isConnected) return;
       url = URL.createObjectURL(blob);
       img.src = url;
       picture.append(img);
-      const filename = "heroes-of-ether-level-" + notice.level + ".png";
-      const save = el("a", "sf-button sf-secondary", "Сохранить баннер");
-      save.download = filename;
-      save.href = url;
-      actions.append(save);
-      if (typeof File === "function" && navigator.share && navigator.canShare) {
-        const data = {files:[new File([blob], filename, {type:"image/png"})], text:caption};
-        if (navigator.canShare(data)) {
-          const share = button("Поделиться", "sf-button sf-primary", async () => {
-            share.disabled = true;
-            try { await navigator.share(data); }
-            catch (error) {
-              if (error.name !== "AbortError") status.textContent = "Сохрани баннер, чтобы прикрепить его к публикации";
-            } finally { share.disabled = false; }
-          });
-          actions.prepend(share);
-        }
-      }
     } catch {
       if (preview.isConnected) status.textContent = "Не удалось загрузить баннер. Закрой предпросмотр и попробуй ещё раз";
     }
@@ -140,6 +124,7 @@
         screen.disconnect();
         seen = 0;
         try { seen = Number(localStorage.getItem(storageKey())) || 0; } catch {}
+        seen = Math.min(seen, profile.level);
         try {
           const saved = JSON.parse(sessionStorage.getItem(storageKey()) || "[]");
           for (const entry of saved) {
@@ -147,6 +132,17 @@
               pending.set(entry.level, entry);
           }
         } catch {}
+      }
+      if (previous?.id === owner && profile.level < previous.level) {
+        for (const level of pending.keys()) if (level > profile.level) pending.delete(level);
+        if (active?.level > profile.level) {
+          const stale = active;
+          active = null;
+          stale.dialog.close();
+        }
+        seen = Math.min(seen, profile.level);
+        try { localStorage.setItem(storageKey(), String(seen)); } catch {}
+        savePending();
       }
       const life = profile.progress.lastLife;
       const receipt = life?.levelReward;

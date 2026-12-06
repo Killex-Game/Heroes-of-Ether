@@ -307,8 +307,13 @@ function finishLife(p, event, at) {
   const s = p.progress;
   if (!s.session || s.session.id !== event.lifeId) return;
   const nextXp = add(s.xp, s.session.xp);
-  const levels = levelProgress(nextXp).level - levelProgress(s.xp).level;
-  const levelReward = { levels, coins: levels * 10, crystals: levels };
+  const attainedLevel = levelProgress(nextXp).level;
+  const previousLevel = levelProgress(s.xp).level;
+  const levels = attainedLevel - previousLevel;
+  const tickets = levels > 0
+    ? (rouletteProgress ||= require("../roulette/roulette-service")).grantLevels(p, previousLevel, attainedLevel)
+    : 0;
+  const levelReward = { levels, attainedLevel, coins: levels * 10, crystals: levels, tickets };
   // Выдача в той же транзакции, что и завершение жизни. Повтор события не даёт награду.
   const coins = add(p.wallet.coins, levelReward.coins);
   const crystals = add(p.wallet.crystals, levelReward.crystals);

@@ -512,6 +512,7 @@ class ProfileStore {
         blackFriday.validate(p);
         alchemy.validate(p);
         roulette.validate(p);
+        if (roulette.recoverDecemberArenaTicket(p)) this.rouletteMigrationPending = true;
         roulette.shareArchivedRewards(p.roulette);
         pets.validate(p);
         if (pets.migrateVitality(p)) {

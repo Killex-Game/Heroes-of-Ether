@@ -29,10 +29,42 @@ window.KillexLevelBanner = async function makeLevelBanner(level, skinId) {
   ctx.fillRect(0, 0, 720, canvas.height);
 
   const extended = skinId === "ether-cartographer";
-  // The bottom of the card crops through the torso, above the rounded portrait export.
-  const portraitScale = extended ? 1125 / hero.height : 1100 / hero.height;
+  let portraitScale = 1125 / hero.height, portraitTop = 52;
+  if (!extended) {
+    // Locate the lower body's widest section before its rounded cutout turns inward.
+    // Sampling is confined to sharing, including custom portraits of other aspect ratios.
+    const mask = document.createElement("canvas");
+    const side = 96;
+    mask.width = mask.height = side;
+    const probe = mask.getContext("2d", {willReadFrequently:true});
+    probe.drawImage(hero, 0, 0, side, side);
+    const pixels = probe.getImageData(0, 0, side, side).data;
+    const spans = [];
+    for (let y = 0; y < side; y++) {
+      let first = side, last = -1;
+      for (let x = 0; x < side; x++) {
+        if (pixels[4 * (y * side + x) + 3] < 120) continue;
+        first = Math.min(first, x);
+        last = x;
+      }
+      spans.push(Math.max(0, last - first + 1));
+    }
+    const top = spans.findIndex(span => span >= 3);
+    const bottom = spans.findLastIndex(span => span >= 3);
+    let cut = 0.8;
+    if (bottom > top) {
+      const lower = top + Math.round((bottom - top) * 0.56);
+      const upper = top + Math.round((bottom - top) * 0.82);
+      const widths = spans.slice(lower, upper + 1);
+      const widest = Math.max(...widths);
+      // For a straight edge keep more torso. On a curve, stop before the narrowing.
+      cut = (lower + widths.findLastIndex(span => span >= widest - 1) + 0.5) / side;
+    }
+    portraitScale = Math.min(1100 / hero.height, 1150 / hero.width);
+    portraitTop = canvas.height - cut * hero.height * portraitScale;
+  }
   const width = hero.width * portraitScale, height = hero.height * portraitScale;
-  ctx.drawImage(hero, (extended ? 764 : 886) - width / 2, extended ? 52 : 10, width, height);
+  ctx.drawImage(hero, (extended ? 764 : 886) - width / 2, portraitTop, width, height);
 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = "#fff3d5";
