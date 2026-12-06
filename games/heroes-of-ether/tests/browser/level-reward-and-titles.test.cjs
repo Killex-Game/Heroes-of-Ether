@@ -138,7 +138,20 @@ async function run(engine, width) {
     await share.getByRole("button", {name:"Отлично"}).click();
     await share.waitFor({state:"detached"});
     assert(await notice.isVisible());
+    await page.addInitScript(() => {
+      document.addEventListener("killex:profile", () => {
+        const gate = document.createElement("dialog");
+        gate.open = true;
+        gate.id = "testBootNoticeGate";
+        document.body.append(gate);
+      }, {capture:true, once:true});
+    });
     await page.reload();
+    const gate = page.locator("#testBootNoticeGate");
+    await gate.waitFor({state:"attached"});
+    await page.waitForFunction(() => !window.KillexBoot?.active);
+    assert.equal(await notice.isVisible(), false);
+    await gate.evaluate(node => { node.remove(); document.dispatchEvent(new Event("killex:boot-ready")); });
     await notice.waitFor();
     assert.equal(await notice.getByRole("heading").innerText(),heading);
     assert.deepEqual(await notice.locator(".level-earned-rewards strong").allTextContents(), ["+10","+1","+1"]);
@@ -147,6 +160,7 @@ async function run(engine, width) {
     await page.reload();
     await page.waitForFunction(() => !document.getElementById("playButton").disabled);
     assert.equal(await notice.isVisible(), false);
+    await page.locator("#testBootNoticeGate").evaluate(node => node.remove());
     if (width === 390) {
       await page.setViewportSize({width:320,height:568});
       await page.evaluate(async () => {

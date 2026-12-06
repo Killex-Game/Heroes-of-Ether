@@ -87,7 +87,9 @@
     }
   }
   function showNext() {
-    if (!pending.size || active || document.body.dataset.screen !== "lobby" || document.querySelector("dialog[open]")) return;
+    if (!pending.size || active || document.hidden || document.body.dataset.screen !== "lobby" ||
+        window.KillexBoot?.active || window.KillexMaintenance?.blocked || window.JokerTransition?.active ||
+        document.querySelector('dialog[open], dialog[data-required="true"]')) return;
     const notice = pending.values().next().value;
     const title = "Уровень " + notice.level.toLocaleString("ru-RU") + " достигнут!";
     const dialog = modal("levelEarnedDialog", "title-earned-dialog level-earned-dialog", title);
@@ -111,6 +113,9 @@
     window.KillexWindows.open(dialog);
   }
   const screen = new MutationObserver(showNext);
+  // The loading dialog is removed without a native close event.
+  for (const event of ["killex:boot-ready", "killex:availability-restored", "killex:event-view", "visibilitychange"])
+    document.addEventListener(event, () => { if (pending.size) queueMicrotask(showNext); });
   document.addEventListener("close", () => { if (pending.size) queueMicrotask(showNext); }, true);
   window.KillexLevelNoticeUI = {
     update(profile, previous) {
