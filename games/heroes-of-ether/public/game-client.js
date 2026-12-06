@@ -90,7 +90,8 @@
     const playingArena = phase === "arena" && !lifeResult;
     const treeLobby = phase === "lobby" && lobbyMusic.winter && window.JokerTransition?.winterLobby;
     const ordinaryScene = !window.JokerTransition?.active && (phase === "lobby" || playingArena);
-    lobbyMusic.setActive(Boolean(treeLobby || ordinaryScene), !treeLobby && (cosmos || playingArena));
+    const scene = cosmos && !treeLobby ? "cosmos" : playingArena ? "arena" : "lobby";
+    lobbyMusic.setActive(Boolean(treeLobby || ordinaryScene), scene);
   }
   document.addEventListener("killex:event-view", syncSceneAudio);
   document.addEventListener("killex:winter-season", event => {

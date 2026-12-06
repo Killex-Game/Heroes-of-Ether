@@ -190,7 +190,7 @@
 
   class LobbyMusic {
     constructor({ enabled = true, volume = 1, document = globalThis.document, Audio = globalThis.Audio } = {}) {
-      Object.assign(this, { enabled, document, active: false, unlocked: false, cosmos: false });
+      Object.assign(this, { enabled, document, active: false, unlocked: false, scene: "lobby" });
       this.volume = volumeLevel(volume);
       this.winter = false;
       this.track = this.sceneTrack();
@@ -217,7 +217,7 @@
       document.addEventListener("visibilitychange", this.onVisibility);
     }
     shouldPlay() {
-      return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.cosmos) && !this.document.hidden;
+      return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.scene !== "lobby") && !this.document.hidden;
     }
     sync() {
       if (!this.audio) return;
@@ -235,7 +235,8 @@
       } catch (_) {}
     }
     sceneTrack() {
-      if (this.cosmos) return "/assets/world/lobby/music/ether-rebirth-title-v1.mp3";
+      if (this.scene === "arena") return "/assets/world/arenas/audio/ether-song-revision-v1.mp3";
+      if (this.scene === "cosmos") return "/assets/world/lobby/music/ether-rebirth-title-v1.mp3";
       return this.winter ? "/assets/world/lobby/music/ether-winter-tale-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
     }
     selectTrack() {
@@ -249,15 +250,17 @@
     setWinter(active) {
       if (this.winter === active) return;
       this.winter = active;
-      if (this.active && !this.cosmos) {
+      if (this.active && this.scene === "lobby") {
         this.selectTrack();
         this.sync();
       }
     }
-    setActive(active, cosmos = false) {
-      if (this.active === active && (!active || this.cosmos === cosmos)) return;
+    setActive(active, scene = "lobby") {
+      // Older cached clients used a boolean for the title scene.
+      if (typeof scene === "boolean") scene = scene ? "cosmos" : "lobby";
+      if (this.active === active && (!active || this.scene === scene)) return;
       this.active = active;
-      this.cosmos = cosmos;
+      this.scene = scene;
       this.selectTrack();
       this.sync();
     }

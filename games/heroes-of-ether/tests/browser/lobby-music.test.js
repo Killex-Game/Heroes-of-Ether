@@ -136,10 +136,14 @@ const reports = [];
           );
           throw error;
         });
+      assert.equal(await page.evaluate(() => performance.getEntriesByType("resource")
+        .some(r => r.name.includes("/ether-song-revision-"))), false);
       await page.locator("#playButton").click();
       await page.locator("#arena").waitFor({ state: "visible" });
       await page.waitForFunction(() => !musicElements[0].paused &&
-        musicElements[0].currentSrc.endsWith("/ether-rebirth-title-v1.mp3"));
+        musicElements[0].currentSrc.endsWith("/ether-song-revision-v1.mp3") &&
+        musicElements[0].currentTime > 0.1 && Number.isFinite(musicElements[0].duration) && musicElements[0].loop);
+      const arenaDuration = await page.evaluate(() => musicElements[0].duration);
       await page.locator("#leaveButton").click();
       await page.locator("#leaveYes").click();
       await page.locator("#lifeResultDialog").waitFor({ state: "visible" });
@@ -147,7 +151,8 @@ const reports = [];
       await page.locator("#lifeLobby").click();
       await page.locator("#lobby").waitFor({ state: "visible" });
       await page.waitForFunction(
-        () => !musicElements[0].paused && musicElements[0].currentTime > 0.05,
+        () => !musicElements[0].paused && musicElements[0].currentTime > 0.05 &&
+          musicElements[0].currentSrc.endsWith("/tavern-circle-v1.mp3"),
       );
       assert.equal(
         await page.evaluate(() => musicElements.length),
@@ -157,13 +162,14 @@ const reports = [];
       assert.deepEqual(errors, []);
       reports.push({
         engine,
+        arenaDuration,
         duration,
         mime: response.headers()["content-type"],
         bytes: 2745005,
         playback: true,
         loop: true,
         settings: true,
-        arenaTitleTrack: true,
+        arenaDefaultTrack: true,
         lobbyResume: true,
         errors,
       });

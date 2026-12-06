@@ -228,10 +228,15 @@ test("Сезонная музыка меняется на границах со�
   assert.match(player.src, /ether-winter-tale-v1\.mp3$/);
   music.onGesture({isTrusted:true});
   assert(!player.paused && player.loop);
-  music.setActive(true, true);
+  music.setActive(true, "cosmos");
   assert.match(player.src, /ether-rebirth-title/);
   music.setWinter(false); music.setWinter(true);
   assert.match(player.src, /ether-rebirth-title/);
+  music.setActive(true, "arena");
+  assert.match(player.src, /ether-song-revision-v1\.mp3$/);
+  music.setWinter(false); music.setWinter(true);
+  assert.match(player.src, /ether-song-revision-v1\.mp3$/);
+  assert(!player.paused && player.loop);
   music.setActive(false);
   assert(player.paused);
   music.setActive(true);
