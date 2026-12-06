@@ -82,13 +82,13 @@
       this.bonusStatus = el("p", "donation-bonus-status");
       this.bonusStatus.setAttribute("role", "status");
       this.dialog.append(this.bonusStatus);
-      this.render("bucks");
       document.body.append(this.dialog);
       document.addEventListener("killex:top-up", event => {
         if (!this.owner.purchasesBlocked()) this.open(null, event.detail);
       });
       document.addEventListener("killex:profile", () => {
-        if (this.dialog.open && this.tariffKey !== this.currentTariffKey()) this.render(this.currency);
+        if (!this.dialog.open) return;
+        if (this.tariffKey !== this.currentTariffKey()) this.render(this.currency);
         else this.refreshBonuses();
       });
       // Кошелёк может обновиться, пока окно открыто: возвращаем фокус на новую кнопку.
@@ -146,7 +146,7 @@
         icon.alt = "";
         icon.width = 96;
         icon.height = 96;
-        icon.src = window.KillexArtRevision.url(window.KillexVirtualProducts.get(`${currency}:${item.id}`).icon);
+        window.KillexArtRevision.setImage(icon, window.KillexArtRevision.url(window.KillexVirtualProducts.get(`${currency}:${item.id}`).icon));
         const name = el("h3", "", item.name);
         const total = (item.base + item.bonus) * (this.promo ? 2 : 1);
         const extra = total - item.base;
@@ -219,10 +219,10 @@
         );
         this.grid.append(card);
       }
-      this.refreshBonuses();
+      this.refreshBonuses(true);
     }
-    refreshBonuses() {
-      if (!this.grid) return;
+    refreshBonuses(rendering = false) {
+      if (!this.currency || (!this.dialog.open && !rendering)) return;
       if (this.promo !== this.promotion()) {
         this.render(this.currency);
         return;

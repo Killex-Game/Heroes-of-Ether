@@ -20,6 +20,7 @@
     });
     control.dataset.skinId = skin.id;
     const img = el("img");
+    img.loading = "lazy";
     setSkinImage(img, skin, 128);
     img.alt = "";
     control.append(img, el("span", "", skin.name));
@@ -188,10 +189,7 @@
       this.sets.append(el("h3", "", "Мои наборы"), this.emptySets);
       this.accountSets = el("div", "account-skin-sets");
       this.sets.append(this.accountSets);
-      this.frames = this.appearance.gallery("avatarFrame");
-      this.arenaFrames = this.appearance.gallery("arenaFrame");
-      this.leagueSets = this.appearance.gallery("set");
-      library.append(this.defaults, this.sets, this.leagueSets, this.frames, this.arenaFrames);
+      library.append(this.defaults, this.sets);
       layout.append(preview, library);
       const actions = el("footer", "cosmetics-actions");
       actions.append(
@@ -205,17 +203,18 @@
       this.renderFilter();
     }
     renderFilter() {
-      const frames = ["frames", "arenaFrames", "leagueSets"].includes(this.filter);
+      const slot = { frames: "avatarFrame", arenaFrames: "arenaFrame", leagueSets: "set" }[this.filter];
+      const gallery = slot && this.appearance.gallery(slot);
+      if (gallery && !gallery.parentElement) this.library.append(gallery);
       const accessories = ["hat", "bow"].includes(this.filter);
-      this.skins.classList.toggle("show-frames", frames);
+      this.skins.classList.toggle("show-frames", !!gallery);
       for (const [id, tab] of this.filters)
         tab.setAttribute("aria-pressed", String(id === this.filter));
       this.defaults.hidden = this.filter !== "sets";
       this.sets.hidden = this.filter !== "sets";
-      this.frames.hidden = this.filter !== "frames";
-      this.arenaFrames.hidden = this.filter !== "arenaFrames";
+      for (const collection of this.library.querySelectorAll(":scope > .appearance-collection"))
+        collection.hidden = collection !== gallery;
       this.appearance.previewArena(this.filter === "arenaFrames");
-      this.leagueSets.hidden = this.filter !== "leagueSets";
       if (this.accessoryContent) {
         this.accessoryContent.hidden = !accessories;
         if (accessories) {
@@ -277,6 +276,7 @@
         const card = el("article", "accessory-card");
         card.dataset.accessoryId = item.id;
         const image = el("img", "accessory-art");
+        image.loading = "lazy";
         image.src = item.icon;
         image.alt = "";
         image.width = 140;

@@ -34,7 +34,7 @@ const accounts = require("../../src/server/accounts/account-benefits");
         page.on("request", r => {
           if(r.method()==="POST" && /\/api\/(?:profile\/accessory|mock-payments\/confirm)$/.test(new URL(r.url()).pathname)) purchases.push(new URL(r.url()).pathname);
         });
-        await page.goto(url);
+        await page.goto(url, { waitUntil: "domcontentloaded", timeout: 30000 });
         await page.waitForFunction(()=>!window.KillexBoot?.active && !document.querySelector("#playButton")?.disabled);
         await page.evaluate(async()=>{
           for(let i=0;i<12;i++){
@@ -51,7 +51,11 @@ const accounts = require("../../src/server/accounts/account-benefits");
         const topup = page.locator("#donationDialog");
         await coinHat.click();
         await topup.locator('#donationTab-coins[aria-selected="true"]').waitFor();
-        await page.keyboard.press("Escape");
+        // On touch devices the first Escape exits fullscreen and keeps the dialog open.
+        if (await page.evaluate(() => !!document.fullscreenElement))
+          await topup.locator(".booster-close").click();
+        else await page.keyboard.press("Escape");
+        await topup.waitFor({ state: "hidden" });
         assert.equal(await shop.isVisible(),true);
         assert.deepEqual(purchases,[]);
         if(crystals===35){

@@ -301,7 +301,7 @@
       }))
         image.style.setProperty(key, value, "important");
     }
-    if (image.getAttribute("src") !== source) image.src = source;
+    if (image.getAttribute("src") !== source) window.KillexArtRevision.setImage(image, source);
   }
   function paintBackground(host, id, kind) {
     if (kind === "clan" && host.id === "clanDialog")
