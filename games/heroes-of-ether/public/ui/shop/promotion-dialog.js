@@ -62,12 +62,8 @@
       document.addEventListener("killex:profile", () => {
         this.render();
         if (this.dialog.open) this.rememberShown();
-        this.schedule();
+
       });
-      for (const event of ["killex:boot-ready", "visibilitychange", "close"])
-        document.addEventListener(event, () => this.schedule(), true);
-      new MutationObserver(() => this.schedule()).observe(document.body,
-        {attributes:true,attributeFilter:["data-screen"]});
       this.sessionSeen = new Set();
       this.dialog.addEventListener("close", () => {
         (this.trigger.hidden ? document.getElementById("shopSection") : this.trigger)?.focus({preventScroll:true});
@@ -76,7 +72,7 @@
         () => document.body.dataset.screen === "lobby" &&
           (this.dialog.open || window.KillexActivity.visible(this.trigger)));
       this.render();
-      this.schedule();
+
     }
     available() {
       const profile = this.owner.getProfile(), catalog = window.KillexVirtualProducts;
@@ -163,15 +159,9 @@
       if (eligible) deadline.dataset.endsAt = String(profile.promotionEndsAt[offer.id]);
       else deadline.textContent = "Предпросмотр, покупка недоступна";
       const quote = window.KillexVirtualProducts.priceQuote(offer, profile);
-      const buy = el("button", "sf-button promotion-buy", "Купить за "+quote.label);
+      const buy = el("button", "sf-button promotion-buy", "Покупка временно недоступна");
       buy.type = "button";
-      buy.setAttribute("aria-label", "Купить: "+offer.name+" за "+quote.label);
-      window.KillexControls.state(buy, !eligible);
-      buy.onclick = () => window.KillexMockPayments.open(offer.id, {
-        getProfile:()=>this.owner.getProfile(),
-        unavailable:()=>!this.owner.isLobby() || this.owner.inArena(),
-        updateProfile: p=>this.owner.updateProfile(p),
-      });
+      buy.disabled = true;
       const footer = el("div", "promotion-footer");
       const purchase = el("div", "promotion-purchase");
       purchase.append(buy);
@@ -200,24 +190,6 @@
       this.rememberShown();
       await this.owner.loadProfile();
       this.render();
-    }
-    schedule() {
-      if (this.scheduled) return;
-      this.scheduled = true;
-      queueMicrotask(() => { this.scheduled = false; this.autoOpen(); });
-    }
-    autoOpen() {
-      if (window.KillexLobbyGuide?.holding) return;
-      const profile = this.owner.getProfile();
-      if (!profile || document.hidden || document.body.dataset.screen !== "lobby" || !this.owner.isLobby() || this.owner.inArena() ||
-        window.KillexBoot?.active || window.KillexMaintenance?.blocked ||
-        document.querySelector('dialog[open], dialog[data-required="true"]') ||
-        !document.getElementById("settingsMenu")?.hidden) return;
-      const unread = this.available().filter(p => profile.promotions?.includes(p.id) &&
-        !profile.seenPromotionIds?.includes(p.id) && !this.sessionSeen.has(profile.id+":"+p.id));
-      if (!unread.length) return;
-      this.selected = (unread.find(p=>p.weekendId) || unread[0]).id;
-      this.render(); window.KillexWindows.open(this.dialog); this.rememberShown();
     }
     async rememberShown() {
       if (!this.dialog.open || document.hidden || this.ackPending) return;

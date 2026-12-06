@@ -38,7 +38,7 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
   await page.setViewportSize({width:390,height:844});const mobile=await capture(page,name+'-mobile.png');
   for(const viewport of [{width:320,height:568},{width:844,height:390}]){await page.setViewportSize(viewport);await capture(page,name+'-'+viewport.width+'.png');}
   report.offers.push({number:i+1,name:catalog.products[i].name,desktop,mobile});console.log('offer '+(i+1)+' passed');
-  if(i===22){const inventory=structuredClone(p().inventory);await page.locator('.promotion-buy').click();await page.locator('#mockPaymentDialog').getByRole('button',{name:'Подтвердить',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#mockPaymentDialog').dataset.state==='success');for(const [booster,amount]of expected)assert.equal((p().inventory[booster]||0)-(inventory[booster]||0),amount);assert(!store.view(p()).promotions.includes(id));report.clanBundlePurchase={kinds:7,amountEach:200,votes:30};await page.locator('#mockPaymentDialog').getByRole('button',{name:'Готово',exact:true}).click();}
+  assert.ok(await page.locator('.promotion-buy').isDisabled());
  }
  // All simultaneous offers use real server eligibility. Each gets an independent selected view.
  at=START+3600000;store.open(auth.token);p().personal.firstNameSetAt=START;p().level=100;p().progress.xp=require('../../src/server/progression/experience-progression').xpForLevel(100);p().progress.levelOffers={100:START};p().revision++;
@@ -53,10 +53,9 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
    for (const key of ['x','y','width','height','button']) assert.deepEqual(current[key],first[key],screen+' offer layout: '+key);
   }
  }
- // A real UI confirmation consumes only the selected weekly offer.
- await page.locator('.promotion-tab[data-product-id="'+overlap[2]+'"]').click();const before=structuredClone(p());await page.locator('.promotion-buy').click();await page.locator('#mockPaymentDialog').getByRole('button',{name:'Подтвердить',exact:true}).click();await page.waitForFunction(()=>document.querySelector('#mockPaymentDialog').dataset.state==='success');
- assert.equal(p().wallet.coins-before.wallet.coins,1500);assert.equal(p().wallet.crystals-before.wallet.crystals,100);assert.equal(store.view(p()).promotions.length,3);
- await page.locator('#mockPaymentDialog').getByRole('button',{name:'Готово',exact:true}).click();assert.equal(await page.locator('.promotion-tab').count(),3);
+ await page.locator('.promotion-tab[data-product-id="'+overlap[2]+'"]').click();
+ assert.ok(await page.locator('.promotion-buy').isDisabled());
+ assert.equal(await page.locator('.promotion-tab').count(),4);
  // The existing presence heartbeat notices a weekly boundary; no new polling loop.
  at=START+60*3600000;const response=await page.request.get(url+'/api/presence');assert.equal((await response.json()).promotionVersion,'');
  await page.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));await page.waitForFunction(()=>window.__profile.promotionVersion==='');
@@ -67,9 +66,9 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('killex:events-changed')));
  await page.waitForFunction(()=>window.__arenaProfile?.promotionVersion.endsWith(':26'));await page.waitForTimeout(100);assert.equal(await page.locator('#promotionsDialog').evaluate(d=>d.open),false);
  await page.evaluate(()=>{const d=document.createElement('dialog');d.id='testBusyDialog';document.body.append(d);d.showModal();document.body.dataset.screen='lobby';});await page.waitForTimeout(100);assert.equal(await page.locator('#promotionsDialog').evaluate(d=>d.open),false);
- await page.evaluate(()=>document.querySelector('#testBusyDialog').close());await page.locator('#promotionsDialog[open]').waitFor();
+ await page.evaluate(()=>document.querySelector('#testBusyDialog').close());assert.ok(!(await page.locator('#promotionsDialog').isVisible()));await page.locator('#promotionsButton').click();
  const repeated='promotion:weekend:01:2026-11-20:26';await page.waitForFunction(id=>window.__profile.seenPromotionIds.includes(id),repeated);
  await close(page);await page.reload();await page.waitForFunction(()=>window.__profile&&document.body.dataset.screen==='lobby'&&!KillexBoot.active);await page.waitForTimeout(400);assert.equal(await page.locator('#promotionsDialog').evaluate(d=>d.open),false);
- report.autoOpen='once per occurrence, deferred during arena/other dialog, persists after reload';
+ report.autoOpen='paid offers open only on demand';
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.missing,[]);console.log(report.offers.length+' offers × 4 viewports, overlaps, purchase, boundary and auto-open passed: '+engine);
 }finally{fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2));await browser?.close();await app.close();}})().catch(e=>{console.error(e);process.exitCode=1;});

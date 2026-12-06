@@ -28,7 +28,7 @@
         el(
           "p",
           "account-intro",
-          "VIP приобретается на 7 дней, Premium на 14 дней. Повторная покупка продлевает срок, статусы можно совмещать.",
+          "VIP и Premium можно совмещать. Первая бесплатная активация каждого статуса даёт 3 дня.",
         ),
       );
       d.dataset.selectedAccount = "vip";
@@ -113,7 +113,7 @@
         activate.onclick = () => this.activate(kind);
         card.append(cardHeading, list, state, activate);
         grid.append(card);
-        this.controls.set(kind, { state, activate, activeBadge, product, massFeature });
+        this.controls.set(kind, { state, activate, activeBadge, massFeature });
       }
       const lite = (this.liteCard = el("article", "account-plan lite"));
       const liteHead = el("header", "account-plan-heading"),
@@ -135,7 +135,7 @@
       this.liteState = el("p", "account-expiry");
       this.liteBuy = el("button", "sf-button sf-secondary", "Купить Lite");
       this.liteBuy.type = "button";
-      this.liteBuy.onclick = () => this.activate("lite");
+      this.liteBuy.disabled = true;
       lite.append(
         liteHead,
         el("p", "lite-tagline", "Больше билетов. Больше праздничных призов."),
@@ -165,6 +165,9 @@
       };
       document.getElementById("accountButton").onclick = () => open();
       document.addEventListener("killex:open-lite", () => open("lite"));
+      document.addEventListener("killex:open-status", ({ detail }) => {
+        if (detail === "vip" || detail === "premium") open(detail);
+      });
       document.addEventListener("killex:profile", (e) => {
         this.profile = e.detail;
         this.render();
@@ -205,12 +208,7 @@
           })
         : "Срок действия: бессрочно";
       this.liteState.textContent = (lite?.active ? "" : "Не активирован. ") + litePeriod;
-      window.KillexControls.state(
-        this.liteBuy,
-        !available || !!lite?.active || this.owner.inArena(),
-      );
-      this.liteBuy.textContent = lite?.active ? "Lite активен" : "Купить Lite - " +
-        window.KillexVirtualProducts.priceQuote(window.KillexVirtualProducts.get("account:lite"), this.profile).label;
+      this.liteBuy.textContent = lite?.active ? "Lite активен" : "Покупка временно недоступна";
       const a = this.profile?.account || {};
       document.body.classList.toggle("account-vip", !!a.vip);
       document.body.classList.toggle("account-premium", !!a.premium);
@@ -218,14 +216,15 @@
       const marksKey = JSON.stringify([!!a.vip, a.vipUntil, !!a.premium, a.premiumUntil]);
       const updateMarks = marks.dataset.renderKey !== marksKey;
       if (updateMarks) { marks.dataset.renderKey = marksKey; marks.replaceChildren(); }
-      for (const [kind, { state, activate, activeBadge, product, massFeature }] of this.controls) {
+      for (const [kind, { state, activate, activeBadge, massFeature }] of this.controls) {
         const mass = a.startMassByStatus?.[kind] ?? (kind === "vip" ? 50 : 100);
         massFeature.textContent = `Начальная масса: ${mass}`;
-        const caption = `Купить за ${window.KillexVirtualProducts.priceQuote(product, this.profile).label} на ${product.days} дней`;
+        const trial = this.profile?.firstStatusDays?.[kind];
+        const caption = trial ? `Активировать бесплатно на ${trial} дня` : "Покупка временно недоступна";
         if (activate.textContent !== caption) activate.textContent = caption;
         const active = !!a[kind];
         activeBadge.hidden = !active;
-        window.KillexControls.state(activate, !this.profile || this.owner.inArena());
+        window.KillexControls.state(activate, !trial || this.owner.inArena() || !!this.claimingTrial);
         const expiry = new Date(a[kind + "Until"] || 0).toLocaleString("ru-RU", {
           day: "2-digit",
           month: "2-digit",
@@ -255,13 +254,38 @@
         }
       }
     }
+    async claimTrial(kind) {
+      const id = this.profile.id;
+      if (this.trialRequest?.id !== id || this.trialRequest?.kind !== kind)
+        this.trialRequest = { id, kind, requestId: window.KillexRequestIds.create() };
+      this.claimingTrial = true;
+      this.message.textContent = "";
+      this.render();
+      try {
+        const res = await fetch("/api/profile/first-status", {
+          method: "POST", headers: { "Content-Type": "application/json" }, signal: AbortSignal.timeout(10000),
+          body: JSON.stringify({ kind, requestId: this.trialRequest.requestId }),
+        });
+        const data = await res.json();
+        if (this.profile?.id !== id) return;
+        if (!res.ok) {
+          if (res.status === 409) await this.owner.loadProfile();
+          throw Error(data.error || "Не удалось активировать статус.");
+        }
+        this.trialRequest = null;
+        this.owner.updateProfile(data.profile);
+      } catch (error) {
+        if (this.profile?.id === id) this.message.textContent = error.name === "TypeError" || error.name === "TimeoutError"
+          ? "Проверь соединение и попробуй ещё раз." : error.message;
+      } finally {
+        this.claimingTrial = false;
+        this.render();
+      }
+    }
     activate(kind) {
-      if (!this.owner.isLobby() || this.owner.inArena()) return;
-      window.KillexMockPayments.open(`account:${kind}`, {
-        getProfile: () => this.profile,
-        unavailable: () => !this.owner.isLobby() || this.owner.inArena(),
-        updateProfile: (profile) => this.owner.updateProfile(profile),
-      });
+      if (!this.owner.isLobby() || this.owner.inArena() || this.claimingTrial) return;
+      this.message.textContent = "";
+      if (this.profile?.firstStatusDays?.[kind]) return this.claimTrial(kind);
     }
   }
   window.KillexAccountsUI = AccountsUI;

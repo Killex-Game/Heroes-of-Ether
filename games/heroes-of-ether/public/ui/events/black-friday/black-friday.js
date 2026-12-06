@@ -454,18 +454,9 @@
           benefits,
           el("small", "", "Одна покупка на текущее событие."),
         );
-        const quote = window.KillexVirtualProducts.priceQuote(window.KillexVirtualProducts.get("event:manya-coupon"), this.owner.getProfile());
-        const buy = button(s.coupon?.active ? "Купон активен" : "Купить за " + quote.label, () =>
-          window.KillexMockPayments.open("event:manya-coupon", {
-            getProfile: () => this.owner.getProfile(),
-            unavailable: () => !this.owner.isLobby() || !!this.busy,
-            updateProfile: (p) => {
-              this.owner.updateProfile(p);
-              this.render();
-            },
-          }),
-        );
-        window.KillexControls.state(buy, !!this.busy || !!s.coupon?.active, !!s.coupon?.active);
+        const buy = el("button", "sf-button", s.coupon?.active ? "Купон активен" : "Покупка временно недоступна");
+        buy.type = "button";
+        buy.disabled = true;
         coupon.append(img("assets/events/black-friday/coupon.webp?art=20261123-interface-art"), details, buy);
         wrap.append(coupon);
       }

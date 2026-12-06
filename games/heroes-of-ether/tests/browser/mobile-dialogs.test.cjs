@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -153,7 +155,7 @@ async function test() {
         await close.tap();
       }
     }
-    fixture.store.confirmMockPurchase(fixture.user.token, { productId: "account:lite", confirmed: true,
+    legacyPurchase.purchase(fixture.store, fixture.user.token, { productId: "account:lite", confirmed: true,
       requestId: require("node:crypto").randomUUID(), eventId: fixture.store.view(fixture.p()).roulette.lite.eventId });
     await require("./ranking-navigation-checks.cjs")(page, directory, engine);
     assert.deepEqual(errors, []);

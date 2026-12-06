@@ -1,4 +1,4 @@
-/* Единый каталог тестовых покупок за голоса: цены и выдаваемые продукты. */
+/* Каталог виртуальных продуктов и цен. */
 "use strict";
 (function (root, factory) {
   const catalog = factory(typeof module === "object" && module.exports
@@ -324,7 +324,6 @@
       previousLabel: product.originalVotes > product.votes ? votesLabel(product.originalVotes) : null};
   }
   return Object.freeze({
-    mockDailyPurchaseLimit: 5,
     currencies: catalogs,
     accountLoginRewards,
     products,

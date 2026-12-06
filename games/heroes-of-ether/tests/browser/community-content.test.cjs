@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const fs = require("node:fs"), path = require("node:path"), assert = require("node:assert/strict"), { once } = require("node:events"), { randomUUID } = require("node:crypto");
 const pw = require("playwright"), { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { createGameServer } = require("../../src/server/game-server"), { OwnerAccess } = require("../../src/server/admin/owner-access");
@@ -72,8 +74,8 @@ async function socialLoad(page) { await page.evaluate(async () => { await window
   await admin.locator('#ownerNavigation').waitFor({state:'visible'});
   await admin.waitForFunction(()=>document.getElementById('overviewRate').textContent!=='—');
   const payer=store.open();store.find(payer.token).name='Покупатель отчёта';
-  for(const productId of ['coins:handful','account:vip'])store.confirmMockPurchase(payer.token,{productId,confirmed:true,requestId:randomUUID()});
-  const secondPayer=store.open();store.find(secondPayer.token).name='Второй покупатель';store.confirmMockPurchase(secondPayer.token,{productId:'crystals:moon',confirmed:true,requestId:randomUUID()});
+  for(const productId of ['coins:handful','account:vip'])legacyPurchase.purchase(store, payer.token,{productId,confirmed:true,requestId:randomUUID()});
+  const secondPayer=store.open();store.find(secondPayer.token).name='Второй покупатель';legacyPurchase.purchase(store, secondPayer.token,{productId:'crystals:moon',confirmed:true,requestId:randomUUID()});
   await admin.locator('#ownerNavigation [data-admin-target="economy"]').click();
   await admin.locator('#paymentsSummary .stat').first().waitFor();
   assert.match(await admin.locator('#paymentsJournal').innerText(),/Реальных оплат пока нет/);

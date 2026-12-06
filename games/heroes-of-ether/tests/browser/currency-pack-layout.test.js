@@ -214,26 +214,15 @@ const app = createGameServer({
         await page.locator('#walletStatus .currency-add[data-currency="coins"]').click();
         await settle();
         const before = structuredClone(profiles.find(auth.token).wallet);
-        await page.getByRole("button", { name: "Купить: Горсть золота", exact: true }).click();
-        assert.ok(
-          (await page.locator("#mockPaymentDialog img").first().getAttribute("src")).includes(
-            "coins-handful.webp",
-          ),
-        );
-        await page.getByRole("button", { name: "Отмена", exact: true }).click();
+        assert.ok(await page.locator('[data-package-id="handful"] .donation-action').isDisabled());
         assert.deepEqual(profiles.find(auth.token).wallet, before);
-        await page.getByRole("button", { name: "Купить: Горсть золота", exact: true }).click();
-        await page.getByRole("button", { name: "Подтвердить", exact: true }).click();
-        await page.getByText("Покупка получена", { exact: true }).waitFor();
-        assert.equal(profiles.find(auth.token).wallet.coins, before.coins + 300);
-        await page.getByRole("button", { name: "Отлично", exact: true }).click();
         await page
           .getByRole("button", { name: "Получить бонус VIP: монеток", exact: true })
           .click();
         await page.waitForFunction(() =>
           document.querySelector(".donation-bonus-status").textContent.includes("зачислено"),
         );
-        assert.equal(profiles.find(auth.token).wallet.coins, before.coins + 350);
+        assert.equal(profiles.find(auth.token).wallet.coins, before.coins + 50);
         // Сокращаем только демонстрационный цикл фикстуры, реальные сроки покупок прежние.
         const originalView = profiles.view;
         profiles.view = function (p) {
@@ -262,7 +251,7 @@ const app = createGameServer({
             headers: { Origin: url },
             data: { productId: "promotion:starter", requestId: randomUUID(), confirmed: true },
           });
-          assert.equal(denied.status(), 409);
+          assert.equal(denied.status(), 410);
           assert.deepEqual(profiles.find(auth.token).wallet, expiredWallet);
         } finally {
           profiles.view = originalView;

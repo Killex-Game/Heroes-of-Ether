@@ -31,7 +31,8 @@
 #     # X-Frame-Options DENY/SAMEORIGIN запретит встраивание в VK — не добавлять.
 #     # Полный CSP для script-src/connect-src составляется по используемому VK SDK.
 #
-#     location ^~ /api/mock-payments/ { return 404; }
+#     location ^~ /api/mock-payments/ { return 410; }
+#     location = /api/profile/account { return 410; }
 #     location / {
 #         proxy_pass http://game_gateway;
 #         proxy_http_version 1.1;

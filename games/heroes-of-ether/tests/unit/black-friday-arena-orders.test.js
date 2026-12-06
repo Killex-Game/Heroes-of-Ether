@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
@@ -114,7 +116,7 @@ test("full player kills count once across parts; rocket orders retain progress o
 
 test("pending arena-level reward recovery is once-only and leaves the published profile untouched", () => {
   const f = fixture();
-  f.store.confirmMockPurchase(f.user.token, { productId: "event:manya-coupon", confirmed: true, eventId: f.run.id, requestId: randomUUID() });
+  legacyPurchase.purchase(f.store, f.user.token, { productId: "event:manya-coupon", confirmed: true, eventId: f.run.id, requestId: randomUUID() });
   f.p().progress.lastLife = { ...(f.p().progress.lastLife || {}), pendingFridayLevel: { runId: f.run.id, at: f.now() }, levelReward: { levels: 1 } };
   const world = { profiles: { [f.p().id]: f.p() } }, before = structuredClone(world);
   const next = B.recover(world, f.manager, f.now());

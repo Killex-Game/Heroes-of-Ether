@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -16,7 +18,7 @@ function fixture(filePath = null) {
   const get = () => store.find(a.token),
     entries = () => get().transactions.entries;
   const buy = (productId, requestId = randomUUID()) =>
-    store.confirmMockPurchase(a.token, { productId, requestId, confirmed: true });
+    legacyPurchase.purchase(store, a.token, { productId, requestId, confirmed: true });
   const owner = new OwnerService({
     profiles: store,
     access: new (require("../../src/server/admin/owner-access").OwnerAccess)({ownerId:b.profile.id}),
@@ -179,7 +181,7 @@ test("Write failure rolls back balance and journal; retry and restore retain exa
   assert.deepEqual(fs.readFileSync(file), disk);
   f.buy("account:premium", id);
   const restored = new ProfileStore({ filePath: file, now: f.store.now });
-  restored.confirmMockPurchase(f.a.token, {
+  legacyPurchase.purchase(restored, f.a.token, {
     productId: "account:premium",
     confirmed: true,
     requestId: id,
@@ -199,7 +201,7 @@ test("Existing saves start with an opening balance, without inventing historic t
     p = restored.find(f.a.token);
   assert.equal(p.transactions.entries.length, 0);
   assert.equal(p.transactions.opening.bucks, 20);
-  restored.confirmMockPurchase(f.a.token, {
+  legacyPurchase.purchase(restored, f.a.token, {
     productId: "bucks:change",
     confirmed: true,
     requestId: randomUUID(),

@@ -1,11 +1,13 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const fixture = require("../helpers/black-friday-fixture");
 const B = require("../../src/server/events/black-friday/black-friday");
 
 test("token purchases debit new prices, return exact booster draws, retry old receipts without granting again", () => {
   const f = fixture();
-  f.store.confirmMockPurchase(f.user.token, { productId: "event:manya-coupon", confirmed: true,
+  legacyPurchase.purchase(f.store, f.user.token, { productId: "event:manya-coupon", confirmed: true,
     eventId: f.run.id, requestId: require("node:crypto").randomUUID() });
   let first;
   // Advancing a purchase order must retain the newly drawn reward receipt.

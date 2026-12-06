@@ -140,14 +140,14 @@ const report = [];
       store.rouletteConfig = roulette.configuration({ testEnabled: true });
       await ready();
       await wheel();
-      assert.equal(await page.locator(".roulette-lite-button").innerText(), "Купить Lite");
+      assert.equal(await page.locator(".roulette-lite-button").innerText(), "Статус Lite");
       await page.locator(".roulette-lite-button").click();
       await page.locator("#accountDialog[open] .account-plan.lite").waitFor();
       assert.match(
         await page.locator(".account-plan.lite .account-expiry").innerText(),
         /бессрочно/,
       );
-      assert.equal(await page.locator(".account-plan.lite button").isEnabled(), true);
+      assert.equal(await page.locator(".account-plan.lite button").isDisabled(), true);
       for (const width of [1440, 390]) await geometry("#accountDialog", width, "accounts-testing");
       // Настоящий активный ивент добавляет предложение Lite, но базовый вид рулетки сохраняется до покупки.
       const startsAt = Date.now() - 60000;
@@ -157,7 +157,7 @@ const report = [];
       await ready();
       await wheel();
       assert.equal(await page.locator("#rouletteDialog").getAttribute("data-account"), "base");
-      assert.equal(await page.locator(".roulette-lite-button").innerText(), "Купить Lite");
+      assert.equal(await page.locator(".roulette-lite-button").innerText(), "Статус Lite");
       for (const width of [1440, 1040, 900, 390])
         await geometry("#rouletteDialog", width, "base-event");
       await page.locator(".roulette-lite-button").click();
@@ -194,34 +194,11 @@ const report = [];
           );
         }
       }
-      // Покупка действительно проходит существующее подтверждение; потерянный ответ восстанавливается.
-      let losePayment = true;
-      await page.route("**/api/mock-payments/confirm", async (route) => {
-        if (losePayment) {
-          losePayment = false;
-          await route.fetch();
-          await route.abort("failed");
-        } else await route.continue();
+      assert.ok(await page.locator(".account-plan.lite button").isDisabled());
+      // Existing paid entitlements continue to work after checkout closes.
+      require("../helpers/legacy-purchase").purchase(store, auth.token, {
+        productId:"account:lite", eventId:"ui-event", confirmed:true, requestId:require("node:crypto").randomUUID()
       });
-      await page.locator(".account-plan.lite button").click();
-      const modal = page.locator("#mockPaymentDialog");
-      assert.equal(await modal.locator(".mock-payment-price").innerText(), "50 голосов");
-      await modal.getByRole("button", { name: "Подтвердить", exact: true }).click();
-      await page.waitForFunction(
-        () => document.getElementById("mockPaymentDialog").dataset.state === "error",
-      );
-      assert.equal(p().roulette.tickets, 50);
-      await modal.getByRole("button", { name: "Проверить операцию", exact: true }).click();
-      await page.waitForFunction(
-        () => document.getElementById("mockPaymentDialog").dataset.state === "success",
-      );
-      assert.equal(p().roulette.tickets, 50);
-      assert.equal(
-        await page.locator("#rouletteDialog").getAttribute("data-account"),
-        "lite",
-        "Вид меняется сразу после покупки, без перезагрузки",
-      );
-      await modal.getByRole("button", { name: "Готово", exact: true }).click();
       await ready();
       await wheel();
       assert.equal(await page.locator(".roulette-spin-five").isDisabled(), false);

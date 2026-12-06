@@ -33,7 +33,6 @@ const persistence = require("./profile-journal");
 const dailyLogin = require("../progression/daily-login");
 const transactions = require("./transaction-history");
 const roulette = require("../roulette/roulette-service");
-const lite = require("../accounts/lite-account");
 const clanAppearance = require("../clans/clan-appearance");
 const { trophyBenefits, discountedPrice } = require("../../../public/shared/clan-competition-rules");
 const path = require("node:path");
@@ -104,6 +103,7 @@ const { copyArenaData, shareArenaData } = require("./arena-profile-copy");
 const tableDeltas = require("./immutable-table-delta");
 const { replaceBatchProfile } = require("./profile-batch");
 const operationReceipts = require("./operation-receipts");
+const firstStatusOffer = require("../accounts/first-status-offer");
 // These fields are read-only during arena progress/casts, or replaced as a
 // whole (quick slots, transaction history and the receipt map). Keep unknown
 // future fields isolated by default. Spins stay shared when a level adds tickets.
@@ -958,6 +958,7 @@ class ProfileStore {
     const winterRun = winterWorkshop.runAt(this.events,this.now());
     return {
       id: profile.id,
+      firstStatusDays: firstStatusOffer.available(profile.receipts),
       dailyLoginAvailable: dailyLogin.due(profile, this.now()),
       dailyLoginReward: dailyLogin.preview(profile, this.now()),
       wallet: { ...profile.wallet },
@@ -1623,125 +1624,8 @@ class ProfileStore {
       batch,
     );
   }
-  // Только локальная симуляция. Для настоящей оплаты выдача должна быть
-  // связана с проверенным серверным уведомлением платёжного провайдера.
   promotionSettings() { return require("../shop/weekend-editor").settings(this); }
   virtualProduct(id) { return promotions.product(this.promotionSettings(), id); }
-  confirmMockPurchase(token, input) {
-    const product = this.virtualProduct(input.productId);
-    if (!product) throw new BoosterError("Этот игровой продукт не найден.");
-    if (input.confirmed !== true) throw new BoosterError("Сначала подтверди тестовую покупку.");
-    const quota = require("../shop/mock-purchase-limit");
-    const current = this.find(token);
-    // Reject exhausted accounts before copying their inventories and histories.
-    // Existing receipts still follow the normal replay/conflict path.
-    if (current && typeof input.requestId === "string" && requestPattern.test(input.requestId) &&
-        operationReceipts.read(current, input.requestId) === operationReceipts.MISSING)
-      quota.assertAvailable(current, this.now());
-    const result = this.transactProfile(
-      token,
-      input.requestId,
-      JSON.stringify(
-        ["lite", "manya-coupon"].includes(product.type)
-          ? ["mock-purchase", product.id, input.eventId, ...(product.type === "manya-coupon" && input.destination ? [input.destination] : [])]
-          : ["mock-purchase", product.id],
-      ),
-      (p) => {
-        quota.assertAvailable(p, this.now());
-        if (product.type === "manya-coupon") {
-          blackFriday.activateCoupon(p, this.events, input.eventId, this.now(), input.destination, this.rouletteConfig);
-        } else if (product.type === "lite") {
-          lite.activate(p, this.rouletteConfig, this.now(), input.eventId);
-          require("../events/lucky-week/lucky-week").record(
-            p,
-            require("../events/lucky-week/lucky-week").runAt(this.events, this.now()),
-            "lucky_lite",
-            1,
-          );
-        } else if (product.type === "promotion") {
-          if (product.weekendId && (product.promotionRevision || 0) !== (input.promotionRevision ?? 0))
-            throw new BoosterError("Условия акции изменились. Обнови список акций и открой покупку заново.", 409);
-          promotions.grant(p, product, this.promotionSettings(), this.now());
-          blackFriday.activity(
-            p,
-            this.events,
-            {
-              purchasedBoosters: Object.values({ ...product.boosters, ...product.exactBoosters }).reduce(
-                (sum, n) => sum + n,
-                0,
-              ),
-            },
-            this.now(),
-          );
-        } else if (product.type === "currency") {
-          const at = this.now();
-          const before = transactions.snapshot(p);
-          const promo = blackFriday.runAt(this.events, at);
-          if (
-            input.currencyPromoRunId !== undefined &&
-            input.currencyPromoRunId !== (promo?.id || null)
-          )
-            throw new BoosterError("Условия акции изменились. Открой покупку заново.", 409);
-          const amount = product.amount * (promo ? 2 : 1);
-          const balance = p.wallet[product.currency] + amount;
-          if (!Number.isSafeInteger(balance))
-            throw new BoosterError("Превышен допустимый баланс валюты.");
-          p.wallet[product.currency] = balance;
-          const achievement = { coins: "wealthy", crystals: "miner", bucks: "banker" }[
-            product.currency
-          ];
-          // Полный состав купленного пакета, включая его процентный бонус.
-          // Ежедневные подарки учитываются отдельно и сюда не попадают.
-          const purchased = p.activity.values[achievement] + amount;
-          if (!Number.isSafeInteger(purchased))
-            throw new BoosterError("Превышен допустимый прогресс покупки.");
-          p.activity.values[achievement] = purchased;
-          const fridayTokens = blackFriday.rewardCurrencyPack(p, promo, product.votes, at);
-          transactions.record(p, before, at, {
-            ...transactions.operation(
-              JSON.stringify(["mock-purchase", product.id]),
-              input.requestId,
-              p.id,
-            ),
-            reward: { [product.currency]: amount, ...(fridayTokens ? { fridayTokens } : {}) },
-          });
-        } else {
-          const at = this.now();
-          p.account ||= accounts.fresh();
-          const key = product.kind + "Until";
-          const until = Math.max(at, p.account[key]) + product.days * 86400000;
-          const weeks = p.activity.values[product.kind] + 1;
-          if (
-            !Number.isSafeInteger(until) ||
-            until > 8640000000000000 ||
-            !Number.isSafeInteger(weeks)
-          )
-            throw new BoosterError("Превышен допустимый срок статуса.");
-          p.account[key] = until;
-          p.activity.values[product.kind] = weeks;
-        }
-      },
-    );
-    return {
-      ...result,
-      ...(product.type === "currency"
-        ? {
-            reward: transactions.currencyReward(
-              this.find(token),
-              input.requestId,
-              product.currency,
-            ),
-          }
-        : {}),
-      payment: {
-        simulated: true,
-        status: "confirmed",
-        requestId: input.requestId,
-        productId: product.id,
-        votes: this.find(token).transactions?.entries.findLast(e=>e.requestId===input.requestId && e.payment)?.payment.votes ?? product.votes,
-      },
-    };
-  }
   claimLoginReward(token, input = {}) {
     const current = this.find(token),
       at = this.now();
@@ -1794,29 +1678,6 @@ class ProfileStore {
       undefined,
       undefined,
       batch,
-    );
-  }
-  activateAccount(token, input) {
-    if (!["vip", "premium"].includes(input.kind)) throw new BoosterError("Выбери VIP или Premium.");
-    return this.transactProfile(
-      token,
-      input.requestId,
-      JSON.stringify(["account-test-week", input.kind]),
-      (p) => {
-        const at = this.now();
-        p.account ||= accounts.fresh();
-        const key = input.kind + "Until";
-        if (p.account[key] > at)
-          throw new BoosterError(
-            "Этот статус уже активен. Повторное продление пока недоступно.",
-            409,
-          );
-        p.account[key] = at + virtualProducts.get(`account:${input.kind}`).days * 86400000;
-        const weeks = p.activity.values[input.kind] + 1;
-        if (!Number.isSafeInteger(weeks))
-          throw new BoosterError("Превышен допустимый срок статуса.");
-        p.activity.values[input.kind] = weeks;
-      },
     );
   }
   transactWorld(token, requestId, signature, change, participantIds, batch) {
@@ -1890,6 +1751,7 @@ class ProfileStore {
       draft.receipts = copyRecord(current.receipts);
       draft.receipts[requestId] = signature;
       require("./immutable-receipt-delta").remember(draft.receipts, current.receipts, { [requestId]: signature });
+      firstStatusOffer.appended(current.receipts, draft.receipts, signature);
     } else draft.receipts[requestId] = signature;
     if (writeSet?.clanIds) for (const id of writeSet.clanIds)
       if (next.clans[id] && world.clans[id])
@@ -1968,8 +1830,10 @@ class ProfileStore {
     else {
       if (sharedReceipts) draft.receipts = copyRecord(current.receipts);
       draft.receipts[requestId] = signature;
-      if (sharedReceipts) require("./immutable-receipt-delta").remember(
-        draft.receipts, current.receipts, { [requestId]: signature });
+      if (sharedReceipts) {
+        require("./immutable-receipt-delta").remember(draft.receipts, current.receipts, { [requestId]: signature });
+        firstStatusOffer.appended(current.receipts, draft.receipts, signature);
+      }
     }
     draft.revision++;
     if (arena || makeDraft === clone || makeDraft === lobbyDraft) {

@@ -32,14 +32,6 @@ function loadServerSettings(root, env = process.env, parallelism = os.availableP
   root = path.resolve(root);
   const port = env.PORT === undefined ? 3000 : Number(env.PORT), host = env.HOST || "0.0.0.0";
   integer(port, "PORT", 1, 65535);
-  const mode = env.GAME_ENV ?? env.NODE_ENV;
-  const mock = env.MOCK_PAYMENTS_ENABLED;
-  if (mock !== undefined && !["true", "false"].includes(mock))
-    invalid("MOCK_PAYMENTS_ENABLED", "нужно true или false");
-  const testWorld = ["local", "development", "test", "staging"].includes(mode);
-  if (mock === "true" && !testWorld)
-    invalid("MOCK_PAYMENTS_ENABLED", "тестовые покупки разрешены только в явно выбранном тестовом окружении");
-  const mockPaymentsEnabled = testWorld && mock === "true";
   if (!net.isIP(host)) invalid("HOST", "нужен IP-адрес");
   if (env.TRUST_LOOPBACK_PROXY !== undefined && !["0", "1"].includes(env.TRUST_LOOPBACK_PROXY))
     invalid("TRUST_LOOPBACK_PROXY", "нужно 0 или 1");
@@ -84,7 +76,7 @@ function loadServerSettings(root, env = process.env, parallelism = os.availableP
   const stateWorkerCount = stateWorkers.enabled ? Math.min(stateWorkers.maxWorkers, Math.max(1, parallelism - 2)) : 0;
   const progressWorkerCount=progressWorkers.enabled?Math.min(progressWorkers.maxWorkers,Math.max(1,parallelism-2)):0;
   return { root, dataDir: path.join(root, "data"), publicDir: path.join(root, "public"),
-    port, host, mockPaymentsEnabled, trustLoopbackProxy: env.TRUST_LOOPBACK_PROXY === "1", arena, stateWorkers, stateWorkerCount,
+    port, host, trustLoopbackProxy: env.TRUST_LOOPBACK_PROXY === "1", arena, stateWorkers, stateWorkerCount,
     progressWorkers,progressWorkerCount,appearance, owner, petEvents, roulette, promotions };
 }
 module.exports = { loadServerSettings, ARENA_FIELDS };

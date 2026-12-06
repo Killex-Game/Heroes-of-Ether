@@ -330,7 +330,7 @@
         );
       window.KillexControls.state(this.liteButton, !!this.busy, false);
       this.liteButtonCopy.replaceChildren(
-        el("strong", "", activeLite ? "Lite активен" : "Купить Lite"),
+        el("strong", "", activeLite ? "Lite активен" : "Статус Lite"),
         ...(activeLite
           ? [el("small", "", lite.endsAt === null ? "Бессрочно" : "До конца события")]
           : []),

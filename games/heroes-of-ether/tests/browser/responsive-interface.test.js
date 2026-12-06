@@ -1,5 +1,7 @@
 /* Реальная доступность кнопок и окон при изменении размеров и масштаба браузера. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict"),
@@ -55,7 +57,7 @@ clans.mutate(member.token, {
   requestId: randomUUID(),
 });
 for (const kind of ["vip", "premium"])
-  profiles.activateAccount(users[0].token, { kind, requestId: randomUUID() });
+  legacyPurchase.activate(profiles, users[0].token, { kind, requestId: randomUUID() });
 const app = createGameServer({
   profiles,
   arena: new Arena({ etherCount: 0 }),

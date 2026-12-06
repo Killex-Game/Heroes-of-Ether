@@ -1,3 +1,5 @@
+
+const legacyPurchase = require("../helpers/legacy-purchase");
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto");
@@ -15,23 +17,23 @@ test("all paid currency bundles double at unchanged price; receipts and achievem
         requestId: randomUUID(),
         currencyPromoRunId: f.run.id,
       };
-    const result = f.store.confirmMockPurchase(f.user.token, input);
+    const result = legacyPurchase.purchase(f.store, f.user.token, input);
     assert.equal(f.p().wallet[product.currency] - old, 2 * product.amount);
     assert.equal(result.payment.votes, product.votes);
     const metric = { coins: "wealthy", crystals: "miner", bucks: "banker" }[product.currency];
     assert.equal(f.p().activity.values[metric], 2 * product.amount);
     const after = structuredClone(f.p());
-    assert.equal(f.store.confirmMockPurchase(f.user.token, input).replay, true);
+    assert.equal(legacyPurchase.purchase(f.store, f.user.token, input).replay, true);
     assert.deepEqual(f.p(), after);
     f.time(f.run.endsAt);
-    assert.equal(f.store.confirmMockPurchase(f.user.token, input).replay, true);
+    assert.equal(legacyPurchase.purchase(f.store, f.user.token, input).replay, true);
     assert.throws(
-      () => f.store.confirmMockPurchase(f.user.token, { ...input, requestId: randomUUID() }),
+      () => legacyPurchase.purchase(f.store, f.user.token, { ...input, requestId: randomUUID() }),
       /Условия акции/,
     );
     // Expiry can also settle ordinary daily rankings. Measure this purchase separately.
     const beforeRegular = f.p().wallet[product.currency];
-    f.store.confirmMockPurchase(f.user.token, {
+    legacyPurchase.purchase(f.store, f.user.token, {
       ...input,
       requestId: randomUUID(),
       currencyPromoRunId: null,

@@ -42,7 +42,7 @@
         const name=field(form,'Название','text',offer.name);name.maxLength=80;
         const pricing=node('div',null,'friday-fields');form.append(pricing);
         const votes=field(pricing,'Цена, голоса','number',offer.votes,1,100000),limit=field(pricing,'Покупок за показ','number',offer.purchaseLimit,1,5);
-        form.append(node('p','Сохраняется общий предел тестовых покупок: 5 за сутки.','muted'));
+        form.append(node('p','Покупки временно недоступны.','muted'));
         const rewards=node('div',null,'friday-rewards');form.append(rewards);
         let rows=offer.rewards.map(r=>({kind:r.kind,id:r.id,amount:r.amount}));
         const preview=node('div',null,'friday-preview');preview.setAttribute('aria-label','Предпросмотр набора');

@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { once } = require("node:events"), { randomUUID } = require("node:crypto");
@@ -250,7 +252,7 @@ for (const [route, fields] of [
 });
 test("account daily bonus is durable and cannot be collected twice by queued requests", async t => {
   const f = await fixture(t);
-  f.store.activateAccount(f.user.token, { kind: "vip", requestId: randomUUID() });
+  legacyPurchase.activate(f.store, f.user.token, { kind: "vip", requestId: randomUUID() });
   const coins = f.current().wallet.coins, gate = hold(t, f.store);
   const body = { kind: "vip", currency: "coins", requestId: randomUUID() };
   try {
@@ -277,4 +279,50 @@ test("a failed lobby write leaves wallet, inventory and receipt untouched and al
   mock.mock.restore();
   assert.equal((await f.post("/api/shop/buy", body)).status, 200);
   assert.equal(f.current().inventory.candy, (before.inventory.candy || 0) + 10);
+});
+
+test("first VIP/Premium activations have independent, durable three-day allowances", async t => {
+  const f = await fixture(t), day = 86400000;
+  const route = "/api/profile/first-status";
+  const gifted = Date.now() + 7 * day;
+  f.store.transact(f.user.token, randomUUID(), "earned-vip", p => { p.account = {...require("../../src/server/accounts/account-benefits").fresh(), vipUntil:gifted}; });
+  const wallet = structuredClone(f.current().wallet);
+  const order = {kind:"vip", requestId:randomUUID(), days:99};
+  const gate = hold(t, f.store);
+  try {
+    const first = f.post(route, order);
+    await gate.entered;
+    const second = f.post(route, {...order, requestId:randomUUID()});
+    assert.equal(f.current().account.vipUntil, gifted);
+    gate.release();
+    const result = await first;
+    assert.equal(result.status, 200);
+    assert.deepEqual(result.body.profile.firstStatusDays, {vip:0, premium:3});
+    assert.equal((await second).status, 409);
+    assert.equal((await f.post(route, order)).body.replay, true);
+  } finally { gate.release(); gate.restore(); }
+  assert.equal(f.saved().account.vipUntil, gifted + 3 * day);
+  const prior = Date.now();
+  const premium = await f.post(route, {kind:"premium", requestId:randomUUID()});
+  assert.equal(premium.status, 200);
+  assert.deepEqual(premium.body.profile.firstStatusDays, {vip:0,premium:0});
+  assert.ok(f.saved().account.premiumUntil >= prior + 3 * day);
+  assert.ok(f.saved().account.premiumUntil <= Date.now() + 3 * day);
+  assert.deepEqual(f.saved().wallet, wallet);
+  assert.ok(f.saved().transactions.entries.every(e => !e.payment));
+  assert.equal(f.saved().activity.values.vip, 0);
+  assert.equal((await f.post(route, {kind:"lite", requestId:randomUUID()})).status, 400);
+});
+
+test("a failed write keeps the free activation available and a historical direct purchase consumes only its own offer", async t => {
+  const f = await fixture(t), route = "/api/profile/first-status";
+  legacyPurchase.purchase(f.store, f.user.token, {productId:"account:vip", confirmed:true, requestId:randomUUID()});
+  assert.equal((await f.post(route, {kind:"vip",requestId:randomUUID()})).status, 409);
+  const before = structuredClone(f.current()), order = {kind:"premium",requestId:randomUUID()};
+  const fault = t.mock.method(f.store.journal,"stage",async () => { throw Error("isolated write failure"); });
+  assert.equal((await f.post(route,order)).status, 500);
+  fault.mock.restore();
+  assert.deepEqual(f.current(), before);
+  assert.deepEqual((await f.post(route,order)).body.profile.firstStatusDays, {vip:0,premium:0});
+  assert.equal(f.saved().receipts[order.requestId], JSON.stringify(["first-status","premium"]));
 });

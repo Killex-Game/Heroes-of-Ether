@@ -9,7 +9,6 @@
     ".account-message",
     ".wardrobe-status",
     ".personal-status",
-    ".mock-payment-status",
     ".donation-bonus-status",
     ".chest-modal-message",
     "#settingsFeedback",

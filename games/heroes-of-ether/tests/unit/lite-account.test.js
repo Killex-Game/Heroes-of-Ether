@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -26,7 +28,7 @@ function fixture(filePath = null, config = { testEnabled: true }) {
     eventId: scope(),
     ...extra,
   });
-  const purchase = (input = order()) => store.confirmMockPurchase(auth.token, input);
+  const purchase = (input = order()) => legacyPurchase.purchase(store, auth.token, input);
   const action = (name, extra = {}, rng) =>
     roulette.mutate(
       store,
@@ -80,7 +82,7 @@ test("Lite: цена 50 голосов, 50 билетов единожды, со
     now: () => NOW,
     rouletteConfig: { testEnabled: true },
   });
-  assert.equal(restored.confirmMockPurchase(f.auth.token, request).replay, true);
+  assert.equal(legacyPurchase.purchase(restored, f.auth.token, request).replay, true);
   assert.deepEqual(restored.find(f.auth.token), saved);
 });
 test("Два независимых лимита по 50, эфир без лимита события; точная стоимость и повтор", () => {

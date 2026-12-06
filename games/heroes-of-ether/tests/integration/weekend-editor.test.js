@@ -1,4 +1,6 @@
 'use strict';
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{randomUUID}=require('node:crypto'),{once}=require('node:events');
 const {ProfileStore}=require('../../src/server/profiles/profile-store'),editor=require('../../src/server/shop/weekend-editor');
 const {temporary}=require('../temp'),config=require('../../config/promotions.json'),catalog=require('../../public/shared/weekend-promotion-catalog');
@@ -24,12 +26,12 @@ test('invalid composition, duplicate rewards, unknown IDs, prices and failed sav
 });
 test('server composition and quote; receipt replay keeps historical price, inventory, achievements and purchase limit',t=>{
  const f=fixture(t);edit(f);const before=structuredClone(f.p()),order=purchase({promotionRevision:1});
- assert.throws(()=>f.store.confirmMockPurchase(f.auth.token,purchase()),/Условия акции/);assert.deepEqual(f.p(),before);
+ assert.throws(()=>legacyPurchase.purchase(f.store, f.auth.token,purchase()),/Условия акции/);assert.deepEqual(f.p(),before);
  const visible=f.store.view(f.p());assert.equal(visible.promotionProducts[id].votes,2);assert.equal(visible.promotionProducts[id].exactBoosters.freeze,23);
- const result=f.store.confirmMockPurchase(f.auth.token,order);assert.equal(result.payment.votes,2);assert.equal(f.p().wallet.bucks,before.wallet.bucks+51);assert.equal(f.p().inventory.freeze,(before.inventory.freeze||0)+23);assert.equal(f.p().activity.values.banker,before.activity.values.banker+51);
+ const result=legacyPurchase.purchase(f.store, f.auth.token,order);assert.equal(result.payment.votes,2);assert.equal(f.p().wallet.bucks,before.wallet.bucks+51);assert.equal(f.p().inventory.freeze,(before.inventory.freeze||0)+23);assert.equal(f.p().activity.values.banker,before.activity.values.banker+51);
  assert.equal(f.p().transactions.entries.at(-1).payment.votes,2);edit(f,{offer:{...offer(),votes:14,rewards:[{kind:'currency',id:'coins',amount:999}]}});
- const after=structuredClone(f.p());const replay=f.store.confirmMockPurchase(f.auth.token,order);assert.equal(replay.replay,true);assert.equal(replay.payment.votes,2);assert.deepEqual(f.p(),after);
- assert.throws(()=>f.store.confirmMockPurchase(f.auth.token,purchase({promotionRevision:2})),/уже куплен/);
+ const after=structuredClone(f.p());const replay=legacyPurchase.purchase(f.store, f.auth.token,order);assert.equal(replay.replay,true);assert.equal(replay.payment.votes,2);assert.deepEqual(f.p(),after);
+ assert.throws(()=>legacyPurchase.purchase(f.store, f.auth.token,purchase({promotionRevision:2})),/уже куплен/);
 });
 test('configured Friday time, duration, order, one cycle and pause; defaults remain separate',t=>{
  const f=fixture(t),schedule={enabled:true,startsOn:'2026-11-20',startTime:'14:30',durationHours:2,repeat:false,offerIds:[catalog.products[0].id,catalog.products[2].id]};
@@ -43,19 +45,19 @@ test('configured Friday time, duration, order, one cycle and pause; defaults rem
 });
 test('purchase save failure/overflow roll back all rewards and receipt; settings survive restart',t=>{
  const f=fixture(t);edit(f);const before=structuredClone(f.p()),save=f.store.save,order=purchase({promotionRevision:1});
- f.store.save=()=>{throw Error('disk failed');};assert.throws(()=>f.store.confirmMockPurchase(f.auth.token,order),/disk failed/);assert.deepEqual(f.p(),before);f.store.save=save;
- f.p().inventory.freeze=Number.MAX_SAFE_INTEGER;const overflow=structuredClone(f.p());assert.throws(()=>f.store.confirmMockPurchase(f.auth.token,order),/баланс/);assert.deepEqual(f.p(),overflow);
+ f.store.save=()=>{throw Error('disk failed');};assert.throws(()=>legacyPurchase.purchase(f.store, f.auth.token,order),/disk failed/);assert.deepEqual(f.p(),before);f.store.save=save;
+ f.p().inventory.freeze=Number.MAX_SAFE_INTEGER;const overflow=structuredClone(f.p());assert.throws(()=>legacyPurchase.purchase(f.store, f.auth.token,order),/баланс/);assert.deepEqual(f.p(),overflow);
  const restored=new ProfileStore({filePath:f.filePath,now:()=>START,promotionConfig:config});assert.equal(editor.view(restored).offers[0].votes,2);assert.equal(restored.virtualProduct(id).promotionRevision,1);
 });
 test('WAL retains owner edit and purchase after immediate process exit, no duplicate grant',async t=>{
  const {spawnSync}=require('node:child_process'),filePath=path.join(temporary(t,'friday-editor-wal'),'world.json');
- const script=`const {ProfileStore}=require('./src/server/profiles/profile-store'),editor=require('./src/server/shop/weekend-editor');
+ const script=`const legacyPurchase=require("./tests/helpers/legacy-purchase");const {ProfileStore}=require('./src/server/profiles/profile-store'),editor=require('./src/server/shop/weekend-editor');
  const store=new ProfileStore({filePath:process.argv[1],journal:true,now:()=>${START},promotionConfig:require('./config/promotions.json')}),a=store.open();
  editor.apply(store,{isOwner:()=>true},{id:a.profile.id},{action:'offer',offer:${JSON.stringify(offer())},revision:0,reason:'WAL recovery check',requestId:'friday-config-wal'});
- const order={productId:'${id}',promotionRevision:1,confirmed:true,requestId:'friday-purchase-wal'};store.confirmMockPurchase(a.token,order);
+ const order={productId:'${id}',promotionRevision:1,confirmed:true,requestId:'friday-purchase-wal'};legacyPurchase.purchase(store, a.token,order);
  process.stdout.write(JSON.stringify({token:a.token,profile:store.find(a.token),order}));process.exit(0);`;
  const child=spawnSync(process.execPath,['-e',script,filePath],{cwd:path.resolve(__dirname,'../..'),encoding:'utf8'});assert.equal(child.status,0,child.stderr);const saved=JSON.parse(child.stdout);
- const store=new ProfileStore({filePath,journal:true,now:()=>START,promotionConfig:config});try{assert.deepEqual(store.find(saved.token),saved.profile);assert.equal(editor.view(store).offers[0].votes,2);assert.equal(store.confirmMockPurchase(saved.token,saved.order).replay,true);assert.deepEqual(store.find(saved.token),saved.profile);}finally{await store.close();}
+ const store=new ProfileStore({filePath,journal:true,now:()=>START,promotionConfig:config});try{assert.deepEqual(store.find(saved.token),saved.profile);assert.equal(editor.view(store).offers[0].votes,2);assert.equal(legacyPurchase.purchase(store, saved.token,saved.order).replay,true);assert.deepEqual(store.find(saved.token),saved.profile);}finally{await store.close();}
 });
 test('HTTP requires owner and CSRF; edited price reaches profile and rejects stale checkout',async t=>{
  const profiles=new ProfileStore({now:()=>START,promotionConfig:config}),auth=profiles.open(),access=new OwnerAccess({ownerId:auth.profile.id,now:()=>START});
@@ -67,8 +69,7 @@ test('HTTP requires owner and CSRF; edited price reaches profile and rejects sta
  const body={action:'offer',offer:offer(),revision:0,reason:'HTTP editor check',requestId:randomUUID()};
  assert.equal((await call('/api/admin/weekend-promotions',body,{'X-Owner-CSRF':'wrong'})).status,403);
  assert.equal((await call('/api/admin/weekend-promotions',body)).status,200);
- assert.equal((await call('/api/mock-payments/confirm',purchase())).status,409);
- const bought=await call('/api/mock-payments/confirm',purchase({promotionRevision:1}));assert.equal(bought.status,200,JSON.stringify(bought.data));assert.equal(bought.data.payment.votes,2);
+ assert.equal((await call('/api/mock-payments/confirm',purchase({promotionRevision:1}))).status,410);
 });
 test('Russian vote prices use grammatical singular, paucal and plural',()=>{
  const {votesLabel}=require('../../public/shared/virtual-product-catalog');
@@ -80,11 +81,11 @@ test('real PostgreSQL atomically retains edited offers, purchase receipt, invent
  const state=new PostgreSQLState(cfg),f=fixture(t);
  try{
    const beforeWorld={...f.store.data,_journalRevision:1},before=pack(beforeWorld,{});await state.initialize(before);await state.acquire(before);
-   edit(f);const order=purchase({promotionRevision:1});f.store.confirmMockPurchase(f.auth.token,order);
+   edit(f);const order=purchase({promotionRevision:1});legacyPurchase.purchase(f.store, f.auth.token,order);
    const world={...f.store.data,_journalRevision:2},next=pack(world,{}),put=state.put;
    state.put=async function(client,docs){await put.call(this,client,docs.slice(0,1));throw Error('injected Friday write failure');};
    await assert.rejects(state.sync(next),/injected Friday/);state.put=put;assert.deepEqual((await state.read()).world,beforeWorld);
    await state.sync(next);const read=await state.read();assert.deepEqual(read.world,world);assert.equal(read.world.weekendPromotions.offers['promotion:weekend:01'].votes,2);
-   assert.equal(f.store.confirmMockPurchase(f.auth.token,order).replay,true);assert.deepEqual(f.p(),read.world.profiles[Object.keys(read.world.profiles)[0]]);
+   assert.equal(legacyPurchase.purchase(f.store, f.auth.token,order).replay,true);assert.deepEqual(f.p(),read.world.profiles[Object.keys(read.world.profiles)[0]]);
  }finally{assert(/^heroether_test_[a-f0-9]{32}$/.test(cfg.schema));await state.pool.query(`DROP SCHEMA ${state.table} CASCADE`);state.manifestValue=null;await state.close();}
 });

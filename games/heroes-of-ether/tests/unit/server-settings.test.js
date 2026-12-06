@@ -10,16 +10,12 @@ function fixture(t) {
   const change = (name, update) => { const file = path.join(config, name + ".json"); const value = JSON.parse(fs.readFileSync(file)); update(value); fs.writeFileSync(file, JSON.stringify(value)); };
   return { root, change };
 }
-test("Test purchases need an explicit test environment and an explicit switch", t => {
+test("Retired payment flags cannot enable a checkout in any environment", t => {
   const {root} = fixture(t);
-  const enabled = env => loadServerSettings(root, env).mockPaymentsEnabled;
-  assert.equal(enabled({}), false);
-  assert.equal(enabled({GAME_ENV:"production", MOCK_PAYMENTS_ENABLED:"false"}), false);
-  assert.throws(() => enabled({GAME_ENV:"production", MOCK_PAYMENTS_ENABLED:"true"}));
-  assert.throws(() => enabled({NODE_ENV:"production", MOCK_PAYMENTS_ENABLED:"true"}));
-  assert.throws(() => enabled({GAME_ENV:"test", MOCK_PAYMENTS_ENABLED:"typo"}));
-  assert.equal(enabled({GAME_ENV:"test"}), false);
-  assert.equal(enabled({GAME_ENV:"test", NODE_ENV:"production", MOCK_PAYMENTS_ENABLED:"true"}), true);
+  for (const GAME_ENV of ["test", "production"]) {
+    const settings = loadServerSettings(root, {GAME_ENV, MOCK_PAYMENTS_ENABLED:"true"});
+    assert.equal(settings.mockPaymentsEnabled, undefined);
+  }
 });
 test("Startup settings preserve the configured rules and do not touch data", t => {
   const { root } = fixture(t), before = fs.readdirSync(root);

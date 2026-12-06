@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const fixture=require('../helpers/black-friday-fixture'),B=require('../../src/server/events/black-friday/black-friday'),book=require('../../src/server/events/black-friday/black-friday-orders');
 const Q=require('../../src/server/progression/personal-quests'),appearance=require('../../src/server/profiles/league-appearance');
@@ -71,8 +73,8 @@ test('promotional packs and clan purchases count purchased items only for their 
  f.store.setPersonal(f.user.token,{name:'Покупатель',expectedName:f.p().name,gender:'unspecified',requestId:randomUUID()});
  const promoValue=select(f,'purchasedBoosters','secret');
  const input={productId:config.productIds[0],confirmed:true,requestId:randomUUID()};
- f.store.confirmMockPurchase(f.user.token,input);assert.equal(promoValue(),300);
- f.store.confirmMockPurchase(f.user.token,input);assert.equal(promoValue(),300);
+ legacyPurchase.purchase(f.store, f.user.token,input);assert.equal(promoValue(),300);
+ legacyPurchase.purchase(f.store, f.user.token,input);assert.equal(promoValue(),300);
  const g=fixture(),{ClanService}=require('../../src/server/clans/clan-service');
  const clans=new ClanService(g.store),xp=require('../../src/server/progression/experience-progression');
  g.p().level=12;g.p().progress.xp=xp.xpForLevel(12);g.p().wallet.coins=10000;

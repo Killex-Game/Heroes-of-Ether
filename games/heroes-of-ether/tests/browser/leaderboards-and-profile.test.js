@@ -194,14 +194,7 @@ async function until(check, label) {
     await page.locator("#accountButton").click();
     for (const tier of ["vip", "premium"]) {
       await page.locator(".account-plan." + tier + " button").click();
-      await page
-        .locator("#mockPaymentDialog")
-        .getByRole("button", { name: "Подтвердить", exact: true })
-        .click();
-      await page
-        .locator("#mockPaymentDialog")
-        .getByRole("button", { name: "Готово", exact: true })
-        .click();
+      await page.waitForFunction(t => document.querySelector(".account-plan."+t+" button").textContent.includes("недоступна"), tier);
       await page.locator("#accountMarks .profile-account." + tier).waitFor();
     }
     await page.keyboard.press("Escape");

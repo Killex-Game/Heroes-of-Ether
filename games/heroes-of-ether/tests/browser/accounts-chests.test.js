@@ -75,28 +75,14 @@ async function until(fn, label) {
     }
     const profile = (await (await context.request.get(url + "/api/profile")).json()).profile,
       p = () => profiles.byId(profile.id);
+    p().greatness = 100;
+    require("../../src/server/progression/title-chest-rewards").awardTitles(p(), wall);
     await setNickname(page, "Killex");
     await page.locator("#accountButton").click();
     await page.locator(".account-plan.vip button").click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Подтвердить", exact: true })
-      .click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Готово", exact: true })
-      .click();
     await until(() => p().account?.vipUntil > wall, "VIP");
     await until(() => page.locator(".account-plan.premium button").isEnabled(), "premium enabled");
     await page.locator(".account-plan.premium button").click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Подтвердить", exact: true })
-      .click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Готово", exact: true })
-      .click();
     await until(() => p().account?.premiumUntil > wall, "Premium");
     await page.waitForFunction(() => document.querySelector("#accountMarks").children.length === 2);
     await page.screenshot({ path: path.join(artifacts, "accounts-plans-desktop.png") });
@@ -169,6 +155,8 @@ async function until(fn, label) {
     );
     await page.locator(".profile-card").scrollIntoViewIfNeeded();
     await page.screenshot({ path: path.join(artifacts, "profile-long-name-320.png") });
+    p().greatness = 100;
+    require("../../src/server/progression/title-chest-rewards").awardTitles(p(), wall);
     await setNickname(page, "Killex");
     await page.setViewportSize({ width: 1280, height: 960 });
     await page.locator("#lobbyAccessorySlots button").first().click();

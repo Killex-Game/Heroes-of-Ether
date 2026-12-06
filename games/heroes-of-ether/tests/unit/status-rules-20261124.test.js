@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test=require('node:test'),assert=require('node:assert/strict'),{randomUUID}=require('node:crypto');
 const accounts=require('../../src/server/accounts/account-benefits'),products=require('../../public/shared/virtual-product-catalog');
 const {ProfileStore}=require('../../src/server/profiles/profile-store'),slots=require('../../public/shared/quick-slot-rules');
@@ -19,10 +21,10 @@ test('Approved four-status matrix, separate greatness/currency factors and exact
 test('Server purchase duration follows catalog; retries do not extend twice',()=>{
  for(const [kind,days,votes] of [['vip',7,14],['premium',14,30]]){
   const store=new ProfileStore({now:()=>now}),{token}=store.open(),order={productId:'account:'+kind,confirmed:true,requestId:randomUUID()};
-  assert.equal(products.get(order.productId).votes,votes);store.confirmMockPurchase(token,order);
-  assert.equal(store.find(token).account[kind+'Until'],now+days*day);store.confirmMockPurchase(token,order);
+  assert.equal(products.get(order.productId).votes,votes);legacyPurchase.purchase(store, token,order);
+  assert.equal(store.find(token).account[kind+'Until'],now+days*day);legacyPurchase.purchase(store, token,order);
   assert.equal(store.find(token).account[kind+'Until'],now+days*day);
-  store.confirmMockPurchase(token,{...order,requestId:randomUUID()});assert.equal(store.find(token).account[kind+'Until'],now+2*days*day);
+  legacyPurchase.purchase(store, token,{...order,requestId:randomUUID()});assert.equal(store.find(token).account[kind+'Until'],now+2*days*day);
  }
 });
 test('Manya positive mass bonus belongs to VIP, not Premium or inactive pets',()=>{

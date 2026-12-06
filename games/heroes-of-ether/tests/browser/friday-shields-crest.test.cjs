@@ -35,8 +35,7 @@ let browser,page;const errors=[],results=[];
   await dialog.getByRole('button',{name:'Обменять',exact:true}).first().click();await page.locator('.manya-notice:not([hidden])').waitFor();
   const after=await dialog.boundingBox();assert.deepEqual(after,before);assert.equal(await page.locator('.manya-notice').textContent(),'Обмен выполнен');assert.equal(await page.locator('.manya-notice').evaluate(n=>getComputedStyle(n).pointerEvents),'none');
   await page.screenshot({path:path.join(out,'exchange-'+viewport.width+'.png')});await page.locator('.manya-notice').waitFor({state:'hidden'});await page.keyboard.press('Escape');
-  await page.locator('#walletStatus .currency-add[data-currency="bucks"]').click();await page.locator('[data-package-id="change"] .donation-action').click();
-  const payment=page.locator('#mockPaymentDialog');await payment.waitFor();const copy=await payment.innerText();assert.match(copy,/2 голос/);assert.match(copy,/20 жетонов/);await payment.getByRole('button',{name:'Отмена',exact:true}).click();
+  await page.locator('#walletStatus .currency-add[data-currency="bucks"]').click();assert.ok(await page.locator('[data-package-id="change"] .donation-action').isDisabled());
   await context.close();page=null;
  }
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(out,'result.json'),JSON.stringify({engine,results,errors},null,2));console.log(JSON.stringify({engine,cases:results.length,errors}));

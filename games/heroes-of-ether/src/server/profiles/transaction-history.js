@@ -200,6 +200,8 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
       },
     };
   }
+  if (kind === "first-status")
+    return { ...base, kind: "account", label: "Первая активация " + (action === "vip" ? "VIP" : "Premium"), detail: "3 дня бесплатно" };
   if (kind === "account-test-week")
     return { ...base, kind: "account", label: "Тестовая активация " + action.toUpperCase() };
   if (kind === "account-currency-bonus")

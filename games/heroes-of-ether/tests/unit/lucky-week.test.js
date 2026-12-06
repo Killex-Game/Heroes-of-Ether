@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path"),
@@ -37,7 +39,7 @@ function fixture(t) {
       random,
     );
   const purchase = () =>
-    store.confirmMockPurchase(user.token, {
+    legacyPurchase.purchase(store, user.token, {
       requestId: randomUUID(),
       productId: "account:lite",
       confirmed: true,

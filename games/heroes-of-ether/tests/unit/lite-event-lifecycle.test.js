@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path"),
@@ -47,7 +49,7 @@ for (const ending of ["expiry", "stop"])
         eventId: view().eventId,
         requestId: randomUUID(),
       });
-      const purchase = (body = order()) => store.confirmMockPurchase(auth.token, body);
+      const purchase = (body = order()) => legacyPurchase.purchase(store, auth.token, body);
       const action = (name, more = {}) =>
         roulette.mutate(
           store,
@@ -142,6 +144,6 @@ for (const ending of ["expiry", "stop"])
       const restored = new ProfileStore({ filePath: profilePath, now: () => now });
       restored.events = new EventManager({ filePath: eventPath, now: () => now });
       assert.equal(restored.view(restored.find(auth.token)).roulette.lite.active, true);
-      assert.equal(restored.confirmMockPurchase(auth.token, secondOrder).replay, true);
+      assert.equal(legacyPurchase.purchase(restored, auth.token, secondOrder).replay, true);
       assert.deepEqual(restored.find(auth.token), p());
     });

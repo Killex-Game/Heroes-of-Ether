@@ -1,5 +1,7 @@
 /* Интеграционные проверки сервера и протокола. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -22,7 +24,7 @@ function setup(filePath = null) {
   const store = new ProfileStore({ filePath, now: () => now }),
     a = store.open(),
     p = () => store.find(a.token);
-  const activate = (kind) => store.activateAccount(a.token, { kind, requestId: randomUUID() });
+  const activate = (kind) => legacyPurchase.activate(store, a.token, { kind, requestId: randomUUID() });
   return {
     store,
     a,
@@ -39,11 +41,11 @@ test("7 дней VIP и 14 дней Premium: бесплатная активац
   const wallet = structuredClone(p().wallet),
     id = randomUUID();
   const op = { kind: "vip", requestId: id };
-  store.activateAccount(a.token, op);
+  legacyPurchase.activate(store, a.token, op);
   assert.equal(p().account.vipUntil, NOW + accounts.WEEK);
   assert.equal(p().activity.values.vip, 1);
   assert.equal(p().activity.claimed.vip, 1);
-  assert.equal(store.activateAccount(a.token, op).replay, true);
+  assert.equal(legacyPurchase.activate(store, a.token, op).replay, true);
   assert.throws(() => activate("vip"), /уже активен/);
   activate("premium");
   assert.deepEqual(p().wallet, wallet);
@@ -75,7 +77,7 @@ test("Ошибка записи активации не выдаёт срок, �
     throw Error("disk");
   };
   assert.throws(
-    () => store.activateAccount(a.token, { kind: "vip", requestId: randomUUID() }),
+    () => legacyPurchase.activate(store, a.token, { kind: "vip", requestId: randomUUID() }),
     /disk/,
   );
   assert.deepEqual(p(), before);
@@ -468,9 +470,11 @@ test("HTTP: подготовка и получение сундука, запр�
       body: JSON.stringify(body),
     });
   assert.equal(
-    (await post("/api/profile/account", { kind: "vip", requestId: randomUUID() })).status,
+    (await post("/api/profile/first-status", { kind: "vip", requestId: randomUUID() })).status,
     200,
   );
+  profiles.find(token).greatness = 100;
+  awardTitles(profiles.find(token), NOW);
   const before = structuredClone(profiles.find(token).wallet);
   assert.equal(
     (await post("/api/chests/prepare", { chestId: "novice", requestId: randomUUID() })).status,
@@ -484,7 +488,7 @@ test("HTTP: подготовка и получение сундука, запр�
   await new Promise((r) => setTimeout(r, 25));
   const p = [...arena.players.values()][0];
   assert.equal(
-    (await post("/api/profile/account", { kind: "premium", requestId: randomUUID() })).status,
+    (await post("/api/profile/first-status", { kind: "premium", requestId: randomUUID() })).status,
     409,
   );
   assert.equal(
@@ -509,6 +513,6 @@ test("HTTP: подготовка и получение сундука, запр�
     (await post("/api/chests/open", { chestId: "novice", requestId: randomUUID() })).status,
     200,
   );
-  assert.equal(profiles.find(token).wallet.coins, before.coins + 500 + 100);
-  assert.equal(profiles.find(token).regalia["greatness-1"].count, 1);
+  assert.equal(profiles.find(token).wallet.coins, before.coins + 500);
+  assert.equal(profiles.find(token).honors.pending, null);
 });

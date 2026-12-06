@@ -82,7 +82,6 @@ function createGameServer({
   rateNow = now,
   autoTick = true,
   testRegistrationCleanup = false,
-  mockPaymentsEnabled = false,
   maxPlayers = 32,
   profiles = new ProfileStore(),
   httpLimits = HTTP_LIMITS,
@@ -597,6 +596,8 @@ function createGameServer({
         limitRequest(req, "api");
         if (req.method === "POST") limitRequest(req, "mutation");
         const visitor = profiles.find(sessionToken(req));
+        if (pathname === "/api/profile/account" || pathname.startsWith("/api/mock-payments/"))
+          return reply(410, { error: "Покупки временно недоступны" });
         const adminUrl = new URL(req.url, "http://localhost");
         if (adminUrl.pathname.startsWith("/api/admin/")) {
           if (adminUrl.pathname === "/api/admin/recover-profile") {
@@ -1284,8 +1285,8 @@ function createGameServer({
             "/api/profile/accessory",
             "/api/profile/skin-collection",
             "/api/profile/appearance",
-            "/api/profile/account",
             "/api/profile/account-bonus",
+            "/api/profile/first-status",
             "/api/profile/login-reward",
             "/api/profile/daily-ranking-rewards/dismiss",
             "/api/profile/promotions/seen",
@@ -1293,7 +1294,6 @@ function createGameServer({
             "/api/profile/admin-notices/read",
             "/api/profile/game-gifts/read",
             "/api/profile/winter-settlement/read",
-            "/api/mock-payments/confirm",
             "/api/clans/action",
             "/api/chests/open",
             "/api/chests/prepare",
@@ -1303,8 +1303,6 @@ function createGameServer({
         ) {
           if (!(req.headers["content-type"] || "").startsWith("application/json"))
             throw new BoosterError("Нужен JSON-запрос.", 415);
-          if (!mockPaymentsEnabled && (req.url === "/api/mock-payments/confirm" || req.url === "/api/profile/account"))
-            return reply(403, { error: "Тестовые покупки выключены." });
           const body = await playableBody(req),
             token = sessionToken(req);
           const arenaGift = req.url === "/api/social/action" &&
@@ -1334,13 +1332,16 @@ function createGameServer({
               503,
             );
           if (
-            ["/api/profile/account", "/api/mock-payments/confirm"].includes(req.url) &&
+            req.url === "/api/profile/first-status" &&
             !commitProgress()
           )
             throw new BoosterError(
               "Не удалось сохранить опыт арены. Повтори активацию чуть позже.",
               503,
             );
+          if (req.url === "/api/profile/first-status")
+            return reply(200, await durableLobbyAction(token, batch =>
+              require("./accounts/first-status-offer").claim(profiles, token, body, batch)));
           if (req.url === "/api/profile/login-reward")
             return reply(200, profiles.claimLoginReward(token, body));
           if (req.url === "/api/profile/daily-ranking-rewards/dismiss")
@@ -1378,11 +1379,6 @@ function createGameServer({
               ),
             );
           const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
-          if (observer && req.url === '/api/mock-payments/confirm') {
-            try { lobbyKill.currencyAttempt(profiles.find(token), body, lobbyObservedAt,
-              { stalled: rateNow() - stalledAt < 2000 }); }
-            catch (error) { console.error('Не удалось обработать сигнал покупок Kill:', error.message); }
-          }
           if (arenaGift) {
             const source = occupiedBoss(actor.id)?.rules.key || (profileConnections.has(actor.id) ? "ordinary" : "lobby");
             const started = performance.now();
@@ -1411,8 +1407,6 @@ function createGameServer({
                       ? await durableLobbyAction(token, (batch) =>
                           profiles.claimAccountCurrencyBonus(token, body, batch),
                         )
-                      : req.url === "/api/mock-payments/confirm"
-                        ? profiles.confirmMockPurchase(token, body)
                         : req.url === "/api/clan-chests/action"
                           ? profiles.clanChestAction(token, body)
                           : req.url === "/api/profile/loadout"
@@ -1421,8 +1415,6 @@ function createGameServer({
                               })
                             : req.url === "/api/profile/personal"
                               ? profiles.setPersonal(token, body)
-                              : req.url === "/api/profile/account"
-                                ? profiles.activateAccount(token, body)
                                 : req.url === "/api/profile/accessory"
                                   ? profiles.setAccessory(token, body)
                                   : req.url === "/api/chests/prepare"
@@ -2820,7 +2812,6 @@ async function startServer() {
   let app;
   try {
     app = createGameServer({
-      mockPaymentsEnabled: settings.mockPaymentsEnabled,
       testRegistrationCleanup: process.env.HEROETHER_TEST_REGISTRATION_CLEANUP === "1",
       monitorDirectory:path.join(dataDir,'monitoring'),
       databaseMonitor:()=>database?.monitoring()||null,

@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), os = require("node:os"), path = require("node:path");
 const { spawnSync } = require("node:child_process");
@@ -18,7 +20,7 @@ test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, w
     const B = require(process.argv[3]);
     f.store.transact(f.user.token, randomUUID(), 'seed', p => { p.wallet.bucks = 300; });
     const coupon = { productId: 'event:manya-coupon', confirmed: true, eventId: f.run.id, requestId: randomUUID() };
-    f.store.confirmMockPurchase(f.user.token, coupon);
+    legacyPurchase.purchase(f.store, f.user.token, coupon);
     f.act('exchange', 'bucks');
     f.act('chest-ether');
     const boosterInput = f.input('buy', 'rare');
@@ -39,7 +41,7 @@ test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, w
     store.events = new EventManager({ now: () => saved.now });
     store.events.data = saved.events;
     assert.deepEqual(store.find(saved.token).blackFriday, saved.expected.blackFriday);
-    assert.equal(store.confirmMockPurchase(saved.token, saved.coupon).replay, true);
+    assert.equal(legacyPurchase.purchase(store, saved.token, saved.coupon).replay, true);
     const boosterReplay = B.mutate(store, saved.token, saved.boosterInput, () => { throw Error("redraw"); });
     assert.equal(boosterReplay.replay, true);
     assert.deepEqual(boosterReplay.reward, saved.boosterReward);

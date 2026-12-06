@@ -1,5 +1,7 @@
 /* Модульные проверки игровых правил. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto");
@@ -27,7 +29,7 @@ function fixture() {
       quickSlots,
       requestId: randomUUID(),
     });
-  const activate = (kind) => store.activateAccount(token, { kind, requestId: randomUUID() });
+  const activate = (kind) => legacyPurchase.activate(store, token, { kind, requestId: randomUUID() });
   return {
     store,
     token,

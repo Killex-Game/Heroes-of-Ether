@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const book = require("../../src/server/events/black-friday/black-friday-orders");
 function freeze(value) {
@@ -102,7 +104,7 @@ test("arena level reward isolates frozen books and claims, with and without Many
   const { randomUUID } = require("node:crypto");
   for (const coupon of [false, true]) {
     const f = fixture();
-    if (coupon) f.store.confirmMockPurchase(f.user.token, { productId: "event:manya-coupon",
+    if (coupon) legacyPurchase.purchase(f.store, f.user.token, { productId: "event:manya-coupon",
       confirmed: true, eventId: f.run.id, requestId: randomUUID() });
     else { f.p().wallet.bucks = 100; f.act("exchange", "bucks"); }
     f.progress({ type: "lifeStarted", lifeId: "level-book-life" });

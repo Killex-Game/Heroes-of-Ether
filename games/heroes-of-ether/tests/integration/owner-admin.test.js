@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { once } = require("node:events"),
@@ -363,7 +365,7 @@ test("payment reports require owner authorization, exclude simulations from reve
  const f=await setup(t),route="/api/admin/payments";
  assert.equal((await f.request(route)).status,401);assert.equal((await f.request(route,null,{cookie:f.targetCookie})).status,403);
  await f.login();
- f.profiles.confirmMockPurchase(f.b.token,{productId:"coins:handful",confirmed:true,requestId:randomUUID()});
+ legacyPurchase.purchase(f.profiles, f.b.token,{productId:"coins:handful",confirmed:true,requestId:randomUUID()});
  const before=JSON.stringify(f.profiles.data),real=await f.request(route),simulation=await f.request(route+"?mode=test");
  assert.equal(real.status,200);assert.equal(real.data.summary.votes,0);assert.equal(real.data.summary.netProfit,null);
  assert.equal(simulation.status,200);assert.equal(simulation.data.summary.votes,1);assert.equal(simulation.data.entries[0].playerId,f.b.profile.id);

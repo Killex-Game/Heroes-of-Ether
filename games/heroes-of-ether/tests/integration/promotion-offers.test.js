@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path");
@@ -28,8 +30,8 @@ test("Акционные наборы: точный состав без множ
   const store = new ProfileStore({ filePath, now, promotionConfig: config });
   const { token } = named(store),
     other = named(store);
-  store.activateAccount(token, { kind: "vip", requestId: randomUUID() });
-  store.activateAccount(token, { kind: "premium", requestId: randomUUID() });
+  legacyPurchase.activate(store, token, { kind: "vip", requestId: randomUUID() });
+  legacyPurchase.activate(store, token, { kind: "premium", requestId: randomUUID() });
   for (const id of config.productIds) {
     const product = catalog.get(id),
       before = structuredClone(store.find(token));
@@ -40,7 +42,7 @@ test("Акционные наборы: точный состав без множ
       wallet: { coins: 9999999 },
       recipientId: other.profile.id,
     };
-    const result = store.confirmMockPurchase(token, input),
+    const result = legacyPurchase.purchase(store, token, input),
       p = store.find(token);
     assert.equal(result.payment.votes, product.votes);
     for (const currency of ["coins", "crystals"])
@@ -56,13 +58,13 @@ test("Акционные наборы: точный состав без множ
     assert.equal(p.activity.values.miner - before.activity.values.miner, product.wallet.crystals);
     assert.equal(store.find(other.token).wallet.coins, other.profile.wallet.coins);
     const committed = structuredClone(p);
-    assert.equal(store.confirmMockPurchase(token, input).replay, true);
-    assert.throws(() => store.confirmMockPurchase(token, order(id)), /уже куплен/);
+    assert.equal(legacyPurchase.purchase(store, token, input).replay, true);
+    assert.throws(() => legacyPurchase.purchase(store, token, order(id)), /уже куплен/);
     assert.deepEqual(store.find(token), committed);
     const restored = new ProfileStore({ filePath, now, promotionConfig: config });
-    assert.equal(restored.confirmMockPurchase(token, input).replay, true);
+    assert.equal(legacyPurchase.purchase(restored, token, input).replay, true);
     assert.deepEqual(restored.find(token), committed);
-    assert.throws(() => restored.confirmMockPurchase(token, order(id)), /уже куплен/);
+    assert.throws(() => legacyPurchase.purchase(restored, token, order(id)), /уже куплен/);
   }
   assert.deepEqual(store.view(store.find(token)).promotions, []);
   assert.deepEqual(store.view(store.find(other.token)).promotions, config.productIds);
@@ -71,12 +73,12 @@ test("Закрытая акция отклоняет новую покупку, 
   const store = new ProfileStore({ now, promotionConfig: config }),
     { token } = named(store);
   const input = order(config.productIds[0]);
-  store.confirmMockPurchase(token, input);
+  legacyPurchase.purchase(store, token, input);
   const committed = structuredClone(store.find(token));
   store.promotionConfig = promotions.configuration();
   assert.deepEqual(store.view(store.find(token)).promotions, []);
-  assert.equal(store.confirmMockPurchase(token, input).replay, true);
-  assert.throws(() => store.confirmMockPurchase(token, order(config.productIds[1])), /недоступна/);
+  assert.equal(legacyPurchase.purchase(store, token, input).replay, true);
+  assert.throws(() => legacyPurchase.purchase(store, token, order(config.productIds[1])), /недоступна/);
   assert.deepEqual(store.find(token), committed);
   for (const bad of [
     { enabled: "true" },
@@ -94,14 +96,14 @@ test("Ошибка записи или переполнение не выдаё�
   store.save = () => {
     throw Error("disk failed");
   };
-  assert.throws(() => store.confirmMockPurchase(token, input), /disk failed/);
+  assert.throws(() => legacyPurchase.purchase(store, token, input), /disk failed/);
   assert.deepEqual(store.find(token), before);
   assert.deepEqual(store.view(store.find(token)).promotions, config.productIds);
   store.save = save;
-  assert.equal(store.confirmMockPurchase(token, input).replay, false);
+  assert.equal(legacyPurchase.purchase(store, token, input).replay, false);
   store.find(token).wallet.crystals = Number.MAX_SAFE_INTEGER;
   const overflow = structuredClone(store.find(token));
-  assert.throws(() => store.confirmMockPurchase(token, order(config.productIds[1])), /баланс/);
+  assert.throws(() => legacyPurchase.purchase(store, token, order(config.productIds[1])), /баланс/);
   assert.deepEqual(store.find(token), overflow);
 });
 
@@ -113,7 +115,7 @@ test("Ровно неделя с первого ника: до ника закр
   const store = new ProfileStore({ filePath, now: () => at, promotionConfig: config }),
     { token } = store.open();
   assert.deepEqual(store.view(store.find(token)).promotions, []);
-  assert.throws(() => store.confirmMockPurchase(token, order(config.productIds[0])), /7 дней/);
+  assert.throws(() => legacyPurchase.purchase(store, token, order(config.productIds[0])), /7 дней/);
   at += 2 * 86400000;
   const first = {
     name: "Первый ник",
@@ -144,13 +146,13 @@ test("Ровно неделя с первого ника: до ника закр
   assert.deepEqual(restored.view(restored.find(token)).promotions, config.productIds);
   at = end - 1;
   const input = order(config.productIds[0]);
-  restored.confirmMockPurchase(token, input);
+  legacyPurchase.purchase(restored, token, input);
   assert.deepEqual(restored.view(restored.find(token)).promotions, [config.productIds[1]]);
   at = end;
   const committed = structuredClone(restored.find(token));
   assert.deepEqual(restored.view(restored.find(token)).promotions, []);
-  assert.throws(() => restored.confirmMockPurchase(token, order(config.productIds[1])), /7 дней/);
-  assert.equal(restored.confirmMockPurchase(token, input).replay, true);
+  assert.throws(() => legacyPurchase.purchase(restored, token, order(config.productIds[1])), /7 дней/);
+  assert.equal(legacyPurchase.purchase(restored, token, input).replay, true);
   assert.deepEqual(restored.find(token), committed);
   at = end + week;
   assert.deepEqual(

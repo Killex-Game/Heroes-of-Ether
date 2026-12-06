@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test=require("node:test"),assert=require("node:assert/strict"),{randomUUID}=require("node:crypto");
 const {PaymentReport,category}=require("../../src/server/admin/payment-report");
 const {ProfileStore}=require("../../src/server/profiles/profile-store"),journal=require("../../src/server/profiles/transaction-history");
@@ -33,11 +35,11 @@ test("large reporting yields to the arena loop and guards concurrent scans",asyn
 test("coupon with unchanged wallet is journaled once; currency capture remains once; rejected write rolls back",async()=>{
  const f=require("../helpers/black-friday-fixture")(),input={productId:"event:manya-coupon",confirmed:true,eventId:f.run.id,requestId:randomUUID()};
  const before=structuredClone(f.p()),save=f.store.save;f.store.save=()=>{throw Error("disk failure");};
- assert.throws(()=>f.store.confirmMockPurchase(f.user.token,input),/disk failure/);assert.deepEqual(f.p(),before);f.store.save=save;
- f.store.confirmMockPurchase(f.user.token,input);f.store.confirmMockPurchase(f.user.token,input);
+ assert.throws(()=>legacyPurchase.purchase(f.store, f.user.token,input),/disk failure/);assert.deepEqual(f.p(),before);f.store.save=save;
+ legacyPurchase.purchase(f.store, f.user.token,input);legacyPurchase.purchase(f.store, f.user.token,input);
  assert.deepEqual(f.p().wallet,before.wallet);assert.equal(f.p().transactions.entries.filter(e=>e.requestId===input.requestId).length,1);journal.validate(f.p());
  const store=new ProfileStore(),auth=store.open(),request={productId:"coins:handful",confirmed:true,requestId:randomUUID()};
- store.confirmMockPurchase(auth.token,request);store.confirmMockPurchase(auth.token,request);
+ legacyPurchase.purchase(store, auth.token,request);legacyPurchase.purchase(store, auth.token,request);
  assert.equal(store.find(auth.token).transactions.entries.filter(e=>e.requestId===request.requestId&&e.payment).length,1);journal.validate(store.find(auth.token));
  const r=await new PaymentReport(f.store,f.now).read({mode:"test"});assert.equal(r.summary.votes,50);
 });

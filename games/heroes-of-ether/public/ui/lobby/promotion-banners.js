@@ -66,14 +66,17 @@
     const at = now(), offers = window.KillexVirtualProducts.eventBannerProducts(profile, at);
     const promos = (profile?.promotions || []).filter(id => profile.promotionEndsAt?.[id] > at)
       .map(id => window.KillexVirtualProducts.get(id, profile)).filter(p => p?.type === "promotion");
-    const newKey = JSON.stringify([offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,window.KillexVirtualProducts.priceQuote(p,profile).label,p.icon,p.rewards])]);
+    const newKey = JSON.stringify([profile?.firstStatusDays, offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,window.KillexVirtualProducts.priceQuote(p,profile).label,p.icon,p.rewards])]);
     const newDeadline = Math.min(...offers.map(offer => offer.endsAt), ...promos.map(p => profile.promotionEndsAt[p.id]));
     const changed = key !== newKey;
     if (changed) {
       key = newKey; started = at;
       period = offers.length || promos.length ? 12000 : 120000;
       entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.priceQuote(p,profile).label,
-        image:"assets/shop/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent);
+        image:"assets/shop/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent.map(item => {
+        const days = profile?.firstStatusDays?.[item.id];
+        return days ? {...item, caption:"Первая активация на " + days + " дня бесплатно"} : item;
+      }));
       product.replaceChildren(...entries.map(makeSlide));
       current = null;
     }
@@ -106,7 +109,7 @@
     if (now() >= deadline) { render(); return; }
     if (current.promo) document.dispatchEvent(new CustomEvent("killex:show-promotion", {detail:current.id}));
     else if (current.action) document.dispatchEvent(new Event(current.action));
-    else document.getElementById("accountButton").click();
+    else document.dispatchEvent(new CustomEvent("killex:open-status", {detail:current.id}));
   };
   product.onkeydown = (e) => {
     if (e.key === "Enter" || e.key === " ") {

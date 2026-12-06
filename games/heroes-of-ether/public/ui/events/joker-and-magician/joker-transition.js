@@ -233,7 +233,7 @@
     if (!layer?.open) return false;
     if (dialog.id === "topsDialog") return openingWinterTops;
     if (dialog.id === "donationDialog") return openingCurrencyShop;
-    return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
+    return dialog.id === "chestRewardDialog" &&
       !!document.getElementById("donationDialog")?.open;
   }
   function prepareChestDestination() {

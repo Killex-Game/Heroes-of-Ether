@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path");
@@ -250,7 +252,7 @@ test("Покупные пакеты валют за голоса: ровно с�
     const f = fixture(true, true, true);
     const before = structuredClone(f.p()),
       req = randomUUID();
-    f.store.confirmMockPurchase(f.auth.token, {
+    legacyPurchase.purchase(f.store, f.auth.token, {
       productId: product.id,
       confirmed: true,
       requestId: req,
@@ -258,7 +260,7 @@ test("Покупные пакеты валют за голоса: ровно с�
     assert.equal(f.p().wallet[product.currency] - before.wallet[product.currency], product.amount);
     assert.equal(f.p().roulette.tickets, before.roulette.tickets);
     const after = structuredClone(f.p());
-    f.store.confirmMockPurchase(f.auth.token, {
+    legacyPurchase.purchase(f.store, f.auth.token, {
       productId: product.id,
       confirmed: true,
       requestId: req,

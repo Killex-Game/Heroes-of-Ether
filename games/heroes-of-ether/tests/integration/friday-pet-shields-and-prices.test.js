@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path');
 const {randomUUID}=require('node:crypto');
 const fixture=require('../helpers/black-friday-fixture'),{temporary}=require('../temp');
@@ -62,12 +64,12 @@ test('ether pack votes and Friday tokens double, contents and other currencies r
  const ids=['change','stash','piggy','gift','treasure','bank'],votes=[2,10,20,50,100,200],amounts=[20,100,200,550,1200,2500];
  for(let i=0;i<ids.length;i++)for(const coupon of [false,true]){
   const product=products.get('bucks:'+ids[i]);assert.equal(product.votes,votes[i]);assert.equal(product.amount,amounts[i]);
-  const f=fixture();if(coupon)f.store.confirmMockPurchase(f.user.token,{productId:'event:manya-coupon',confirmed:true,eventId:f.run.id,requestId:randomUUID()});
+  const f=fixture();if(coupon)legacyPurchase.purchase(f.store, f.user.token,{productId:'event:manya-coupon',confirmed:true,eventId:f.run.id,requestId:randomUUID()});
   const old=f.p().wallet.bucks,tokens=f.view().tokens,input={productId:product.id,confirmed:true,currencyPromoRunId:f.run.id,requestId:randomUUID()};
-  const result=f.store.confirmMockPurchase(f.user.token,input);
+  const result=legacyPurchase.purchase(f.store, f.user.token,input);
   assert.equal(result.payment.votes,votes[i]);assert.equal(f.p().wallet.bucks-old,amounts[i]*2);
   assert.equal(f.view().tokens-tokens,votes[i]*10);assert.equal(f.p().activity.values.banker,amounts[i]*2);
-  const after=structuredClone(f.p());assert(f.store.confirmMockPurchase(f.user.token,input).replay);assert.deepEqual(f.p(),after);
+  const after=structuredClone(f.p());assert(legacyPurchase.purchase(f.store, f.user.token,input).replay);assert.deepEqual(f.p(),after);
  }
  assert.deepEqual(products.products.filter(p=>p.type==='currency'&&p.currency!=='bucks').map(p=>p.votes),[1,5,10,25,50,100,1,5,10,25,50,100]);
 });

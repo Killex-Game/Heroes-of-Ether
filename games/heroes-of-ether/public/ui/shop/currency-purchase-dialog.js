@@ -1,6 +1,5 @@
 /* Окно пополнения игровых валют и предложения магазина. */
 "use strict";
-// Начисление выполняется только после подтверждения тестовой покупки.
 (() => {
   const catalogs = window.KillexVirtualProducts.currencies;
   const number = (n) => n.toLocaleString("ru-RU");
@@ -162,21 +161,9 @@
         const quote = window.KillexVirtualProducts.priceQuote({id: currency + ":" + item.id, votes: item.votes}, this.owner.profile);
         prices.append(el("strong", "", quote.label));
         if (quote.currency === "votes") prices.append(el("span", "", `${number(item.rubles)} ₽`));
-        const action = el("button", "sf-button donation-action", "Купить");
+        const action = el("button", "sf-button donation-action", "Временно недоступно");
         action.type = "button";
-        action.setAttribute("aria-label", `Купить: ${item.name}`);
-        action.onclick = () =>
-          window.KillexMockPayments.open(`${currency}:${item.id}`, {
-            getProfile: () => this.owner.profile,
-            unavailable: () => this.owner.game.isArena() || this.owner.serverInArena,
-            updateProfile: (profile) => this.owner.updateProfile(profile),
-            showReward: (reward, product) =>
-              this.owner.chests.showReceived(reward, {
-                icon: product.icon,
-                sourceName: product.name,
-                receiptTitle: "Покупка получена",
-              }),
-          });
+        action.disabled = true;
         const heading = el("div", "donation-card-heading");
         heading.append(icon, name);
         card.append(heading, bonus, amount);

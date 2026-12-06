@@ -1,5 +1,7 @@
 /* Ежедневные бонусы аккаунтов: независимые валюты, полночь МСК и атомарная выдача. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path"),
@@ -23,7 +25,7 @@ function setup(filePath) {
   const store = new ProfileStore({ filePath, now: () => now }),
     { token } = store.open();
   const activate = (kind) =>
-    store.confirmMockPurchase(token, {
+    legacyPurchase.purchase(store, token, {
       productId: `account:${kind}`,
       confirmed: true,
       requestId: randomUUID(),

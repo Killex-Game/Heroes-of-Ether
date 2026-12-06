@@ -69,18 +69,17 @@ const event = (action, body) =>
       .click();
     await page.locator("#rouletteButton").click();
     await page.locator(".roulette-lite-button").click();
-    const buyButton = page.locator(".account-plan.lite button"),
-      payment = page.locator("#mockPaymentDialog");
-    const buy = async () => {
-      await buyButton.click();
-      await payment.getByRole("button", { name: "Подтвердить", exact: true }).click();
-      await page.waitForFunction(
-        () => document.getElementById("mockPaymentDialog").dataset.state === "success",
-      );
-      await payment.getByRole("button", { name: "Готово", exact: true }).click();
-      assert.equal(await buyButton.isDisabled(), true);
+    const buyButton = page.locator(".account-plan.lite button");
+    const restorePriorEntitlement = async () => {
+      assert.ok(await buyButton.isDisabled());
+      const eventId = profiles.view(p()).roulette.lite.eventId;
+      require("../helpers/legacy-purchase").purchase(profiles, auth.token, {
+        productId:"account:lite", eventId, confirmed:true, requestId:require("node:crypto").randomUUID()
+      });
+      await page.evaluate(() => document.dispatchEvent(new CustomEvent("killex:events-changed")));
+      await page.clock.runFor(21000);
     };
-    await buy();
+    await restorePriorEntitlement();
     assert.equal(p().roulette.tickets, 50);
     // Keep the existing account and roulette dialogs open across both event transitions.
     now = events.active().endsAt;
@@ -95,12 +94,12 @@ const event = (action, body) =>
     await page.waitForFunction(
       () =>
         !document.querySelector(".account-plan.lite").hidden &&
-        !document.querySelector(".account-plan.lite button").disabled,
+        document.querySelector(".account-plan.lite button").disabled,
     );
-    assert.match(await buyButton.innerText(), /Купить Lite/);
+    assert.match(await buyButton.innerText(), /временно недоступна/);
     assert.equal(profiles.view(p()).roulette.lite.active, false);
     await page.screenshot({ path: path.join(output, "lite-new-event-purchase.png") });
-    await buy();
+    await restorePriorEntitlement();
     assert.equal(p().roulette.tickets, 100);
     assert.equal(Object.keys(p().lite.events).length, 2);
     assert.equal(await page.locator("#rouletteDialog").getAttribute("data-account"), "lite");
@@ -108,8 +107,8 @@ const event = (action, body) =>
     const report = {
       engine: "chrome",
       expiryDisablesLite: true,
-      sameEventRepeatAllowsPurchase: true,
-      newPurchaseGrants50Once: true,
+      checkoutRemainsClosed: true,
+      historicEntitlementsPreserved: true,
       oldTicketsPreserved: true,
       withoutPageReload: true,
       pageErrors: errors,

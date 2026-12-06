@@ -1,5 +1,7 @@
 /* Тестовые покупки: выдача по каталогу, повтор запроса, запись и запреты HTTP. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path"),
@@ -25,10 +27,10 @@ test("Кристальная жила выдаёт 375 + 40 кристаллов
     { token } = store.open();
   const before = store.find(token).wallet.crystals;
   const purchase = order("crystals:vein");
-  store.confirmMockPurchase(token, purchase);
+  legacyPurchase.purchase(store, token, purchase);
   assert.equal(store.find(token).wallet.crystals, before + 415);
   assert.equal(store.find(token).activity.values.miner, 415);
-  assert.equal(store.confirmMockPurchase(token, purchase).replay, true);
+  assert.equal(legacyPurchase.purchase(store, token, purchase).replay, true);
   assert.equal(store.find(token).wallet.crystals, before + 415);
 });
 
@@ -44,26 +46,26 @@ test("Каждая новая покупка одного пакета двиг�
   ]) {
     now += 86400000;
     const first = order(productId);
-    store.confirmMockPurchase(token, first);
+    legacyPurchase.purchase(store, token, first);
     assert.equal(store.find(token).activity.values[achievement], paidAmount);
     assert.ok(store.find(token).activity.claimed[achievement] >= 1);
     const before = structuredClone(store.find(token));
-    store.confirmMockPurchase(token, first);
+    legacyPurchase.purchase(store, token, first);
     assert.deepEqual(store.find(token), before);
     const second = order(productId);
-    store.confirmMockPurchase(token, second);
+    legacyPurchase.purchase(store, token, second);
     assert.equal(store.find(token).activity.values[achievement], paidAmount * 2);
-    assert.throws(() => store.confirmMockPurchase(token, order(productId, { confirmed: false })));
+    assert.throws(() => legacyPurchase.purchase(store, token, order(productId, { confirmed: false })));
     assert.equal(store.find(token).activity.values[achievement], paidAmount * 2);
     const restored = new ProfileStore({ filePath, now: () => now });
     const saved = structuredClone(restored.find(token));
-    restored.confirmMockPurchase(token, second);
+    legacyPurchase.purchase(restored, token, second);
     assert.deepEqual(restored.find(token), saved);
   }
   for (const kind of ["vip", "premium"]) {
     now += 86400000;
-    store.confirmMockPurchase(token, order("account:" + kind));
-    store.confirmMockPurchase(token, order("account:" + kind));
+    legacyPurchase.purchase(store, token, order("account:" + kind));
+    legacyPurchase.purchase(store, token, order("account:" + kind));
     assert.equal(store.find(token).activity.values[kind], 2);
   }
 });
@@ -85,8 +87,8 @@ test("Все 24 продукта: полная выдача пакета с пр
         requestId: randomUUID(),
       });
     if (product.type === "currency") {
-      store.activateAccount(token, { kind: "vip", requestId: randomUUID() });
-      store.activateAccount(token, { kind: "premium", requestId: randomUUID() });
+      legacyPurchase.activate(store, token, { kind: "vip", requestId: randomUUID() });
+      legacyPurchase.activate(store, token, { kind: "premium", requestId: randomUUID() });
     }
     let couponRun;
     if (product.type === "manya-coupon") {
@@ -98,7 +100,7 @@ test("Все 24 продукта: полная выдача пакета с пр
     const before = structuredClone(store.find(token).wallet),
       input = order(product.id, product.type === "lite" ? { eventId: "test:unlimited" } :
         couponRun ? { eventId: couponRun } : {});
-    const result = store.confirmMockPurchase(token, input);
+    const result = legacyPurchase.purchase(store, token, input);
     assert.equal(result.payment.simulated, true);
     assert.equal(result.payment.votes, product.votes);
     if (product.type === "currency") {
@@ -127,7 +129,7 @@ test("Все 24 продукта: полная выдача пакета с пр
       assert.equal(store.find(token).activity.values[product.kind], 1);
     }
     const saved = structuredClone(store.find(token));
-    assert.equal(store.confirmMockPurchase(token, input).replay, true);
+    assert.equal(legacyPurchase.purchase(store, token, input).replay, true);
     assert.deepEqual(store.find(token), saved);
   }
 });
@@ -142,15 +144,15 @@ test("Процентный бонус пакета открывает степе
       { token } = store.open();
     store.find(token).activity.values[achievement] = initial;
     const input = order(id, { baseAmount: 999999, amount: 999999, bonus: 0 });
-    store.confirmMockPurchase(token, input);
+    legacyPurchase.purchase(store, token, input);
     const p = store.find(token);
     assert.equal(p.activity.values[achievement], expected);
     assert.equal(p.activity.claimed[achievement], 1);
     assert.ok(p.greatness > 0);
-    store.confirmMockPurchase(token, order(id));
+    legacyPurchase.purchase(store, token, order(id));
     assert.equal(store.find(token).activity.claimed[achievement], 1);
     const saved = structuredClone(store.find(token));
-    store.confirmMockPurchase(token, input);
+    legacyPurchase.purchase(store, token, input);
     assert.deepEqual(store.find(token), saved);
   }
 });
@@ -167,7 +169,7 @@ test("Подтверждение обязательно; клиент не за�
     order("__proto__"),
     order("missing"),
   ])
-    assert.throws(() => store.confirmMockPurchase(token, input));
+    assert.throws(() => legacyPurchase.purchase(store, token, input));
   assert.deepEqual(store.find(token), before);
   const input = order("coins:handful", {
     amount: 999999,
@@ -176,12 +178,12 @@ test("Подтверждение обязательно; клиент не за�
     currency: "crystals",
     recipientId: other.profile.id,
   });
-  const result = store.confirmMockPurchase(token, input);
+  const result = legacyPurchase.purchase(store, token, input);
   assert.equal(result.profile.wallet.coins, before.wallet.coins + 300);
   assert.equal(result.profile.wallet.crystals, before.wallet.crystals);
   assert.equal(store.find(other.token).wallet.coins, other.profile.wallet.coins);
   assert.throws(
-    () => store.confirmMockPurchase(token, { ...input, productId: "bucks:change" }),
+    () => legacyPurchase.purchase(store, token, { ...input, productId: "bucks:change" }),
     /номер уже/,
   );
 });
@@ -192,21 +194,21 @@ test("VIP и Premium: продление остатка, новый срок п�
     store = new ProfileStore({ filePath, now: () => now }),
     { token } = store.open();
   for (const kind of ["vip", "premium"]) {
-    store.confirmMockPurchase(token, order("account:" + kind));
+    legacyPurchase.purchase(store, token, order("account:" + kind));
     const input = order("account:" + kind);
-    store.confirmMockPurchase(token, input);
+    legacyPurchase.purchase(store, token, input);
     assert.equal(store.find(token).account[kind + "Until"], NOW + 2 * catalog.get("account:" + kind).days * 86400000);
     const restored = new ProfileStore({ filePath, now: () => now });
-    assert.equal(restored.confirmMockPurchase(token, input).replay, true);
+    assert.equal(legacyPurchase.purchase(restored, token, input).replay, true);
     assert.equal(restored.find(token).activity.values[kind], 2);
   }
   now += 5 * accounts.WEEK;
-  const result = store.confirmMockPurchase(token, order("account:vip"));
+  const result = legacyPurchase.purchase(store, token, order("account:vip"));
   assert.equal(result.profile.account.vipUntil, now + accounts.WEEK);
   const currencyOrder = order("crystals:vein");
-  store.confirmMockPurchase(token, currencyOrder);
+  legacyPurchase.purchase(store, token, currencyOrder);
   const restored = new ProfileStore({ filePath, now: () => now });
-  assert.equal(restored.confirmMockPurchase(token, currencyOrder).replay, true);
+  assert.equal(legacyPurchase.purchase(restored, token, currencyOrder).replay, true);
   assert.equal(restored.find(token).wallet.crystals, store.find(token).wallet.crystals);
 });
 
@@ -220,23 +222,23 @@ test("Ошибка сохранения и переполнение не выд�
     store.save = () => {
       throw Error("disk");
     };
-    assert.throws(() => store.confirmMockPurchase(token, input), /disk/);
+    assert.throws(() => legacyPurchase.purchase(store, token, input), /disk/);
     assert.deepEqual(store.find(token), before);
     store.save = save;
-    assert.equal(store.confirmMockPurchase(token, input).replay, false);
+    assert.equal(legacyPurchase.purchase(store, token, input).replay, false);
   }
   const store = new ProfileStore({ now: () => NOW }),
     { token } = store.open();
   store.find(token).wallet.coins = Number.MAX_SAFE_INTEGER;
   const before = structuredClone(store.find(token));
-  assert.throws(() => store.confirmMockPurchase(token, order("coins:handful")), /баланс/);
+  assert.throws(() => legacyPurchase.purchase(store, token, order("coins:handful")), /баланс/);
   assert.deepEqual(store.find(token), before);
 });
 
 test("Disabled test commerce leaves the wallet, status and receipts unchanged", async t => {
   const profiles = new ProfileStore({now: () => NOW});
   const {token} = profiles.open();
-  const app = createGameServer({profiles, autoTick:false, testBots:{enabled:false}});
+  const app = createGameServer({mockPaymentsEnabled:true, profiles, autoTick:false, testBots:{enabled:false}});
   app.httpServer.listen(0,"127.0.0.1");
   await once(app.httpServer,"listening");
   t.after(() => app.close());
@@ -249,44 +251,7 @@ test("Disabled test commerce leaves the wallet, status and receipts unchanged", 
     const res = await fetch(base + route, {method:"POST", headers:{
       Origin:base, Cookie:"sferorumiya_session="+token, "Content-Type":"application/json"
     }, body:JSON.stringify(input)});
-    assert.equal(res.status, 403);
+    assert.equal(res.status, 410);
   }
   assert.deepEqual(profiles.find(token), before);
-});
-
-test("HTTP: сессия, источник, JSON, подтверждение, повтор и запрет в арене", async (t) => {
-  const app = createGameServer({ mockPaymentsEnabled: true, arena: new Arena({ etherCount: 0 }), autoTick: false });
-  app.httpServer.listen(0, "127.0.0.1");
-  await once(app.httpServer, "listening");
-  t.after(() => app.close());
-  const url = `http://127.0.0.1:${app.httpServer.address().port}`,
-    response = await fetch(url + "/api/profile"),
-    cookie = response.headers.get("set-cookie").split(";")[0],
-    initial = (await response.json()).profile,
-    input = order("coins:handful");
-  const send = (body = input, headers = {}) =>
-    fetch(url + "/api/mock-payments/confirm", {
-      method: "POST",
-      headers: { Cookie: cookie, "Content-Type": "application/json", ...headers },
-      body: JSON.stringify(body),
-    });
-  assert.equal((await send(input, { Cookie: "" })).status, 401);
-  assert.equal((await send(input, { Origin: "http://elsewhere.test" })).status, 403);
-  assert.equal((await send(input, { "Content-Type": "text/plain" })).status, 415);
-  assert.equal((await send({ ...input, confirmed: false })).status, 400);
-  const paid = await (await send()).json();
-  assert.equal(paid.profile.wallet.coins, initial.wallet.coins + 300);
-  assert.equal((await (await send()).json()).replay, true);
-  const ws = new WebSocket(url.replace("http:", "ws:"), { headers: { Cookie: cookie } });
-  t.after(() => ws.terminate());
-  await new Promise((resolve, reject) => {
-    ws.on("error", reject);
-    ws.on("message", (raw) => {
-      if (JSON.parse(raw).type === "welcome") resolve();
-    });
-  });
-  const blocked = await send(order("account:vip"));
-  assert.equal(blocked.status, 409);
-  assert.equal((await blocked.json()).code, "ARENA_ACTIVE");
-  assert.equal(app.profiles.byId(initial.id).account?.vipUntil || 0, 0);
 });

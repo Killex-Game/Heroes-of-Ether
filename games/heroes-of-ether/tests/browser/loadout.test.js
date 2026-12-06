@@ -145,15 +145,7 @@ async function until(check, label) {
     await page.locator("#accountDialog").waitFor({ state: "visible" });
     await page
       .locator(".account-plan.premium")
-      .getByRole("button", { name: "Купить за 30 голосов на 7 дней", exact: true })
-      .click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Подтвердить", exact: true })
-      .click();
-    await page
-      .locator("#mockPaymentDialog")
-      .getByRole("button", { name: "Готово", exact: true })
+      .getByRole("button", { name: "Активировать бесплатно на 3 дня", exact: true })
       .click();
     await until(() => p().account.premiumUntil > accountTime, "VIP");
     const displayed = await page.locator("#accountMarks time").textContent();

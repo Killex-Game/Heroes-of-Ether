@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   path = require("node:path");
@@ -22,12 +24,12 @@ test("Every currency package: votes x 10 tokens, unchanged by coupon or both acc
     for (const product of catalog.products.filter((p) => p.type === "currency")) {
       const f = fixture();
       if (coupon)
-        f.store.confirmMockPurchase(
+        legacyPurchase.purchase(f.store,
           f.user.token,
           order("event:manya-coupon", { eventId: f.run.id }),
         );
       for (const kind of ["vip", "premium"])
-        f.store.activateAccount(f.user.token, { kind, requestId: randomUUID() });
+        legacyPurchase.activate(f.store, f.user.token, { kind, requestId: randomUUID() });
       const before = f.view().tokens,
         earned = f.p().blackFriday?.runs[f.run.id]?.days[B.day(f.now())]?.earned || 0;
       const input = order(product.id, {
@@ -35,7 +37,7 @@ test("Every currency package: votes x 10 tokens, unchanged by coupon or both acc
         fridayTokens: 999999,
         amount: 999999,
       });
-      const result = f.store.confirmMockPurchase(f.user.token, input);
+      const result = legacyPurchase.purchase(f.store, f.user.token, input);
       assert.deepEqual(result.reward, {
         requestId: input.requestId,
         [product.currency]: product.amount * 2,
@@ -47,7 +49,7 @@ test("Every currency package: votes x 10 tokens, unchanged by coupon or both acc
         product.votes * 10,
       );
       const after = structuredClone(f.p());
-      assert.deepEqual(f.store.confirmMockPurchase(f.user.token, input).reward, result.reward);
+      assert.deepEqual(legacyPurchase.purchase(f.store, f.user.token, input).reward, result.reward);
       assert.deepEqual(f.p(), after);
       transactions.validate(f.p());
       B.validate(f.p());
@@ -59,14 +61,14 @@ test("Regular purchases have currency-only receipts; replay during event never a
     const f = fixture();
     f.time(f.run.startsAt - 60000);
     const input = order(product.id, { currencyPromoRunId: null });
-    const result = f.store.confirmMockPurchase(f.user.token, input);
+    const result = legacyPurchase.purchase(f.store, f.user.token, input);
     assert.deepEqual(result.reward, {
       requestId: input.requestId,
       [product.currency]: product.amount,
     });
     f.time(f.run.startsAt + 1000);
     const before = f.view().tokens;
-    assert.deepEqual(f.store.confirmMockPurchase(f.user.token, input).reward, result.reward);
+    assert.deepEqual(legacyPurchase.purchase(f.store, f.user.token, input).reward, result.reward);
     assert.equal(f.view().tokens, before);
   }
 });
@@ -77,7 +79,7 @@ test("Paid package and token exchange receipts survive journal recovery and even
   let restored;
   try {
     const input = order("crystals:source", { currencyPromoRunId: f.run.id });
-    const paid = f.store.confirmMockPurchase(f.user.token, input);
+    const paid = legacyPurchase.purchase(f.store, f.user.token, input);
     const exchanges = ["coins", "crystals", "bucks"].map((id) => {
       const input = f.input("buy", id);
       const result = B.mutate(f.store, f.user.token, input);
@@ -92,7 +94,7 @@ test("Paid package and token exchange receipts survive journal recovery and even
     restored = new ProfileStore({ filePath, journal: true, now: () => f.now() });
     restored.events = f.manager;
     f.time(f.run.endsAt + 1);
-    const replay = restored.confirmMockPurchase(f.user.token, input);
+    const replay = legacyPurchase.purchase(restored, f.user.token, input);
     assert.equal(replay.replay, true);
     assert.deepEqual(replay.reward, paid.reward);
     for (const { input, reward } of exchanges) {
@@ -118,20 +120,20 @@ test("Failed save grants neither wallet nor tokens nor receipt; retry succeeds o
   f.store.save = () => {
     throw Error("disk failure");
   };
-  assert.throws(() => f.store.confirmMockPurchase(f.user.token, input), /disk failure/);
+  assert.throws(() => legacyPurchase.purchase(f.store, f.user.token, input), /disk failure/);
   assert.deepEqual(f.p(), before);
   f.store.save = save;
-  const result = f.store.confirmMockPurchase(f.user.token, input);
+  const result = legacyPurchase.purchase(f.store, f.user.token, input);
   assert.equal(result.reward.fridayTokens, 10);
   const saved = structuredClone(f.p());
-  f.store.confirmMockPurchase(f.user.token, input);
+  legacyPurchase.purchase(f.store, f.user.token, input);
   assert.deepEqual(f.p(), saved);
 });
 
 test("Free VIP/Premium daily currency bonuses give no package tokens; legacy receipts only show saved wallet credit", () => {
   const f = fixture();
   for (const kind of ["vip", "premium"]) {
-    f.store.activateAccount(f.user.token, { kind, requestId: randomUUID() });
+    legacyPurchase.activate(f.store, f.user.token, { kind, requestId: randomUUID() });
     for (const currency of ["coins", "crystals", "bucks"]) {
       const before = f.view().tokens;
       f.store.claimAccountCurrencyBonus(f.user.token, { kind, currency, requestId: randomUUID() });
@@ -139,10 +141,10 @@ test("Free VIP/Premium daily currency bonuses give no package tokens; legacy rec
     }
   }
   const input = order("crystals:vein"),
-    result = f.store.confirmMockPurchase(f.user.token, input);
+    result = legacyPurchase.purchase(f.store, f.user.token, input);
   const entry = f.p().transactions.entries.find((e) => e.requestId === input.requestId);
   delete entry.reward;
-  assert.deepEqual(f.store.confirmMockPurchase(f.user.token, input).reward, {
+  assert.deepEqual(legacyPurchase.purchase(f.store, f.user.token, input).reward, {
     crystals: result.reward.crystals,
     requestId: input.requestId,
   });

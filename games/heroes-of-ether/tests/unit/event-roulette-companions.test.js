@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto");
@@ -36,7 +38,7 @@ test("Black Friday exposes both achievement sets and counts real Roulette/Lite o
   const f = fixture();
   assert.equal(lucky.view(f.p(), f.manager, f.now()).length, 5);
   assert.equal(f.view().achievements.length, 13);
-  f.store.confirmMockPurchase(f.user.token, {
+  legacyPurchase.purchase(f.store, f.user.token, {
     requestId: randomUUID(),
     productId: "account:lite",
     confirmed: true,
@@ -86,7 +88,7 @@ test("Alchemy stays standalone for old saved manifests without replacing the lau
   const view = f.store.view(f.p());
   assert.equal(view.alchemy.active, true);
   assert.equal(view.roulette.available, false); assert.equal(view.roulette.lite.available, false);
-  assert.throws(() => f.store.confirmMockPurchase(f.user.token, { requestId: randomUUID(), productId: "account:lite", confirmed: true, eventId: run.id }), /недоступ|заверш|событи|закончил/i);
+  assert.throws(() => legacyPurchase.purchase(f.store, f.user.token, { requestId: randomUUID(), productId: "account:lite", confirmed: true, eventId: run.id }), /недоступ|заверш|событи|закончил/i);
   assert.throws(() => roulette.mutate(f.store, f.user.token, { action: "prepare", requestId: randomUUID(), rulesVersion: rules.version }, () => 0), /недоступ|заверш|событи|закончил/i);
   lucky.spin(f.p(), f.manager, {category:"coins",amount:50}, f.now());
   assert.deepEqual(f.p(), saved); assert.deepEqual(f.manager.data, original);
@@ -120,8 +122,8 @@ test("winter and Lucky Week share schedule, expiry and receipts, including old w
   assert.equal(f.store.view(f.p()).roulette.available, true);
   assert.equal(lucky.view(f.p(), f.manager, startsAt).length, lucky.achievements.length);
   const order = {requestId: randomUUID(), productId: "account:lite", confirmed: true, eventId: id};
-  f.store.confirmMockPurchase(f.user.token, order);
-  f.store.confirmMockPurchase(f.user.token, order);
+  legacyPurchase.purchase(f.store, f.user.token, order);
+  legacyPurchase.purchase(f.store, f.user.token, order);
   assert.equal(f.p().eventAchievements[id].values.lucky_lite, 1);
   const saved = structuredClone(f.p().eventAchievements[id]);
   f.time(run.endsAt);

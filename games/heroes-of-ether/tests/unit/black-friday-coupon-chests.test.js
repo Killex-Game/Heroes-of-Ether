@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict"), { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
 const B = require("../../src/server/events/black-friday/black-friday");
@@ -6,7 +8,7 @@ const treasury = require("../../src/server/progression/treasury-capacity");
 const book = require("../../src/server/events/black-friday/black-friday-orders");
 const HOUR = 3600000;
 const couponInput = f => ({ productId: "event:manya-coupon", confirmed: true, eventId: f.run.id, requestId: randomUUID() });
-const coupon = f => f.store.confirmMockPurchase(f.user.token, couponInput(f));
+const coupon = f => legacyPurchase.purchase(f.store, f.user.token, couponInput(f));
 const state = f => f.p().blackFriday.runs[f.run.id];
 function seed(f, tokens = 100000) {
   f.p().blackFriday = { runs: { [f.run.id]: { tokens, completedOrders: 0, days: {}, purchases: {}, finalAt: null } } };
@@ -14,16 +16,16 @@ function seed(f, tokens = 100000) {
 test("coupon: exactly 500 once; only later receipts double; purchase receipt, failed save and event binding", () => {
   const f = fixture(), input = couponInput(f), before = structuredClone(f.p()), save = f.store.save;
   f.store.save = () => { throw Error("disk failure"); };
-  assert.throws(() => f.store.confirmMockPurchase(f.user.token, input), /disk failure/);
+  assert.throws(() => legacyPurchase.purchase(f.store, f.user.token, input), /disk failure/);
   assert.deepEqual(f.p(), before);
   f.store.save = save;
-  f.store.confirmMockPurchase(f.user.token, input);
+  legacyPurchase.purchase(f.store, f.user.token, input);
   assert.equal(f.view().tokens, 500);
   assert.equal(f.p().blackFriday.chests.length, 1);
   assert.equal(f.p().blackFriday.chests[0].stored, true);
   assert.equal(f.view().coupon.active, true);
   const after = structuredClone(f.p());
-  f.store.confirmMockPurchase(f.user.token, input);
+  legacyPurchase.purchase(f.store, f.user.token, input);
   assert.deepEqual(f.p(), after);
   assert.throws(() => coupon(f), /уже куплен/);
   f.p().wallet.bucks = 30;
@@ -34,7 +36,7 @@ test("coupon: exactly 500 once; only later receipts double; purchase receipt, fa
   f.act("order", f.view().orders[0].id);
   assert.equal(f.view().tokens, 540);
   const other = fixture();
-  assert.throws(() => other.store.confirmMockPurchase(other.user.token, { ...couponInput(other), eventId: "old" }), /завершилось/);
+  assert.throws(() => legacyPurchase.purchase(other.store, other.user.token, { ...couponInput(other), eventId: "old" }), /завершилось/);
   assert.equal(other.p().blackFriday, undefined);
 });
 test("each booster prize allows 25 exchanges; currency unlimited; VIP unlock and achievements count quantities", () => {

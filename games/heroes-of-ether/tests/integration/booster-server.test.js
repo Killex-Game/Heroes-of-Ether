@@ -1,5 +1,7 @@
 /* Интеграционные проверки сервера и протокола. */
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const { once } = require("node:events"),
@@ -115,8 +117,8 @@ test("Дополнительный слот проверяет срок акка
   const ids = ["candy", "ice_cream", "donut", "meat", "speed", "golden_shield"];
   const saved = app.profiles.find(token);
   for (const id of ids) saved.inventory[id] = 3;
-  app.profiles.activateAccount(token, { kind: "vip", requestId: randomUUID() });
-  app.profiles.activateAccount(token, { kind: "premium", requestId: randomUUID() });
+  legacyPurchase.activate(app.profiles, token, { kind: "vip", requestId: randomUUID() });
+  legacyPurchase.activate(app.profiles, token, { kind: "premium", requestId: randomUUID() });
   app.profiles.find(token).account.premiumUntil = accountNow + 7 * 86400000;
   app.profiles.find(token).account.vipUntil = accountNow + 8 * 86400000;
   app.profiles.setLoadout(token, {

@@ -1,4 +1,6 @@
 "use strict";
+const legacyPurchase = require("../helpers/legacy-purchase");
+
 const test = require("node:test"), assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const fixture = require("../helpers/black-friday-fixture");
@@ -102,7 +104,7 @@ test("VIP allows 24 hours per run without coupon, replay is free and coupon remo
   assert.deepEqual(f.p(), saved);
   f.time(f.now() + 86400000);
   assert.throws(() => f.act("buy", "vip"), /лимит/);
-  f.store.confirmMockPurchase(f.user.token, { productId: "event:manya-coupon", confirmed: true,
+  legacyPurchase.purchase(f.store, f.user.token, { productId: "event:manya-coupon", confirmed: true,
     eventId: f.run.id, requestId: randomUUID() });
   assert.equal(f.view().shop.find(o => o.id === "vip").limit, null);
   const before = f.p().greatness;

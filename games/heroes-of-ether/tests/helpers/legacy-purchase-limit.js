@@ -1,7 +1,7 @@
 "use strict";
-const { BoosterError } = require("../boosters/booster-catalog");
-const { loginRewardDay, loginRewardResetAt } = require("../accounts/account-benefits");
-const { mockDailyPurchaseLimit: LIMIT } = require("../../../public/shared/virtual-product-catalog");
+const { BoosterError } = require("../../src/server/boosters/booster-catalog");
+const { loginRewardDay, loginRewardResetAt } = require("../../src/server/accounts/account-benefits");
+const LIMIT = 5;
 const cache = new WeakMap();
 
 // The durable payment journal is the source of truth, including purchases
