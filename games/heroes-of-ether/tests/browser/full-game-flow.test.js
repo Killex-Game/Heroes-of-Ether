@@ -513,12 +513,6 @@ async function noOverlaps(page) {
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#leaveConfirmDialog").isVisible(), false);
     assert.equal(a.dead, false);
-    await page.locator("#levelToast").evaluate((el) => {
-      window.__toastVisibility = [];
-      new MutationObserver(() =>
-        window.__toastVisibility.push({ visible: !el.hidden, at: performance.now() }),
-      ).observe(el, { attributes: true, attributeFilter: ["hidden"] });
-    });
     assert.equal(
       await page.locator("#arena").isVisible(),
       true,
@@ -530,12 +524,7 @@ async function noOverlaps(page) {
     assert.equal(await page.locator("#lifeKiller").isVisible(), false);
     assert.equal(await page.locator("#lifeResultTitle").textContent(), "Выход с арены");
     assert.equal(await page.locator("#continueLife").count(), 0);
-    await page.locator("#levelToast").waitFor({ state: "visible" });
-    assert.equal(await page.locator("#levelToast").textContent(), "Уровень повышен!+10+1");
-    assert.equal(
-      await page.locator("#levelToast").evaluate((el) => getComputedStyle(el).pointerEvents),
-      "none",
-    );
+    assert.equal(await page.locator("#levelEarnedDialog").isVisible(), false);
     assert.equal(await page.locator("#lifeEarned").textContent(), "+15");
     assert.equal(await page.locator("#lifeDuration").textContent(), "00:02:00");
     assert.equal(await page.locator("#lifeXp").textContent(), "Лимит опыта достигнут");
@@ -546,18 +535,12 @@ async function noOverlaps(page) {
       false,
     );
     await page.screenshot({ path: path.join(artifacts, "leave-result-desktop.png") });
-    // Повторные серверные снимки не продлевают уведомление одного повышения.
-    await page.locator("#levelToast").waitFor({ state: "hidden", timeout: 11000 });
-    const toastDuration = await page.evaluate(() => {
-      const shown = window.__toastVisibility.find((e) => e.visible),
-        hidden = window.__toastVisibility.find((e) => !e.visible && e.at > shown.at);
-      return hidden.at - shown.at;
-    });
-    assert.ok(
-      toastDuration >= 9900 && toastDuration < 11500,
-      `Уведомление длится 10 секунд: ${toastDuration}`,
-    );
     await page.locator("#lifeLobby").click();
+    const levelNotice = page.locator("#levelEarnedDialog");
+    await levelNotice.waitFor();
+    assert.match(await levelNotice.innerText(), /Уровень 2/);
+    assert.deepEqual(await levelNotice.locator(".level-earned-rewards strong").allTextContents(), ["+10", "+1", "+1"]);
+    await levelNotice.getByRole("button", {name:"Отлично"}).click();
     await until(() => app.arena.players.size === 1, "выход из арены");
     await until(
       () =>
@@ -1237,14 +1220,7 @@ async function noOverlaps(page) {
         await mobile.locator("#massPanel").evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
         true,
       );
-      if (viewport.width <= 760 && (await mobile.locator("#levelToast").isVisible())) {
-        const notification = await mobile.locator("#levelToast").boundingBox(),
-          leaders = await mobile.locator(".leaderboard").boundingBox();
-        assert.ok(
-          notification.y >= leaders.y + leaders.height,
-          "Уведомление не закрывает верхний HUD",
-        );
-      }
+      assert.equal(await mobile.locator("#levelEarnedDialog").isVisible(), false);
       await mobile.screenshot({ path: path.join(artifacts, `arena-update-${viewport.width}.png`) });
     }
     // Точный пример пользователя: четыре независимых остатка при лимите 24.

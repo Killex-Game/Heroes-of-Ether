@@ -11,11 +11,12 @@ const { ClanService } = require("../../src/server/clans/clan-service");
 const { createGameServer } = require("../../src/server/game-server");
 const { Arena } = require("../../src/server/arena/arena-simulation");
 const { xpForLevel } = require("../../src/server/progression/experience-progression");
-const profiles = new ProfileStore(),
+const {prepareProfile, prepareContext, clearInitialDialogs} = require("../helpers/browser-established-profile");
+const profiles = new ProfileStore({persist:false}),
   clans = new ClanService(profiles);
 const users = Array.from({ length: 22 }, (_, i) => {
   const u = profiles.open(),
-    p = profiles.find(u.token);
+    p = prepareProfile(profiles, u);
   p.name = i === 0 ? "Клановый лидер" : "Игрок " + String(i).padStart(2, "0");
   p.level = 12;
   p.progress.xp = xpForLevel(12);
@@ -46,6 +47,7 @@ let browser;
     const url = `http://127.0.0.1:${app.httpServer.address().port}`;
     browser = await chromium.launch({ channel: "chrome", headless: true });
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+    await prepareContext(context);
     await context.addCookies([{ name: "sferorumiya_session", value: users[0].token, url }]);
     const page = await context.newPage(),
       errors = [];
@@ -55,6 +57,7 @@ let browser;
     });
     await page.goto(url);
     await page.locator("#progressLevel").filter({ hasText: "12" }).waitFor();
+    await clearInitialDialogs(page);
     await page.locator("#clanSection").click();
     await page.locator("#clanDialog .clan-xp-track").waitFor();
     assert.equal(await page.locator("#clanDialog .clan-wallet").count(), 0);
@@ -170,12 +173,16 @@ let browser;
         data = await response.json();
       document.dispatchEvent(new CustomEvent("killex:profile", { detail: data.profile }));
     });
-    await page.locator("#levelToast").waitFor();
-    assert.match(
-      await page.locator("#levelToast").innerText(),
-      /Уровень повышен![\s\S]*\+10[\s\S]*\+1/,
-    );
-    await page.screenshot({ path: path.join(artifacts, "level-coins-crystals-toast.png") });
+    const levelNotice = page.locator("#levelEarnedDialog");
+    await levelNotice.waitFor();
+    assert.match(await levelNotice.innerText(), /Уровень 13/);
+    await levelNotice.getByRole("button", {name:"Поделиться"}).click();
+    const preview = page.locator("#levelShareDialog");
+    await preview.locator("img").waitFor();
+    assert.equal(await preview.locator("img").evaluate(img => img.naturalWidth), 1024);
+    assert.match(await preview.locator(".title-share-copy").textContent(), /13/);
+    await preview.getByRole("button", {name:"Закрыть"}).click();
+    await levelNotice.getByRole("button", {name:"Отлично"}).click();
     await page.locator("#achievementsButton").click();
     await page.locator("#achievementsDialog[open]").waitFor();
     assert.doesNotMatch(await page.locator("#achievementsDialog").innerText(), /величи[еяюи]/iu);

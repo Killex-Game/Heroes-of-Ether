@@ -10,63 +10,6 @@
     return node;
   };
   let current = null;
-  const toast = el("div", "level-toast", "Уровень повышен!");
-  toast.id = "levelToast";
-  toast.setAttribute("role", "status");
-  toast.setAttribute("aria-live", "polite");
-  toast.setAttribute("popover", "manual");
-  toast.hidden = true;
-  document.body.append(toast);
-  let toastTimer = null,
-    toastVersion = 0;
-  function positionLevelToast() {
-    if (toast.hidden) return;
-    const leaders = document.querySelector(".leaderboard");
-    const belowHud = innerWidth <= 760 && document.body.dataset.screen === "arena" && leaders;
-    toast.style.top = `${belowHud ? leaders.getBoundingClientRect().bottom + 12 : 18}px`;
-  }
-  new ResizeObserver(positionLevelToast).observe(document.querySelector(".leaderboard"));
-  window.addEventListener("resize", positionLevelToast);
-  function hideLevelToast() {
-    if (toast.hidePopover && toast.matches(":popover-open")) toast.hidePopover();
-    toast.hidden = true;
-  }
-  function notifyLevel(reward, profile) {
-    toast.replaceChildren(el("strong", "", "Уровень повышен!"));
-    if (reward?.levels > 0) {
-      const line = el("div", "level-reward");
-      const rewards = [
-        ["coins", reward.coins, "монет"],
-        ["crystals", reward.crystals, "кристаллов"],
-      ];
-      if (profile.roulette?.available && (!profile.event || profile.event.endsAt > Date.now()))
-        rewards.push(["tickets", reward.levels, "билет в рулетку"]);
-      if (reward.fridayTokens > 0) rewards.push(["fridayTokens", reward.fridayTokens, "жетонов"]);
-      for (const [currency, count, label] of rewards) {
-        const image = el("img");
-        image.src =
-          currency === "fridayTokens"
-            ? "assets/events/black-friday/token-v2.webp?art=20261123-interface-art"
-            : currency === "tickets"
-            ? "assets/roulette/ticket-v2.webp?art=20261123-interface-art"
-            : "assets/currencies/" + window.KillexProgressionArt.currencyKey(currency) + "/icon-128.webp";
-        image.alt = label;
-        image.setAttribute("aria-label", label);
-        line.append(el("b", "", "+" + number(count)), image);
-      }
-      toast.append(line);
-    }
-    const version = ++toastVersion;
-    clearTimeout(toastTimer);
-    // Показываем поверх уже открывшегося итога, без перехвата фокуса и ввода.
-    setTimeout(() => {
-      if (version !== toastVersion) return;
-      toast.hidden = false;
-      positionLevelToast();
-      if (toast.showPopover && !toast.matches(":popover-open")) toast.showPopover();
-      toastTimer = setTimeout(hideLevelToast, 10000);
-    }, 0);
-  }
   const dialog = el("dialog", "clan-dialog achievements-dialog");
   dialog.id = "achievementsDialog";
   dialog.setAttribute("aria-labelledby", "achievementsTitle");
@@ -91,13 +34,7 @@
   function render(profile) {
     if (!profile?.progress || (current?.id === profile.id && current.revision > profile.revision))
       return;
-    if (current?.id === profile.id && profile.level > current.level)
-      notifyLevel(profile.progress.lastLife?.levelReward, profile);
-    else if (current?.id !== profile.id) {
-      toastVersion++;
-      clearTimeout(toastTimer);
-      hideLevelToast();
-    }
+    window.KillexLevelNoticeUI.update(profile, current);
     current = profile;
     window.KillexAchievementNoticeUI.update(profile);
     window.KillexEventAnnouncement?.update(profile);

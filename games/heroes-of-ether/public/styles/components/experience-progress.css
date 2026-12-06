@@ -76,28 +76,45 @@
 .mass-panel time {
   font-variant-numeric: tabular-nums;
 }
-.level-toast {
-  position: fixed;
-  inset: 18px auto auto 50%;
-  transform: translateX(-50%);
-  margin: 0;
+#levelEarnedDialog {
   width: max-content;
-  max-width: calc(100vw - 24px);
-  padding: 10px 22px;
-  border: 1px solid #c49b53;
-  border-radius: 12px;
-  background: var(--ui-c-fff3d9, #fff3d9);
-  color: #59316c;
-  font: 700 19px var(--game-font);
-  box-shadow: 0 3px 12px var(--ui-c-0002, #0002);
-  pointer-events: none;
-  z-index: 100;
-  text-align: center;
+  max-width: min(360px, calc(100% - 20px));
+  padding: 9px;
 }
-.level-toast::backdrop {
-  background: transparent;
-  pointer-events: none;
+#levelEarnedDialog h2 {
+  font-size: 18px;
+  font-variant-numeric: lining-nums tabular-nums;
 }
+.level-earned-rewards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0;
+}
+.level-earned-rewards .title-earned-prize {
+  flex-direction: row;
+  gap: 3px;
+  padding: 3px 7px;
+}
+.level-earned-rewards .title-earned-prize img {
+  width: 34px;
+  height: 34px;
+}
+.level-earned-rewards .title-earned-prize strong {
+  font-size: 15px;
+}
+.level-earned-dialog .title-earned-actions {
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.level-earned-dialog .title-earned-actions .sf-button {
+  width: auto;
+  min-height: 40px;
+  padding-inline: 16px;
+}
+#levelShareDialog .title-earned-actions a { display: inline-flex; justify-content: center; align-items: center; text-decoration: none; }
 .life-result {
   width: min(570px, calc(100vw - 24px));
 }
