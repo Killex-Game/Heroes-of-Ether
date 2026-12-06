@@ -34,7 +34,7 @@
   function render(profile) {
     if (!profile?.progress || (current?.id === profile.id && current.revision > profile.revision))
       return;
-    window.KillexLevelNoticeUI.update(profile, current);
+    window.KillexLevelNoticeUI?.update(profile, current);
     current = profile;
     window.KillexAchievementNoticeUI.update(profile);
     window.KillexEventAnnouncement?.update(profile);
