@@ -212,6 +212,37 @@ test("Effi's title music follows the welcome scene, mute and the first allowed g
   assert(audio.paused);
 });
 
+test("Сезонная музыка меняется на границах события только в обычном лобби", () => {
+  class Audio {
+    constructor(src) { this.src = src; this.paused = true; }
+    addEventListener() {}
+    pause() { this.paused = true; }
+    play() { this.paused = false; return Promise.resolve(); }
+  }
+  const document = {hidden: false, addEventListener() {}};
+  const music = new LobbyMusic({document, Audio});
+  const player = music.audio;
+  music.setWinter(true);
+  assert.match(player.src, /tavern-circle/, "не загружаем сезонный трек до входа");
+  music.setActive(true);
+  assert.match(player.src, /winter-snow-race/);
+  music.onGesture({isTrusted:true});
+  assert(!player.paused && player.loop);
+  music.setActive(true, true);
+  assert.match(player.src, /ether-rebirth-title/);
+  music.setWinter(false); music.setWinter(true);
+  assert.match(player.src, /ether-rebirth-title/);
+  music.setActive(false);
+  assert(player.paused);
+  music.setActive(true);
+  assert.match(player.src, /winter-snow-race/);
+  music.setEnabled(false); music.setWinter(false);
+  assert.match(player.src, /tavern-circle/);
+  assert(player.paused);
+  music.setEnabled(true);
+  assert(!player.paused && music.audio === player);
+});
+
 test("Volume scales the existing mix, changes active audio and zero stops all playback", async () => {
   const document = { hidden: false, addEventListener() {}, removeEventListener() {} };
   class Audio {

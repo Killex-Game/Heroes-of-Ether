@@ -216,6 +216,7 @@
       this.winterShortcut.hidden=!winter;
       if (this.winterActive !== winter) {
         this.winterActive=winter;
+        document.dispatchEvent(new CustomEvent("killex:winter-season", { detail: winter }));
         if (winter) {
           this.winterShortcut.firstElementChild.src="assets/events/winter-bustle/toy-1.webp";
           window.JokerTransition.prepareWinter()

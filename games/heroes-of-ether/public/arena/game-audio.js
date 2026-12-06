@@ -192,7 +192,9 @@
     constructor({ enabled = true, volume = 1, document = globalThis.document, Audio = globalThis.Audio } = {}) {
       Object.assign(this, { enabled, document, active: false, unlocked: false, cosmos: false });
       this.volume = volumeLevel(volume);
-      this.audio = Audio ? new Audio("/assets/world/lobby/music/tavern-circle-v1.mp3") : null;
+      this.winter = false;
+      this.track = this.sceneTrack();
+      this.audio = Audio ? new Audio(this.track) : null;
       if (this.audio) {
         this.audio.loop = true;
         this.audio.volume = 0.32 * this.volume;
@@ -232,16 +234,31 @@
           .catch(() => {}); // Браузер может потребовать новый пользовательский жест.
       } catch (_) {}
     }
+    sceneTrack() {
+      if (this.cosmos) return "/assets/world/lobby/music/ether-rebirth-title-v1.mp3";
+      return this.winter ? "/assets/world/lobby/music/winter-snow-race-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
+    }
+    selectTrack() {
+      const track = this.sceneTrack();
+      if (this.active && this.track !== track && this.audio) {
+        this.track = track;
+        this.audio.pause();
+        this.audio.src = track;
+      }
+    }
+    setWinter(active) {
+      if (this.winter === active) return;
+      this.winter = active;
+      if (this.active && !this.cosmos) {
+        this.selectTrack();
+        this.sync();
+      }
+    }
     setActive(active, cosmos = false) {
       if (this.active === active && (!active || this.cosmos === cosmos)) return;
       this.active = active;
-      if (active && this.cosmos !== cosmos) {
-        this.cosmos = cosmos;
-        if (this.audio) {
-          this.audio.pause();
-          this.audio.src = cosmos ? "/assets/world/lobby/music/ether-rebirth-title-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
-        }
-      }
+      this.cosmos = cosmos;
+      this.selectTrack();
       this.sync();
     }
     setEnabled(enabled) {

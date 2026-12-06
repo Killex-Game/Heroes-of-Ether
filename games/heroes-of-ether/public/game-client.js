@@ -91,6 +91,7 @@
     lobbyMusic.setActive(!window.JokerTransition?.active && (phase === "lobby" || playingArena), cosmos || playingArena);
   }
   document.addEventListener("killex:event-view", syncSceneAudio);
+  document.addEventListener("killex:winter-season", event => lobbyMusic.setWinter(event.detail === true));
   document.addEventListener("killex:cosmos-visibility", syncSceneAudio);
   addEventListener("pageshow", event => { if (event.persisted) syncSceneAudio(); });
   let lifeResult = null,
