@@ -509,7 +509,7 @@
       showPile(state.presentsEarned || 0);
       present.disabled = locked;
       if (presentSheet.root.open) refreshPresent?.();
-      setText(present.lastChild,"Подарки под ёлкой · " + number(state.presents));
+      setText(present.lastChild, "Подарки под ёлкой " + number(state.presents));
       const cannotCraft = locked || balance < selected.amount;
       if (craft.disabled !== cannotCraft) craft.disabled = cannotCraft;
       const upgradeButton = $("winterUpgrade");

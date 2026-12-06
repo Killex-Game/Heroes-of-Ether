@@ -454,6 +454,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(await frame.getByRole("button", {name:"Все стадии"}).count(), 0);
     assert.equal(await frame.locator("#winterStagesDialog").count(), 0);
     assert(await frame.locator("body").evaluate((el) => el.scrollWidth <= innerWidth));
+    assert.equal(await frame.locator(".winter-present-button").innerText(), "Подарки под ёлкой " + tree.presents);
     const rate=frame.locator(".winter-gift-rate strong");
     assert.equal(await rate.innerText(),finalUpgrade ? "4" : "1");
     if (!finalUpgrade) {
