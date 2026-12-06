@@ -18,7 +18,7 @@
   const asset="assets/events/joker/", status=$("queue");
   const tokenArt=winter?KillexWinterBustle.asset("snow-token"):asset+"ruby.webp";
   const standings = window.KillexEventStandings;
-  const workshop=winter?window.KillexWinterWorkshop(command,message):null;
+  const workshop=winter?window.KillexWinterWorkshop(command,message,choosePurchasedChest):null;
   document.addEventListener("dragstart",event=>{
     if(event.target.closest?.("#lobby,#bag,#notice,#scratchLayer"))event.preventDefault();
   });
@@ -269,8 +269,26 @@
     message("Покупка множителя","Купить тройной множитель драгоценных камней на "+boostTerm()+" за 250 эфира?",
       [["Нет",null],["Да",()=>command("boost")]]);
   };
-  const chests=new KillexChestUI({item:id=>state?.loadout.items.find(item=>item.id===id)||
+  const chests=new KillexChestUI({
+    get eventView() { return winter ? JokerTransition.view : null; },
+    get profile() { return winter ? {winterBustle:{chests:state?.chests || []}} : undefined; },
+    purchasesBlocked: () => !!battle || !!state?.queued || !!state?.room,
+    updateProfile(profile) {
+      if (winter && state && profile.winterBustle) {
+        state.chests = profile.winterBustle.chests;
+        void refresh();
+      }
+    },
+    status(text, error) { if (error) message(eventTitle,text); },
+    render() { if (winter && state) workshop.render(state); },
+    item:id=>state?.loadout.items.find(item=>item.id===id)||
     {name:gifts[id]||id,icon:id==="magician_card"?"assets/boosters/magician_card/icon.webp":"assets/boosters/"+id+"/icon.png"}});
+  async function choosePurchasedChest(chest) {
+    const destination = await KillexChestDestination.choose("Зимний сундук", {openNow:true});
+    if (destination === "open") await chests.open(chest.id, {direct:true});
+    else if (destination === "store" && !chest.stored)
+      KillexChestDestination.showMessage("Сокровищница заполнена. Сундук ожидает свободного места.");
+  }
   let promptedPurchase=null;
   function canBuyChest(){
     if(state?.active && state.gems>=50)return true;

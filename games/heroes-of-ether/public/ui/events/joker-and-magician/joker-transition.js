@@ -26,11 +26,11 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261205-winter-layout-presents"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261206-reward-glow"),
       load("script","ui/events/winter-bustle/decor.js?v=20261206-lobby-idle")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-layout-presents"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261205-winter-layout-presents"));
-    if(child) load("script","ui/boosters/booster-tooltip.js?v=20261205-winter-trade").catch(()=>{});
+      load("script","ui/events/winter-bustle/workshop.js?v=20261206-reward-glow"));
+    if(child) load("script","ui/boosters/booster-tooltip.js?v=20261206-reward-glow").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
   }
@@ -226,11 +226,17 @@
     return (dialog.id === "mockPaymentDialog" || dialog.id === "chestRewardDialog") &&
       !!document.getElementById("donationDialog")?.open;
   }
+  function prepareChestDestination() {
+    return Promise.all([
+      load("link","styles/components/booster-exchange.css?v=20261206-winter-chest"),
+      load("script","ui/progression/chest-destination.js?v=20261206-winter-chest")
+    ]);
+  }
   async function preparePresent() {
     await load("script","ui/events/winter-bustle/present-opening.js?v=20261205-winter-layout-presents");
     return window.KillexWinterPresent;
   }
-  window.JokerTransition = {enter,prepareWinter,preparePresent,enterWinter:()=>enter(null,true),show,frameReady,
+  window.JokerTransition = {enter,prepareWinter,preparePresent,prepareChestDestination,enterWinter:()=>enter(null,true),show,frameReady,
     close:hostLoader ? ()=>host.frameReady(window) : close,
     failed:hostLoader ? (retry,error)=>host.frameFailed(window,retry,error) : failed,
     frameFailed(source,retry,error){

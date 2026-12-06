@@ -21,6 +21,13 @@ async function visit(app, browser, url, run, width, stage) {
       damage:191859,at:Date.now(),timedOut:false,factor:1,base:7,fieldTokens:1,tokens:8,nuts:10,snowballs:10,presents:1};
     tree.stage = stage;
     tree.snowTokens = 74;
+    const treasury = require("../../src/server/progression/treasury-capacity");
+    if (mobile) {
+      const at = app.profiles.now();
+      for (let i = 0; i < treasury.capacity(hero,at); i++) workshop.queueWinterChest(hero,run,{stage:2},at);
+      treasury.fill(hero,at);
+    }
+    const existingChests = new Set(hero.winterBustle.chests.map(c => c.id));
     if (stage === 1) tree.presents = tree.presentsEarned = 1;
     if (stage === 5) tree.toyExchangesUsed = 99;
     Object.assign(tree.toys,{ball:64,snowman:43,gift:19,berry:8,cane:26,snowflake:10,star:1});
@@ -127,13 +134,32 @@ async function visit(app, browser, url, run, width, stage) {
     assert.equal(await tip.locator('img[data-resource="natural"]').count(),1);
     await berry.click();
     assert.equal((await frame.locator("#winterHint").textContent()),"");
-    assert.equal(saved().winterBustle.chests.length,0);
+    const approval = frame.locator("#notice[open]");
+    const confirmPurchase = approval.getByRole("button",{name:"Купить",exact:true});
+    await chestTile.click();
+    await approval.getByText("Купить зимний сундук?",{exact:true}).waitFor();
+    assert.equal(await approval.locator('img[data-resource="snowTokens"]').count(),1);
+    assert.match(await approval.locator("#noticeText").innerText(),/50/);
+    await approval.getByRole("button",{name:"Отмена",exact:true}).click();
+    assert.equal(winter().snowTokens,74);
+    assert.equal(saved().winterBustle.chests.length,existingChests.size);
+    if (stage === 1) {
+      const modalScript = "**/ui/progression/chest-destination.js?*";
+      await page.route(modalScript,route => route.abort());
+      await chestTile.click();
+      await confirmPurchase.click();
+      await frame.getByRole("alert").getByText("Не удалось загрузить окно сундука. Попробуй ещё раз.").waitFor();
+      assert.equal(winter().snowTokens,74);
+      assert.equal(saved().winterBustle.chests.length,existingChests.size);
+      await page.unroute(modalScript);
+    }
     const reject = async route => {
       if (route.request().method() !== "POST" || route.request().postDataJSON().action !== "buyWinterChest") return route.continue();
       await route.fulfill({status:409, json:{error:"Не хватает снежных жетонов."}});
     };
     await page.route("**/api/winter-bustle",reject);
     await chestTile.click();
+    await confirmPurchase.click();
     await frame.getByRole("alert").getByRole("img", {name:"снежных жетонов"}).waitFor();
     assert(await dialog.isHidden());
     assert.equal(winter().snowTokens,74);
@@ -149,7 +175,8 @@ async function visit(app, browser, url, run, width, stage) {
     };
     await page.route("**/api/winter-bustle", holdPurchase);
     const response = page.waitForResponse(r => r.url().endsWith("/api/winter-bustle") && r.request().method() === "POST");
-    await chestTile.dblclick();
+    await chestTile.click();
+    await confirmPurchase.evaluate(button => { button.click(); button.click(); });
     assert(await chestTile.isDisabled());
     resumePurchase();
     await response;
@@ -158,7 +185,36 @@ async function visit(app, browser, url, run, width, stage) {
     assert.equal(calls,1);
     assert(await dialog.isHidden());
     assert.equal(winter().snowTokens,24);
-    assert.equal(saved().winterBustle.chests.length,1);
+    const added = saved().winterBustle.chests.filter(c => !existingChests.has(c.id));
+    assert.equal(added.length,1);
+    const destination = frame.locator("dialog.chest-destination[open]");
+    await destination.waitFor();
+    if (stage === 1 || mobile) {
+      await destination.getByRole("button",{name:"В сокровищницу",exact:true}).click();
+      if (mobile) {
+        await frame.locator(".chest-capacity-toast:popover-open").waitFor();
+        assert.equal(added[0].stored,false);
+        assert(added[0].expiresAt > app.profiles.now());
+      } else assert.equal(added[0].stored,true);
+    } else {
+      const oldCoins = saved().wallet.coins;
+      const chestPosts = [];
+      page.on("request",r => { if (r.url().includes("/api/chests/")) chestPosts.push(r); });
+      await destination.getByRole("button",{name:"Открыть сразу",exact:true}).click();
+      const rewards = frame.locator("#chestRewardDialog[open]");
+      await rewards.getByText("Открыв «Зимний сундук», вы нашли:",{exact:true}).waitFor();
+      assert(await rewards.locator(".chest-reward-item").count() > 4);
+      await rewards.getByRole("button",{name:"Отлично",exact:true}).click();
+      await rewards.waitFor({state:"hidden"});
+      assert.deepEqual(chestPosts.map(r=>new URL(r.url()).pathname),["/api/chests/prepare","/api/chests/open"]);
+      for (const r of chestPosts) {
+        assert.equal(r.postDataJSON().chestId,added[0].id);
+        assert(await r.headerValue("X-Killex-Event-View"));
+      }
+      assert.equal(saved().winterBustle.chests.length,existingChests.size);
+      assert(saved().wallet.coins > oldCoins);
+    }
+    assert.equal(winter().snowTokens,24);
     assert(await chestTile.isDisabled());
     if (stage === 1) {
       await frame.locator(".winter-present-button").click();

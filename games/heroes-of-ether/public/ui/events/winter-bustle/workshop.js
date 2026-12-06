@@ -243,7 +243,7 @@
     return {stop, refresh() { visible = true; boards[active].refresh(); }};
   }
 
-  window.KillexWinterWorkshop = function mount(command, message) {
+  window.KillexWinterWorkshop = function mount(command, message, choosePurchasedChest) {
     const $ = (id) => document.getElementById(id),
       lobby = $("lobby"),
       originalBoard = lobby.querySelector(".event-board");
@@ -417,16 +417,32 @@
       recipeGrid.append(b);
       recipeButtons.set(recipe.id, b);
     }
-    const buyChest = button("", async () => {
+    let purchaseBaseline;
+    const buyChest = button("", () => {
       if (!state?.active || pending) return;
       if (state.snowTokens < rules.winterChestPrice) {
         window.KillexBoosterTooltip?.show(buyChest);
         return;
       }
       chestError = "";
-      await run("buyWinterChest", {}, text => { chestError = text; });
+      const runId = state.runId;
+      message("Купить зимний сундук?", "Цена: " + rules.winterChestPrice + " снежных жетонов", [
+        ["Отмена", null],
+        ["Купить", async () => {
+          if (pending || !state?.active || state.runId !== runId) return;
+          // Keep the same baseline if the purchase must be retried after a lost response.
+          purchaseBaseline ||= new Set(state.chests.map(chest => chest.id));
+          const result = await run("buyWinterChest", {}, text => { chestError = text; });
+          if (!result || !purchaseBaseline || state.runId !== runId) return;
+          const added = result.chests.filter(chest => chest.runId === runId && !chest.stage && !purchaseBaseline.has(chest.id));
+          purchaseBaseline = null;
+          if (added.length === 1) await choosePurchasedChest(added[0]);
+          else message("Зимний сундук","Купленные сундуки доступны в Сокровищнице.");
+        }],
+      ]);
     }, "winter-buy-chest");
     buyChest.id = "winterBuyChest";
+    buyChest.setAttribute("aria-haspopup","dialog");
     buyChest.dataset.boosterHintName = "Зимний сундук";
     buyChest.dataset.tooltipScrollable = "true";
     buyChest.setAttribute("aria-label", "Зимний сундук за " + rules.winterChestPrice + " снежных жетонов");
@@ -522,6 +538,12 @@
       pending = true;
       updateWorkshop();
       try {
+        if (action === "buyWinterChest") {
+          const runId = state.runId;
+          try { await JokerTransition.prepareChestDestination(); }
+          catch { onError("Не удалось загрузить окно сундука. Попробуй ещё раз."); return; }
+          if (!state?.active || state.runId !== runId) return;
+        }
         return await command(action, args, onError);
       } finally {
         pending = false;
@@ -792,6 +814,7 @@
       },
       render(s) {
         if (state && (state.runId !== s.runId || !s.active)) {
+          purchaseBaseline = null;
           if (presentSheet.root.open) presentSheet.root.close();
           if (trade.root.open) trade.root.close();
         }

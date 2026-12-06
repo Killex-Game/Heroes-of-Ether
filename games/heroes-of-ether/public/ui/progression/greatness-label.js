@@ -23,9 +23,9 @@
     ["iceShield", "Ледяной щит", "assets/boosters/ice_shield/icon.webp", /ледян(?:ой|ого|ому|ым|ом)\s+щит(?:ом|а|у|е)?/iu],
     ["mitten", "Варежка", "assets/events/winter-bustle/mitten.webp?art=20261203-rims", /варежк(?:а|и|у|е|ой)/iu],
   ];
-  const words = new RegExp("(?<![\\p{L}\\p{N}_])(?:" +
-    resources.map(([, , , word]) => "(" + word.source + ")").join("|") +
-    ")(?![\\p{L}\\p{N}_])", "giu");
+  const resourceNames = resources.map(([, , , word]) => "(" + word.source + ")").join("|");
+  const words = new RegExp("(?<![\\p{L}\\p{N}_])(?:" + resourceNames + ")(?![\\p{L}\\p{N}_])", "giu");
+  const resourceName = new RegExp("^(?:" + resourceNames + ")$", "iu");
   const integer = String.raw`\d+(?:[ \u00a0\u202f]\d{3})*`;
   const quantity = new RegExp(String.raw`(?::[ \t]*|[ \u00a0]*×[ \u00a0]*)(${integer}(?:[–-]${integer})?)(?=$|\s|[.!?,](?!\d))`, "uy");
   function appendResources(node, value, { iconTitles = true } = {}) {
@@ -61,7 +61,7 @@
     node.replaceChildren(fragment);
     return node;
   }
-  window.KillexResourceText = {render, append:appendResources};
+  window.KillexResourceText = {render, append:appendResources, isResourceName: value => resourceName.test(value.trim())};
   function icon(size = 20, label = "") {
     const image = document.createElement("img");
     image.className = "greatness-icon";

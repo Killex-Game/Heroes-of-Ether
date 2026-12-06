@@ -459,7 +459,8 @@
                   : "/api/chests/" + action,
           {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...(this.owner.eventView &&
+              { "X-Killex-Event-View": this.owner.eventView }) },
             body: JSON.stringify(
               friday
                 ? {

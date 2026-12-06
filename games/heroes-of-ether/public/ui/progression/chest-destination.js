@@ -34,11 +34,11 @@
     timeout = setTimeout(() => status.hidePopover(), 4000);
   }
   function showFull() { showMessage(fullMessage); }
-  function choose(name, { secret = false, full = false, battleClanId = null } = {}) {
+  function choose(name, { secret = false, openNow = secret, full = false, battleClanId = null } = {}) {
     if (dialog.open) return Promise.resolve("");
     title.textContent = name;
     dialog.returnValue = "";
-    open.textContent = secret ? "Открыть сразу" : "Получить сразу";
+    open.textContent = openNow ? "Открыть сразу" : "Получить сразу";
     store.onclick = () => {
       if (full) { showFull(); return; }
       dialog.close("store");

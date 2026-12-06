@@ -110,7 +110,12 @@
         } catch (_) {}
       }
     } else {
-      setDescription(text, node.getAttribute("title"));
+      const title = node.getAttribute("title");
+      const icon = node.matches("img") ? node : node.querySelector("img[alt]");
+      if (icon?.alt && title?.startsWith(icon.alt + ": ") && /^\d[\d\s]*$/u.test(title.slice(icon.alt.length + 2)))
+        text.textContent = icon.alt;
+      else if (icon?.alt === title || window.KillexResourceText?.isResourceName?.(title)) text.textContent = title;
+      else setDescription(text, title);
       tip.replaceChildren(text);
     }
     const gift = gifts.get(node);

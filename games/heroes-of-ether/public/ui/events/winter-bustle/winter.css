@@ -1074,25 +1074,29 @@ dialog.winter-unwrapping[open] {
 .winter-reward-line li {
   --reward-color:238 181 86;
   flex:0 0 clamp(58px,calc(92vw / var(--reward-types) - 8px),100px);
-  position:relative; isolation:isolate; display:grid; justify-items:center; align-items:center;
+  isolation:isolate; display:grid; grid-template-columns:minmax(0,1fr); place-items:center;
   gap:6px; padding:0; margin:0; border:0; opacity:0;
 }
 .winter-reward-line li[data-landed], .winter-unwrapping[data-ready] li {opacity:1}
 .winter-reward-line li::before {
-  content:""; position:absolute; z-index:-1; inset:-8% -10% 12%;
+  /* Share the icon's grid cell so the halo follows the artwork at every row height. */
+  content:""; grid-area:1/1; place-self:stretch; z-index:-1; pointer-events:none;
   background:radial-gradient(ellipse closest-side,rgb(var(--reward-color) / .64),rgb(var(--reward-color) / .21) 65%,transparent);
 }
 .winter-reward-line img {
-  display:block; width:75%; aspect-ratio:1; object-fit:contain;
+  grid-area:1/1; display:block; width:75%; aspect-ratio:1; object-fit:contain;
   filter:drop-shadow(0 2px 2px #0b0c1aab) drop-shadow(0 0 4px rgb(var(--reward-color) / .48));
 }
 .winter-reward-line strong {
-  color:#d5ff9f; font:750 clamp(15px,2.4vmin,24px)/1.1 var(--game-font,system-ui);
+  grid-area:2/1; color:#d5ff9f; font:750 clamp(15px,2.4vmin,24px)/1.1 var(--game-font,system-ui);
   text-shadow:0 2px 2px #101524; font-variant-numeric:tabular-nums;
 }
 .winter-unwrapping[data-quantity="3"] .winter-reward-line {padding-block:clamp(3px,1.3dvh,12px)}
 .winter-unwrapping[data-quantity="3"] .winter-reward-line li {gap:3px}
-.winter-unwrapping[data-quantity="3"] .winter-reward-line img {height:clamp(25px,9dvh,66px)}
+.winter-unwrapping[data-quantity="3"] .winter-reward-line img {
+  --art-height:clamp(25px,9dvh,66px);
+  height:var(--art-height); width:min(75%,calc(var(--art-height) * .75));
+}
 .winter-unwrapping[data-quantity="3"] .winter-reward-line strong {font-size:clamp(13px,2.4vmin,20px)}
 .winter-flying-reward {position:fixed; z-index:3; object-fit:contain; pointer-events:none}
 .winter-unwrapping button.winter-collect {

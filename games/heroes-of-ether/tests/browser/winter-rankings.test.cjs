@@ -7,6 +7,35 @@ const { createGameServer } = require("../../src/server/game-server");
 const workshop = require("../../src/server/events/winter-bustle/workshop");
 const { prepareProfile, prepareContext } = require("../helpers/browser-established-profile");
 
+// Measure the visible halo itself. Hide only the icon and its number for this capture.
+async function checkHalo(tile) {
+  const capture = await tile.screenshot({style:
+    ".winter-reward-line li {background:#000 !important} .winter-reward-line :is(img,strong) {visibility:hidden !important}"});
+  const delta = await tile.evaluate(async (node, png) => {
+    const sample = new Image();
+    sample.src = "data:image/png;base64," + png;
+    await sample.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = sample.width;
+    canvas.height = sample.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(sample, 0, 0);
+    const {data} = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    let weight = 0, xSum = 0, ySum = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      const w = data[i] + data[i+1] + data[i+2], pixel = i / 4;
+      xSum += w * (pixel % canvas.width + .5);
+      ySum += w * (Math.floor(pixel / canvas.width) + .5);
+      weight += w;
+    }
+    if (!weight) throw Error("Missing reward glow");
+    const box = node.getBoundingClientRect(), icon = node.querySelector("img").getBoundingClientRect();
+    return Math.max(Math.abs(xSum / weight * box.width / canvas.width - (icon.left - box.left + icon.width/2)),
+      Math.abs(ySum / weight * box.height / canvas.height - (icon.top - box.top + icon.height/2)));
+  }, capture.toString("base64"));
+  assert(delta < 2.5, "The halo should be centered behind its icon, offset: " + delta);
+}
+
 async function visit(browser, url, token, width, height, timezoneId, endsAt) {
   const context = await browser.newContext({
     viewport: { width, height }, hasTouch: width < 500,
@@ -216,6 +245,19 @@ async function visit(browser, url, token, width, height, timezoneId, endsAt) {
     assert.equal(await frame.locator("#chestRewardDialog[open]").count(),0);
     const lines = reveal.getByRole("list");
     assert.equal(await lines.count(),giftPrizes.length);
+    await checkHalo(lines.first().locator("li").first());
+    if (width >= 500) {
+      const booster = lines.first().locator("img").first();
+      for (const icon of [booster, reveal.getByAltText("Монеты",{exact:true}).first(),
+        reveal.getByAltText("Кристаллы",{exact:true}).first(), reveal.getByAltText("Снежные жетоны",{exact:true}).first()]) {
+        const label = await icon.getAttribute("alt");
+        await icon.hover();
+        const tip = frame.locator("#boosterTooltip:popover-open");
+        await tip.waitFor();
+        assert.equal(await tip.innerText(), label);
+        assert.equal(await tip.locator("img").count(), 0);
+      }
+    }
     let previousBottom = 0;
     for (const [i,prize] of giftPrizes.entries()) {
       assert(Object.keys(prize.items).length <= 10);
