@@ -11,7 +11,7 @@
     ["winter", "assets/events/winter-bustle/neon-blizzard.mp3"],
   ]).get(bossEvent);
   const musicTracks = {
-    lobby: bossEvent === "joker" ? "assets/events/joker/lobby.wav" : null,
+    lobby: bossEvent === "joker" ? "assets/events/joker/toccata-electropulse.mp3" : null,
     waiting: "assets/events/before-the-blizzard-ticks.mp3",
     battle: combatTrack,
   };

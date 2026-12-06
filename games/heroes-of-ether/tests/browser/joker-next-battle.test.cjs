@@ -322,18 +322,26 @@ async function checkBossMusic(browser, url, sockets, session, battle, boss, trac
   const downloads = [];
   page.on("request", request => downloads.push(new URL(request.url()).pathname));
   const waiting = "/assets/events/before-the-blizzard-ticks.mp3";
-  session.room = "music";
+  session.room = boss ? "music" : null;
   let socket;
   try {
     const connected = once(sockets, "connection", {signal:AbortSignal.timeout(10000)});
     await page.goto(url + (boss ? "/?event=" + boss : "/"));
-    [socket] = await connected;
     const frame = page.frames().find(child => child.url().includes("/joker.html"));
     const snapshot = fields => socket.send(JSON.stringify({battle:{...battle,...fields},now:Date.now()}));
     const playing = path => frame.waitForFunction(path => {
       const audio = document.getElementById("music");
       return audio.currentSrc.endsWith(path) && !audio.paused && audio.currentTime > 0;
     }, path);
+    if (!boss) {
+      await frame.locator("#lobby").click({position:{x:12,y:12}});
+      await playing("/assets/events/joker/toccata-electropulse.mp3");
+      const audio = await frame.locator("#music").evaluate(player => ({loop:player.loop, duration:player.duration}));
+      assert(audio.loop && Math.abs(audio.duration - 48) < 0.1);
+      assert(!downloads.includes(waiting) && !downloads.includes(track));
+      await frame.getByRole("button", {name:"Играть",exact:true}).click();
+    }
+    [socket] = await connected;
     if (!joinInProgress) {
       snapshot({forming:true});
       await frame.locator("#field").click();
