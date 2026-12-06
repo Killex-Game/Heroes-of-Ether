@@ -1,12 +1,20 @@
 "use strict";
 const fs=require('node:fs'),path=require('node:path'),{parseEnv}=require('node:util');
 const fail=()=>{throw Object.assign(Error('Invalid PostgreSQL configuration'),{code:'PG_CONFIG'});};
+// PostgreSQL identifiers have a 63-byte limit. The permitted names here are ASCII.
+function validSchema(name) {
+ return typeof name === 'string' && name.length <= 63 && /^heroether(?:_test_[a-z0-9_]+)?$/.test(name);
+}
 function loadConfig(root){
  const file=path.join(root,'config/postgresql.local.json');if(!fs.existsSync(file))return null;
- const c=JSON.parse(fs.readFileSync(file,'utf8'));if(!c.enabled)return null;
- if(!path.isAbsolute(c.credentialsFile||'')||!path.isAbsolute(c.caFile||'')||
+ const c=JSON.parse(fs.readFileSync(file,'utf8'));
+ if (!c || typeof c !== 'object' || Array.isArray(c)) fail();
+ if (c.enabled === false || c.enabled === undefined) return null;
+ if (c.enabled !== true) fail();
+ if(typeof c.credentialsFile !== 'string' || !path.isAbsolute(c.credentialsFile) ||
+   typeof c.caFile !== 'string' || !path.isAbsolute(c.caFile) ||
    typeof c.host!=='string'||!c.host||!Number.isInteger(c.port)||c.port<1||c.port>65535||
-   !/^[a-zA-Z0-9_-]{1,63}$/.test(c.database||'')||!/^heroether(?:_test_[a-z0-9_]+)?$/.test(c.schema||'')||
+   !/^[a-zA-Z0-9_-]{1,63}$/.test(c.database||'')||!validSchema(c.schema)||
    !/^[0-9a-f-]{36}$/.test(c.sourceId||''))fail();
  return {...c,backend:'postgresql',intervalMs:30000};
 }
@@ -26,4 +34,4 @@ function safeError(error){
    'Client has encountered a connection error and is not queryable'].includes(error?.message))return 'PG_CONNECTION_FAILED';
  return 'PG_OPERATION_FAILED';
 }
-module.exports={loadConfig,connection,safeError};
+module.exports={loadConfig,connection,safeError,validSchema};

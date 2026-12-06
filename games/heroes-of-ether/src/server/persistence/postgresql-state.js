@@ -3,7 +3,7 @@ const {Pool}=require('pg'),{randomUUID}=require('node:crypto');
 const {gunzipSync}=require('node:zlib');
 const {isDeepStrictEqual}=require('node:util');
 const {unpack,hashParsed}=require('./state-snapshot');
-const {connection}=require('./postgresql-config');
+const {connection,validSchema}=require('./postgresql-config');
 const {gzipDocumentValue}=require('./snapshot-builder');
 const fail=code=>{throw Object.assign(Error(code),{code});};
 function compatible(remote,local,sourceId){
@@ -35,7 +35,7 @@ function compact(snapshot){
 }
 class PostgreSQLState{
  constructor(config,{pool}={}){
-  if(!/^heroether(?:_test_[a-z0-9_]+)?$/.test(config.schema||''))fail('PG_CONFIG');
+  if(!validSchema(config.schema))fail('PG_CONFIG');
   this.config=config;this.writer=config.writerId||randomUUID();this.pool=pool||new Pool(connection(config));
   this.pool.on?.('error',()=>{});
   this.table='"'+config.schema+'"';this.metrics=require('./database-metrics').observeDatabase();
