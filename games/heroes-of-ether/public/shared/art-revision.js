@@ -7,8 +7,11 @@ window.KillexArtRevision = Object.freeze({
     image.onerror = () => {
       image.onerror = null;
       setTimeout(() => {
-        if (image.isConnected && image.getAttribute("src") === source && image.complete && !image.naturalWidth)
+        if (image.isConnected && image.getAttribute("src") === source && image.complete && !image.naturalWidth) {
+          // WebKit can keep the failed request when assigning the same src twice.
+          image.removeAttribute("src");
           image.src = source;
+        }
       }, 500);
     };
     image.src = source;

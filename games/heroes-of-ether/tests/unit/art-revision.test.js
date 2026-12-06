@@ -20,6 +20,7 @@ test('an interrupted image retries at most once and never restores a stale selec
   const image = {
     complete: true, isConnected: true, naturalWidth: 0,
     getAttribute: () => sources.at(-1),
+    removeAttribute: key => assert.equal(key, "src"),
     set src(value) { sources.push(value); },
   };
   setImage(image, 'first.webp');
