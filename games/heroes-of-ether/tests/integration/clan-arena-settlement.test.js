@@ -104,7 +104,7 @@ test('VIP XP / Premium kills: real account expiry, durable retry and deferred cl
     p.account.vipUntil=vip?f.start+45000:0;p.account.premiumUntil=premium?f.start+45000:0;
   });
   await f.send([f.event(0,'lifeStarted')],f.start);
-  const actor={id:u.profile.id,lifeId:'exit-life-0',mass:50000};accrual.reset(actor,f.start);
+  const actor={id:u.profile.id,lifeId:'exit-life-0',mass:20000};accrual.reset(actor,f.start);
   const sample=(from,to)=>{
     let event;
     for(let at=from+50;at<=to;at+=50){
@@ -113,7 +113,7 @@ test('VIP XP / Premium kills: real account expiry, durable retry and deferred cl
     }
     return {...event,profileId:u.profile.id};
   };
-  const first=sample(f.start,f.start+30000),xp=vip?300:100,kills=premium?12:6;
+  const first=sample(f.start,f.start+30000),xp=vip?200:100,kills=premium?6:3;
   const before=f.store.data,fault=t.mock.method(fs,'fsync',(fd,done)=>setImmediate(()=>done(Error('status fsync failure'))));
   await assert.rejects(f.send([first],f.start+30000,'status-first'),/status fsync failure/);
   fault.mock.restore();assert.equal(f.store.data,before);
@@ -121,11 +121,11 @@ test('VIP XP / Premium kills: real account expiry, durable retry and deferred cl
   let p=f.store.find(u.token);assert.equal(p.progress.session.xp,xp);assert.equal(p.progress.kills,kills);
   assert.deepEqual(f.board().quests.slice(0,2).map(q=>q.progress),[0,0]);
   await f.send([sample(f.start+30000,f.start+60000)],f.start+60000);
-  p=f.store.find(u.token);assert.equal(p.progress.session.xp,xp+100);assert.equal(p.progress.kills,kills+6);
+  p=f.store.find(u.token);assert.equal(p.progress.session.xp,xp+100);assert.equal(p.progress.kills,kills+3);
   assert.deepEqual(f.store.arenaAppearance(p).account.vip,false);assert.deepEqual(f.store.arenaAppearance(p).account.premium,false);
   const end=f.event(0,'lifeEnded',{durationSeconds:60,reason:'left'});
   await f.send([end],f.start+60001,'status-end');await f.send([end],f.start+60001,'status-end-repeat');
-  assert.deepEqual(f.board().quests.slice(0,2).map(q=>q.progress),[xp+100,kills+6]);
+  assert.deepEqual(f.board().quests.slice(0,2).map(q=>q.progress),[xp+100,kills+3]);
   assert.deepEqual(recover(f.file).data.profiles,f.store.data.profiles);assert.deepEqual(recover(f.file).data.clans,f.store.data.clans);
 });
 for(const worker of [false,true,'direct'])test('exit publishes bounded quest totals exactly once; personal XP remains live, worker='+worker,async t=>{

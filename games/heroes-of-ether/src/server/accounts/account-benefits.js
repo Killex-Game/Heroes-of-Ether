@@ -1,6 +1,7 @@
 /* Сроки VIP/Premium, множители наград и ежедневные бонусы. */
 "use strict";
 const physicsRules = require("../arena/physics-rules");
+const VIP_XP_MULTIPLIER = 2;
 const WEEK = 7 * 86400000;
 const { accountLoginRewards } = require("../../../public/shared/virtual-product-catalog");
 const loginRewardDay = (at) => Math.floor((at + 3 * 3600000) / 86400000);
@@ -13,8 +14,8 @@ function benefits(p, at = Date.now(), physics = physicsRules.defaults) {
     vip,
     premium,
     startMass: physicsRules.startMass(physics, {vip, premium}),
-    xpPercent: vip ? 200 : 0,
-    absorptionXpMultiplier: vip ? 3 : 1,
+    xpPercent: vip ? (VIP_XP_MULTIPLIER - 1) * 100 : 0,
+    absorptionXpMultiplier: vip ? VIP_XP_MULTIPLIER : 1,
     greatnessMultiplier: premium ? 2 : 1,
     chestMultiplier: vip ? 2 : 1,
     weeklyRewardMultiplier: vip ? 2 : 1,
@@ -83,4 +84,4 @@ function publicAccount(p, at = Date.now(), physics = physicsRules.defaults) {
     ),
   };
 }
-module.exports = { WEEK, benefits, validate, fresh, publicAccount, loginRewardDay, loginRewardResetAt };
+module.exports = { WEEK, VIP_XP_MULTIPLIER, benefits, validate, fresh, publicAccount, loginRewardDay, loginRewardResetAt };

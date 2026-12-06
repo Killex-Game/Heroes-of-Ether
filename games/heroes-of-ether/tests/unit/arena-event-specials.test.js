@@ -228,7 +228,7 @@ test("Rose grants XP only for observed active time and leaves kills unchanged",(
     if(t===10000)specials.rose(arena,p,t);
     const event=accrual.sample(p,t);if(event){if(!first)first=event;else second=event;}
   }
-  assert.equal(first.xpUnits,186000000);assert.equal(second.xpUnits,186000000);
+  assert.equal(first.xpUnits,465000000);assert.equal(second.xpUnits,465000000);
   assert.equal(first.killUnits,second.killUnits);
 });
 test("A rose hit ends cake and egg growth on the recipient at impact", () => {

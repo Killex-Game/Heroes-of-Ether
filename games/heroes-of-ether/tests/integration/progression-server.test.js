@@ -262,9 +262,9 @@ test("Предел XP обрезает награду, сохраняется п
   activeTicks(app, at, 246000, 276000);
   at(306000);
   app.tick();
-  assert.equal(progress().arenaXp, 10);
+  assert.equal(progress().arenaXp, 25);
   await disconnect(ca);
-  assert.equal(progress().totalXp, 510);
+  assert.equal(progress().totalXp, 525);
 });
 
 test("Сервер: масса в момент выплаты каждые 30 активных секунд, паузы не оплачиваются", async (t) => {
@@ -299,13 +299,13 @@ test("Сервер: масса в момент выплаты каждые 30 а
   app.tick();
   assert.equal(xp(), 0);
   activeTicks(app, at, 180000, 192000);
-  assert.equal(xp(), 200, "пакет использует массу в момент выплаты");
+  assert.equal(xp(), 500, "пакет использует массу в момент выплаты");
   app.tick();
-  assert.equal(xp(), 200, "повтор такта не начисляет опыт");
+  assert.equal(xp(), 500, "повтор такта не начисляет опыт");
   assert.equal(app.arena.snapshot(192000).players[0].lifeSeconds, 192);
   assert.equal(app.profiles.find(a.token).progress.xp, base);
   await disconnect(ca);
-  assert.equal(app.profiles.find(a.token).progress.xp, base + 200);
+  assert.equal(app.profiles.find(a.token).progress.xp, base + 500);
 });
 test("Сервер: гибель сбрасывает остаток, выход не даёт опыта вне арены", async (t) => {
   const { app, session, connect, disconnect, at } = await setup(t),
@@ -332,20 +332,20 @@ test("Сервер: гибель сбрасывает остаток, выход
   activeTicks(app, at, 120000, 150000);
   at(180000);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.session.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.session.xp, 25);
   at(239000);
   await disconnect(ca);
   at(1000000);
   const again = await connect(a);
   position(again.p, 5000, 200, 200);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
   activeTicks(app, at, 1000000, 1030000);
   at(1060000);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
   await disconnect(again);
-  assert.equal(app.profiles.find(a.token).progress.xp, 20);
+  assert.equal(app.profiles.find(a.token).progress.xp, 50);
 });
 test("Сервер: ограничение жертвы переживает перезаход, но повторное поглощение начисляет массу", async (t) => {
   const { app, session, connect, disconnect, at } = await setup(t),
@@ -415,7 +415,7 @@ for (const deathAt of [29950, 59950]) {
     position(cb.p, 100000, 3000, 1500);
     activeTicks(app, at, 0, deathAt - 50);
     const before = app.profiles.find(a.token).progress.session;
-    assert.equal(before.xp, deathAt < 30000 ? 0 : 100);
+    assert.equal(before.xp, deathAt < 30000 ? 0 : 250);
     assert.equal(before.kills, deathAt < 30000 ? 0 : 6);
     position(cb.p, 100000, ca.p.x, ca.p.y);
     at(deathAt);
@@ -437,7 +437,7 @@ test("Обрыв соединения без команды выхода так�
   activeTicks(app, at, 0, 30000);
   at(60000);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.session.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.session.xp, 25);
   const closed = once(
     [...app.wss.clients].find((ws) => ws.playerId === ca.p.id),
     "close",
@@ -447,11 +447,11 @@ test("Обрыв соединения без команды выхода так�
   await closed;
   const p = app.profiles.find(a.token);
   assert.equal(p.progress.session, null);
-  assert.equal(p.progress.xp, 10);
+  assert.equal(p.progress.xp, 25);
   assert.equal(p.progress.lastLife.durationSeconds, 75);
   at(180000);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
 });
 test("Сервер: повтор записи после сбоя не теряет и не удваивает событие поглощения", async (t) => {
   const { app, session, connect, disconnect, at } = await setup(t),
@@ -564,7 +564,7 @@ test("Ошибка записи итога/продолжения: нет ран
   activeTicks(app, at, 0, 30000);
   at(60000);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.session.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.session.xp, 25);
   const save = app.profiles.save;
   app.profiles.save = () => {
     throw Error("TEST disk unavailable");
@@ -588,7 +588,7 @@ test("Ошибка записи итога/продолжения: нет ран
   app.profiles.save = save;
   app.tick();
   await settled();
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
   assert.equal(ca.messages.filter((m) => m.type === "lifeEnded").length, 1);
   app.profiles.save = () => {
     throw Error("TEST disk unavailable");
@@ -597,7 +597,7 @@ test("Ошибка записи итога/продолжения: нет ран
   assert.equal(ca.p.dead, true);
   app.profiles.save = save;
   assert.equal((await resume(ca)).ok, true);
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
   assert.equal(app.profiles.find(a.token).progress.session.xp, 0);
 });
 test("Сервер: успешное применение бустера сохраняет награду с расходом; повтор не увеличивает счётчик", async (t) => {
@@ -732,12 +732,12 @@ test("Выход при ошибке записи: итог только пос�
   app.tick();
   await settled();
   const result = ca.messages.filter((m) => m.type === "lifeEnded").at(-1).result;
-  assert.equal(result.earnedXp, 10);
+  assert.equal(result.earnedXp, 25);
   assert.equal(result.durationSeconds, 120);
   assert.equal(result.reason, "left");
   await disconnect(ca);
   app.tick();
-  assert.equal(app.profiles.find(a.token).progress.xp, 10);
+  assert.equal(app.profiles.find(a.token).progress.xp, 25);
 });
 
 test("Подтверждённый выход сохраняется после обрыва соединения во время сбоя диска", async (t) => {

@@ -245,5 +245,5 @@ test("HTTP: экипировка серверная, обе части видн�
   for (now = 5050; now <= 35000; now += 50) app.tick();
   now = 65000;
   app.tick();
-  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 10);
+  assert.equal(app.profiles.byId(opened.profile.id).progress.session.xp, 26);
 });

@@ -1,5 +1,7 @@
 /* Полный наблюдавшийся 30-секундный такт, масса и статус на момент выплаты. */
 "use strict";
+const { VIP_XP_MULTIPLIER } = require("../accounts/account-benefits");
+const MASS_PER_XP = 200;
 const alchemy = require("./alchemy-effects");
 // Старые знаменатели нужны для воспроизведения уже записанных событий и остатков.
 const XP_DENOMINATOR = 90000000, KILL_DENOMINATOR = 300000000,
@@ -30,13 +32,13 @@ function sample(p, now, force = false, playerCount = 1) {
   s.observedMs -= PAYOUT_INTERVAL_MS;
   const mass = Number.isFinite(p.mass) ? Math.max(0, p.mass) : 0,
     population = Number.isFinite(playerCount) ? Math.max(0, Math.floor(playerCount)) : 0,
-    xpFactor = p.account?.vip ? 3 : 1,
+    xpFactor = p.account?.vip ? VIP_XP_MULTIPLIER : 1,
     killFactor = p.account?.premium ? 2 : 1,
     xpEffects = (p.giftModifiers?.xp ?? 1) * (1 + (alchemy.modifiers(p).xp || 0)),
     roseFactor = 1 + 0.05 * Math.min(1, (s.roseMs || 0) / PAYOUT_INTERVAL_MS),
-    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / 500) * xpEffects * roseFactor);
+    baseXpUnits = Math.round(mass * (XP_DENOMINATOR / MASS_PER_XP) * xpEffects * roseFactor);
   s.roseMs = 0;
-  return { type: "massAccrual", ruleVersion: 6, playerId: p.id, lifeId: p.lifeId,
+  return { type: "massAccrual", ruleVersion: 7, playerId: p.id, lifeId: p.lifeId,
     sequence: ++s.sequence, xpUnits: baseXpUnits, baseXpUnits, xpMultiplier: xpFactor,
     killUnits: Math.round((mass * (KILL_DENOMINATOR / 10000) + population * (KILL_DENOMINATOR / 2)) * killFactor) };
 }

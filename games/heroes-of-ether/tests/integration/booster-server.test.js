@@ -900,7 +900,7 @@ test("Смена членства ждёт сохранения XP: старый
     200,
   );
   assert.equal(app.profiles.data.clans[clanId].xp, 0);
-  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 10);
+  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 25);
   await advanceTicks();
   app.profiles.save = () => {
     throw Error("TEST pending XP");
@@ -928,8 +928,8 @@ test("Смена членства ждёт сохранения XP: старый
     ).status,
     200,
   );
-  assert.equal(app.profiles.data.clans[clanId].xp, 10);
-  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 20);
+  assert.equal(app.profiles.data.clans[clanId].xp, 25);
+  assert.equal(app.profiles.byId(b.profile.id).progress.session.xp, 50);
   assert.equal(p.clanId, null);
   assert.equal(app.arena.snapshot(125000).clanLeaderboard.length, 0);
 });

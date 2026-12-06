@@ -215,7 +215,7 @@ test("Остановка: повтор безопасен, итог активн
   const saved = new ProfileStore({ filePath }).find(opened.token);
   assert.equal(saved.progress.session, null);
   assert.equal(saved.progress.lastLife.durationSeconds, 65);
-  assert.equal(saved.progress.lastLife.earnedXp, 2);
+  assert.equal(saved.progress.lastLife.earnedXp, 5);
 });
 
 test("Тело POST, завершённое после начала остановки, не меняет профиль", async (t) => {

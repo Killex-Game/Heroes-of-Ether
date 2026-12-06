@@ -1,6 +1,6 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),{randomUUID}=require('node:crypto');
-test('v5 and v6 arena awards retain exact amounts through PostgreSQL failure and retry',{skip:!process.env.HEROETHER_PG_TEST_CONFIG},async()=>{
+test('v5 and v7 arena awards retain exact amounts through PostgreSQL failure and retry',{skip:!process.env.HEROETHER_PG_TEST_CONFIG},async()=>{
   const {PostgreSQLState}=require('../../src/server/persistence/postgresql-state'),{pack}=require('../../src/server/persistence/state-snapshot');
   const {ProfileStore}=require('../../src/server/profiles/profile-store'),progress=require('../../src/server/progression/experience-progression'),accrual=require('../../src/server/arena/mass-accrual');
   const cfg={...JSON.parse(fs.readFileSync(process.env.HEROETHER_PG_TEST_CONFIG)),schema:'heroether_test_'+randomUUID().replaceAll('-','')},state=new PostgreSQLState(cfg),store=new ProfileStore(),user=store.open();
@@ -10,9 +10,9 @@ test('v5 and v6 arena awards retain exact amounts through PostgreSQL failure and
     await state.initialize(before);await state.acquire(before);
     const actor={id:user.profile.id,lifeId:'v5-entry',mass:10000,account:{vip:true,premium:true}};accrual.reset(actor,0);let event;
     for(let at=50;at<=30000;at+=50)event=accrual.sample(actor,at,false,3)||event;
-    const old={...event,ruleVersion:5,sequence:1,xpUnits:10*accrual.XP_DENOMINATOR,baseXpUnits:10*accrual.XP_DENOMINATOR,killUnits:5*accrual.KILL_DENOMINATOR},fresh={...event,sequence:2};
+    const old={...event,ruleVersion:5,xpMultiplier:3,sequence:1,xpUnits:10*accrual.XP_DENOMINATOR,baseXpUnits:10*accrual.XP_DENOMINATOR,killUnits:5*accrual.KILL_DENOMINATOR},fresh={...event,sequence:2};
     store.applyArenaProgress('v5-pg-awards',[{type:'lifeStarted',lifeId:actor.lifeId,profileId:user.profile.id},{...old,profileId:user.profile.id},{...fresh,profileId:user.profile.id}],30000);
-    assert.equal(store.find(user.token).progress.session.kills,10);assert.equal(store.find(user.token).progress.session.xp,90);
+    assert.equal(store.find(user.token).progress.session.kills,10);assert.equal(store.find(user.token).progress.session.xp,130);
     const world={...store.data,_journalRevision:2},next=pack(world,{}),put=state.put;
     state.put=async function(client,docs){await put.call(this,client,docs.slice(0,1));throw Error('v5 injected persistence failure');};
     await assert.rejects(state.sync(next),/v5 injected/);state.put=put;assert.deepEqual((await state.read()).world,beforeWorld);

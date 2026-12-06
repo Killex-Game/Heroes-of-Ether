@@ -112,11 +112,11 @@ test("XP potion uses the effect active at payout, never bonus kills or unplayed 
   use("alchemy_knowledge",15000);
   for(let at=15050;at<=30000;at+=50)arena.accrueMass(p,at);
   const first=arena.progressEvents.find(e=>e.type==="massAccrual");
-  assert.equal(first.xpUnits/accrual.XP_DENOMINATOR,23);
+  assert.equal(first.xpUnits/accrual.XP_DENOMINATOR,57.5);
   assert.equal(first.killUnits/accrual.KILL_DENOMINATOR,1.5);
   arena.progressEvents=[];
   for(let at=30050;at<=60000;at+=50)arena.accrueMass(p,at);
-  assert.equal(arena.progressEvents[0].xpUnits/accrual.XP_DENOMINATOR,23);
+  assert.equal(arena.progressEvents[0].xpUnits/accrual.XP_DENOMINATOR,57.5);
   arena.progressEvents=[];arena.accrueMass(p,90000);assert.equal(arena.progressEvents.length,0);
 });
 
