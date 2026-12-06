@@ -27,6 +27,10 @@ const { prepareProfile, prepareContext, clearInitialDialogs } = require("../help
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
+    const retired = [];
+    page.on("request", request => {
+      if (request.url().includes("azure-champagne.webp")) retired.push(request.url());
+    });
     const requests = new Map();
     const diamond = "/assets/profile/frames/leagues/512/diamond.webp";
     const packs = "/assets/currencies/ether/packs/";
@@ -39,6 +43,14 @@ const { prepareProfile, prepareContext, clearInitialDialogs } = require("../help
         return route.abort("connectionclosed");
       return route.continue();
     });
+    await page.addInitScript(() => {
+      const NativeAudio = window.Audio;
+      window.Audio = function (...args) {
+        const audio = new NativeAudio(...args);
+        if (args[0]?.includes("shield-selected-v1.wav") && !window.firstShield) window.firstShield = audio;
+        return audio;
+      };
+    });
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.KillexBoot && !KillexBoot.active && !document.querySelector("#playButton").disabled);
     const manifest = page.locator('link[rel="manifest"]');
@@ -47,6 +59,7 @@ const { prepareProfile, prepareContext, clearInitialDialogs } = require("../help
     await clearInitialDialogs(page);
     await page.waitForFunction(() => document.querySelector('#openSelfProfile img[src*="diamond.webp"]')?.naturalWidth > 0);
     assert.equal(requests.get(diamond), 2);
+    assert.deepEqual(retired, [], "no obsolete background during boot or profile hydration");
     assert.equal([...requests.keys()].filter(path => path.startsWith(packs)).length, 0);
     const wardrobe = page.locator("#skinsDialog");
     assert.equal(await wardrobe.locator(".appearance-collection").count(), 0);
@@ -70,8 +83,20 @@ const { prepareProfile, prepareContext, clearInitialDialogs } = require("../help
     }
     assert.equal(await wardrobe.locator(".appearance-collection").count(), 3);
     await wardrobe.getByRole("button", { name: "Закрыть гардероб" }).click();
+    const shield = "/assets/gameplay/audio/shield-selected-v1.wav";
+    const shieldRequests = [];
+    await page.route("**" + shield + "*", route => {
+      const url = new URL(route.request().url());
+      shieldRequests.push(url.search);
+      return url.search ? route.continue() : route.abort("failed");
+    });
     await page.locator("#playButton").click();
     await page.locator("#arena").waitFor({ state: "visible" });
+    await page.waitForFunction(() => window.firstShield?.error);
+    assert.deepEqual(shieldRequests, [""]);
+    assert(await page.evaluate(() => window.KillexAudio.play("shield")));
+    await page.waitForFunction(() => window.firstShield.currentTime > 0.04 && !window.firstShield.muted);
+    assert.deepEqual(shieldRequests, ["", "?retry=1"]);
     await page.locator("#leaveButton").click();
     await page.locator("#leaveYes").click();
     await page.locator("#lifeLobby").click();

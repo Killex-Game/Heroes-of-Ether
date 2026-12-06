@@ -94,11 +94,8 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
       await fixture.clearInitialDialogs(page);
       await page.bringToFront();
-      // Prime native media through an ordinary silent user gesture first.
-      // Slow first decoding is intentionally suppressed by the stale-sound
-      // guard and is not a failure of the selected effect itself.
       await page.locator('#settingsButton').click();
-      await page.waitForFunction(()=>audioElements.length>0 && audioElements.every(a=>a.readyState>=2));
+      assert.equal(await page.evaluate(() => audioElements.length), 0, "settings do not preload effects");
       await page.locator('#settingsButton').click();
       const close = async () => {
         await page.evaluate(() =>

@@ -52,8 +52,10 @@
     canvases = new Map();
   let active = false,
     scheduled = 0;
+  // Coalesce changes before layout and measure the rims once the browser has laid out the page.
+  const afterLayout = new ResizeObserver(sync);
   const schedule = () => {
-    if (active && !scheduled) scheduled = requestAnimationFrame(sync);
+    if (active && !scheduled) scheduled = requestAnimationFrame(() => afterLayout.observe(document.documentElement));
   };
   function art(name) {
     if (!images.has(name)) {
@@ -100,7 +102,7 @@
   // The profile has enabled winter. Start visible rim images while its CSS is still loading.
   if (document.getElementById("winterShortcut")?.hidden === false) {
     for (const [host, {assets}] of frameHosts()) {
-      if (host.getClientRects().length) requestArt(assets);
+      if (!host.closest("[hidden],dialog:not([open])")) requestArt(assets);
     }
   }
   // Match CSS corner radii including square corners, percentages and asymmetric panels.
@@ -253,6 +255,7 @@
     }
   });
   function sync() {
+    afterLayout.disconnect();
     scheduled = 0;
     if (!active) return;
     const visible = new Set();
@@ -368,6 +371,7 @@
         scheduled = 0;
         observer.disconnect();
         resize.disconnect();
+        afterLayout.disconnect();
         removeEventListener("resize", schedule);
         for (const [host, state] of canvases) remove(host, state);
         images.clear();

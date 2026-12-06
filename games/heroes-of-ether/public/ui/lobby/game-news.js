@@ -63,15 +63,17 @@
     try{localStorage.setItem(readKey(),JSON.stringify(read));}catch{} indicators();
   }
   function render(preferredId) {
-    const previousId = article.dataset.articleId, scrollTop = article.scrollTop;
+    const previousId = article.dataset.articleId;
     pages = articles().filter(a => a.category === category);
     if (preferredId) {
       const index = pages.findIndex(a => a.id === preferredId || a.sourceId === preferredId);
       if (index >= 0) page = index;
     }
     page = Math.max(0, Math.min(page, pages.length - 1));
+    const item = pages[page];
+    const scrollTop = preferredId && previousId && previousId === item?.id ? article.scrollTop : 0;
     for (const tab of tabs.children) tab.setAttribute("aria-pressed", String(tab.dataset.category === category));
-    const item = pages[page]; article.replaceChildren();
+    article.replaceChildren();
     if (item) {
       layout.paint(article,item);
       markRead(item);
@@ -82,7 +84,7 @@
         document.dispatchEvent(new CustomEvent("killex:news-event-visible", { detail: { runId: item.runId } }));
     } else article.append(el("p", "news-empty", "В этом разделе пока нет публикаций."));
     article.dataset.articleId = item?.id || "";
-    article.scrollTop = preferredId && previousId === item?.id ? scrollTop : 0;
+    if (previousId) article.scrollTop = scrollTop;
     counter.textContent = `${pages.length ? page + 1 : 0} / ${pages.length}`;
     window.KillexControls.state(previous, page <= 0);
     window.KillexControls.state(next, page >= pages.length - 1);
@@ -127,7 +129,8 @@
     category = eventItem?.category || (manual ? "news" : "release"); page = 0;
     window.KillexUITheme?.inherit(dialog, document.body);
     window.KillexWindows.open(dialog); render(eventItem?.id || (manual ? undefined : release.id));
-    load();
+    // Opening a freshly delivered announcement must not fetch and repaint it a second time.
+    if ((manual && !eventItem) || needsLoad()) load();
   }
   function schedule() {
     if (scheduled) return; scheduled = true;

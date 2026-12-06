@@ -51,13 +51,13 @@ async function visit(browser) {
       const ended = new Promise(resolve=>session.once("Tracing.tracingComplete",resolve));
       await session.send("Tracing.end");
       await ended;
-      const syncs = events.filter(e=>e.name==="FireAnimationFrame" && e.ph==="X" &&
-        events.some(c=>c.name==="FunctionCall" && c.tid===e.tid && c.ts>=e.ts && c.ts<e.ts+e.dur && c.args?.data?.url?.includes("/winter-bustle/decor.js")));
+      const syncs = events.filter(e=>e.name==="FunctionCall" && e.ph==="X" &&
+        e.args?.data?.functionName==="sync" && e.args.data.url?.includes("/winter-bustle/decor.js"));
       const layouts = syncs.map(f=>events.filter(e=>e.tid===f.tid && e.name==="Layout" && e.ts>=f.ts && e.ts<f.ts+f.dur));
       assert(syncs.length,"recorded winter decoration frames");
       console.log(JSON.stringify({rimCount,frames:syncs.length,frameMs:syncs.map(f=>+(f.dur/1000).toFixed(2)),layouts:layouts.map(x=>x.length)}));
       if (!process.env.KILLEX_DECOR_BASELINE) {
-        assert(Math.max(...layouts.map(x=>x.length))<=2,"winter frames should batch geometry before painting");
+        assert(layouts.every(rows=>rows.length===0),"measuring and painting the rims must not force layout");
         assert.deepEqual(audioRequests,[]);
       }
       const ack = page.waitForResponse(r=>r.url().endsWith("/api/social/action") && r.request().postDataJSON()?.action==="gifts-seen");

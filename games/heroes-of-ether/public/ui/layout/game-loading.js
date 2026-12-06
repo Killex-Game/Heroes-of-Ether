@@ -6,8 +6,8 @@
   const deferred = new Map();
   let active = true, runtime = false, loaded = false, profile = false,
     fatal = false, failed = false, watchdog, reloadProfile;
-  root.removeAttribute("open");
-  root.showModal();
+  // The initial dialog is already open. The boot stylesheet hides the rest of the page
+  // and KillexWindows defers other dialogs until the profile is ready.
   root.addEventListener("cancel", e => e.preventDefault());
   function fail(message, mustReload = false) {
     if (!active) return;
@@ -27,9 +27,8 @@
     if (!active || fatal || window.KillexMaintenance?.blocked || !runtime || !profile || !loaded) return;
     active = false;
     clearTimeout(watchdog);
-    document.documentElement.classList.remove("game-booting");
-    root.close();
     root.remove();
+    document.documentElement.classList.remove("game-booting");
     document.dispatchEvent(new CustomEvent("killex:boot-ready"));
     for (const open of deferred.values()) open();
     deferred.clear();

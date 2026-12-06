@@ -154,7 +154,7 @@
       records.some(
         (record) =>
           record.target.nodeType === 1 &&
-          (record.target.matches("dialog") || record.target.closest("dialog")),
+          record.target.closest("dialog[open]"),
       )
     )
       schedule();
@@ -167,7 +167,7 @@
   document.addEventListener(
     "load",
     (e) => {
-      if (e.target.matches?.("dialog img")) schedule();
+      if (e.target.matches?.("dialog[open] img")) schedule();
     },
     true,
   );
@@ -179,6 +179,6 @@
     true,
   );
   addEventListener("resize", schedule);
-  document.fonts.ready.then(schedule);
+  document.fonts.addEventListener("loadingdone", schedule);
   schedule();
 })();

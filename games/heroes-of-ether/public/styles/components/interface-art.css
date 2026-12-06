@@ -1,7 +1,4 @@
 /* Prepared artwork uses the existing controls and theme selection. */
-body[data-screen="lobby"] #lobby:not(.has-league-background):not([data-event-background="black-friday"]):not([data-event-background="joker"]) {
-  background: #e8ddc8 url("../../assets/world/lobby/azure-champagne.webp?art=20261123-interface-art") center / cover no-repeat;
-}
 body[data-screen="lobby"] #lobby[data-event-background="easter"]:not(.has-league-background) {
   background: #faf4e8 url("../../assets/events/easter-hunt/lobby-pattern.png") center top / 720px 720px repeat;
 }

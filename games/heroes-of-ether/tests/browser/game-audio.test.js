@@ -34,6 +34,8 @@ const reports = [];
         page = await context.newPage(),
         errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
+      const effects = [];
+      page.on("request", r => { if (new URL(r.url()).pathname.endsWith(".wav")) effects.push(r.url()); });
       await page.addInitScript(() => {
         window.__sounds = [];
         window.__attempts = [];
@@ -86,14 +88,15 @@ const reports = [];
         assert.match(response.headers()["content-type"], /audio\/wav/);
         assert.equal((await response.body()).subarray(0, 4).toString(), "RIFF");
       }
+      await page.mouse.click(5, 5);
+      assert.equal(await page.evaluate(() => window.__audio.length), 0, "idle lobby has no effect voices");
+      assert.deepEqual(effects, [], "no WAV requests during lobby activity");
       await page.locator("#playButton").click();
       await page.locator("#arena").waitFor({ state: "visible" });
-      await page.waitForFunction(
-        () =>
-          window.__audio.length ===
-            Object.entries(KillexAudio.TRACKS).reduce((n, [id, t]) => n + (id === "roulette" ? 0 : t.voices), 0) &&
-          window.__audio.every((a) => a.readyState >= 2),
-      );
+      await page.waitForFunction(() => {
+        const prepared = window.__audio.filter(audio => audio.preload === "auto");
+        return prepared.length === 4 && prepared.every(audio => audio.readyState >= 2);
+      });
       const me = [...app.arena.players.values()][0];
       const tick = async (ms = 50) => {
         clock += ms;

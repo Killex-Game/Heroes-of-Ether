@@ -144,7 +144,6 @@
         if (this.profile) this.renderDetail();
         scheduleResize();
       });
-      resize();
     }
     showPanel(panel) {
       this.root.dataset.panel = panel;

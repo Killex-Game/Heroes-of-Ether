@@ -260,7 +260,10 @@
     }
     if(!battle)music("lobby");
   }
-  $("play").onclick=()=>state?.room?connect():command(state?.queued?"leave":"join");
+  $("play").onclick=()=>{
+    if (!state?.queued || state.room) effectsAudio.prepareArena({ boss: true });
+    return state?.room ? connect() : command(state?.queued ? "leave" : "join");
+  };
   $("boost").onclick=()=>{
     if (parent.JokerTransition?.offerEtherTopUp(window, state?.ether, 250)) return;
     message("Покупка множителя","Купить тройной множитель драгоценных камней на "+boostTerm()+" за 250 эфира?",

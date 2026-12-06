@@ -689,7 +689,7 @@
       );
       return;
     }
-    ui.previewName.textContent = boosterUI.profile.name;
+    gameAudio.prepareArena();
     persistPreferences();
     setSettingsOpen(false, false);
     phase = "connecting";
@@ -2007,32 +2007,35 @@
   ui.previewName.textContent = "Путник";
   // Сохраняем ник целиком в одну строку, уменьшая шрифт только при нехватке места.
   const profileNameMeasure = document.createElement("canvas").getContext("2d");
-  let profileNameFrame = 0;
-  function fitProfileName() {
-    cancelAnimationFrame(profileNameFrame);
-    profileNameFrame = requestAnimationFrame(() => {
-      const node = ui.previewName;
-      node.style.fontSize = "";
-      const available = node.clientWidth;
-      if (!available) return;
-      const style = getComputedStyle(node),
-        base = parseFloat(style.fontSize);
-      profileNameMeasure.font = style.font;
-      const natural = profileNameMeasure.measureText(node.textContent).width;
-      if (natural > available)
-        node.style.fontSize = Math.floor(((base * available) / natural) * 100) / 100 + "px";
-    });
-  }
-  new ResizeObserver(fitProfileName).observe(ui.previewName.parentElement);
-  new MutationObserver(fitProfileName).observe(ui.previewName, {
-    childList: true,
-    characterData: true,
-    subtree: true,
+  let nameWidth = 0, naturalFontSize = 0;
+  const nameObserver = new ResizeObserver(([entry]) => {
+    const node = ui.previewName, available = entry.contentRect.width;
+    if (!available || available === nameWidth) return;
+    nameWidth = available;
+    // Read only after layout. Writing the fitted size may change height, never the target width.
+    const style = getComputedStyle(node);
+    const size = parseFloat(style.fontSize);
+    if (!node.style.fontSize) naturalFontSize = size;
+    profileNameMeasure.font = style.font;
+    const measured = profileNameMeasure.measureText(node.textContent).width;
+    const fitted = measured ? Math.floor(size * available / measured * 100) / 100 : naturalFontSize;
+    node.style.fontSize = fitted < naturalFontSize ? fitted + "px" : "";
   });
-  window.addEventListener("resize", fitProfileName);
-  document.fonts.ready.then(fitProfileName);
+  function refitName() {
+    nameWidth = 0;
+    ui.previewName.style.fontSize = "";
+    nameObserver.unobserve(ui.previewName);
+    nameObserver.observe(ui.previewName);
+  }
+  nameObserver.observe(ui.previewName);
+  window.addEventListener("resize", () => {
+    if (ui.previewName.style.fontSize) refitName();
+  });
+  document.fonts.addEventListener("loadingdone", refitName);
   document.addEventListener("killex:profile", (event) => {
+    if (ui.previewName.textContent === event.detail.name) return;
     ui.previewName.textContent = event.detail.name;
+    refitName();
   });
   function showSkin(id, save = true) {
     const selected = window.KillexIdentity.lookupSkin(id) || SKINS[0];

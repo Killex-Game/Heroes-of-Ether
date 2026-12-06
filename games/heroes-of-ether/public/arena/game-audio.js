@@ -49,16 +49,19 @@
     unlock() {
       if (this.unlocked || !this.enabled || !this.volume || !this.Audio) return;
       this.unlocked = true;
-      for (const id of Object.keys(TRACKS)) {
-        if (id !== "roulette") this.prepareTrack(id);
-      }
     }
-    prepareTrack(id) {
+    prepareArena({ boss = false } = {}) {
+      for (const id of ["defeat", "merge", "shield"]) this.prepareTrack(id);
+      if (!boss) this.prepareTrack("mine");
+    }
+    prepareTrack(id, warm = true) {
       const track = TRACKS[id];
       if (!track || !this.unlocked || !this.enabled || !this.volume || this.voices.has(id)) return;
-      const voices = Array.from({ length: track.voices }, () => {
+      const voices = Array.from({ length: track.voices }, (_, index) => {
         const audio = new this.Audio("/assets/" + track.file);
-        audio.preload = "auto";
+        // Overlapping effects need a second voice only while the first is playing.
+        const prime = warm && (index === 0 || id === "roulette");
+        audio.preload = prime ? "auto" : "none";
         audio.muted = true;
         const voice = { audio, serial: 0, busy: false };
         audio.addEventListener("ended", () => {
@@ -67,6 +70,7 @@
         audio.addEventListener("error", () => {
           voice.busy = false;
         });
+        if (!prime) return voice;
         try {
           Promise.resolve(audio.play())
             .then(() => {
@@ -96,8 +100,8 @@
         now - (this.last.get(id) ?? -Infinity) < track.cooldown / rate
       )
         return false;
-      this.prepareTrack(id);
-      const voice = this.voices.get(id)?.find((v) => !v.busy);
+      this.prepareTrack(id, false);
+      const voice = this.voices.get(id)?.find((v) => !v.busy && !(v.retried && v.audio.error));
       if (!voice) return false;
       this.last.set(id, now);
       voice.busy = true;
@@ -106,6 +110,12 @@
       const audio = voice.audio;
       try {
         audio.pause();
+        // Retry a failed media cache entry only when another real effect needs it.
+        // Never schedule a timer or replay the missed event.
+        if (audio.error) {
+          voice.retried = true;
+          audio.src = "/assets/" + track.file + "?retry=1";
+        }
         audio.currentTime = 0;
         audio.playbackRate = rate;
         audio.preservesPitch = rate === 1;

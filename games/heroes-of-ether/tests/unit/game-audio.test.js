@@ -56,6 +56,33 @@ test("Mine sounds require a new confirmed nearby impact, first-state explosions 
     );
   assert.equal(events.seen.size, 256);
 });
+test("A failed media cache entry is retried once on demand and never in the idle lobby", () => {
+  let now = 0;
+  const sources = [];
+  class Audio {
+    constructor(src) { this.src = src; }
+    set src(url) { sources.push(url); this.error = null; }
+    play() { return Promise.resolve(); }
+    pause() {}
+    addEventListener() {}
+  }
+  const document = { hidden: false, addEventListener() {} };
+  const player = new Player({ Audio, document, now: () => now });
+  player.unlock();
+  player.prepareArena({ boss: true });
+  assert(!player.voices.has("mine"));
+  const voice = player.voices.get("shield")[0];
+  voice.audio.error = { code: 2 };
+  player.unlock();
+  assert(!sources.some(url => url.includes("?retry")));
+  assert(player.play("shield"));
+  assert.equal(sources.at(-1), "/assets/gameplay/audio/shield-selected-v1.wav?retry=1");
+  voice.audio.error = { code: 2 };
+  voice.busy = false;
+  now += 1000;
+  assert(player.play("shield"), "healthy overlapping voice remains usable");
+  assert.equal(sources.filter(url => url.includes("?retry")).length, 1);
+});
 test("Sound preferences, hidden tabs, burst limits and blocked playback are safe", async () => {
   const document = { hidden: false, addEventListener() {}, removeEventListener() {} };
   const instances = [];
@@ -80,6 +107,10 @@ test("Sound preferences, hidden tabs, burst limits and blocked playback are safe
   const player = new Player({ document, Audio, now: () => time });
   assert.equal(player.play("merge"), false);
   player.unlock();
+  assert.equal(instances.length, 0, "the first lobby gesture must not start arena audio");
+  player.prepareArena();
+  player.prepareArena();
+  assert.equal(instances.filter(audio => audio.preload === "auto").length, 4);
   await Promise.resolve();
   assert.equal(player.play("merge"), true);
   assert.equal(player.play("merge"), false);
