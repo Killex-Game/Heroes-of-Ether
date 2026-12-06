@@ -404,6 +404,19 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       return Array.from(range.getClientRects()).every(r => r.bottom <= close.top || r.top >= close.bottom || r.right + 3 <= close.left);
     });
     assert(await titleFits(), "welcome title clears the close button");
+    if (!compact) {
+      for (const size of [{width:768,height:1024},{width:320,height:568}]) {
+        await page.setViewportSize(size);
+        await frame.locator("body").evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
+        const fits = await tour.locator(".effi-tour-card").evaluate(card => {
+          const box = card.getBoundingClientRect();
+          return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight
+            && card.scrollWidth <= card.clientWidth && card.scrollHeight <= card.clientHeight;
+        });
+        assert(fits && await titleFits(), "winter welcome at " + size.width);
+      }
+      await page.setViewportSize({width,height});
+    }
     const nextStep = tour.getByRole("button", {name:"Дальше"});
     await nextStep.click();
     assert.equal(await tour.locator("h2").innerText(), "Мастерская");
