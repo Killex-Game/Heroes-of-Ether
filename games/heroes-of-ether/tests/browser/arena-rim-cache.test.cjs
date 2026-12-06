@@ -21,13 +21,34 @@ const source = fs.readFileSync(
           return create(...args);
         };
       });
+      await page.addScriptTag({ path: path.resolve(__dirname, "../../public/shared/league-appearance.js") });
       await page.addScriptTag({ content: source });
+      const colors = await page.evaluate(() => {
+        const ctx = document.querySelector("canvas").getContext("2d");
+        return ["title_boss", "heroic", "premium"].map(id => {
+          ctx.clearRect(0, 0, 320, 320);
+          KillexArenaArt.selectedFrame(ctx, id, {premium:true}, 160, 160, 100, 1, 0);
+          const data = ctx.getImageData(0, 0, 320, 320).data;
+          let ruby = 0, amber = 0, purple = 0;
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3] < 210) continue;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            if (r > g * 1.65 && r > b * 1.4) ruby++;
+            if (r > g * 1.08 && g > b * 1.6) amber++;
+            if (b > g * 1.45 && b > r * 1.07) purple++;
+          }
+          return {ruby, amber, purple};
+        });
+      });
+      assert.ok(colors[0].ruby > colors[0].amber * 2);
+      assert.ok(colors[1].amber > colors[2].amber * 2);
+      assert.ok(colors[2].purple > colors[2].ruby * 2);
       const result = await page.evaluate(() => {
         const canvas = document.querySelector("canvas"),
           ctx = canvas.getContext("2d");
         const draw = (time) => {
           ctx.clearRect(0, 0, 320, 320);
-          KillexArenaArt.accountFrame(ctx, { premium: true }, 160, 160, 100, 1, time);
+          KillexArenaArt.leagueFrame(ctx, "visual", 160, 160, 100, 1, time);
           return [...ctx.getImageData(0, 0, 320, 320).data];
         };
         const first = draw(0),
@@ -93,7 +114,7 @@ const source = fs.readFileSync(
           ctx = canvas.getContext("2d");
         const draw = (now) => {
           ctx.clearRect(0, 0, 320, 320);
-          KillexArenaArt.accountFrame(ctx, { vip: true }, 160, 160, 100, 1, now);
+          KillexArenaArt.leagueFrame(ctx, "visual", 160, 160, 100, 1, now);
           return canvas.toDataURL();
         };
         return draw(0) === draw(4500);

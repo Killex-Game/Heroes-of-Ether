@@ -400,13 +400,18 @@
     ctx.stroke();
   }
   // Native circles reproduce the approved rims without asynchronous texture swaps.
-  const preparedRimColors = {"vip":["#873500","#ffb300","#fff09b","#ffcf32"],"premium":["#300054","#9c27f2","#e8b8ff","#ffd15a"],"bronze":["#351303","#cf6a21","#ffd3a0","#793309"],"silver":["#142332","#a8c8e9","#ffffff","#496988"],"gold":["#4e2200","#ffbe0b","#fff5a3","#a45500"],"platinum":["#003831","#00cbb0","#e0fff4","#15756d"],"diamond":["#001b68","#159dff","#e7ffff","#4bd8ff"],"champions":["#2f0014","#ed143d","#ffe775","#ffc22a"],"title_novice":["#263d53","#698ca8","#cee5f6","#4b6b86"],"title_experienced":["#143f87","#2377d6","#acdaff","#bcd9ef"],"title_expert":["#784400","#e5a623","#ffdf7c","#2286dc"],"title_sage":["#004d62","#00a8bd","#b5f8ff","#e9d283"],"title_master":["#721627","#d53750","#ffc49e","#ffbc40"],"title_pro":["#004a25","#0eae63","#b2f0b1","#f5c34c"],"title_prince":["#071b78","#235ce0","#b6ceff","#ffd057"],"title_king":["#670414","#d81032","#ff9b85","#ffcd45"],"title_emperor":["#081b4e","#244ba3","#c5d9ff","#ffd65b"],"title_boss":["#3c005e","#a516dd","#efafff","#ffce51"]};
+  const preparedRimColors = {"vip":["#873500","#ffb300","#fff09b","#ffcf32"],"premium":["#300054","#9c27f2","#e8b8ff","#ffd15a"],"bronze":["#351303","#cf6a21","#ffd3a0","#793309"],"silver":["#142332","#a8c8e9","#ffffff","#496988"],"gold":["#4e2200","#ffbe0b","#fff5a3","#a45500"],"platinum":["#003831","#00cbb0","#e0fff4","#15756d"],"diamond":["#001b68","#159dff","#e7ffff","#4bd8ff"],"champions":["#2f0014","#ed143d","#ffe775","#ffc22a"],"title_novice":["#263d53","#698ca8","#cee5f6","#4b6b86"],"title_experienced":["#143f87","#2377d6","#acdaff","#bcd9ef"],"title_expert":["#784400","#e5a623","#ffdf7c","#2286dc"],"title_sage":["#004d62","#00a8bd","#b5f8ff","#e9d283"],"title_master":["#721627","#d53750","#ffc49e","#ffbc40"],"title_pro":["#004a25","#0eae63","#b2f0b1","#f5c34c"],"title_prince":["#071b78","#235ce0","#b6ceff","#ffd057"],"title_king":["#670414","#d81032","#ff9b85","#ffcd45"],"title_emperor":["#081b4e","#244ba3","#c5d9ff","#ffd65b"],"title_boss":["#560e29","#de184c","#ffcdac","#f7b34c"],"heroic":["#72172d","#f87713","#fff0b5","#efad33"]};
   function preparedRim(ctx, id, radius) {
-    const colors = preparedRimColors[id.replace(/^canon_/, "")];
+    const key = id.replace(/^canon_/, "");
+    const colors = preparedRimColors[key];
     if (!colors) return false;
     const [dark, metal, light, trim] = colors, band = rimWidth(radius), center = radius + 0.4;
     const gradient = ctx.createLinearGradient(-radius, -radius, radius, radius);
-    [[0,light],[.38,metal],[.72,dark],[1,metal]].forEach(([at,color]) => gradient.addColorStop(at,color));
+    const satin = key === "title_boss" || key === "heroic";
+    const stops = satin
+      ? [[0,dark],[.16,metal],[.26,light],[.37,metal],[.57,dark],[.72,metal],[.82,light],[.92,metal],[1,dark]]
+      : [[0,light],[.38,metal],[.72,dark],[1,metal]];
+    for (const [at, color] of stops) gradient.addColorStop(at, color);
     ring(ctx, center, band + 1.3, dark);
     ring(ctx, center, band, gradient);
     ring(ctx, center + band * .32, Math.max(.4, band * .1), light);

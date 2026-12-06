@@ -164,7 +164,7 @@
   const resolveFrame = (id) => (theme(id) || accountFrame(id) || rankFrame(id) || interfaceTheme(id) || variantFrame(id) ? id : "default");
   const source = (id, kind) =>
     kind === "frame" && !!(variantFrame(id) || rankFrame(id) || theme(id) || accountFrame(id))
-      ? `assets/profile/frames/rims/${baseFrame(id)}.webp?art=${theme(baseFrame(id)) ? "20261123-league-frames" : "20261123-title-frames"}`
+      ? `assets/profile/frames/rims/${baseFrame(id)}.webp?art=${baseFrame(id) === "title_boss" ? "20261206-hero-satin" : theme(baseFrame(id)) ? "20261123-league-frames" : "20261123-title-frames"}`
         : interfaceTheme(id) && ["frame", "profile", "lobby"].includes(kind)
           ? `assets/interface-packs/${id}/${kind}.webp?art=${kind === "frame" ? "20261122c" : "20261122b"}`
           : theme(id) && ["lobby", "profile", "frame", "clan"].includes(kind)
