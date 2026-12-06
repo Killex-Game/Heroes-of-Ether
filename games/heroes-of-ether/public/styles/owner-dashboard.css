@@ -6,6 +6,8 @@ body.owner-app { --owner-line: #77759638; --owner-muted: #a9a7bc; background: ra
 .owner-app .eyebrow { color: #a9a1c7; font-size: 10px; letter-spacing: .18em; }
 .owner-subtitle { font-size: 13px; color: var(--owner-muted); margin: 14px 0 0; }
 .owner-header-right { text-align: right; flex: 0 0 auto; }
+.owner-clock-row { display: flex; align-items: center; justify-content: flex-end; gap: clamp(8px, 1vw, 16px); }
+.owner-clock-logo { display: block; width: clamp(64px, 9vw, 124px); height: auto; }
 .owner-clock { font-size: clamp(36px,5vw,66px); font-weight: 250; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
 .owner-header-right > p { font-size: 12px; color: var(--owner-muted); margin: 10px 0 14px; }
 .owner-header-right nav { justify-content: flex-end; font-size: 12px; }

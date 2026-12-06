@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/styles/components/game-news.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="/styles/owner-news.css?v=20261123-interface-art" />
     <link rel="stylesheet" href="/styles/owner-maintenance.css?v=20261203-history" />
-    <link rel="stylesheet" href="/styles/owner-dashboard.css?v=20261123-interface-art" />
+    <link rel="stylesheet" href="/styles/owner-dashboard.css?v=20261206-clock-logo" />
     <script src="/shared/platform-contract.js?v=20261123-interface-art" defer></script>
     <script src="/shared/activity-scheduler.js?v=20261201-event-view" defer></script>
     <script src="/shared/news-layout.js?v=20261201-event-view" defer></script>
@@ -62,7 +62,14 @@
         <h1>Добро пожаловать,<br /><span id="ownerGreeting">владелец</span></h1>
         <p class="owner-subtitle">Игра, сообщество и события — под твоим управлением</p>
       </div>
-      <div class="owner-header-right"><time id="ownerClock" class="owner-clock"></time><p id="ownerDate"></p><nav><a href="/">В игру ↗</a><button id="myAdminProfile" hidden>Мой профиль</button><button id="logout" hidden>Завершить сеанс</button></nav></div>
+      <div class="owner-header-right">
+        <div class="owner-clock-row">
+          <img class="owner-clock-logo" src="/assets/service/heroes-of-ether-logo.webp" width="372" height="186" alt="Герои Эфира" />
+          <time id="ownerClock" class="owner-clock"></time>
+        </div>
+        <p id="ownerDate"></p>
+        <nav><a href="/">В игру ↗</a><button id="myAdminProfile" hidden>Мой профиль</button><button id="logout" hidden>Завершить сеанс</button></nav>
+      </div>
     </header>
     <main>
       <div id="notice" class="notice" role="status" aria-live="polite"></div>
