@@ -76,20 +76,35 @@
     for (const link of document.querySelectorAll("link[data-combat-style]")) link.media = active ? "all" : "not all";
     window.KillexUITheme.apply(active ? state?.uiTheme : "default");
   }
-  function music(mode){
-    if(winter)return;
+  function music(mode) {
     musicMode = mode;
-    const a=$("music");a.volume=.6*Math.max(0,Math.min(100,Number(prefs.musicVolume??100)))/100;
-    if(document.hidden || prefs.music===false || !a.volume){a.pause();return;}
-    if(a.dataset.mode!==mode){a.dataset.mode=mode;a.src=asset+mode+".wav";}
-    if(a.paused)a.play().catch(()=>{});
+    const player = $("music");
+    if (winter && mode !== "battle") {
+      if (player.hasAttribute("src")) {
+        player.pause();
+        player.removeAttribute("src");
+        delete player.dataset.mode;
+        player.load();
+      }
+      return;
+    }
+    const volume = Math.max(0, Math.min(100, Number(prefs.musicVolume ?? 100))) / 100;
+    player.volume = (winter ? 0.38 : 0.6) * volume;
+    if (document.hidden || prefs.music === false || !player.volume) {
+      player.pause();
+      return;
+    }
+    if (player.dataset.mode !== mode) {
+      player.dataset.mode = mode;
+      player.src = winter ? "assets/events/winter-bustle/neon-blizzard.mp3" : asset + mode + ".wav";
+    }
+    if (player.paused) player.play().catch(() => {});
   }
-  if(!winter){
-    const resumeMusic=()=>music(musicMode||"lobby");
-    for(const event of ["pointerdown","click","keydown","visibilitychange"])
-      document.addEventListener(event,resumeMusic,{capture:true});
-    window.addEventListener("pageshow",resumeMusic);
-  }
+  const resumeMusic = () => music(winter && (!battle || battle.forming || battle.end)
+    ? "lobby" : musicMode || "lobby");
+  for (const event of ["pointerdown", "click", "keydown", "visibilitychange"])
+    document.addEventListener(event, resumeMusic, {capture: true});
+  window.addEventListener("pageshow", resumeMusic);
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
   function message(title,copy,buttons,resourceOptions){
@@ -441,7 +456,7 @@
       if(m.effectIcons){effectArt.setCatalog(m.effectIcons,{preload:false});return;}
       if(m.hud){hud=m.hud;if(battle)slots.fight(hud,lastNow,battle.players.find(p=>p.id===state.id)?.respawnAt>lastNow);return;}
       if(m.error){if(!finished)warnInArena(m.error);return;}
-      if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
+      if(m.battle){if(!battle){workshop?.battle();seenCast=0;target=null;combatStyle(true);if(!winter)music("battle");$("lobby").hidden=true;$("arena").hidden=false;}
         const prior=battle?.players.find(p=>p.id===state.id),mine=m.battle.players.find(p=>p.id===state.id);
         if(prior&&mine){
           if(prior.life!==mine.life)effectsAudio.play("defeat");
@@ -615,6 +630,11 @@
     const me=actors.players.find(p=>p.id===state.id);if(!me)return;
     const camera=motion.view(me,w,h,b,dt),scale=camera.scale;
     const x=w/2-camera.x*scale,y=h/2-camera.y*scale;worldTransform={x,y,scale};
+    if (winter) {
+      // Use the same interpolated frame that puts the boss on the field.
+      const mode = !actors.forming && !actors.end && !b.end && actors.bossParts.length ? "battle" : "lobby";
+      if (mode !== musicMode) music(mode);
+    }
     pointToBoss(actors,w,h);
     ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.translate(x,y);ctx.scale(scale,scale);
     const visible={left:-x/scale,top:-y/scale,right:(w-x)/scale,bottom:(h-y)/scale,scale,spriteDensity:scale*dpr};

@@ -116,6 +116,10 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       if (r.status() >= 400 && (r.url().includes("/winter-bustle/") || r.url().includes("/item_slot_")))
         missing.push(new URL(r.url()).pathname);
     });
+    let battleMusicRequests = 0;
+    page.on("request", request => {
+      if (new URL(request.url()).pathname.endsWith("/winter-bustle/neon-blizzard.mp3")) battleMusicRequests++;
+    });
     let rosterEdits = 0;
     page.on("websocket", s => {
       const pathname = new URL(s.url()).pathname;
@@ -698,6 +702,25 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert.equal(app.profiles.find(session.token).wallet.bucks, 150);
     await frame.locator("#play").evaluate(() => {
       window.bossCombatOpenedAt = performance.now();
+      const NativeSocket = window.WebSocket;
+      window.WebSocket = class extends NativeSocket {
+        constructor(...args) {
+          super(...args);
+          if (new URL(this.url).pathname === "/ws/winter-bustle") window.winterMusicSocket = this;
+        }
+      };
+      const sample = JokerMotion.prototype.sample;
+      JokerMotion.prototype.sample = function(time) {
+        sample.call(this, time);
+        if (this.presentation && !this.presentation.forming && this.presentation.bossParts.length)
+          window.squirrelSpawnFrame = true;
+      };
+      const audio = document.getElementById("music");
+      const play = audio.play;
+      audio.play = function() {
+        if (!window.squirrelSpawnFrame) window.prematureWinterMusic = true;
+        return play.call(this);
+      };
       const readUpdate = JokerWire.readUpdate;
       JokerWire.readUpdate = (packet, previous) => {
         const decoded = readUpdate(packet, previous);
@@ -761,8 +784,14 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       assert(gauge, "All mobile elixir labels fit inside the meter");
       await page.setViewportSize({width,height});
     }
+    assert.equal(battleMusicRequests, 0, "No battle music download while the room is forming");
     advanceClock(60000);
     await frame.locator("#fightCountdown:not([hidden])").waitFor();
+    await arenaFrame.waitForFunction(() => {
+      const audio = document.getElementById("music");
+      return audio.currentSrc.endsWith("/winter-bustle/neon-blizzard.mp3") && audio.loop && !audio.paused && audio.currentTime > 0;
+    });
+    assert.equal(await arenaFrame.evaluate(() => !!window.prematureWinterMusic), false);
     await frame.locator("#arena canvas").first().press("w");
     await arenaFrame.waitForFunction(() => window.receivedLooseFood);
     // Sample the real canvas and live room snapshots after using both equipped weapons.
@@ -860,9 +889,19 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     }
     await referenceClose.click();
     assert.equal(await frame.locator("#notice").isVisible(),false);
+    const socketCount = sockets.filter(path => path === "/ws/winter-bustle").length;
+    await arenaFrame.evaluate(() => {
+      window.musicBeforeReconnect = document.querySelector("#music").currentTime;
+      window.winterMusicSocket.close();
+    });
+    await arenaFrame.waitForFunction(() => window.winterMusicSocket.readyState === WebSocket.OPEN);
+    assert(sockets.filter(path => path === "/ws/winter-bustle").length > socketCount);
+    assert(await frame.locator("#music").evaluate(audio =>
+      !audio.paused && audio.currentTime >= window.musicBeforeReconnect));
     await frame.getByRole("button", { name: "← В лобби" }).click();
     await frame.locator("#actions").getByRole("button", { name: "Выйти" }).click();
     await frame.locator("#lobby:not([hidden])").waitFor();
+    assert(await frame.locator("#music").evaluate(audio => audio.paused && !audio.hasAttribute("src")));
     await frame.getByRole("link", { name: /В обычное лобби/ }).click();
     await page.locator("iframe").waitFor({ state: "detached" });
     if (compact) {
