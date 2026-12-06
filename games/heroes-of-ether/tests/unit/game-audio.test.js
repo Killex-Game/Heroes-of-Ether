@@ -225,7 +225,7 @@ test("Сезонная музыка меняется на границах со�
   music.setWinter(true);
   assert.match(player.src, /tavern-circle/, "не загружаем сезонный трек до входа");
   music.setActive(true);
-  assert.match(player.src, /winter-snow-race/);
+  assert.match(player.src, /ether-winter-tale-v1\.mp3$/);
   music.onGesture({isTrusted:true});
   assert(!player.paused && player.loop);
   music.setActive(true, true);
@@ -235,7 +235,7 @@ test("Сезонная музыка меняется на границах со�
   music.setActive(false);
   assert(player.paused);
   music.setActive(true);
-  assert.match(player.src, /winter-snow-race/);
+  assert.match(player.src, /ether-winter-tale-v1\.mp3$/);
   music.setEnabled(false); music.setWinter(false);
   assert.match(player.src, /tavern-circle/);
   assert(player.paused);

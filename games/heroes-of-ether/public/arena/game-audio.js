@@ -236,7 +236,7 @@
     }
     sceneTrack() {
       if (this.cosmos) return "/assets/world/lobby/music/ether-rebirth-title-v1.mp3";
-      return this.winter ? "/assets/world/lobby/music/winter-snow-race-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
+      return this.winter ? "/assets/world/lobby/music/ether-winter-tale-v1.mp3" : "/assets/world/lobby/music/tavern-circle-v1.mp3";
     }
     selectTrack() {
       const track = this.sceneTrack();

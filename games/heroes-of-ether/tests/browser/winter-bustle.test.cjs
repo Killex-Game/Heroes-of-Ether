@@ -378,7 +378,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       await route.continue();
     }, {times: 1});
     try {
-      await page.waitForFunction(() => window.seasonalMusicPlayer?.src.endsWith("/winter-snow-race-v1.mp3"));
+      await page.waitForFunction(() => window.seasonalMusicPlayer?.src.endsWith("/ether-winter-tale-v1.mp3"));
       await page.locator("#winterShortcut").focus();
       await page.keyboard.press("Shift");
       await page.waitForFunction(() => !window.seasonalMusicPlayer.paused && window.seasonalMusicPlayer.currentTime > 0.1);
@@ -398,7 +398,7 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     await frame.locator("#winterFir").waitFor();
     const lobbyMusicPlaying = () => page.waitForFunction(() => {
       const audio = window.seasonalMusicPlayer;
-      return !audio.paused && audio.currentSrc.endsWith("/winter-snow-race-v1.mp3") && audio.currentTime > 0;
+      return !audio.paused && audio.currentSrc.endsWith("/ether-winter-tale-v1.mp3") && audio.currentTime > 0;
     });
     await lobbyMusicPlaying();
     assert.deepEqual(await page.evaluate(() => window.treeMusicInterruptions), [], "No pause or reload on entering the tree lobby");
