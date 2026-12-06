@@ -23,7 +23,6 @@ const profiles = new ProfileStore({
   },
 });
 const app = createGameServer({
-  mockPaymentsEnabled: true,
   profiles,
   arena: new Arena({ etherCount: 0 }),
   autoTick: false,

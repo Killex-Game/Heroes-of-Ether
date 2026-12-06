@@ -71,6 +71,7 @@ test('Просмотр акции долговечен, идемпотентен
 test('WAL: покупка и просмотр переживают завершение процесса после ACK без контрольной точки',async t=>{
  const {spawnSync}=require('node:child_process'),filePath=path.join(temporary(t,'weekend-wal'),'profiles.json');
  const child=spawnSync(process.execPath,['-e',`
+  const legacyPurchase=require('./tests/helpers/legacy-purchase');
   const {ProfileStore}=require('./src/server/profiles/profile-store'),config=require('./config/promotions.json');
   const store=new ProfileStore({filePath:process.argv[1],journal:true,now:()=>${START+22*WEEK},promotionConfig:config});
   const {token}=store.open(),productId='promotion:weekend:23:2026-11-20:22';

@@ -455,7 +455,7 @@ test("Торт медленно крутится, останавливается
 test("HTTP: подготовка и получение сундука, запрет аккаунтов и сундуков на арене; Turbo по WS", async (t) => {
   const profiles = new ProfileStore({ now: () => NOW }),
     arena = new Arena({ etherCount: 0 }),
-    app = createGameServer({ mockPaymentsEnabled: true, profiles, arena, autoTick: false, now: () => 0 });
+    app = createGameServer({ profiles, arena, autoTick: false, now: () => 0 });
   app.httpServer.listen(0, "127.0.0.1");
   await once(app.httpServer, "listening");
   t.after(() => app.close());
@@ -514,5 +514,5 @@ test("HTTP: подготовка и получение сундука, запр�
     200,
   );
   assert.equal(profiles.find(token).wallet.coins, before.coins + 500);
-  assert.equal(profiles.find(token).honors.pending, null);
+  assert.equal(profiles.find(token).honors.chests.novice, "opened");
 });

@@ -34,9 +34,9 @@ const closeDialogs=page=>page.evaluate(()=>document.querySelectorAll('dialog[ope
  for(let i=0;i<5;i++){await closeDialogs(page);await page.waitForTimeout(50);}
  await page.locator('#promotionsButton').click();
  await page.locator('.promotion-tabs').getByRole('button',{name:/Мой пятничный набор/}).click();
- await page.waitForFunction(()=>document.querySelector('#promotionsTitle').textContent==='Мой пятничный набор');assert.equal(await page.locator('.promotion-buy').innerText(),'Купить за 2 голоса');
+ await page.waitForFunction(()=>document.querySelector('#promotionsTitle').textContent==='Мой пятничный набор');assert.equal(await page.locator('.promotion-buy').innerText(),'Покупка временно недоступна');
  for(const viewport of [{width:1366,height:900},{width:390,height:844}]){await page.setViewportSize(viewport);await page.screenshot({path:path.join(out,'offer-'+viewport.width+'.png')});const box=await page.locator('#promotionsDialog').evaluate(d=>({width:d.scrollWidth,client:d.clientWidth,left:d.getBoundingClientRect().left,right:d.getBoundingClientRect().right,v:innerWidth}));assert(box.width<=box.client+2&&box.left>=-1&&box.right<=box.v+1,JSON.stringify(box));}
- await page.locator('.promotion-buy').click();await page.getByRole('dialog',{name:'Подтверждение покупки'}).waitFor();assert.match(await page.getByRole('dialog',{name:'Подтверждение покупки'}).innerText(),/2 голоса/);report.checks.push('player-dynamic-offer-mobile-checkout');
+ assert.ok(await page.locator('.promotion-buy').isDisabled());report.checks.push('player-dynamic-offer-mobile-checkout-closed');
  await closeDialogs(page);await page.locator('.currency-add[data-currency="bucks"]').first().click();await page.locator('#donationDialog').waitFor();assert.equal(await page.locator('#donationDialog .donation-prices strong').first().innerText(),'2 голоса');report.checks.push('ether-pack-2-votes');
  await page.screenshot({path:path.join(out,'ether-votes-390.png')});
  assert.deepEqual(report.errors,[]);assert.deepEqual(report.missing,[]);

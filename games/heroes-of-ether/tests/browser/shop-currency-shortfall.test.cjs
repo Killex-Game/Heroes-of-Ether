@@ -7,7 +7,7 @@ const accounts = require("../../src/server/accounts/account-benefits");
 
 (async () => {
   const start = Math.floor(Date.now() / 60000) * 60000;
-  const app = createGameServer({wallNow:()=>start, autoTick:false, mockPaymentsEnabled:true, testBots:{enabled:false}});
+  const app = createGameServer({wallNow:()=>start, autoTick:false, testBots:{enabled:false}});
   let browser;
   try {
     app.httpServer.listen(0,"127.0.0.1");

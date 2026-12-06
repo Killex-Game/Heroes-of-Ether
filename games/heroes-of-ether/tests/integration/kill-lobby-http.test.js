@@ -7,7 +7,7 @@ test('real HTTP gifts record the sender after five windows, ignore retries, and 
  let at=Date.UTC(2026,10,22,10);const profiles=new ProfileStore({now:()=>at});
  const a=profiles.open(),b=profiles.open();profiles.find(a.token).wallet.bucks=100000;
  profiles.data.administration={version:1,audit:[],receipts:{},killSettings:{enabled:true,revision:1}};
- const app=createGameServer({ mockPaymentsEnabled: true,profiles,arena:new Arena({etherCount:0}),autoTick:false,wallNow:()=>at,now:()=>at,rateNow:()=>at,testBots:{enabled:false}});
+ const app=createGameServer({ profiles,arena:new Arena({etherCount:0}),autoTick:false,wallNow:()=>at,now:()=>at,rateNow:()=>at,testBots:{enabled:false}});
  app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');t.after(()=>app.close());
  const url='http://127.0.0.1:'+app.httpServer.address().port;
  const body={action:'gift',giftId:'clover',targetId:b.profile.id,confirmed:true,requestId:randomUUID()};

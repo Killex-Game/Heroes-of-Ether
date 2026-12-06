@@ -18,6 +18,7 @@ test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, w
     const { randomUUID } = require('node:crypto');
     const f = require(process.argv[1])({filePath: process.argv[2], journal: true});
     const B = require(process.argv[3]);
+    const legacyPurchase = require(process.argv[4]);
     f.store.transact(f.user.token, randomUUID(), 'seed', p => { p.wallet.bucks = 300; });
     const coupon = { productId: 'event:manya-coupon', confirmed: true, eventId: f.run.id, requestId: randomUUID() };
     legacyPurchase.purchase(f.store, f.user.token, coupon);
@@ -30,7 +31,7 @@ test("coupon, sealed chest and receipts survive abrupt exit before checkpoint, w
     B.mutate(f.store, f.user.token, prepare, () => 0);
     process.stdout.write(JSON.stringify({token:f.user.token, coupon, prepare, chestId, boosterInput, boosterReward, now:f.now(), events:f.manager.data, expected:f.p()}));
     process.exit(0);
-  `, require.resolve("../helpers/black-friday-fixture"), filePath, require.resolve("../../src/server/events/black-friday/black-friday")], { encoding: "utf8" });
+  `, require.resolve("../helpers/black-friday-fixture"), filePath, require.resolve("../../src/server/events/black-friday/black-friday"), require.resolve("../helpers/legacy-purchase")], { encoding: "utf8" });
   assert.equal(child.status, 0, child.stderr);
   const saved = JSON.parse(child.stdout);
   assert.ok(fs.statSync(filePath + ".wal").size > 0);

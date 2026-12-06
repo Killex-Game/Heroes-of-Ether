@@ -7,7 +7,7 @@ let at=START-10*86400000;
 const store=new ProfileStore({now:()=>at,promotionConfig:config}),auth=store.open();
 store.setPersonal(auth.token,{name:'Участник ярмарки',expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});
 const p=()=>store.find(auth.token);p().personal.introPending=false;p().personal.guidePending=false;p().skinId=require('../../public/shared/player-identity').skins[0].id;
-const app=createGameServer({profiles:store,autoTick:false,testBots:{enabled:false},mockPaymentsEnabled:true}),engine=process.argv[2]||'chromium';
+const app=createGameServer({profiles:store,autoTick:false,testBots:{enabled:false}}),engine=process.argv[2]||'chromium';
 const out=path.resolve(process.env.PROMOTIONS_OUTPUT_ROOT || path.resolve(__dirname,'../../../../artifacts/weekend-promotions-20261114'),(process.env.PROMOTIONS_AUTO_ONLY?'auto-':'browser-')+engine);fs.mkdirSync(out,{recursive:true});
 const report={engine,offers:[],overlaps:[],errors:[],missing:[]};let browser;
 async function close(page){for(let i=0;i<5;i++){await page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));await page.waitForTimeout(30);}}
@@ -32,7 +32,7 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
   await page.locator('.promotion-card[data-product-id="'+id+'"]').waitFor();
   assert.equal(await page.locator('#promotionsTitle').innerText(),catalog.products[i].name);
   const expected=catalog.products[i].rewards.map(r=>[r.id,r.amount]);
-  if(i===22){assert.equal(expected.length,7);assert(expected.every(([,amount])=>amount===200));assert.equal(await page.locator('.promotion-rewards li').count(),1);assert.equal(await page.locator('.promotion-reward-name').innerText(),'Клановые бустеры*');assert.equal(await page.locator('.promotion-bundle-note').innerText(),'*По 200 штук каждого кланового бустера');assert.equal(await page.locator('.promotion-buy').innerText(),'Купить за 30 голосов');}
+  if(i===22){assert.equal(expected.length,7);assert(expected.every(([,amount])=>amount===200));assert.equal(await page.locator('.promotion-rewards li').count(),1);assert.equal(await page.locator('.promotion-reward-name').innerText(),'Клановые бустеры*');assert.equal(await page.locator('.promotion-bundle-note').innerText(),'*По 200 штук каждого кланового бустера');assert.equal(await page.locator('.promotion-buy').innerText(),'Покупка временно недоступна');}
   else{const actual=await page.locator('.promotion-rewards li').evaluateAll(nodes=>nodes.map(n=>[n.dataset.rewardId,Number(n.querySelector('.promotion-amount').textContent.replace(/\s/g,''))]));assert.deepEqual(actual,expected);}
   const name=String(i+1).padStart(2,'0');const desktop=await capture(page,name+'-desktop.png');
   await page.setViewportSize({width:390,height:844});const mobile=await capture(page,name+'-mobile.png');
