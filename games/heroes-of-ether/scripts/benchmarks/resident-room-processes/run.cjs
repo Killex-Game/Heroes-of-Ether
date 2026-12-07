@@ -175,7 +175,7 @@ async function run(){
       (full?' + 1280 synthetic profiles/128 clans/30 real HTTP lobby clients':'')+
       (serviceResults.database?' + PostgreSQL verified':'')+'; no production arena admission in this run',
     rooms:count,players:count*35,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
-    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',gateLife:process.env.ROOM_BENCH_GATE_LIFE==='1',clanDailyQuests,clanProgressLanes,activeClanBoards:clanBoards.filter(b=>b.start<=at&&at<b.end).length,realSpawnProtection:process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
+    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',gateLife:process.env.ROOM_BENCH_GATE_LIFE==='1',clanDailyQuests,clanProgressLanes,resumeClock:process.env.ROOM_BENCH_RESUME_CLOCK==='1',resumeGate:process.env.ROOM_BENCH_RESUME_GATE==='1',activeClanBoards:clanBoards.filter(b=>b.start<=at&&at<b.end).length,realSpawnProtection:process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
       process.env.ROOM_BENCH_INPUTS==='socket'?'socket-reported cameras':'whole room',peerProcesses:peerCount,
     peerCpuAffinity:process.env.ROOM_BENCH_PEER_CPUS||null,
