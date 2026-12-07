@@ -12,8 +12,11 @@ const protocol = process.env.ROOM_BENCH_PROTOCOL || wire.PROTOCOL;
 if (!Object.entries(wire).some(([name, value]) => name.endsWith('PROTOCOL') && name !== 'LIFE_PROFILE_PROTOCOL' && value === protocol))
   throw Error('Unknown room benchmark protocol');
 const durableCasts=process.env.ROOM_BENCH_DURABLE_CASTS==='1';
+const fullProgressWorker=process.env.ROOM_BENCH_FULL_PROGRESS_WORKER==='1';
 const clanDailyQuests=process.env.ROOM_BENCH_CLAN_QUESTS==='1';
 const clanProgressLanes=process.env.ROOM_BENCH_CLAN_PROGRESS_WORKERS==='3' ? 3 : 0;
+if (fullProgressWorker && (clanProgressLanes || process.env.ROOM_BENCH_PROGRESS_WORKERS ||
+    process.env.ROOM_BENCH_INDEPENDENT_PROGRESS)) throw Error('Use exactly one progress worker mode');
 if (clanProgressLanes && !clanDailyQuests) throw Error('Clan progress lanes require enabled clan quests');
 if (clanDailyQuests && (process.env.ROOM_BENCH_INDEPENDENT_PROGRESS || process.env.ROOM_BENCH_PROGRESS_WORKERS))
   throw Error('This clan-quest comparison requires canonical or clan-specific progress');
@@ -78,6 +81,10 @@ async function run(){
     p.account.vipUntil=p.account.premiumUntil=Date.now()+86400000;
   }
   store=new ProfileStore({filePath,journal:true,incrementalSettlement:true,clanDailyQuests,arenaProgressShards:clanProgressLanes});
+  if (fullProgressWorker)
+    store.arenaPreparer=new (require('../../../src/server/profiles/arena-progress-preparer').ArenaProgressPreparer)({
+      computeBudgetMs:24,
+    });
   const eventKind=process.env.ROOM_BENCH_EVENT;
   if(clanDailyQuests&&!fixture)throw Error('Clan quest comparison requires a synthetic full world');
   if(eventKind){
@@ -176,7 +183,7 @@ async function run(){
       (full?' + 1280 synthetic profiles/128 clans/30 real HTTP lobby clients':'')+
       (serviceResults.database?' + PostgreSQL verified':'')+'; no production arena admission in this run',
     rooms:count,players:count*35,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
-    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',gateLife:process.env.ROOM_BENCH_GATE_LIFE==='1',clanDailyQuests,clanProgressLanes,resumeClock:process.env.ROOM_BENCH_RESUME_CLOCK==='1',resumeGate:process.env.ROOM_BENCH_RESUME_GATE==='1',activeClanBoards:clanBoards.filter(b=>b.start<=at&&at<b.end).length,realSpawnProtection:process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
+    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',gateLife:process.env.ROOM_BENCH_GATE_LIFE==='1',fullProgressWorker,clanDailyQuests,clanProgressLanes,resumeClock:process.env.ROOM_BENCH_RESUME_CLOCK==='1',resumeGate:process.env.ROOM_BENCH_RESUME_GATE==='1',activeClanBoards:clanBoards.filter(b=>b.start<=at&&at<b.end).length,realSpawnProtection:process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
       process.env.ROOM_BENCH_INPUTS==='socket'?'socket-reported cameras':'whole room',peerProcesses:peerCount,
     peerCpuAffinity:process.env.ROOM_BENCH_PEER_CPUS||null,
