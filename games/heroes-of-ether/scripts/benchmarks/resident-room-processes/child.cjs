@@ -2,11 +2,19 @@
 const transport = require('./transport.cjs');
 const { RoomFixture } = require('./room-fixture.cjs');
 const { startTickClock } = require('../../../src/server/arena/tick-clock');
+const { resumeRoom } = require('./resume-room.cjs');
 let rooms,server,timer,started,cpuStart,ending=false,peakRss=0,stateWorkers;
 const stateWorkerCount=Number(process.env.ROOM_BENCH_STATE_WORKERS||0);
 if(!Number.isInteger(stateWorkerCount)||stateWorkerCount<0||stateWorkerCount>2)
   throw Error('Invalid diagnostic state worker count');
 const roomClocks = new Map();
+const requireReady = process.env.ROOM_BENCH_RESUME_GATE === '1';
+const resumeMetrics = { signals: 0, skippedBlocked: 0 };
+function wakeRoom(room) {
+  if (!room || !roomClocks.has(room.id)) return;
+  resumeMetrics.signals++;
+  if (!resumeRoom(room,roomClocks,requireReady)) resumeMetrics.skippedBlocked++;
+}
 const send=m=>{if(process.connected)process.send(m);};
 process.on('disconnect',()=>process.exit(1)); // Never advance an orphaned room.
 process.on('message',async m=>{
@@ -29,11 +37,12 @@ process.on('message',async m=>{
     });
     send({type:'ready',port:server.address().port,pid:process.pid});
   }else if(m.type==='ack'){
-    rooms?.get(m.roomId)?.ack(m);roomClocks.get(m.roomId)?.resume();
+    const room = rooms?.get(m.roomId);
+    room?.ack(m);wakeRoom(room);
   }
   else if(m.type.startsWith('cast')){
     const room = rooms?.get(m.roomId);
-    room?.casts?.receive(m);room?.updateBarrier(performance.now());roomClocks.get(m.roomId)?.resume();
+    room?.casts?.receive(m);room?.updateBarrier(performance.now());wakeRoom(room);
   }
   else if(m.type==='start'){
     if(timer)return;started=performance.now();cpuStart=process.cpuUsage();
@@ -61,7 +70,7 @@ process.on('message',async m=>{
         else r.resend(performance.now());
       }await new Promise(r=>setTimeout(r,20));
     }
-    const report={elapsed,cpuMs:(cpu.user+cpu.system)/1000,peakRss,measuredRooms,measuredStateWorkers,
+    const report={elapsed,resumeMetrics:{...resumeMetrics},cpuMs:(cpu.user+cpu.system)/1000,peakRss,measuredRooms,measuredStateWorkers,
       drainMs:performance.now()-started-elapsed,rooms:[...rooms.values()].map(r=>r.report())};
     await stateWorkers?.close();
     for(const ws of server.clients)ws.close();await new Promise(resolve=>server.close(resolve));
