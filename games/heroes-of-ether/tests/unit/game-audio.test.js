@@ -181,6 +181,19 @@ test("Lobby music: gesture, late playback, pause settings and WebKit loop recove
   music.destroy();
 });
 
+test("The production domain uses the music mirror, while local and preview sites use local audio", () => {
+  for (const [origin, expected] of [
+    ["https://heroesether.ru", "https://170.168.91.254/32c6b956"],
+    ["http://localhost:3000", ""],
+    ["https://preview.heroesether.ru", ""]
+  ]) {
+    const document = { location: { origin }, addEventListener() {}, removeEventListener() {} };
+    const music = new LobbyMusic({ document, Audio: null });
+    assert.equal(music.musicMirror, expected, origin);
+    music.destroy();
+  }
+});
+
 test("Music retries the same track on the primary once and keeps subsequent scenes local", () => {
   const document = { location: { origin: "https://195.208.123.221" }, addEventListener() {}, removeEventListener() {} };
   class Audio {

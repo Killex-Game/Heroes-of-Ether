@@ -194,7 +194,7 @@
       this.volume = volumeLevel(volume);
       this.winter = false;
       this.track = this.sceneTrack();
-      this.musicMirror = document.location?.origin === "https://195.208.123.221"
+      this.musicMirror = ["https://heroesether.ru", "https://195.208.123.221"].includes(document.location?.origin)
         ? "https://170.168.91.254/32c6b956" : "";
       this.audio = Audio ? new Audio(this.musicMirror + this.track) : null;
       if (this.audio) {
