@@ -161,7 +161,7 @@
           this.badges.clear();
         };
         image.src = url.split("?")[0].endsWith("/winter-bustle/snowball.webp") && globalThis.KillexArtRevision
-          ? globalThis.KillexArtRevision.url(url) : url;
+          ? globalThis.KillexArtRevision.url(url) : (globalThis.KillexArtRevision?.boosterIcon?.(url) ?? url);
     }
     badge(id, size, color, density) {
       const pixels = Math.ceil((size + 2) * density),

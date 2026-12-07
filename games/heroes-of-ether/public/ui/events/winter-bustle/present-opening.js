@@ -78,7 +78,7 @@
       rows.append(list);
       const tiles = contents(prize,catalog,rules).map(({name,src,count})=>{
         const tile = document.createElement("li"), icon = new Image(), value=document.createElement("strong");
-        tile.title = name; icon.src = src; icon.alt = name; icon.draggable=false;
+        tile.title = name; icon.src = window.KillexArtRevision?.boosterIcon?.(src) ?? src; icon.alt = name; icon.draggable=false;
         value.textContent = "×" + fmt.format(count);
         tile.append(icon,value); list.append(tile);
         iconGlow(icon).then(color=>{ if(color) tile.style.setProperty("--reward-color",color); });

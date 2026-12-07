@@ -16,7 +16,7 @@
       name: "Красочный щит",
       icon: "assets/boosters/colorful_shield/icon.png?art=20261123-interface-art",
     }),
-    sphere: Object.freeze({ name: "Сфера-щит", icon: "assets/boosters/sphere/icon.png?art=20261123-interface-art" }),
+    sphere: Object.freeze({ name: "Сфера-щит", icon: "assets/boosters/sphere/icon.png?art=20261207-booster-icons" }),
     golden_shield: Object.freeze({
       name: "Золотой щит",
       icon: "assets/boosters/golden_shield/icon.png?art=20261123-interface-art",

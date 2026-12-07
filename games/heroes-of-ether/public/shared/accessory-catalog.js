@@ -226,7 +226,7 @@
         boosterId: "hook",
         name: "Крюк",
         count: chargesPerLife,
-        icon: "assets/boosters/hook/icon.png?art=20261123-interface-art",
+        icon: "assets/boosters/hook/icon.png?art=20261207-booster-icons",
       },
       description:
         "Обычные правила Крюка, без увеличения силы и дальности.",

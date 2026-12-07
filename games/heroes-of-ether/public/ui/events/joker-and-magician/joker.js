@@ -384,7 +384,7 @@
   }
   function showFace(i,r,selected){
     const card=$("deck").children[i],face=card.querySelector(".front"),[label,path]=prize(r);
-    if(path){const img=document.createElement("img");img.src=path;img.alt="";face.append(img);}
+    if(path){const img=document.createElement("img");img.src=window.KillexArtRevision.boosterIcon(path);img.alt="";face.append(img);}
     const title=document.createElement("b");title.textContent=path && Number.isFinite(r.amount) && r.kind!=="vip" ? "×"+num(r.amount) : label;face.append(title);card.classList.add("flip",selected?"chosen":"missed");
     card.setAttribute("aria-label",(selected?"Твоя карта: ":"Упущено: ")+label);card.disabled=true;
   }

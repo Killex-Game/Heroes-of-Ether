@@ -64,7 +64,7 @@
         "id": "sphere",
         "name": "Сфера",
         "amount": 500,
-        "icon": "assets/boosters/sphere/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/sphere/icon.png?art=20261207-booster-icons"
       },
       {
         "kind": "booster",
@@ -100,14 +100,14 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 3000,
-        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261207-booster-icons"
       },
       {
         "kind": "booster",
         "id": "speed",
         "name": "Ускорение",
         "amount": 500,
-        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261207-booster-icons"
       }
     ]
   },
@@ -173,7 +173,7 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 2000,
-        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261207-booster-icons"
       },
       {
         "kind": "booster",
@@ -324,7 +324,7 @@
         "id": "speed",
         "name": "Ускорение",
         "amount": 1000,
-        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261207-booster-icons"
       }
     ]
   },
@@ -491,7 +491,7 @@
         "id": "speed",
         "name": "Ускорение",
         "amount": 300,
-        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261207-booster-icons"
       }
     ]
   },
@@ -585,7 +585,7 @@
         "id": "speed",
         "name": "Ускорение",
         "amount": 500,
-        "icon": "assets/boosters/speed/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/speed/icon.png?art=20261207-booster-icons"
       }
     ]
   },
@@ -600,7 +600,7 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 500,
-        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261207-booster-icons"
       },
       {
         "kind": "booster",
@@ -751,7 +751,7 @@
         "id": "hook",
         "name": "Крюк",
         "amount": 3000,
-        "icon": "assets/boosters/hook/icon.png?art=20261123-interface-art"
+        "icon": "assets/boosters/hook/icon.png?art=20261207-booster-icons"
       },
       {
         "kind": "booster",

@@ -243,7 +243,7 @@
     ]);
   }
   async function preparePresent() {
-    await load("script","ui/events/winter-bustle/present-opening.js?v=20261205-winter-layout-presents");
+    await load("script","ui/events/winter-bustle/present-opening.js?v=20261207-booster-icons");
     return window.KillexWinterPresent;
   }
   window.JokerTransition = {enter,prepareWinter,preparePresent,prepareChestDestination,enterWinter:()=>enter(null,true),show,frameReady,

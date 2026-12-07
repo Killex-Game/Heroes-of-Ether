@@ -2,7 +2,7 @@
 window.JokerSlots = function (save, activate) {
   const el = id => document.getElementById(id);
   const bag = el("bag");
-  const iconUrl = item => ["rocket","warheads","snowball"].includes(item.id) ? KillexArtRevision.url(item.icon) : item.icon;
+  const iconUrl = item => ["rocket","warheads","snowball"].includes(item.id) ? KillexArtRevision.url(item.icon) : KillexArtRevision.boosterIcon(item.icon);
   let edited = null, loadout, locked, lastLobby = "", lastRows, lastBlocked;
   function span(name, text) {
     const s = document.createElement("span"); s.className = name; s.textContent = text; return s;

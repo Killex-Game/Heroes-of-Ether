@@ -154,6 +154,7 @@
         ? `assets/inventory/chests/prism-unified-v4/256/clan-${tier}.webp?art=20261123-interface-art`
         : null,
     booster: (id, size = 256) =>
+      ["hook","sphere","speed"].includes(id) ? `assets/boosters/${id}/icon.png?art=20261207-booster-icons` :
       id === "fire_sword" ? `assets/boosters/fire_sword/icons/${[64,128,256,512].includes(size) ? size : 256}.webp` :
       id === "warheads" ? `assets/boosters/warheads/icons/${[64,128,256,512].includes(size)?size:256}.webp?art=20261204-rocket-art` :
       ["fire","cake","vortex","awl","clan_shield"].includes(id)

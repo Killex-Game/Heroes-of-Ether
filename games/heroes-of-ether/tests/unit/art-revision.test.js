@@ -11,6 +11,19 @@ test('art revision preserves nonasset URLs and updates asset queries without acc
  assert.equal(url('assets/a.webp?x=1&art=old&y=2#part'),'assets/a.webp?x=1&y=2&art=20261122b#part');
 });
 
+test('owner booster icons refresh old, unversioned and server-provided URLs consistently', () => {
+  const art = context.window.KillexArtRevision;
+  const catalog = require('../../public/shared/progression-asset-paths');
+  for (const id of ['hook', 'sphere', 'speed']) {
+    const path = 'assets/boosters/' + id + '/icon.png';
+    assert.equal(art.boosterIcon(path + '?art=old'), catalog.booster(id));
+    assert.equal(art.url(path), catalog.booster(id));
+    assert.equal(art.boosterIcon(catalog.booster(id)), catalog.booster(id));
+  }
+  const overlay = 'assets/boosters/sphere/effects/sphere.webp';
+  assert.equal(art.boosterIcon(overlay), overlay);
+});
+
 test('an interrupted image retries at most once and never restores a stale selection', () => {
   const callbacks = [];
   const local = { window: {}, setTimeout: action => callbacks.push(action) };
