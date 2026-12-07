@@ -178,3 +178,28 @@ test("sequential visits reuse one idle worker and rapid rejoin keeps its fresh d
   assert.equal(pool.stats.overflowStreams, 0);
   assert.equal(pool.stats.failures, 0);
 });
+
+test("large worker replies yield without reordering, sending to departed peers or starting a second job", async t => {
+  const worker = new Blocked();
+  const pool = new ArenaStateWorkers({ maxWorkers: 1, deliverySliceFrames: 1, workerFactory: () => worker });
+  t.after(() => pool.close());
+  const clients = [peer(pool, "one"), peer(pool, "one"), peer(pool, "one")];
+  clients.forEach(c => c.stream.publish(state(1)));
+  pool.flush();
+  assert.equal(worker.jobs.length, 1);
+  const bytes = Buffer.from("abc");
+  worker.emit("message", {job:worker.jobs[0].id, workerMs:0, pendingRooms:[],
+    buffer:bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset+bytes.byteLength),
+    entries:clients.map((c,i)=>({ room:"one", id:c.stream.key, sequence:1, offset:i, length:1, headroom:0 })),
+  });
+  assert.deepEqual(clients.map(c=>c.packets), [["a"], [], []]);
+  clients[1].stream.dispose();
+  clients[2].stream.publish(state(2));
+  pool.flush();
+  assert.equal(worker.jobs.length, 1);
+  await until(() => worker.jobs.length === 2);
+  assert.deepEqual(clients.map(c=>c.packets), [["a"], [], ["c"]]);
+  assert.equal(clients[2].stream.sequence, 1);
+  assert.equal(worker.jobs[1].rooms[0].states[0].snapshot.tick, 2);
+  assert.equal(pool.stats.deliveryYields, 2);
+});

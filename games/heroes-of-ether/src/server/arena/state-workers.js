@@ -164,7 +164,7 @@ class Lane {
   dispatch() {
     clearImmediate(this.scheduled);
     this.scheduled = null;
-    if (this.busy || this.failed || this.pool.closed) return;
+    if (this.busy || this.delivery || this.failed || this.pool.closed) return;
     // Batch all assigned dirty rooms: one room per round trip would let a busy
     // main event loop throttle 10 rooms to one update per second, even while
     // the workers have spare CPU. Still only one in-flight batch per lane.
@@ -242,9 +242,18 @@ class Lane {
     }
     this.pool.stats.workerMs += message.workerMs;
     this.pool.stats.turnaroundMs += performance.now() - started;
-    const bytes = Buffer.from(message.buffer);
+    this.delivery = { entries: message.entries, bytes: Buffer.from(message.buffer), cursor: 0, emptied };
+    this.deliverNextSlice();
+  }
+  deliverNextSlice() {
+    this.deliveryImmediate = null;
+    const delivery = this.delivery;
+    if (!delivery || this.failed || this.pool.closed) return;
+    const { entries, bytes, emptied } = delivery;
+    const end = Math.min(entries.length, delivery.cursor + this.pool.deliverySliceFrames);
     const deliveryStarted = performance.now();
-    for (const entry of message.entries) {
+    for (; delivery.cursor < end; delivery.cursor++) {
+      const entry = entries[delivery.cursor];
       const peer = this.pool.rooms.get(entry.room)?.peers.get(entry.id);
       if (!peer || peer.disposed || peer.ws.readyState !== 1) continue;
       peer.sequence = entry.sequence;
@@ -252,6 +261,15 @@ class Lane {
       this.pool.stats.delivered++;
     }
     this.pool.stats.deliveryMs += performance.now() - deliveryStarted;
+    if (delivery.cursor < entries.length) {
+      // Bound the main-thread socket burst even when several large rooms
+      // complete together. Keep only this worker result in flight until it
+      // drains; new snapshots retain their existing replace-latest semantics.
+      this.pool.stats.deliveryYields++;
+      this.deliveryImmediate = setImmediate(() => this.deliverNextSlice());
+      return;
+    }
+    this.delivery = null;
     // The worker has now consumed an explicit empty peer list and discarded
     // that room's decoder baselines. Free its slot only after this matching
     // completion, and only if no connection rejoined during the round trip.
@@ -278,6 +296,8 @@ class Lane {
     this.output.close();
     clearTimeout(this.timer);
     clearImmediate(this.scheduled);
+    clearImmediate(this.deliveryImmediate);
+    this.delivery = null;
     this.busy = null;
     for (const room of this.rooms) {
       for (const peer of room.peers.values()) {
@@ -302,6 +322,7 @@ class ArenaStateWorkers {
     packedParts = true,
     now = () => performance.now(),
     timeoutMs = STATE_WORKER_LIMITS.TIMEOUT_MS,
+    deliverySliceFrames = STATE_WORKER_LIMITS.MAX_FRAMES_PER_DELIVERY,
     onError = (e) => console.error("Подготовка состояния: переход на основной поток:", e.message),
     workerFactory = (outputPort) =>
       new Worker(path.join(__dirname, "state-worker.js"), {
@@ -319,14 +340,16 @@ class ArenaStateWorkers {
     // room must not reset healthy peers or move all encoding back to main.
     // Zero is an explicit benchmark opt-in for offloading unlimited rooms.
     this.maxRooms = Number.isInteger(maxRooms) ? Math.max(0, maxRooms) : STATE_WORKER_LIMITS.DEFAULT_MAX_ROOMS;
-    Object.assign(this, { now, timeoutMs, onError, workerFactory, packedFood, packedParts });
+    if (!Number.isSafeInteger(deliverySliceFrames) || deliverySliceFrames < 1)
+      throw new RangeError("Invalid snapshot delivery slice");
+    Object.assign(this, { now, timeoutMs, onError, workerFactory, packedFood, packedParts, deliverySliceFrames });
     this.lanes = [];
     this.rooms = new Map();
     this.overflowPeers = new Set();
     this.serial = this.job = 0;
     this.stats = {
       jobs: 0, replaced: 0, workerMs: 0, cloneMs: 0, turnaroundMs: 0,
-      failures: 0, overflowStreams: 0, retiredRooms: 0, drained: 0, delivered: 0, deliveryMs: 0,
+      failures: 0, overflowStreams: 0, retiredRooms: 0, drained: 0, delivered: 0, deliveryMs: 0, deliveryYields: 0,
     };
   }
   createStream(roomId, ws, send) {
