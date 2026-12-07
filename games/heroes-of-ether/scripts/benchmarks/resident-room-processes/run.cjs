@@ -186,6 +186,10 @@ async function run(){
     casts:casts&&{...casts.metrics,latency:summary(casts.metrics.latency),waiting:casts.queue.waiting.length,restages:casts.queue.restages},
     minFreeMiB:Math.round(minFree/1048576),durableSequences:cursors.reduce((s,c)=>s+c.sequence,0),
     pending:rooms.reduce((s,r)=>s+r.outbox,0),pendingAdmittedLives:rooms.reduce((s,r)=>s+(r.lifeAdmission?.waiting||0),0),pendingCommandReplies:casts?.commandReplies.size||0,allBoosters:[...new Set(rooms.flatMap(r=>Object.keys(r.boosters)))].sort()};
+  if (process.env.ROOM_BENCH_INPUTS === 'socket')
+    report.castFunnel = require('./cast-funnel.cjs').castFunnel({
+      admitted: report.players, shards: reports, peers: peerReports, writer: report.casts,
+    });
   fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({done:true,aborted,pending:report.pending,errors,boosters:report.allBoosters.length,
     minHz:Math.min(...reports.flatMap(r=>(r.measuredRooms||r.rooms).map(room=>room.ticks/(r.elapsed/1000)))),
