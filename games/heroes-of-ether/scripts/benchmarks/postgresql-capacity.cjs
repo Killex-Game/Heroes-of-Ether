@@ -71,7 +71,7 @@ async function main(){
   assert([wire.PROTOCOL,wire.SCHEMA_PROTOCOL,wire.PLAYER_SCHEMA_PROTOCOL,wire.ROOM_HEADER_PROTOCOL].includes(protocol),'Unsupported benchmark protocol');
   const summary={at:new Date().toISOString(),gameClock,rooms,perRoom,protocol,fixtureSha256,players:arenaClients,lobby:lobbyClients,phaseSeconds:30,mode:'database',
     scope:'Synthetic PostgreSQL schema and loopback WebSocket clients; no browser FPS or long-run guarantee',evidence:null};
-  if(direct)summary.lastRoomPlayers=arenaClients-(rooms-1)*perRoom;
+  if(direct)Object.assign(summary,{lastRoomPlayers:arenaClients-(rooms-1)*perRoom,arenaDriverProcesses:12,eventDriverSeparateProcess:true});
   summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:'config/arena-state-workers.json'};
   summary.progressBackend=progressBackend.name;
   if(eventClients){summary.eventArena={kind:eventKind,clients:eventClients};summary.ordinarySocial=true;}

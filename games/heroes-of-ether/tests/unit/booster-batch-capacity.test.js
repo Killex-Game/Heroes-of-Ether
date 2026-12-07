@@ -79,3 +79,34 @@ test("failed durable stage releases admission without applying or charging the q
   assert.equal(queue.pending,0);assert.equal(queue.counts.size,0);assert.equal(errors.length,3);
   for(const maxPending of [0,65537,NaN,1.5])assert.throws(()=>new ArenaBoosterQueue({}, {maxPending}),RangeError);
 });
+
+test("arena actions cannot exhaust the lobby reserve; all admitted actions still publish durably", async () => {
+  let release, staged, arenaApplied = 0, lobbyApplied = 0;
+  const gate = new Promise(resolve => release = resolve), entered = new Promise(resolve => staged = resolve);
+  const store = { data: { count: 0 }, now: () => 1000, refreshCompetition() {}, prepareSnapshot: next => next,
+    journal: { async stage() { staged(); await gate; return true; } },
+    writeSnapshot(next) { this.data = next; return true; } };
+  const queue = new ArenaBoosterQueue(store, {maxBatchSize: 4, maxPending: 4, lobbyReserve: 1});
+  const rejected = [];
+  const command = (owner, lobby = false) => ({ owner, lobby,
+    prepare(batch) {
+      batch.next = { count: batch.next.count + 1 };
+      return { finish() { if (lobby) lobbyApplied++; else arenaApplied++; } };
+    },
+    fail(error) { rejected.push([owner, error.status]); },
+  });
+  for (let i = 0; i < 3; i++) queue.use(command("arena-" + i));
+  await entered;
+  assert.equal(queue.hasCapacity("arena-extra"), false);
+  assert.equal(queue.hasCapacity("shop", true), true);
+  queue.use(command("arena-extra"));
+  queue.use(command("shop", true));
+  queue.use(command("lobby-extra", true));
+  assert.deepEqual(rejected, [["arena-extra", 429], ["lobby-extra", 429]]);
+  assert.equal(queue.lobbyPending, 1);
+  assert.equal(store.data.count, 0);
+  release(); await queue.running;
+  assert.deepEqual([arenaApplied, lobbyApplied, queue.pending, queue.lobbyPending], [3, 1, 0, 0]);
+  assert.equal(store.data.count, 4);
+  assert.throws(() => new ArenaBoosterQueue(store, { maxPending: 4, lobbyReserve: 4 }), /lobby reserve/);
+});

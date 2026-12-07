@@ -7,7 +7,7 @@ const MAX_PENDING_PER_OWNER = 8;
 // Only independent casts may share a commit. A second cast by (or aimed at)
 // the same player must see the first one's effect, cooldown and remaining stock.
 class ArenaBoosterQueue {
-  constructor(profiles, { maxBatchSize = 32, maxPending = 1024, fairRetries = false, retryBatchSize = 1, retryEvery = 4 } = {}) {
+  constructor(profiles, { maxBatchSize = 32, maxPending = 1024, fairRetries = false, retryBatchSize = 1, retryEvery = 4, lobbyReserve = 0 } = {}) {
     if (!Number.isInteger(maxBatchSize) || maxBatchSize < 1 || maxBatchSize > 256)
       throw new RangeError("Invalid arena booster batch size");
     this.profiles = profiles;
@@ -15,6 +15,10 @@ class ArenaBoosterQueue {
     if (!Number.isSafeInteger(maxPending) || maxPending < 1 || maxPending > 65536)
       throw new RangeError("Invalid pending operation limit");
     this.maxPending = maxPending;
+    if (!Number.isSafeInteger(lobbyReserve) || lobbyReserve < 0 || lobbyReserve >= maxPending)
+      throw new RangeError("Invalid pending lobby reserve");
+    this.lobbyReserve = lobbyReserve;
+    this.lobbyPending = 0;
     this.pending = 0;
     this.overloadRejections = 0;
     this.fairRetries = fairRetries;
@@ -28,8 +32,12 @@ class ArenaBoosterQueue {
     this.counts = new Map();
     this.restages = { profile: 0, date: 0, validity: 0, journal: 0 };
   }
-  hasCapacity(owner) {
-    return this.pending < this.maxPending && (this.counts.get(owner) || 0) < MAX_PENDING_PER_OWNER;
+  atLimit(lobby = false) {
+    return this.pending >= this.maxPending ||
+      (!lobby && this.pending - this.lobbyPending >= this.maxPending - this.lobbyReserve);
+  }
+  hasCapacity(owner, lobby = false) {
+    return !this.atLimit(lobby) && (this.counts.get(owner) || 0) < MAX_PENDING_PER_OWNER;
   }
   use(command) {
     if (!this.profiles.journal) {
@@ -44,7 +52,7 @@ class ArenaBoosterQueue {
     // Include the group currently waiting for durability, not only waiting[].
     // Admission happens before prepare/reserve: rejected operations have no
     // debit, effect or receipt, and may safely retry with their original ID.
-    if (this.pending >= this.maxPending) {
+    if (this.atLimit(command.lobby === true)) {
       this.overloadRejections++;
       command.fail(new BoosterError("Сервер занят. Попробуй действие чуть позже.", 429));
       return;
@@ -55,6 +63,7 @@ class ArenaBoosterQueue {
     }
     this.counts.set(command.owner, count + 1);
     this.pending++;
+    if (command.lobby === true) this.lobbyPending++;
     this.waiting.push(command);
     if (!this.running)
       this.running = new Promise((done) => setImmediate(done)).then(() => this.drain());
@@ -318,6 +327,7 @@ class ArenaBoosterQueue {
           // It has not failed, acknowledged or published any effect.
           if (deferred.has(command)) continue;
           this.pending--;
+          if (command.lobby === true) this.lobbyPending--;
           this.deferred.delete(command);
           const { owner } = command;
           const left = this.counts.get(owner) - 1;

@@ -109,7 +109,7 @@ if (process.env.LOAD_CLIENT === "1") {
   const eventCount = Number(process.env.LOAD_EVENT_CLIENTS || 0);
   if (!(direct ? eventCount === 255 : [0, 15, 30].includes(eventCount)) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
     throw Error("Event clients require full lobby-and-arena mixed load");
-  let eventDriver;
+  let eventDriver, eventProcess;
   const lobbyLimit = direct ? 245 : process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
   if (!Number.isInteger(lobbyCount) || lobbyCount < 0 || lobbyCount > lobbyLimit)
     throw Error("Too many synthetic lobby players for this scenario");
@@ -216,7 +216,11 @@ if (process.env.LOAD_CLIENT === "1") {
   const arena = new Arena({ random, etherCount: naturalFood }),
     clients = [],
     rows = [];
-  const drivers = Array.from({ length: perRoomDriver ? roomCount : 1 }, () =>
+  // Group complete rooms into a bounded number of client processes. On a
+  // same-host diagnostic, a Node heap per room can exhaust the host's memory
+  // before the server has even produced a full measurement window.
+  const driverCount = direct ? 12 : perRoomDriver ? roomCount : 1;
+  const drivers = Array.from({ length: driverCount }, () =>
     fork(path.join(__dirname, "room-input-load.cjs"), [], {
       env: { ...process.env, LOAD_CLIENT: "1" },
       execArgv: [],
@@ -229,13 +233,21 @@ if (process.env.LOAD_CLIENT === "1") {
   const ask = (payload, driver = drivers[0]) =>
     new Promise((resolve, reject) => {
       const id = ++requestSequence;
-      const receive = (m) => {
-        if (m.id !== id) return;
+      const cleanup = () => {
+        clearTimeout(timeout);
         driver.off("message", receive);
+        driver.off("exit", exited);
+      };
+      const receive = m => {
+        if (m.id !== id) return;
+        cleanup();
         m.error ? reject(Error(m.error)) : resolve(m.result);
       };
+      const exited = () => { cleanup(); reject(Error("Benchmark driver exited")); };
+      const timeout = setTimeout(() => { cleanup(); reject(Error("Benchmark driver reply timed out")); }, 60000);
       driver.on("message", receive);
-      driver.send({ ...payload, id });
+      driver.once("exit", exited);
+      driver.send({ ...payload, id }, error => { if (error) { cleanup(); reject(error); } });
     });
   const askAll = (payload) => Promise.all(drivers.map((driver) => ask(payload, driver)));
   const experimentalStepPool = process.env.LOAD_STEP_WORKERS
@@ -552,7 +564,7 @@ if (process.env.LOAD_CLIENT === "1") {
         address: direct ? "198.18." + Math.floor(i / 250) + "." + (i % 250 + 1) : null,
         boosters: p.quickSlots,
         potion: p.alchemy?.equipped ? "alchemy_"+p.alchemy.equipped : null,
-      }, perRoomDriver ? drivers[Math.floor(i / perRoom)] : drivers[0]);
+      }, perRoomDriver ? drivers[Math.floor(i / perRoom) % driverCount] : drivers[0]);
       const c = { p: simulation.players.get(connected.playerId) };
       const receiptHistory = Number(process.env.LOAD_RECEIPT_HISTORY || 0);
       if (!Number.isInteger(receiptHistory) || receiptHistory < 0 || receiptHistory > 5000)
@@ -595,11 +607,17 @@ if (process.env.LOAD_CLIENT === "1") {
         for (const id of p.quickSlots) p.inventory[id] = stock;
         users.push({ id: p.id, token: auth.token, address: direct ? "198.19." + Math.floor(i / 250) + "." + (i % 250 + 1) : null });
       }
-      eventDriver = await require("./event-arena-clients.cjs").createEventArenaClients({
-        url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR,
-      });
+      const options = { url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR };
+      eventProcess = fork(path.join(__dirname, "event-arena-clients.cjs"), [], { execArgv: [] });
+      await ask({ type: "setup", options }, eventProcess);
+      eventDriver = {
+        start: () => ask({ type: "start" }, eventProcess),
+        reset: () => ask({ type: "phase" }, eventProcess),
+        stats: () => ask({ type: "stats" }, eventProcess),
+        stop: () => ask({ type: "stop" }, eventProcess),
+      };
     }
-    if (direct) console.log(JSON.stringify({ stage: "connected", ordinary: clients.length, event: eventDriver.stats().connected, lobbyActors: lobbyCount }));
+    if (direct) console.log(JSON.stringify({ stage: "connected", ordinary: clients.length, event: (await eventDriver.stats()).connected, lobbyActors: lobbyCount }));
     if (fixture) profiles.save(structuredClone(profiles.data));
     if (process.env.LOAD_ALCHEMY === "1") fs.writeFileSync(path.join(dir, "alchemy-baseline.json"),
       JSON.stringify(require("./alchemy-load-audit.cjs").capture(profiles.data)), { flag: "wx" });
@@ -630,8 +648,7 @@ if (process.env.LOAD_CLIENT === "1") {
         persistence.end = pending;
         samplePeaks();
       }, 50);
-      eventDriver?.start();
-      return askAll({ type: "start" });
+      return Promise.all([askAll({ type: "start" }), eventDriver?.start()]);
     }
     const delay = monitorEventLoopDelay({ resolution: 10 });
     delay.enable();
@@ -682,9 +699,11 @@ if (process.env.LOAD_CLIENT === "1") {
         start = performance.now();
       const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
       const before = socketSample();
+      const closeReasons = () => app.performanceStatus(true).ordinaryCloseReasons;
+      const closesBefore = closeReasons();
       const eventSample = () => ({ ...app.performanceStatus(true).scenarios[
         process.env.LOAD_EVENT === "winter-bustle" ? "winter" : "joker"].actions });
-      eventDriver?.reset();
+      if (eventDriver) await eventDriver.reset();
       const eventBefore = eventDriver && eventSample();
       await sleep(duration);
       // Timers may wake slightly before their fractional deadline. Keep the
@@ -696,6 +715,9 @@ if (process.env.LOAD_CLIENT === "1") {
       const denseWorkload = denseSample?.stop();
       if (stopCounting) denseWorkload.contacts = await stopCounting();
       const after = socketSample();
+      const closesAfter = closeReasons();
+      const disconnectReasons = closesAfter && Object.fromEntries(Object.entries(closesAfter)
+        .map(([reason, count]) => [reason, count - (closesBefore?.[reason] || 0)]));
       const socketMs = after.socketConnectedMs - before.socketConnectedMs;
       const written = after.socketBytes - before.socketBytes;
       const read = after.socketReadBytes - before.socketReadBytes;
@@ -759,6 +781,7 @@ if (process.env.LOAD_CLIENT === "1") {
           pending: chat.writer?.pending || 0 },
         ...(monitorMode ? {monitoring:{mode:monitorMode,requested:wantsGraphs(),collecting:app.serviceObserver.snapshot().collecting}} : {}),
         phase,
+        ...(disconnectReasons ? { disconnectReasons, ordinaryCloseReasonsTotal: closesAfter } : {}),
         ...(denseWorkload ? { denseWorkload } : {}),
         ...(process.env.LOAD_REALISTIC === "1" ? {inputs:{accepted:{...acceptedInputs},attempted:{...attemptedInputs}}} : {}),
         ...(experimentalStepPool ? { experimentalStepPool: { ...experimentalStepPool.stats } } : {}),
@@ -770,7 +793,7 @@ if (process.env.LOAD_CLIENT === "1") {
         players: clientCount,
         receiptHistory: Number(process.env.LOAD_RECEIPT_HISTORY || 0),
         ...(lobby ? {lobby} : {}),
-        ...(eventDriver ? { eventArena: { ...eventDriver.stats(),
+        ...(eventDriver ? { eventArena: { ...await eventDriver.stats(),
           accepted: Object.fromEntries(Object.entries(eventSample()).map(([key, count]) => [key, count - eventBefore[key]])),
         } } : {}),
         ...(withBots ? { liveBots: [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length, botUses } : {}),
@@ -828,7 +851,9 @@ if (process.env.LOAD_CLIENT === "1") {
       clearInterval(inputTimer);
       for (const driver of drivers) driver.kill();
       lobbyDriver?.kill();
-      eventDriver?.stop();
+      try { await eventDriver?.stop(); }
+      catch (error) { console.error(error.message); process.exitCode = 1; }
+      finally { eventProcess?.kill(); }
       database?.sync.pause();
       await app.close();
       await experimentalStepPool?.close();

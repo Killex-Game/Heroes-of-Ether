@@ -432,3 +432,13 @@ test("Отказ сохранения замораживает обе арены
   for (const [i, auth] of [a, b].entries())
     assert.deepEqual(env.profiles.find(auth.token).progress, progress[i]);
 });
+
+test("Причина закрытия обычного сокета учитывается один раз", async t => {
+  const env = await setup(t);
+  const a = await env.join(env.player(), "arena-1");
+  const closed = once(a.ws, "close");
+  a.ws.send(Buffer.from([0]));
+  await closed;
+  await until(() => env.app.wss.clients.size === 0);
+  assert.deepEqual(env.app.performanceStatus().ordinaryCloseReasons, { "binary-input": 1 });
+});
