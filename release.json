@@ -1,0 +1,9 @@
+{
+  "schema": 1,
+  "repository": "Killex-Game/Heroes-of-Ether",
+  "deployment": "20261207-storage-availability",
+  "server": "542f87ba34b30cba72b40c149e0525b5235e1156",
+  "client": "5a1374b04fd40e361795ce2f9f34379fbe95e3cc",
+  "packaging": "542f87ba34b30cba72b40c149e0525b5235e1156",
+  "verifiedAt": "2026-12-07T06:15:00.763Z"
+}
