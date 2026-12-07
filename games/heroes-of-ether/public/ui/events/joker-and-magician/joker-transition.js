@@ -31,7 +31,7 @@
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-layout-presents"),
       load("link","welcome/guide.css?v=20261206-effi-sprite"),
       load("script","ui/events/winter-bustle/effi-tour.js?v=20261206-effi-sprite"),
-      load("script","ui/events/winter-bustle/workshop.js?v=20261206-effi-winter"));
+      load("script","ui/events/winter-bustle/workshop.js?v=20261207-tab-name"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261206-reward-glow").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
@@ -199,7 +199,7 @@
     frame = document.createElement("iframe");
     frame.setAttribute("aria-label",title()); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
-    target.searchParams.set("v","20261206-shared-winter-music");
+    target.searchParams.set("v","20261207-tab-name");
     if (winter) {
       target.searchParams.set("event","winter");
       frameTimer = setTimeout(() => failed(async () => { await leave(); enter(chest,true); },
@@ -267,7 +267,6 @@
     document.body.dataset.eventKind = winter ? "winter" : "joker";
     if (winter) {
       document.body.dataset.winter = "true";
-      document.title = title() + " | Герои Эфира";
       prepareWinter().catch(()=>{}); // start() handles load failures and retries.
     }
     if (!hostLoader) show();

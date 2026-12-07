@@ -251,7 +251,6 @@
       header = lobby.querySelector("header");
     document.body.dataset.winter = "true";
     window.KillexWinterDecor.setActive(true);
-    document.title = "Новогодняя суета | Герои Эфира";
     originalBoard.hidden = true;
     lobby.querySelector(".event-title").hidden = true;
     header.querySelector(".ruby").src = rules.asset("snow-token");

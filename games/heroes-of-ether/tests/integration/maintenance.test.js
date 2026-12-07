@@ -27,7 +27,9 @@ test("Обновление: вход HTTP и WS закрыт, статус и а
     assert.equal((await r.json()).code, "MAINTENANCE");
   }
   assert.equal(Object.keys(app.profiles.data.profiles).length, before);
-  assert.match(await (await fetch(url)).text(), /Техническое обновление/);
+  const page = await (await fetch(url)).text();
+  assert.match(page, /<html[^>]+data-maintenance="true"/);
+  assert.match(page, /<title>Герои Эфира<\/title>/);
   assert.equal((await fetch(url + "/ui/layout/maintenance.js")).status, 200);
   assert.equal((await (await fetch(url + "/api/service-status")).json()).maintenance, true);
   await new Promise((resolve, reject) => {

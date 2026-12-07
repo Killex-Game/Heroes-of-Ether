@@ -356,7 +356,6 @@
   }
   function showLobbyScreen() {
     document.body.dataset.screen = "lobby";
-    document.title = "Герои Эфира - лобби";
     ui.arena.hidden = true;
     ui.lobby.hidden = false;
     ui.legacy.hidden = true;
@@ -1106,7 +1105,6 @@
     ui.lobby.hidden = true;
     ui.arena.hidden = false;
     document.body.dataset.screen = "arena";
-    document.title = "Герои Эфира - арена";
     refreshJoinControls();
     resizeCanvas();
     camera = { x: me.x, y: me.y, scale: desiredScale(me) };
