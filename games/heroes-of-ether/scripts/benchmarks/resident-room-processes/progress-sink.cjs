@@ -1,14 +1,23 @@
 "use strict";
 // Experimental single writer. No separate ProfileStore/WAL writer in a room.
 const { createHash } = require('node:crypto');
+const { createHistogram } = require('node:perf_hooks');
 const { replayStatus, advance } = require('./progress-cursor.cjs');
 const digest = value => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+function observe(hist, elapsed) { hist.record(Math.max(1, Math.round(elapsed * 1000))); }
+function timings(hist) {
+  return { n: hist.count, p50: hist.count ? hist.percentile(50)/1000 : 0,
+    p95: hist.count ? hist.percentile(95)/1000 : 0, max: hist.max/1000 };
+}
 const keyOK = value => typeof value === 'string' && /^[a-zA-Z0-9_-]{1,80}$/.test(value);
 class RoomProgressSink {
-  constructor(store, { maxBatchSize = 64 } = {}) {
+  constructor(store, { maxBatchSize = 64, syncBudgetMs = 8 } = {}) {
     if (!Number.isInteger(maxBatchSize) || maxBatchSize < 1 || maxBatchSize > 128)
       throw RangeError('Invalid room writer batch size');
+    if (!Number.isInteger(syncBudgetMs) || syncBudgetMs < 4 || syncBudgetMs > 24)
+      throw RangeError('Invalid room writer compute budget');
     this.maxBatchSize = maxBatchSize;
+    this.syncBudgetMs = syncBudgetMs;
     this.store = store;
     this.owners = new Map();
     this.profileOwners = new Map();
@@ -17,7 +26,15 @@ class RoomProgressSink {
     this.writing = false;
     this.scheduled = false;
     this.queueWaitMs = [];
+    this.calendarRefresh = createHistogram();
+    this.preparation = createHistogram();
+    this.publication = createHistogram();
+    this.publishConflicts = 0;
     this.metrics = { batches: 0, replays: 0, coalesced: 0, flushes: 0, failures: 0, maxQueue: 0 };
+  }
+  timingReport() {
+    return { calendarRefreshMs: timings(this.calendarRefresh), preparationMs: timings(this.preparation), publicationMs: timings(this.publication),
+      publishConflicts: this.publishConflicts };
   }
   claim(roomId, epoch, profileIds) {
     if (!keyOK(roomId) || !keyOK(epoch) || this.writing || this.queue.length) throw Error('Invalid room claim');
@@ -149,7 +166,9 @@ class RoomProgressSink {
     this.writing = true;
     let selected = [];
     try {
+      const refreshAt = performance.now();
       this.store.refreshCompetition(this.queue[0].batch.at);
+      observe(this.calendarRefresh, performance.now() - refreshAt);
       let snapshot = this.store.data;
       const started = performance.now();
       if(this.store.arenaPreparer&&!this.store.arenaPreparer.failed){
@@ -157,7 +176,7 @@ class RoomProgressSink {
         if(result===null)return;
         snapshot=result.snapshot;selected=result.selected;
       }else for (const entry of this.queue) {
-        if (selected.length && (performance.now() - started >= 8 || this.store.competitionDue(snapshot, entry.batch.at))) break;
+        if (selected.length && (performance.now() - started >= this.syncBudgetMs || this.store.competitionDue(snapshot, entry.batch.at))) break;
         this.markCalculation(entry);
         const { batch: b, hash } = entry, cursor = snapshot.roomProgress?.[b.roomId];
         if (cursor?.epoch !== b.epoch) { selected.push({ entry, error: Error('Stale room owner') }); continue; }
@@ -173,11 +192,20 @@ class RoomProgressSink {
         snapshot = this.store.prepareSnapshot(next, b.at, undefined, snapshot);
         selected.push({ entry });
       }
+      observe(this.preparation, performance.now() - started);
       if (snapshot !== this.store.data) {
-        if (this.store.journal) {
-          const committed = await this.store.flushArenaSnapshot(snapshot, true);
-          if (!committed) return; // Another transaction won. Rebuild from the new durable base.
-        } else this.store.save(snapshot);
+        const beganPublishAt = performance.now();
+        try {
+          if (this.store.journal) {
+            const committed = await this.store.flushArenaSnapshot(snapshot, true);
+            if (!committed) {
+              this.publishConflicts++;
+              return; // Another transaction won. Rebuild from the new durable base.
+            }
+          } else this.store.save(snapshot);
+        } finally {
+          observe(this.publication, performance.now() - beganPublishAt);
+        }
         this.metrics.flushes++;
       }
       this.queue.splice(0, selected.length);
