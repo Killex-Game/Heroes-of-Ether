@@ -564,6 +564,7 @@
         window.KillexClanPreview.link(li, row, (id) => this.owner.openClan(id), this.owner.data?.profile?.clanId ?? this.owner.viewerClanId);
         rows.append(li);
       }
+      if (!rows.childElementCount) rows.append(el("li", "standings-empty", "Пока нет участников"));
       root.append(rows);
       return root;
     }

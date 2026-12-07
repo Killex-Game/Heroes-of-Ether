@@ -106,6 +106,7 @@
         if(viewable)row.onclick=()=>owner.openClan(r.id);if(r.id===clan.id)row.classList.add('own');
         row.append(el('b','',r.rank),el('span','',row.title),el('strong','',num(r.completed)));return row;
       });
+      if (!items.length) items.push(el('p','standings-empty','Пока нет участников'));
       list.replaceChildren(...items);
       buttons[0].disabled=owner.questRankingPage===1;buttons[1].disabled=owner.questRankingPage===pages;
       pageLabel.textContent=`${owner.questRankingPage} / ${pages}`;

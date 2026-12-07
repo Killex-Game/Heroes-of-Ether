@@ -175,6 +175,22 @@ async function visit(browser, url, token, width, height, timezoneId, endsAt) {
       await card.getByRole("button",{name:"Предыдущая страница — " + title}).click();
       await card.getByText("1 / 1",{exact:true}).waitFor();
       assert.equal(await card.locator("ol li:not(.winter-rank-empty)").count(),i);
+      const position = await card.locator("ol > li").evaluate(row => {
+        const table = row.parentElement.getBoundingClientRect(), item = row.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(row);
+        const text = range.getBoundingClientRect();
+        return {
+          dx: (text.left + text.right - table.left - table.right) / 2,
+          dy: (text.top + text.bottom - table.top - table.bottom) / 2,
+          top: item.top - table.top,
+        };
+      });
+      if (i === 0) {
+        assert(Math.abs(position.dx) <= 2 && Math.abs(position.dy) <= 2, JSON.stringify(position));
+      } else {
+        assert(position.top <= 2, "The first participant stays in the top row");
+      }
       assert.deepEqual(await bounds(),fixed,"Player count must not move either ranking");
       assert(await card.getByRole("button",{name:"Следующая страница — " + title}).isDisabled());
     }
@@ -376,6 +392,7 @@ async function checkLimit(browser, url, token) {
       workshop.recordDaily(state, "craft", i, at);
       workshop.recordDaily(state, "tokens", 13 - i, at);
       if (i === 1) {
+        p.winterBustle.guideComplete = true;
         token = session.token;
         state.stage = 2;
         state.presentsEarned = state.presents = 4;
@@ -390,7 +407,9 @@ async function checkLimit(browser, url, token) {
     for (const [width, height, zone] of [[1440, 900, "Asia/Yekaterinburg"], [390, 844, "America/Los_Angeles"]])
       await visit(browser, "http://127.0.0.1:" + app.httpServer.address().port, token, width, height, zone, endsAt);
     const session = app.profiles.open();
-    const tree = workshop.enter(prepareProfile(app.profiles, session), run);
+    const profile = prepareProfile(app.profiles, session);
+    const tree = workshop.enter(profile, run);
+    profile.winterBustle.guideComplete = true;
     tree.stage = 2;
     tree.presents = 4;
     tree.presentsEarned = 503;

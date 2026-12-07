@@ -81,6 +81,15 @@
     </div>`;
   document.currentScript.replaceWith(panel.content);
   function renderLeaders(container, list, myId, score) {
+    if (!list.length) {
+      if (!container.firstElementChild?.classList.contains("standings-empty")) {
+        const empty = document.createElement("small");
+        empty.className = "standings-empty";
+        empty.textContent = "Пока нет участников";
+        container.replaceChildren(empty);
+      }
+      return;
+    }
     while (container.children.length > list.length) container.lastElementChild.remove();
     list.forEach((entry, i) => {
       let row = container.children[i];

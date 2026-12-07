@@ -282,3 +282,43 @@ body #clanDialog .clan-daily-rank[data-tier] > strong {
 }
 
 .ranking-table > .clan-muted { margin:0; padding:14px 18px; }
+
+/* Empty rankings use the full results area, including tables that normally reserve ten rows. */
+#topsDialog .ranking-results .ranking-table:has(> p:only-child),
+#topsDialog .tops-content:has(> p:only-child),
+.event-standings .standings-table:has(> :is(.winter-rank-empty, li.empty):only-child),
+#clanDialog .standings-table:has(> .standings-empty:only-child),
+.hall-list-body:has(> .hall-empty-note:only-child) {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-content: stretch;
+  place-items: center;
+  text-align: center;
+}
+#topsDialog :is(.ranking-table, .tops-content) > p:only-child,
+.event-standings .standings-table > :is(.winter-rank-empty, li.empty):only-child,
+#clanDialog .standings-table > .standings-empty:only-child,
+.hall-list-body > .hall-empty-note:only-child {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+.hall-list-body:has(> .hall-empty-note:only-child) { padding-block: 0; }
+#clanDialog .clan-league-panel > .clan-no-opponent {
+  flex: 1;
+  display: grid;
+  place-content: center;
+  margin: 0;
+  padding: 4px 8px;
+  text-align: center;
+}
+#arena #arenaClanList:has(> small:only-child),
+#arena :is(#leaderList, #damage):has(> .standings-empty:only-child) {
+  display: grid;
+  grid-template: minmax(min-content, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  text-align: center;
+}
