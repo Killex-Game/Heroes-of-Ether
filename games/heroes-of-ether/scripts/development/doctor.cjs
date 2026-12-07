@@ -12,7 +12,8 @@ function inspect(root, { configOnly = false, env = process.env, now = Date.now()
   const s = loadServerSettings(root, env);
   const report = { configuration: "ok", node: process.versions.node, availableCpus: os.availableParallelism(),
     address: { host: s.host, port: s.port },
-    limits: { arenaPlayers: s.arena.maximumArenaPlayers, arenaRooms: s.arena.maximumArenas,
+    limits: { arenaPlayers: s.arena.maximumArenaPlayers || s.arena.maximumArenas * s.arena.arenaCapacity,
+      arenaPlayerLimitMode: s.arena.maximumArenaPlayers ? "explicit" : "room-seats", arenaRooms: s.arena.maximumArenas,
       playersPerRoom: s.arena.arenaCapacity, stateWorkers: s.stateWorkerCount,
       stateWorkerRooms: s.stateWorkers.maxRooms, simulationProcesses: 1 },
     ownerConfigured: !!s.owner.ownerId,

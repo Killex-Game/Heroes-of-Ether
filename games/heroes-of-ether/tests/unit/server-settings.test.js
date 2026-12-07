@@ -71,3 +71,16 @@ test("Doctor reports stale sync without exposing credentials or profile contents
   assert.equal(report.server.processPresent, false);
   assert.deepEqual(report.localStorage.files, [{ name: "profiles.json.wal-7", bytes: 20 }]);
 });
+
+test("Doctor displays the configured seat budget rather than the automatic-mode sentinel", t => {
+  const { root } = fixture(t);
+  const automatic = inspect(root, { configOnly: true, env: {} }).limits;
+  assert.equal(automatic.arenaPlayerLimitMode, "room-seats");
+  assert.equal(automatic.arenaPlayers, automatic.arenaRooms * automatic.playersPerRoom);
+  const file = path.join(root, "config/arena-rooms.json");
+  const config = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify({ ...config, maximumArenaPlayers: 400 }));
+  const explicit = inspect(root, { configOnly: true, env: {} }).limits;
+  assert.equal(explicit.arenaPlayerLimitMode, "explicit");
+  assert.equal(explicit.arenaPlayers, 400);
+});
