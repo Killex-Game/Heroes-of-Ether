@@ -9,6 +9,8 @@
     "test": "node scripts/testing/run-tests.js",
     "test:coverage": "node scripts/testing/run-tests.js --coverage",
     "test:mutation": "stryker run",
+    "test:coverage:arena": "node --test --test-isolation=none --experimental-test-coverage --test-coverage-include=src/server/arena/input-budget.js --test-coverage-include=src/server/arena/emotes.js --test-coverage-lines=100 --test-coverage-branches=95 --test-coverage-functions=100 tests/unit/arena-input-budget.test.js tests/unit/arena-emotes.test.js",
+    "test:mutation:arena": "stryker run stryker.arena.config.json",
     "test:events": "node scripts/testing/check-events.cjs",
     "test:browser": "node tests/browser/game-smoke.test.cjs",
     "test:browser:lan": "node tests/browser/accounts-chests.test.js --lan",

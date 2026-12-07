@@ -7,6 +7,8 @@ const root=path.resolve(__dirname,'../..');
 async function main(){
   const [configFile,output,roomText='1']=process.argv.slice(2),rooms=Number(roomText);
   const direct = process.env.CAPACITY_DIRECT_3000 === '1';
+  const wideStateWorkers = process.env.CAPACITY_WIDE_STATE_WORKERS === '1';
+  if(wideStateWorkers && !direct)throw Error('The wide state worker layout is limited to the direct test');
   if (direct && (rooms !== 84 || process.env.CAPACITY_REALISTIC !== '1' || process.env.CAPACITY_FIXTURE || process.env.CAPACITY_SEED))
     throw Error('Direct 3000 requires realistic mode, 84 rooms and a fresh synthetic fixture');
   if(!configFile||!output||!Number.isInteger(rooms)||rooms<1||rooms>(direct?84:process.env.CAPACITY_REALISTIC==='1'?12:3))
@@ -60,7 +62,8 @@ async function main(){
     assert(!process.env.CAPACITY_FIXTURE,'Fresh retained histories cannot extend a supplied fixture');
     require('./retained-capacity-fixture.cjs').extend(fixtureData,{active:arenaClients+lobbyClients+eventClients});
   }
-  const stateWorkerPolicy=require('./capacity-worker-policy.cjs').workerPolicy(require('../../config/arena-state-workers.json'));
+  const stateWorkerPolicy=require('./capacity-worker-policy.cjs').workerPolicy(
+    wideStateWorkers ? {enabled:true,maxWorkers:6,maxRooms:rooms} : require('../../config/arena-state-workers.json'));
   const linkedLobby=Number(process.env.CAPACITY_LINKED_LOBBY||(direct?196:0));
   assert(Number.isInteger(linkedLobby)&&linkedLobby>=0&&linkedLobby<lobbyClients&&(!linkedLobby||realistic));
   if(realistic)require('./realistic-lobby-plan.cjs').detachLobby(fixtureData,arenaClients,lobbyClients,linkedLobby);
@@ -72,7 +75,7 @@ async function main(){
   const summary={at:new Date().toISOString(),gameClock,rooms,perRoom,protocol,fixtureSha256,players:arenaClients,lobby:lobbyClients,phaseSeconds:30,mode:'database',
     scope:'Synthetic PostgreSQL schema and loopback WebSocket clients; no browser FPS or long-run guarantee',evidence:null};
   if(direct)Object.assign(summary,{lastRoomPlayers:arenaClients-(rooms-1)*perRoom,arenaDriverProcesses:12,eventDriverSeparateProcess:true});
-  summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:'config/arena-state-workers.json'};
+  summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:wideStateWorkers?'direct-test-wide-layout':'config/arena-state-workers.json'};
   summary.progressBackend=progressBackend.name;
   if(eventClients){summary.eventArena={kind:eventKind,clients:eventClients};summary.ordinarySocial=true;}
   if(progressBackend.profileWorker){summary.profileWorker=true;summary.experimentalProgressBackend=true;}
