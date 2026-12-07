@@ -31,7 +31,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
   }
   try {
     for (const [index, user] of users.entries()) {
-      const headers = { Cookie: sessionCookie + "=" + user.token, "Content-Type": "application/json" };
+      const headers = { Cookie: sessionCookie + "=" + user.token, "Content-Type": "application/json", ...(user.address ? { "X-Real-IP": user.address } : {}) };
       const response = await fetch(url.replace(/^ws:/, "http:") + "/api/" + endpoint, {
         method: "POST", headers, body: JSON.stringify({ action: "join" }), signal: AbortSignal.timeout(8000),
       });

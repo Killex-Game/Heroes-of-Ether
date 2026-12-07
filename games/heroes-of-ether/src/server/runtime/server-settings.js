@@ -37,7 +37,7 @@ function loadServerSettings(root, env = process.env, parallelism = os.availableP
     invalid("TRUST_LOOPBACK_PROXY", "нужно 0 или 1");
   const arena = readConfig(root, "arena-rooms");
   keys(arena, ["enabled", ...Object.keys(ARENA_FIELDS)], "arena-rooms"); boolean(arena.enabled, "arena-rooms.enabled");
-  for (const key of Object.keys(ARENA_FIELDS)) integer(arena[key], "arena-rooms." + key, key === "spareSeatsBeforeExpansion" ? 0 : 1);
+  for (const key of Object.keys(ARENA_FIELDS)) integer(arena[key], "arena-rooms." + key, ["spareSeatsBeforeExpansion", "maximumArenaPlayers"].includes(key) ? 0 : 1);
   if (arena.minimumArenas > arena.maximumArenas || arena.spareSeatsBeforeExpansion >= arena.minimumArenas * arena.arenaCapacity ||
       arena.maximumArenaPlayers > arena.maximumArenas * arena.arenaCapacity)
     invalid("arena-rooms", "несогласованные пределы комнат, мест и игроков");

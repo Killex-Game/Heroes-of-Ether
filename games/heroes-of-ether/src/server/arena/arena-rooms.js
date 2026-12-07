@@ -62,7 +62,7 @@ class ArenaRooms {
     return (
       this.directory.players.has(id) ||
       this.directory.players.size <
-        this.directory.policy.maximumArenaPlayers + this.directory.policy.lobbyReserve
+        this.directory.arenaSeatBudget + this.directory.policy.lobbyReserve
     );
   }
   enterLobby(id) {

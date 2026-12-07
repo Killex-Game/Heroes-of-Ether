@@ -14,7 +14,7 @@ let base,
   enabled = false,
   timers = new Set(),
   stats;
-const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [] });
+const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [], active: new Set() });
 reset();
 function scheduleIdle(c, pathname, interval, delay = interval) {
   const timer = setTimeout(async () => {
@@ -24,7 +24,7 @@ function scheduleIdle(c, pathname, interval, delay = interval) {
       const response = await fetch(base + pathname, { headers: { Cookie: "sferorumiya_session=" + c.token,
         ...(c.address ? { "X-Real-IP": c.address } : {}) }, signal: AbortSignal.timeout(15000) });
       await response.json(); if (!response.ok) throw Error(String(response.status));
-      measured.success++; measured.actions[pathname] = (measured.actions[pathname] || 0) + 1;
+      measured.success++; measured.active.add(c.slot); measured.actions[pathname] = (measured.actions[pathname] || 0) + 1;
     } catch (e) { measured.errors[e.message] = (measured.errors[e.message] || 0) + 1; }
     finally { measured.latencies.push(performance.now() - start); }
     if (enabled && interval) scheduleIdle(c, pathname, interval);
@@ -106,14 +106,15 @@ async function run(c) {
     try {
     const response = await fetch(base + url, {
       method: body ? "POST" : "GET",
-      headers: { Cookie: "sferorumiya_session=" + c.token, Origin: base, "Content-Type": "application/json" },
+      headers: { Cookie: "sferorumiya_session=" + c.token, Origin: base, "Content-Type": "application/json",
+        ...(c.address ? { "X-Real-IP": c.address } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000),
     });
     const data = await response.json();
     if (!response.ok) throw Error(response.status + ": " + (data.error || "request failed"));
     if(name==='alchemy-view' && (!data.profile?.alchemy?.active || data.profile.alchemy.runId!==c.alchemyRunId))
       throw Error('Alchemy view does not match the active synthetic event');
-    measured.success++;
+    measured.success++; measured.active.add(c.slot);
     if(realistic)plan.update(c,data);
     if (Array.isArray(data.social?.giftNotices)) c.notices = data.social.giftNotices.map(n => n.id);
     c.audit(body?.requestId, "lobby:" + name, name === "gift" ? { targetId: body.targetId, giftId: body.giftId } :
@@ -144,7 +145,7 @@ process.on("message", (m) => {
     if(chatLoad && (!Array.isArray(m.clanIds) || m.clanIds.length!==m.tokens.length || m.clanIds.some(id=>!id)))
       throw Error("Chat load requires clan membership for every lobby player");
     clients.push(...m.tokens.map((token, i) => ({ token, slot:i+1, step: realistic ? 0 : i % actionCount, bonus: 0,alchemyRunId:m.alchemyRunId,
-      address: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? `198.18.${Math.floor(i / 250)}.${i % 250 + 1}` : null,
+      address: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? `198.19.${(2 + Math.floor(i / 250))}.${i % 250 + 1}` : null,
       targetId: m.profileIds?.[(i + 1) % m.tokens.length], clanId:m.clanIds?.[i], notices: [],
       audit: require("./load-ack-audit.cjs").createAckAudit(token) })));
     result = { clients: clients.length };
@@ -175,6 +176,7 @@ process.on("message", (m) => {
       mode: idleLobby ? "visible-idle-lobby" : "active-lobby-actions",
       ipMode: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? "distinct-synthetic-proxy-addresses" : "single-generator-address",
       ...stats,
+      active: undefined, activeClients: stats.active.size,
       pending: stats.requests - stats.latencies.length,
       latencies: undefined,
       latencyMs: {

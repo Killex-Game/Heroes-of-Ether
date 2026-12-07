@@ -6,7 +6,7 @@ const defaults = require("../../../config/arena-rooms.json");
 
 const fields = [
   ["arenaCapacity", "Мест в обычной комнате", 1, 256],
-  ["maximumArenaPlayers", "Общий лимит игроков на обычных аренах", 1, 65536],
+  ["maximumArenaPlayers", "Общий лимит игроков (0 — по вместимости комнат)", 0, 65536],
   ["spareSeatsBeforeExpansion", "Свободных мест для открытия следующих комнат", 0, 4096],
   ["lobbyReserve", "Дополнительных мест в лобби", 1, 65536],
   ["reservationTtlMs", "Время брони входа, мс", 1000, 180000],

@@ -5,7 +5,7 @@
   "expansionBatch": 2,
   "spareSeatsBeforeExpansion": 25,
   "maximumArenas": 14,
-  "maximumArenaPlayers": 400,
+  "maximumArenaPlayers": 0,
   "lobbyReserve": 30,
   "reservationTtlMs": 15000,
   "workerHeartbeatTtlMs": 10000,

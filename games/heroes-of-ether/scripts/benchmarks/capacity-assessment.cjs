@@ -85,7 +85,8 @@ function assessCapacity(rows, summary) {
         const rooms = row.rooms;
         if (!Array.isArray(rooms) || rooms.length !== summary.rooms ||
             new Set(rooms.map(room => room?.roomId)).size !== summary.rooms ||
-            rooms.some(room => typeof room?.roomId !== "string" || room.connections !== summary.perRoom))
+            rooms.some(room => typeof room?.roomId !== "string" || room.connections !==
+              (room.roomId === "arena-" + summary.rooms ? summary.lastRoomPlayers ?? summary.perRoom : summary.perRoom)))
           issues.push("per-room-occupancy-unverified");
         else if (rooms.some(room => !Number.isFinite(room.updatesPerClient) || room.updatesPerClient < TARGETS.updatesHz))
           issues.push("per-room-state-frequency");
@@ -93,6 +94,7 @@ function assessCapacity(rows, summary) {
       max(row.tickGaps?.p95, TARGETS.tickP95Ms, "tick-delay");
       max(row.clientGapP99Max ?? row.clientGaps?.p99, TARGETS.stateGapP99Ms, "state-delay");
       if (summary.lobby > 0) {
+        if(summary.lastRoomPlayers && row.lobby?.activeClients !== summary.lobby) issues.push("lobby-cohort-incomplete");
         if (row.lobby?.clients !== summary.lobby || !(row.lobby?.success > 0)) issues.push("lobby-unverified");
         max(row.lobby?.latencyMs?.p95, TARGETS.lobbyP95Ms, "lobby-delay");
         if (!row.lobby?.errors || Object.values(row.lobby.errors).some(count => count !== 0)) issues.push("lobby-errors");

@@ -1528,7 +1528,7 @@ function createGameServer({
     }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
-    if (!rooms.has(roomId) || wss.clients.size >= arenaRooms.directory.policy.maximumArenaPlayers) {
+    if (!rooms.has(roomId) || wss.clients.size >= arenaRooms.directory.arenaSeatBudget) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
     }

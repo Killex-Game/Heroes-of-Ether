@@ -94,9 +94,10 @@ if (process.env.LOAD_CLIENT === "1") {
   const { Arena, RULES, radiusForMass, massLimitForLevel } = require("../../src/server/arena/arena-simulation");
   const { freshProgress } = require("../../src/server/progression/experience-progression");
   const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
+  const direct = process.env.LOAD_DIRECT_3000 === "1";
   const roomCount = Number(process.env.LOAD_ROOMS || 1),
     perRoom = Number(process.env.LOAD_PLAYERS || require('../../config/arena-rooms.json').arenaCapacity),
-    count = perRoom * roomCount,
+    count = direct ? 2500 : perRoom * roomCount,
     duration = Number(process.env.LOAD_PHASE_MS || 8000);
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
   const perRoomDriver = coordinated || process.env.LOAD_DRIVER_PER_ROOM === "1";
@@ -106,14 +107,16 @@ if (process.env.LOAD_CLIENT === "1") {
   const clientCount = withBots ? perRoom - 16 : count;
   const lobbyCount = Number(process.env.LOAD_LOBBY || 0);
   const eventCount = Number(process.env.LOAD_EVENT_CLIENTS || 0);
-  if (![0, 15, 30].includes(eventCount) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
+  if (!(direct ? eventCount === 255 : [0, 15, 30].includes(eventCount)) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
     throw Error("Event clients require full lobby-and-arena mixed load");
   let eventDriver;
-  const lobbyLimit = process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
+  const lobbyLimit = direct ? 245 : process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
   if (!Number.isInteger(lobbyCount) || lobbyCount < 0 || lobbyCount > lobbyLimit)
     throw Error("Too many synthetic lobby players for this scenario");
-  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(perRoom))
+  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (direct ? 84 : coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(perRoom))
     throw Error("Use the capacity ladder for more than three rooms; supported room sizes are 30 and legacy 35");
+  if (direct && (roomCount !== 84 || perRoom !== 30 || lobbyCount !== 245 || !process.env.LOAD_DATABASE_CONFIG))
+    throw Error("Direct run requires the exact 3000-player scenario on a synthetic database");
   const stock = Number(process.env.LOAD_STOCK || 100);
   if (!Number.isInteger(stock) || stock < 1 || stock > 100000) throw Error("Invalid synthetic stock");
   const combat = process.env.LOAD_COMBAT === "1";
@@ -131,8 +134,8 @@ if (process.env.LOAD_CLIENT === "1") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sferorumia-input-load-"));
   const fixture = process.env.LOAD_WORLD_FIXTURE
     ? JSON.parse(fs.readFileSync(process.env.LOAD_WORLD_FIXTURE, "utf8")) : null;
-  if (fixture && (fixture.summary?.profiles !== 1280 || fixture.summary?.clans !== 128 ||
-      Object.keys(fixture.data.profiles).length !== 1280 || fixture.tokens?.length !== 1280 ||
+  if (fixture && (fixture.summary?.profiles !== (direct ? 3200 : 1280) || fixture.summary?.clans !== (direct ? 320 : 128) ||
+      Object.keys(fixture.data.profiles).length !== fixture.summary?.profiles || fixture.tokens?.length !== fixture.summary?.profiles ||
       Object.values(fixture.data.profiles).some(p => p.testFixture !== "database-capacity-20261110")))
     throw Error("Invalid synthetic world");
   const dataDir = fixture ? path.join(dir, "data") : dir;
@@ -283,7 +286,7 @@ if (process.env.LOAD_CLIENT === "1") {
             arenaCapacity: perRoom,
             minimumArenas: roomCount,
             maximumArenas: roomCount,
-            maximumArenaPlayers: count,
+            maximumArenaPlayers: direct ? 0 : count,
             lobbyReserve: count,
             spareSeatsBeforeExpansion: 0,
           },
@@ -506,7 +509,7 @@ if (process.env.LOAD_CLIENT === "1") {
         clanIds:tokens.map(token=>profiles.find(token).clanId)},lobbyDriver);
     }
     for (let i = 0; i < clientCount; i++) {
-      if (process.env.LOAD_CONNECT_INTERVAL) await sleep(Number(process.env.LOAD_CONNECT_INTERVAL));
+      if (Number(process.env.LOAD_CONNECT_INTERVAL) > 0) await sleep(Number(process.env.LOAD_CONNECT_INTERVAL));
       const auth = profiles.open(fixture?.tokens[i]),
         p = profiles.find(auth.token);
       if (!fixture) { p.level = 600; p.progress = freshProgress(600); }
@@ -517,7 +520,8 @@ if (process.env.LOAD_CLIENT === "1") {
       // 30-player room the first 30 overlapping loadouts omit the last ID
       // when the catalog contains 36 entries and each loadout has six slots.
       const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount)
-        : allBoosters ? Math.floor((i % perRoom) * loadouts.length / perRoom) : i % perRoom;
+        : allBoosters ? Math.floor((i % perRoom) * loadouts.length / Math.min(perRoom, clientCount - Math.floor(i / perRoom) * perRoom))
+          : i % perRoom;
       p.quickSlots = [...loadouts[loadoutIndex % loadouts.length]];
       if (combat) {
         p.account = require("../../src/server/accounts/account-benefits").fresh();
@@ -545,6 +549,7 @@ if (process.env.LOAD_CLIENT === "1") {
         roomId,
         indexInRoom: i % perRoom,
         token: auth.token,
+        address: direct ? "198.18." + Math.floor(i / 250) + "." + (i % 250 + 1) : null,
         boosters: p.quickSlots,
         potion: p.alchemy?.equipped ? "alchemy_"+p.alchemy.equipped : null,
       }, perRoomDriver ? drivers[Math.floor(i / perRoom)] : drivers[0]);
@@ -588,12 +593,13 @@ if (process.env.LOAD_CLIENT === "1") {
         p.account.vipUntil = p.account.premiumUntil = gameNow() + 86400000;
         p.quickSlots = loadouts[Math.floor(i * loadouts.length / eventCount)].slice();
         for (const id of p.quickSlots) p.inventory[id] = stock;
-        users.push({ id: p.id, token: auth.token });
+        users.push({ id: p.id, token: auth.token, address: direct ? "198.19." + Math.floor(i / 250) + "." + (i % 250 + 1) : null });
       }
       eventDriver = await require("./event-arena-clients.cjs").createEventArenaClients({
         url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR,
       });
     }
+    if (direct) console.log(JSON.stringify({ stage: "connected", ordinary: clients.length, event: eventDriver.stats().connected, lobbyActors: lobbyCount }));
     if (fixture) profiles.save(structuredClone(profiles.data));
     if (process.env.LOAD_ALCHEMY === "1") fs.writeFileSync(path.join(dir, "alchemy-baseline.json"),
       JSON.stringify(require("./alchemy-load-audit.cjs").capture(profiles.data)), { flag: "wx" });

@@ -71,7 +71,8 @@ process.on("message", async (m) => {
         m.url,
         [process.env.LOAD_PROTOCOL || wire.ROOM_HEADER_PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
         {
-          headers: { Cookie: "sferorumiya_session=" + m.token },
+          handshakeTimeout: 15000,
+          headers: { Cookie: "sferorumiya_session=" + m.token, ...(m.address ? { "X-Real-IP": m.address } : {}) },
         },
       );
       c.ws.on("error", () => {});

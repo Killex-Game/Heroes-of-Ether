@@ -9,11 +9,13 @@ const rules = require("../../public/shared/clan-competition-rules");
 const crests = require("../../public/shared/clan-crest-rules");
 const MARKER = "database-capacity-20261110";
 
-function createFixture(at = Date.now()) {
+function createFixture(at = Date.now(), profileCount = 1280) {
+  if (!Number.isSafeInteger(profileCount) || profileCount < 1280 || profileCount > 10000 || profileCount % 10)
+    throw new RangeError("Synthetic profile count must be a multiple of ten");
   const store = new ProfileStore({ now: () => at });
   const tokens = [];
   // Open against a tiny fresh store to avoid benchmarking fixture construction.
-  for (let i = 0; i < 1280; i++) {
+  for (let i = 0; i < profileCount; i++) {
     const fresh = new ProfileStore({ now: () => at });
     const auth = fresh.open();
     const p = fresh.find(auth.token);
@@ -27,7 +29,7 @@ function createFixture(at = Date.now()) {
     tokens.push(auth.token);
   }
   const players = Object.values(store.data.profiles);
-  for (let i = 0; i < 128; i++) {
+  for (let i = 0; i < profileCount / 10; i++) {
     const members = players.slice(i * 10, i * 10 + 10);
     const id = randomUUID();
     const c = {
@@ -47,7 +49,7 @@ function createFixture(at = Date.now()) {
   competition.advance(store.data, at, n => n - 1);
   validateWorld(store.data);
   competition.validate(store.data);
-  return { data: store.data, tokens, summary: { profiles: 1280, clans: 128,
+  return { data: store.data, tokens, summary: { profiles: profileCount, clans: profileCount / 10,
     membersPerClan: 10, initialLeague: "bronze", levels: [1, 500] } };
 }
 

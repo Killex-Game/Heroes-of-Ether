@@ -183,3 +183,21 @@ test("mixed load requires ordinary arena chat and emotes in each room", () => {
   rows[4].rooms.push({ social: { chatAccepted: 0, chatDelivered: 0, emoteDelivered: 15 } });
   assert.ok(assessCapacity(rows, summary).phases[4].issues.includes("ordinary-arena-social-coverage"));
 });
+
+test("the direct scenario permits the exact partly filled final room but requires every lobby actor", () => {
+  const { rows, summary } = make();
+  Object.assign(summary, {rooms: 84, perRoom: 30, lastRoomPlayers: 10, players: 2500, lobby: 245});
+  for (const row of rows) {
+    row.connections = 2500;
+    Object.assign(row.lobby, {clients: 245, activeClients: 245});
+    row.rooms = Array.from({length: 84}, (_, i) => ({
+      roomId: `arena-${i+1}`, connections: i === 83 ? 10 : 30, updatesPerClient: 20,
+    }));
+  }
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[4].rooms[83].connections = 30;
+  rows[4].lobby.activeClients--;
+  assert.deepEqual(assessCapacity(rows, summary).phases[4].issues, [
+    "per-room-occupancy-unverified", "lobby-cohort-incomplete",
+  ]);
+});

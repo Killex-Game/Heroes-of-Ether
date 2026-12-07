@@ -28,7 +28,7 @@ class ArenaDirectory {
     for (const [key, value] of Object.entries(this.policy)) {
       if (
         key !== "enabled" &&
-        (!Number.isSafeInteger(value) || value < (key === "spareSeatsBeforeExpansion" ? 0 : 1))
+        (!Number.isSafeInteger(value) || value < (["spareSeatsBeforeExpansion", "maximumArenaPlayers"].includes(key) ? 0 : 1))
       )
         throw new RangeError(`Invalid policy: ${key}`);
     }
@@ -48,6 +48,11 @@ class ArenaDirectory {
     this.nextPlayerExpiry = Infinity;
     this.remnants = new Map(); // ID оставшейся модели -> комната, отдельно от профиля.
     this.expand();
+  }
+
+  get arenaSeatBudget() {
+    const { maximumArenaPlayers, maximumArenas, arenaCapacity } = this.policy;
+    return maximumArenaPlayers || maximumArenas * arenaCapacity;
   }
 
   occupancy() {
@@ -211,9 +216,8 @@ class ArenaDirectory {
         this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, existing.seenAt + this.policy.lobbyPresenceTtlMs);
       return { ok: true, state: existing.state };
     }
-    // 400 мест для игры + 30 гарантированных мест для лобби.
-    // При неполных аренах в лобби может находиться больше 30 человек.
-    if (this.players.size >= this.policy.maximumArenaPlayers + this.policy.lobbyReserve)
+    // The lobby reserve is additional to the configured room seat budget.
+    if (this.players.size >= this.arenaSeatBudget + this.policy.lobbyReserve)
       return { ok: false, code: "ONLINE_LIMIT", message: "Сервер заполнен, попробуйте позже" };
     const player = {};
     this.toLobby(player);
@@ -236,7 +240,7 @@ class ArenaDirectory {
       const value = counts.rooms.get(id);
       return value ? value.members + value.lingering : 0;
     };
-    if (counts.occupied >= this.policy.maximumArenaPlayers) return this.full();
+    if (counts.occupied >= this.arenaSeatBudget) return this.full();
     const accepts = (room) => room?.status === "ready" &&
       (!this.levelGroups || room.group === group) && roomCount(room.id) < this.capacity(room.group);
     const preferred = this.rooms.get(preferredArenaId);
@@ -336,7 +340,7 @@ class ArenaDirectory {
         joinable:
           room.status === "ready" &&
           members + lingering < this.capacity(room.group) &&
-          counts.occupied < this.policy.maximumArenaPlayers,
+          counts.occupied < this.arenaSeatBudget,
       };
     });
   }
