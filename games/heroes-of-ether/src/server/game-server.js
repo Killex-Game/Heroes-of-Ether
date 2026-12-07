@@ -358,6 +358,7 @@ function createGameServer({
     progressErrorReported = false;
   const arenaBatches = [];
   const arenaBatchProfiles = new WeakMap();
+  const arenaWriteWaiters = new (require("./arena/arena-write-waiters").ArenaWriteWaiters)();
   let lastArenaProgressAt = wallNow();
   let arenaWrite = null;
   let arenaProgressThrough = null;
@@ -485,7 +486,7 @@ function createGameServer({
   }
   async function playableBody(req, limit) {
     const body = await jsonBody(req, limit);
-    if (arenaBatches.length && !(await waitForArenaWrites()))
+    if (arenaBatches.length && !(await waitForArenaWrites(undefined, req.socket)))
       throw new BoosterError("Не удалось сохранить прогресс арены. Повтори позже.", 503);
     requireRunning();
     if(maintenance.active&&!new URL(req.url,'http://localhost').pathname.startsWith('/api/admin/'))
@@ -617,7 +618,7 @@ function createGameServer({
             const body = await jsonBody(req);
             ownerAccess.verifyBody?.(req, body);
             await ownerAccess.verifyRecoveryPassword(body.password, req, body.code);
-            if (arenaBatches.length && !(await waitForArenaWrites()))
+            if (arenaBatches.length && !(await waitForArenaWrites(undefined, req.socket)))
               throw new BoosterError("Сохраняем прогресс. Попробуй чуть позже.", 503);
             requireRunning();
             if (
@@ -681,7 +682,7 @@ function createGameServer({
           const adminBody = async (request, limit) => {
             const body = await jsonBody(request, limit);
             ownerAccess.verifyBody?.(request, body);
-            if (arenaBatches.length && !(await waitForArenaWrites())) throw new BoosterError('Прогресс ещё сохраняется.', 503);
+            if (arenaBatches.length && !(await waitForArenaWrites(undefined, req.socket))) throw new BoosterError('Прогресс ещё сохраняется.', 503);
             await ownerAccess.refresh?.(request);
             requireRunning(); actorProfile(); return body;
           };
@@ -1445,7 +1446,7 @@ function createGameServer({
           if (maintenance.active)
             throw Object.assign(new BoosterError(maintenance.status().message,503), {code:"MAINTENANCE"});
           const ownBatch = latestArenaBatchFor(buyer.id);
-          if (ownBatch && !(await waitForArenaWrites(ownBatch)))
+          if (ownBatch && !(await waitForArenaWrites(ownBatch, req.socket)))
             throw new BoosterError("Не удалось сохранить прогресс арены. Повтори позже.", 503);
           // Recheck the buyer and their current life at prepare and publish.
           const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
@@ -1527,12 +1528,12 @@ function createGameServer({
       return;
     }
     if (
-      (arenaBatches.length && !(await waitForArenaWrites())) ||
+      (arenaBatches.length && !(await waitForArenaWrites(undefined, socket))) ||
       (pendingProgress && !commitProgress()) ||
       closing ||
       maintenance.active || arenaTesting.active
     ) {
-      socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
+      if (!socket.destroyed) socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
     }
     if (socket.destroyed) return;
@@ -1590,7 +1591,7 @@ function createGameServer({
   async function sendArenaChat(ws, profileId, roomId, message, valid, broadcast) {
     const start = performance.now();
     try {
-      if ((arenaBatches.length && !(await waitForArenaWrites())) || (pendingProgress && !commitProgress()))
+      if ((arenaBatches.length && !(await waitForArenaWrites(undefined, ws))) || (pendingProgress && !commitProgress()))
         throw new BoosterError("Не удалось сохранить прогресс. Повтори отправку позже.", 503);
       if (!valid()) throw new BoosterError("Сеанс арены завершён. Сообщение не отправлено.", 409);
       const author = profiles.byId(profileId);
@@ -1832,7 +1833,7 @@ function createGameServer({
       }
       if (message?.type === "leaveLife") {
         try {
-          if (arenaBatches.length && !(await waitForArenaWrites()))
+          if (arenaBatches.length && !(await waitForArenaWrites(undefined, ws)))
             throw new BoosterError("Не удалось сохранить результат. Повтори позже.", 503);
           if (closing || removed) return;
           t = now();
@@ -1880,7 +1881,7 @@ function createGameServer({
             };
             if (profiles.journal) arenaBatches.push(departure);
             else pendingProgress = departure;
-            if (profiles.journal ? !(await waitForArenaWrites()) : !commitProgress())
+            if (profiles.journal ? !(await waitForArenaWrites(undefined, ws)) : !commitProgress())
               throw new BoosterError("Результат сохраняется. Повтори подтверждение выхода.", 503);
           }
         } catch (error) {
@@ -1908,7 +1909,7 @@ function createGameServer({
           if (
             ws.lastLifeResult?.id !== message.lifeId &&
             arenaBatches.length &&
-            !(await waitForArenaWrites())
+            !(await waitForArenaWrites(undefined, ws))
           )
             throw new BoosterError("Не удалось сохранить результат. Повтори позже.", 503);
           if (closing || removed) return;
@@ -2455,10 +2456,7 @@ function createGameServer({
     if (!progressErrorReported)
       console.error("Не удалось сохранить прогресс; повторим запись:", error.message);
     progressErrorReported = true;
-    for (const batch of arenaBatches) {
-      for (const done of batch.waiters || []) done(false);
-      delete batch.waiters;
-    }
+    for (const batch of arenaBatches) arenaWriteWaiters.finish(batch, false);
   }
   function arenaProgressPaused() {
     return arenaBatches.length >= 64 || (progressErrorReported && arenaBatches.length > 0);
@@ -2474,7 +2472,7 @@ function createGameServer({
       // A closed socket must never cause a committed group to be applied again.
       console.error("Не удалось передать сохранённый результат арены:", error.message);
     }
-    for (const done of batch.waiters || []) done(true);
+    arenaWriteWaiters.finish(batch, true);
   }
   function latestArenaBatchFor(profileId) {
     for (let i = arenaBatches.length - 1; i >= 0; i--) {
@@ -2492,13 +2490,9 @@ function createGameServer({
     }
     return null;
   }
-  function waitForArenaWrites(last = arenaBatches.at(-1)) {
+  function waitForArenaWrites(last = arenaBatches.at(-1), transport) {
     // Wait through the selected existing tick, never through newer arrivals.
-    if (!last) return true;
-    return new Promise((done) => {
-      (last.waiters ||= []).push(done);
-      writeArenaBatches();
-    });
+    return arenaWriteWaiters.wait(last, transport, writeArenaBatches);
   }
   // Strict FIFO preserves the original event times, life IDs and receipts.
   // A competing wallet transaction invalidates only an unpublished draft.
@@ -2785,6 +2779,7 @@ function createGameServer({
   function close() {
     if (closePromise) return closePromise;
     closing = true;
+    arenaWriteWaiters.close();
     clearTimeout(databaseExportTimer);
     maintenance.onChange?.(maintenance.status(true));
     maintenance.close();
@@ -2868,6 +2863,8 @@ function createGameServer({
       arenaBatches: arenaBatches.length,
       queuedActions: boosterQueue.waiting.length,
       lobbyActionBatches: boosterQueue.lobbyBatches,
+      writeWaiters: arenaWriteWaiters.stats(),
+      boosterStageTimeouts: profiles.journal?.boosterStageTimeouts ?? 0,
       paused: arenaProgressPaused(),
       staging: !!boosterQueue.staging,
       restages: { ...boosterQueue.restages },
