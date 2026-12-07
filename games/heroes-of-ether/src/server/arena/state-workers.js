@@ -50,6 +50,39 @@ function replacePending(previous, snapshot, at) {
   return result;
 }
 
+class OverflowStream extends ArenaStateStream {
+  constructor(pool, ws, send) {
+    super(ws, send, pool.now);
+    this.pool = pool;
+    pool.overflowPeers.add(this);
+  }
+  deferPublication() {
+    return this.pool.overflowSlicing && this.pool.overflowPeers.size >= this.pool.overflowSliceMinPeers;
+  }
+  flush(payload) {
+    if (this.disposed || this.pool.closed) return;
+    if (!this.deferPublication()) {
+      this.pool.overflowQueue.delete(this);
+      return super.flush(payload);
+    }
+    // publish() queued cosmetic deltas because deferPublication() is true.
+    // No encoding and no socket write is done from this callback.
+    if (this.pending && this.canSend()) this.pool.scheduleOverflow(this);
+  }
+  flushLatest() {
+    if (!this.disposed && !this.pool.closed) super.flush();
+  }
+  dispose() {
+    this.disposed = true;
+    this.pool.overflowQueue.delete(this);
+    this.pool.overflowPeers.delete(this);
+    this.pending = this.pendingSnapshot = null;
+    this.events.clear();
+    this.audioEvents.clear();
+    this.visualEvents.clear();
+  }
+}
+
 class WorkerStream extends ArenaStateStream {
   constructor(room, ws, send, now) {
     super(
@@ -323,6 +356,9 @@ class ArenaStateWorkers {
     now = () => performance.now(),
     timeoutMs = STATE_WORKER_LIMITS.TIMEOUT_MS,
     deliverySliceFrames = STATE_WORKER_LIMITS.MAX_FRAMES_PER_DELIVERY,
+    overflowSlicing = false,
+    overflowSliceMinPeers = STATE_WORKER_LIMITS.OVERFLOW_SLICE_MIN_PEERS,
+    overflowSliceBudgetMs = STATE_WORKER_LIMITS.OVERFLOW_SLICE_BUDGET_MS,
     onError = (e) => console.error("Подготовка состояния: переход на основной поток:", e.message),
     workerFactory = (outputPort) =>
       new Worker(path.join(__dirname, "state-worker.js"), {
@@ -342,14 +378,20 @@ class ArenaStateWorkers {
     this.maxRooms = Number.isInteger(maxRooms) ? Math.max(0, maxRooms) : STATE_WORKER_LIMITS.DEFAULT_MAX_ROOMS;
     if (!Number.isSafeInteger(deliverySliceFrames) || deliverySliceFrames < 1)
       throw new RangeError("Invalid snapshot delivery slice");
-    Object.assign(this, { now, timeoutMs, onError, workerFactory, packedFood, packedParts, deliverySliceFrames });
+    if (!Number.isSafeInteger(overflowSliceMinPeers) || overflowSliceMinPeers < 1 ||
+        !Number.isFinite(overflowSliceBudgetMs) || overflowSliceBudgetMs <= 0)
+      throw new RangeError("Invalid overflow snapshot delivery budget");
+    Object.assign(this, { now, timeoutMs, onError, workerFactory, packedFood, packedParts, deliverySliceFrames,
+      overflowSlicing, overflowSliceMinPeers, overflowSliceBudgetMs });
     this.lanes = [];
     this.rooms = new Map();
     this.overflowPeers = new Set();
+    this.overflowQueue = new Set();
     this.serial = this.job = 0;
     this.stats = {
       jobs: 0, replaced: 0, workerMs: 0, cloneMs: 0, turnaroundMs: 0,
       failures: 0, overflowStreams: 0, retiredRooms: 0, drained: 0, delivered: 0, deliveryMs: 0, deliveryYields: 0,
+      overflowSlices: 0, overflowQueueHighWater: 0,
     };
   }
   createStream(roomId, ws, send) {
@@ -361,14 +403,7 @@ class ArenaStateWorkers {
       // retain their workers, ACK credit and delta baselines; no extra workers
       // or snapshot clones are created for the overflow.
       this.stats.overflowStreams++;
-      const stream = new ArenaStateStream(ws, send, this.now);
-      this.overflowPeers.add(stream);
-      const dispose = stream.dispose;
-      stream.dispose = () => {
-        this.overflowPeers.delete(stream);
-        dispose?.call(stream);
-      };
-      return stream;
+      return new OverflowStream(this, ws, send);
     }
     if (!room) {
       let lane;
@@ -399,6 +434,27 @@ class ArenaStateWorkers {
     this.drainMixed();
     for (const lane of this.lanes) lane.dispatch();
   }
+  scheduleOverflow(stream) {
+    if (stream) {
+      this.overflowQueue.add(stream);
+      this.stats.overflowQueueHighWater = Math.max(this.stats.overflowQueueHighWater, this.overflowQueue.size);
+    }
+    if (!this.overflowImmediate && !this.closed)
+      this.overflowImmediate = setImmediate(() => this.flushOverflowSlice());
+  }
+  flushOverflowSlice() {
+    this.overflowImmediate = null;
+    if (this.closed || !this.overflowQueue.size) return;
+    this.stats.overflowSlices++;
+    const start = performance.now();
+    let count = 0;
+    for (const stream of this.overflowQueue) {
+      this.overflowQueue.delete(stream);
+      stream.flushLatest();
+      if (++count >= this.deliverySliceFrames || performance.now() - start >= this.overflowSliceBudgetMs) break;
+    }
+    if (this.overflowQueue.size) this.scheduleOverflow();
+  }
   drainMixed() {
     // Synchronous encoding in overflow rooms can starve result callbacks.
     // With only worker rooms, keep delivery in callbacks: moving socket writes
@@ -411,6 +467,10 @@ class ArenaStateWorkers {
   close() {
     if (this.closePromise) return this.closePromise;
     this.closed = true;
+    clearImmediate(this.overflowImmediate);
+    this.overflowImmediate = null;
+    this.overflowQueue.clear();
+    for (const stream of this.overflowPeers) stream.dispose();
     this.overflowPeers.clear();
     this.closePromise = Promise.all(this.lanes.map((lane) => lane.close()));
     return this.closePromise;

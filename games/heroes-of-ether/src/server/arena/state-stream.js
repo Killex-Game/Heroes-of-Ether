@@ -867,7 +867,7 @@ class ArenaStateStream {
   publish(snapshot) {
     const at = this.now();
     const batches = eventsFor(snapshot, this.presentationOnly);
-    const immediate = !this.pending && this.canSend();
+    const immediate = !this.pending && this.canSend() && !this.deferPublication?.();
     if (!immediate) {
       for (const key of eventKinds) {
         const queue = this[key];

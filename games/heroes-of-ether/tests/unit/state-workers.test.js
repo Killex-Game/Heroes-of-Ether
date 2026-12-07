@@ -324,3 +324,47 @@ test("a ready packet can leave the worker mailbox before callbacks run, exactly 
   assert.equal(pool.stats.failures, 0);
   extra.stream.dispose();
 });
+
+test("many overflow sockets defer only snapshots, preserve newest state and admit one queued item per peer", async t => {
+  const pool = new ArenaStateWorkers({maxWorkers:1, maxRooms:1, overflowSlicing:true, overflowSliceMinPeers:1,
+    deliverySliceFrames:1, overflowSliceBudgetMs:100});
+  t.after(() => pool.close());
+  peer(pool, "p0", "resident");
+  const a = peer(pool, "p0", "overflow"), b = peer(pool, "p1", "overflow");
+  const gone = peer(pool, "p2", "overflow");
+  for (const client of [a,b,gone]) {
+    const state1 = snapshot(1), state2 = snapshot(2);
+    client.stream.publish(state1);
+    client.stream.publish(state2);
+  }
+  assert.equal(pool.overflowQueue.size, 3);
+  assert.equal(a.raw.length, 0);
+  assert.equal(b.raw.length, 0);
+  gone.stream.dispose();
+  assert.equal(pool.overflowQueue.size, 2);
+  await until(() => b.raw.length === 1);
+  for (const client of [a,b]) {
+    assert.equal(client.raw.length, 1);
+    assert.equal(client.raw[0].tick, 2);
+    assert.deepEqual(client.raw[0].events.map(e=>e.tick), [1,2]);
+    assert.deepEqual(client.raw[0].leaderboard, [{id:"p0",mass:1001}]);
+  }
+  assert.equal(gone.raw.length, 0);
+  assert.equal(pool.stats.overflowSlices, 2);
+  assert.equal(pool.stats.overflowQueueHighWater, 3);
+  a.stream.publish(snapshot(3));
+  assert.equal(pool.overflowQueue.size, 1);
+  await pool.close();
+  assert.equal(pool.overflowQueue.size, 0);
+  assert.equal(a.raw.length, 1);
+});
+
+test("overflow slicing is not enabled on live pools by default", async t => {
+  const pool = new ArenaStateWorkers({maxWorkers:1, maxRooms:1, overflowSliceMinPeers:1});
+  t.after(() => pool.close());
+  peer(pool, "p0", "resident");
+  const a = peer(pool, "p0", "overflow");
+  a.stream.publish(snapshot(1));
+  assert.equal(a.raw[0].tick,1);
+  assert.equal(pool.overflowQueue.size,0);
+});

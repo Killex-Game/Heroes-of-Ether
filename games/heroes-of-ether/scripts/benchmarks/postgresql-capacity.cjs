@@ -7,6 +7,8 @@ const root=path.resolve(__dirname,'../..');
 async function main(){
   const [configFile,output,roomText='1']=process.argv.slice(2),rooms=Number(roomText);
   const direct = process.env.CAPACITY_DIRECT_3000 === '1';
+  const sliceOverflow = process.env.CAPACITY_SLICED_OVERFLOW === '1';
+  if (sliceOverflow && !direct) throw Error('Overflow slicing is limited to the direct test');
   const wideStateWorkers = process.env.CAPACITY_WIDE_STATE_WORKERS === '1';
   if(wideStateWorkers && !direct)throw Error('The wide state worker layout is limited to the direct test');
   if (direct && (rooms !== 84 || process.env.CAPACITY_REALISTIC !== '1' || process.env.CAPACITY_FIXTURE || process.env.CAPACITY_SEED))
@@ -97,6 +99,7 @@ async function main(){
       ...stateWorkerPolicy,LOAD_DRIVER_PER_ROOM:'1',LOAD_LOBBY:String(lobbyClients),LOAD_ALL_BOOSTERS:'1',LOAD_STOCK:'3000',LOAD_GC_METRICS:'1',
       LOAD_INCREMENTAL_SETTLEMENT:'1',LOAD_WORLD_FIXTURE:fixture,LOAD_DATABASE_CONFIG:privateConfig,LOAD_ACK_DIR:path.join(out,'acks')});
   if(direct)Object.assign(env,{LOAD_DIRECT_3000:'1',LOAD_LOBBY_DISTINCT_IPS:'1'});
+  if(sliceOverflow) { env.LOAD_SLICED_OVERFLOW = '1'; summary.experimentalOverflowSlicing = true; }
   if(mixedMinutes)Object.assign(env,{LOAD_PHASES:Array(mixedMinutes).fill('combined').join(','),LOAD_PHASE_MS:'60000'});
   Object.assign(env,progressBackend.environment);
   if(realistic)Object.assign(env,{LOAD_REALISTIC:'1',LOAD_MIXED_SOCIAL:'1',LOAD_LOBBY_INTERVAL:'1500'});
