@@ -28,6 +28,7 @@ function questDeltas(clan, board, p, at) {
   return entry && at>=entry.start && at<entry.end &&
     Object.entries(questScope(clan,board,p)).every(([k,v])=>entry[k]===v) ? entry.deltas : null;
 }
+let dailyQuestService, dailyQuestEngine;
 function observe(data, p, event, at, previousKills) {
   if (!enabled(data)) return;
   if (event.type === 'lifeStarted') {
@@ -42,7 +43,7 @@ function observe(data, p, event, at, previousKills) {
   if (!pending) return;
   const day=data.competition?.day,clan=data.clans[p.clanId],gain=p.progress.kills-previousKills;
   if (gain>0 && clan && day && at>=day.start && at<day.end &&
-      require('./daily-quests/service').active(data,at) &&
+      (dailyQuestService ||= require('./daily-quests/service')).active(data,at) &&
       clan.members.includes(p.id) && !(clan.competition.recruits[p.id]>at) && day.rosters[clan.id]?.includes(p.id))
     add(p,'battle',{clanId:clan.id,start:day.start,end:day.end,joinedAt:clan.competition.joined[p.id]||0},{kills:gain});
   if (event.type==='lifeEnded' && pending.lifeId===event.lifeId) {
@@ -71,7 +72,7 @@ function validate(p) {
   function entry(e,kind){
     if(!id(e.clanId)||![e.start,e.end,e.joinedAt].every(n=>Number.isSafeInteger(n)&&n>=0)||e.end<=e.start ||
       !e.deltas || Array.isArray(e.deltas) || typeof e.deltas!=='object')throw Error('Invalid pending clan scope');
-    const metrics=require('./daily-quests/engine').METRICS;
+    const metrics=(dailyQuestEngine ||= require('./daily-quests/engine')).METRICS;
     for(const [key,value] of Object.entries(e.deltas))if(!metrics.has(key)||kind==='battle'&&key!=='kills'||
       !Number.isSafeInteger(value)||value<0)throw Error('Invalid pending clan metric');
   }

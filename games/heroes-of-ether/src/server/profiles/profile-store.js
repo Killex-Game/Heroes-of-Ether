@@ -155,6 +155,7 @@ function progressDraft(current, cast) {
       draft[key] = copyArenaData(current[key]);
   return draft;
 }
+let alchemyAchievements; // Resolve lazily, then reuse the module on the arena hot path.
 function arenaDraft(current, cast = false, sharedActivityValues = false) {
   const draft = { ...current };
   // Both legacy and bucketed receipts are immutable. An absorption replaces
@@ -705,7 +706,7 @@ class ProfileStore {
     for (const key of keys) {
       if (cache && !cache.needs(next.profiles[key], previous.profiles[key], at)) continue;
       const p = next.profiles[key],
-        updated = require("../events/ether-alchemy/alchemy-achievements").capture(
+        updated = (alchemyAchievements ||= require("../events/ether-alchemy/alchemy-achievements")).capture(
           easter.capture(p,easterRunId), previous.profiles[key], this.events, at);
       if (updated === p) continue;
       if (capturedProfiles === next.profiles) capturedProfiles = copyRecord(capturedProfiles);
@@ -719,7 +720,7 @@ class ProfileStore {
     next = luckyWeek.recover(next, this.events, at, cache);
     next = blackFriday.recover(next, this.events, at, cache);
     next = winterToySettlement.settle(next, this.events, at, cache);
-    next = require("../events/ether-alchemy/alchemy-achievements").recover(next, this.events, at, cache);
+    next = (alchemyAchievements ||= require("../events/ether-alchemy/alchemy-achievements")).recover(next, this.events, at, cache);
     trackChanges();
     // A changed marriage/clan can affect the untouched spouse as well. Calendar
     // boundaries already include all expired personal captures in keys.
@@ -1046,7 +1047,7 @@ class ProfileStore {
           ...blackFriday.achievementView(profile, this.events, this.now()),
           ...require("../events/joker-and-magician/joker-achievements").view(profile, this.events, this.now()),
           ...require("../events/winter-bustle/achievements").view(profile,winterRun),
-          ...require("../events/ether-alchemy/alchemy-achievements").view(profile, this.events, this.now()),
+          ...(alchemyAchievements ||= require("../events/ether-alchemy/alchemy-achievements")).view(profile, this.events, this.now()),
           ...progress.achievements,
         ],
       },
@@ -1331,7 +1332,7 @@ class ProfileStore {
       const settledGreatness = p.greatness, settledHonors = p.honors;
       luckyWeek.arena(p, this.events, { ...event, luckyLevel }, before, previousLevel, at);
       blackFriday.arena(p, this.events, { ...event, fridayLevel }, before, previousLevel, at);
-      require("../events/ether-alchemy/alchemy-achievements").arena(p,this.events,event,before,previousLevel,alchemyLevel,alchemyTogether,at);
+      (alchemyAchievements ||= require("../events/ether-alchemy/alchemy-achievements")).arena(p,this.events,event,before,previousLevel,alchemyLevel,alchemyTogether,at);
       activity.refreshCalendar(p, at, false, awardsCurrent);
       // applyEvent already settles titles when awardsCurrent is true. Event
       // and calendar rewards can add greatness afterwards, so recheck then.
@@ -1889,7 +1890,7 @@ class ProfileStore {
       luckyWeek.recoveryDue(data, this.events, this.settlementCache) ||
       blackFriday.recoveryDue(data, this.events, this.settlementCache) ||
       winterToySettlement.due(data, this.events, at, this.settlementCache) ||
-      require("../events/ether-alchemy/alchemy-achievements").recoveryDue(data, this.events, this.settlementCache) ||
+      (alchemyAchievements ||= require("../events/ether-alchemy/alchemy-achievements")).recoveryDue(data, this.events, this.settlementCache) ||
       easter.recoveryDue(data,this.events,at,this.settlementCache)
     );
   }
