@@ -25,6 +25,8 @@ class RoomFixture {
     this.respawnDelay=Math.max(0,Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0);
     this.deadSince=new Map();
     this.readyLives=new Set();
+    this.lifeAdmission=sendCast && process.env.ROOM_BENCH_GATE_LIFE === '1' ?
+      new (require('./life-admission.cjs').LifeAdmission)() : null;
     this.bots={events:[],update:()=>this.pendingLives.splice(0),clearIfIdle:()=>[]};
     this.players=profiles.map((profile,i)=>{
       const p=this.arena.addPlayer(now,'room-'+id+'-player-'+i);
@@ -47,12 +49,14 @@ class RoomFixture {
     const balanced=process.env.ROOM_BENCH_SCENARIO==='balanced-split';
     const total=balanced?4000:masses[i%masses.length], n=balanced?16:total>=5000 ? (i%2?16:4) : 1;
     const x=500+i%7*650,y=500+Math.floor(i/7)*630;
-    Object.assign(p,{protectedUntil:0,x,y,targetX:x,targetY:y});
+    if (process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION !== '1') p.protectedUntil = 0;
+    Object.assign(p,{x,y,targetX:x,targetY:y});
     p.parts=Array.from({length:n},(_,j)=>{const mass=Math.floor(total/n)+(j<total%n?1:0);
       return {id:p.id+'-s'+p.spawnSerial+'-'+j,mass,
       radius:radiusForMass(mass),x:x+(j%4)*40,y:y+Math.floor(j/4)*40,vx:0,vy:0,mergeAt:at+30000};});
     p.mainPartId=p.parts[0].id;this.arena.syncParts(p);
     this.pendingLives.push({type:'lifeStarted',profileId:p.profileId,lifeId:p.lifeId});
+    this.lifeAdmission?.hold(p,at);
   }
   connect(ws,index) {
     if(!Number.isSafeInteger(index)||index<0||index>=this.players.length){ws.close(1008,'Invalid player');return false;}
@@ -97,6 +101,7 @@ class RoomFixture {
     this.socketInputs?.drain(at);
     for(let i=0;i<this.players.length;i++){
       const p=this.players[i],target=this.players[(i+1)%this.players.length];
+      if(this.lifeAdmission?.waiting(p))continue;
       if(p.dead){
         if(!this.deadSince.has(p.id))this.deadSince.set(p.id,at);
         if(at-this.deadSince.get(p.id)<this.respawnDelay)continue;
@@ -183,7 +188,11 @@ class RoomFixture {
   ack(m) {
     const first=this.outbox[0];
     if(first&&m.epoch===this.epoch&&m.sequence===first.sequence){
-      for(const event of first.progress)if(event.type==='lifeStarted')this.readyLives.add(event.lifeId);
+      for(const event of first.progress)if(event.type==='lifeStarted'){
+        this.readyLives.add(event.lifeId);
+        if(this.lifeAdmission)
+          this.lifeAdmission.confirm(event.lifeId,this.players.find(p=>p.profileId===event.profileId),performance.now());
+      }
       // Only current lives need a fence; don't retain every respawn forever.
       const current=new Set(this.players.map(p=>p.lifeId));
       for(const id of this.readyLives)if(!current.has(id))this.readyLives.delete(id);
@@ -191,7 +200,10 @@ class RoomFixture {
     }
     this.updateBarrier(performance.now());
   }
-  report(){return {id:this.id,...this.metrics,outbox:this.outbox.length,clients:this.clients.size,networkEvery:this.networkEvery,
+  report(){return {id:this.id,...this.metrics,
+    ...(this.lifeAdmission ? { lifeAdmission: { waiting:this.lifeAdmission.pending.size,
+      maxWaiting:this.lifeAdmission.maxPending, waitMs:summary(this.lifeAdmission.waitMs) } } : {}),
+    outbox:this.outbox.length,clients:this.clients.size,networkEvery:this.networkEvery,
     barrierMs:this.barrierReport(),
     inputs:this.socketInputs&&{...this.socketInputs.metrics,pending:this.socketInputs.actions.length},
     meanParts:this.partSamples/Math.max(1,this.metrics.ticks),meanFullySplit:this.fullSplitSamples/Math.max(1,this.metrics.ticks),

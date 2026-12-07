@@ -1,0 +1,21 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { LifeAdmission } = require("../../scripts/benchmarks/resident-room-processes/life-admission.cjs");
+test("a fresh life cannot enter simulation before its matching durable receipt", () => {
+  const f = new LifeAdmission(), p = {id:"p",lifeId:"new",dead:false,lifeStartedAt:500,protectedUntil:800};
+  f.hold(p,500);
+  assert.equal(p.dead,true);
+  assert.equal(f.waiting(p),true);
+  assert.throws(()=>f.hold(p,510),/Another life/);
+  assert.equal(f.confirm("old",p,520),false);
+  assert.equal(f.confirm("new",{...p},530),false);
+  assert.equal(p.dead,true);
+  assert.equal(f.confirm("new",p,535),true);
+  assert.equal(p.dead,false);
+  assert.equal(p.lifeStartedAt,535);
+  assert.equal(p.protectedUntil,835);
+  assert.deepEqual(f.waitMs,[35]);
+  assert.equal(f.confirm("new",p,600),false);
+  assert.equal(f.waiting(p),false);
+});
