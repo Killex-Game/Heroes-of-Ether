@@ -105,6 +105,10 @@ if (process.env.LOAD_CLIENT === "1") {
   if (withBots && (roomCount !== 1 || coordinated)) throw Error("Use one room for the AI/client mix");
   const clientCount = withBots ? perRoom - 16 : count;
   const lobbyCount = Number(process.env.LOAD_LOBBY || 0);
+  const eventCount = Number(process.env.LOAD_EVENT_CLIENTS || 0);
+  if (![0, 15, 30].includes(eventCount) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
+    throw Error("Event clients require full lobby-and-arena mixed load");
+  let eventDriver;
   const lobbyLimit = process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
   if (!Number.isInteger(lobbyCount) || lobbyCount < 0 || lobbyCount > lobbyLimit)
     throw Error("Too many synthetic lobby players for this scenario");
@@ -239,7 +243,9 @@ if (process.env.LOAD_CLIENT === "1") {
   let events;
   if (process.env.LOAD_EVENT || process.env.LOAD_REALISTIC === "1") {
     const kind = process.env.LOAD_EVENT || "lucky-week";
-    if (!["black-friday", "easter-hunt", "ether-alchemy", "lucky-week"].includes(kind)) throw Error("Invalid synthetic event");
+    const eventKinds = eventCount ? ["winter-bustle", "joker-and-magician"]
+      : ["black-friday", "easter-hunt", "ether-alchemy", "lucky-week"];
+    if (!eventKinds.includes(kind)) throw Error("Invalid synthetic event");
     const at = Math.floor(gameNow() / 60000) * 60000;
     events = new (require("../../src/server/events/event-manager").EventManager)({ now: () => at });
     events.apply("fixture", "start", { requestId: randomUUID(), revision: events.data.revision,
@@ -571,6 +577,23 @@ if (process.env.LOAD_CLIENT === "1") {
       // The simulation uses performance.now(), not the calendar's epoch.
       require("./seed-arena-parts.cjs").seedParts(simulation, c.p, mass, p.level);
     }
+    if (eventCount) {
+      const users = [];
+      for (let i = 0; i < eventCount; i++) {
+        const auth = profiles.open(fixture?.tokens[count + lobbyCount + i]), p = profiles.find(auth.token);
+        p.level = Math.max(121, p.level); p.progress = freshProgress(p.level);
+        p.personal.nameSet = true;
+        p.personal.introPending = false;
+        p.account = require("../../src/server/accounts/account-benefits").fresh();
+        p.account.vipUntil = p.account.premiumUntil = gameNow() + 86400000;
+        p.quickSlots = loadouts[Math.floor(i * loadouts.length / eventCount)].slice();
+        for (const id of p.quickSlots) p.inventory[id] = stock;
+        users.push({ id: p.id, token: auth.token });
+      }
+      eventDriver = await require("./event-arena-clients.cjs").createEventArenaClients({
+        url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR,
+      });
+    }
     if (fixture) profiles.save(structuredClone(profiles.data));
     if (process.env.LOAD_ALCHEMY === "1") fs.writeFileSync(path.join(dir, "alchemy-baseline.json"),
       JSON.stringify(require("./alchemy-load-audit.cjs").capture(profiles.data)), { flag: "wx" });
@@ -601,6 +624,7 @@ if (process.env.LOAD_CLIENT === "1") {
         persistence.end = pending;
         samplePeaks();
       }, 50);
+      eventDriver?.start();
       return askAll({ type: "start" });
     }
     const delay = monitorEventLoopDelay({ resolution: 10 });
@@ -652,6 +676,10 @@ if (process.env.LOAD_CLIENT === "1") {
         start = performance.now();
       const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
       const before = socketSample();
+      const eventSample = () => ({ ...app.performanceStatus(true).scenarios[
+        process.env.LOAD_EVENT === "winter-bustle" ? "winter" : "joker"].actions });
+      eventDriver?.reset();
+      const eventBefore = eventDriver && eventSample();
       await sleep(duration);
       // Timers may wake slightly before their fractional deadline. Keep the
       // promised full measurement window instead of weakening its assessment.
@@ -736,6 +764,9 @@ if (process.env.LOAD_CLIENT === "1") {
         players: clientCount,
         receiptHistory: Number(process.env.LOAD_RECEIPT_HISTORY || 0),
         ...(lobby ? {lobby} : {}),
+        ...(eventDriver ? { eventArena: { ...eventDriver.stats(),
+          accepted: Object.fromEntries(Object.entries(eventSample()).map(([key, count]) => [key, count - eventBefore[key]])),
+        } } : {}),
         ...(withBots ? { liveBots: [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length, botUses } : {}),
         roomCount,
         alive: clients.filter((c) => !c.p.dead).length,
@@ -791,6 +822,7 @@ if (process.env.LOAD_CLIENT === "1") {
       clearInterval(inputTimer);
       for (const driver of drivers) driver.kill();
       lobbyDriver?.kill();
+      eventDriver?.stop();
       database?.sync.pause();
       await app.close();
       await experimentalStepPool?.close();

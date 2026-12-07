@@ -11,6 +11,7 @@ const wire = require("../../public/shared/arena-wire");
 const gapContext = require("./state-gap-context.cjs");
 const clients = [];
 const realistic = process.env.LOAD_REALISTIC === "1";
+const arenaChat = process.env.LOAD_ARENA_CHAT === "1";
 const densePosition = process.env.LOAD_DENSE_SCENARIO === "1" ? require("./dense-arena-sample.cjs").position : null;
 // Optional bounded samples for offline wire-format comparisons. Synthetic
 // load profiles only; never attached to the public game or every live packet.
@@ -30,6 +31,9 @@ const reset = (c) =>
     longGaps: [],
     last: null,
     used: 0,
+    chatAccepted: 0,
+    chatDelivered: 0,
+    emoteDelivered: 0,
     usedByType: {},
     failures: {},
     fieldBytes: {},
@@ -83,6 +87,12 @@ process.on("message", async (m) => {
             c.lastLifeEndAt = at;
             if (process.env.LOAD_REJOIN === "1") send(c, { type: "continueLife", lifeId: v.result.id });
           }
+          if (arenaChat && v.type === "chatResult" && v.ok) {
+            c.chatAccepted++;
+            c.audit(v.requestId, "arena-chat");
+          }
+          if (arenaChat && v.type === "chatMessage") c.chatDelivered++;
+          if (arenaChat && v.type === "emote") c.emoteDelivered++;
           if (v.type === "boosterResult") {
             const request = c.requests.get(v.requestId);
             const type = request?.type || "unknown";
@@ -162,6 +172,8 @@ process.on("message", async (m) => {
           if ((phase === "feed" || phase === "split-feed" || phase === "combined") && (realistic ? beat % 7 === i % 7 : beat % 2 === 0))
             send(c, { type: "feed", sequence: ++c.seq, x, y });
           if(realistic && beat % 53 === i % 53)send(c,{type:"emote",index:Math.floor(beat/53)%9+1});
+          if (arenaChat && phase === "combined" && i % 5 === 0 && beat % 120 === i % 120)
+            send(c, { type: "chatSend", requestId: randomUUID(), text: "Сбор группы " + beat });
           if ((phase === "boosters" || phase === "combined") && beat % 20 === i % 20) {
             const boosterId =
               c.boosters[
@@ -202,6 +214,11 @@ process.on("message", async (m) => {
           return {
             roomId,
             connections: peers.filter((c) => c.ws.readyState === 1).length,
+            ...(arenaChat ? { social: {
+              chatAccepted: peers.reduce((n, c) => n + c.chatAccepted, 0),
+              chatDelivered: peers.reduce((n, c) => n + c.chatDelivered, 0),
+              emoteDelivered: peers.reduce((n, c) => n + c.emoteDelivered, 0),
+            } } : {}),
             updatesPerClient:
               ((peers.reduce((s, c) => s + c.packets, 0) / peers.length) * 1000) / elapsed,
             gaps: q(peers.flatMap((c) => c.gaps)),

@@ -36,6 +36,12 @@ async function main(){
   assert(Object.values(fixtureData.data.profiles).every(p=>p.testFixture==='database-capacity-20261110'));
   const realistic=process.env.CAPACITY_REALISTIC==='1',mixedMinutes=Number(process.env.CAPACITY_MIXED_MINUTES||0);
   const progressBackend=require('./capacity-progress-backend.cjs').progressBackend(process.env.CAPACITY_PROGRESS_BACKEND);
+  const eventClients=Number(process.env.CAPACITY_EVENT_CLIENTS||0);
+  assert([0,15,30].includes(eventClients) && (!eventClients || (realistic && mixedMinutes > 0)),
+    'Event cohort requires realistic mixed load and complete groups of 15');
+  const eventKind=process.env.CAPACITY_EVENT_KIND||'winter-bustle';
+  if(eventClients)assert(['winter-bustle','joker-and-magician'].includes(eventKind) && process.env.CAPACITY_ALCHEMY!=='1',
+    'Only one seasonal event can be active on this stand');
   assert(Number.isInteger(mixedMinutes)&&mixedMinutes>=0&&mixedMinutes<=120);
   const perRoom=require('../../config/arena-rooms.json').arenaCapacity;
   if(process.env.CAPACITY_RETAINED_HISTORY==='1'){
@@ -55,6 +61,7 @@ async function main(){
     scope:'Synthetic PostgreSQL schema and loopback WebSocket clients; no browser FPS or long-run guarantee',evidence:null};
   summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:'config/arena-state-workers.json'};
   summary.progressBackend=progressBackend.name;
+  if(eventClients){summary.eventArena={kind:eventKind,clients:eventClients};summary.ordinarySocial=true;}
   if(progressBackend.profileWorker){summary.profileWorker=true;summary.experimentalProgressBackend=true;}
   if(seed)summary.startingSeed=seed.proof;
   if(mixedMinutes)Object.assign(summary,{mixedMinutes,phaseSeconds:60});
@@ -77,6 +84,7 @@ async function main(){
   Object.assign(env,progressBackend.environment);
   if(realistic)Object.assign(env,{LOAD_REALISTIC:'1',LOAD_MIXED_SOCIAL:'1',LOAD_LOBBY_INTERVAL:'1500'});
   if(summary.alchemy)Object.assign(env,{LOAD_ALCHEMY:'1',LOAD_EVENT:'ether-alchemy'});
+  if(eventClients)Object.assign(env,{LOAD_EVENT: eventKind,LOAD_EVENT_CLIENTS:String(eventClients),LOAD_ARENA_CHAT:"1"});
   if(process.env.CAPACITY_DIAGNOSTICS==='1'){
     summary.diagnosticOnly=true;
     summary.diagnosticCaveat='Stage, CPU sampling and synchronous I/O probes add overhead; not a capacity acceptance run';

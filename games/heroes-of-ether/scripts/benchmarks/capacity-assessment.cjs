@@ -64,6 +64,20 @@ function assessCapacity(rows, summary) {
       }
       if (summary.profileWorker && (!row.profileWorker?.jobs || row.profileWorker.failures !== 0))
         issues.push("profile-worker-not-active");
+      if (summary.eventArena) {
+        const event = row.eventArena;
+        if (event?.kind !== summary.eventArena.kind || event.connected !== summary.eventArena.clients ||
+            event.frameRecipients !== summary.eventArena.clients || !(event.frames > 0) ||
+            !Number.isFinite(event.frameGapP99Ms) || event.decodeErrors !== 0)
+          issues.push("event-arena-transport");
+        else if (!(event.accepted?.split > 0) || !(event.accepted?.feed > 0) ||
+            !(event.casts > 0) || !(event.chat > 0) || !(event.emotes > 0))
+          issues.push("event-arena-action-coverage");
+      }
+      if (summary.ordinarySocial && (!row.rooms?.length || row.rooms.some(room =>
+          !(room.social?.chatAccepted > 0) || !(room.social?.chatDelivered > 0) ||
+          !(room.social?.emoteDelivered > 0))))
+        issues.push("ordinary-arena-social-coverage");
       if (row.connections !== summary.players) issues.push("connections");
       if (!Number.isFinite(row.updatesPerClient) || row.updatesPerClient < TARGETS.updatesHz)
         issues.push("state-frequency");

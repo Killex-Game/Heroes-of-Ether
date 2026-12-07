@@ -35,7 +35,7 @@ function audit(directory) {
     for (const line of fs.readFileSync(path.join(output, "acks", file), "utf8").split("\n").filter(Boolean)) {
       const ack = JSON.parse(line), p = world.profiles[ack.key];
       assert(p, "ACK owner missing"); assert(!seen.has(ack.id), "Duplicate successful ACK"); seen.add(ack.id);
-      if (ack.type === "lobby:chat") {
+      if (["lobby:chat", "arena-chat", "event-chat"].includes(ack.type)) {
         const key = createHash("sha256").update(JSON.stringify([p.id,ack.id])).digest("hex");
         assert(chat.messageReceipts?.[key], "Chat ACK absent from recovered chat WAL");
       } else assert.notEqual(receipts.read(p, ack.id), receipts.MISSING, "ACK absent from recovered WAL");

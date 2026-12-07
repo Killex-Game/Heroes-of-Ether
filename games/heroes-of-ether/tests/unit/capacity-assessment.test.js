@@ -160,3 +160,26 @@ test("fast rooms cannot hide a slow or missing room under a passing global avera
   assert.ok(result.phases[0].issues.includes("per-room-state-frequency"));
   assert.ok(result.phases[1].issues.includes("per-room-occupancy-unverified"));
 });
+
+test("an event arena must participate in the same window and show accepted actions", () => {
+  const { rows, summary } = make();
+  summary.eventArena = { kind: "winter-bustle", clients: 15 };
+  for (const row of rows) row.eventArena = {
+    kind: "winter-bustle", connected: 15, frames: 500, frameRecipients: 15, frameGapP99Ms: 120,
+    decodeErrors: 0, casts: 10, chat: 2, emotes: 50, accepted: { split: 1, feed: 10 },
+  };
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[0].eventArena.frameRecipients = 14;
+  rows[1].eventArena.accepted.split = 0;
+  assert.ok(assessCapacity(rows, summary).phases[0].issues.includes("event-arena-transport"));
+  assert.ok(assessCapacity(rows, summary).phases[1].issues.includes("event-arena-action-coverage"));
+});
+
+test("mixed load requires ordinary arena chat and emotes in each room", () => {
+  const { rows, summary } = make();
+  summary.ordinarySocial = true;
+  for (const row of rows) row.rooms = [{ social: { chatAccepted: 1, chatDelivered: 30, emoteDelivered: 30 } }];
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[4].rooms.push({ social: { chatAccepted: 0, chatDelivered: 0, emoteDelivered: 15 } });
+  assert.ok(assessCapacity(rows, summary).phases[4].issues.includes("ordinary-arena-social-coverage"));
+});
