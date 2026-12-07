@@ -144,6 +144,9 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
+  // Ordinary arena peers are owned by their room, independently of profile
+  // connections (which only track authenticated players).
+  const arenaPeers = new WeakMap();
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");
   const joker = new BossEvent(profiles, events, wallNow);
@@ -1687,6 +1690,9 @@ function createGameServer({
     emotes.join(room, ws);
     ws.alive = true;
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
+    let roomPeers = arenaPeers.get(room);
+    if (!roomPeers) arenaPeers.set(room, (roomPeers = new Map()));
+    roomPeers.set(p.id, ws);
     const inputBudget = new ArenaInputBudget();
     inputBudget.refresh(rateNow(), stalledAt);
     safeSend(
@@ -1780,8 +1786,8 @@ function createGameServer({
           () => !closing && !removed && !maintenance.active && !arenaTesting.active,
           packet => {
             let recipients = 0;
-            for (const peer of wss.clients)
-              if (peer.arenaId === room.id && arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
+            for (const peer of roomPeers.values())
+              if (arena.players.get(peer.playerId)?.profileId && safeSend(peer, packet)) recipients++;
             return recipients;
           });
         return;
@@ -2258,6 +2264,7 @@ function createGameServer({
     const remove = () => {
       if (removed) return;
       removed = true;
+      if (roomPeers.get(p.id) === ws) roomPeers.delete(p.id);
       emotes.leave(room, ws);
       ws.stateStream.dispose?.();
       // Закрытие между тиками сохраняет накопление за последний активный интервал.
@@ -2312,9 +2319,20 @@ function createGameServer({
       // Older protocols receive the full player row for everyone in this room.
       if (ws.playerId) audience.hudOwners.add(ws.playerId);
     }
+    // Route the events once, rather than filtering the entire tick's events
+    // again for each occupied room. Preserve order within each room.
+    const roomEvents = audiences.size > 1 && events.length ? new Map() : null;
+    if (roomEvents) for (const event of events) {
+      const id = event.arenaId || "arena-1";
+      if (!audiences.has(id)) continue;
+      let rows = roomEvents.get(id);
+      if (!rows) roomEvents.set(id, (rows = []));
+      rows.push(event);
+    }
     for (const [arenaId, audience] of audiences) {
-      const snapshot = arenaSnapshot(audience.arena, at,
-        events.filter(event => (event.arenaId || "arena-1") === arenaId),
+      const currentEvents = roomEvents ? (roomEvents.get(arenaId) || [])
+        : events.filter(event => (event.arenaId || "arena-1") === arenaId);
+      const snapshot = arenaSnapshot(audience.arena, at, currentEvents,
         includeRankings, audience.hudOwners);
       for (const ws of audience.peers) ws.stateStream.publish(snapshot);
     }
@@ -2366,8 +2384,10 @@ function createGameServer({
         event.type === "burned"
       ) {
         const playerId = event.type === "left" ? event.playerId : event.victimId;
-        const victim = rooms.get(event.arenaId || "arena-1")?.arena.players.get(playerId);
-        const ws = [...wss.clients].find((client) => client.playerId === playerId);
+        const room = rooms.get(event.arenaId || "arena-1");
+        const ws = room && arenaPeers.get(room)?.get(playerId);
+        if (!ws) continue;
+        const victim = room.arena.players.get(playerId);
         const profile = victim?.profileId ? profiles.byId(victim.profileId) : null;
         const result = profile?.progress.lastLife || {
           id: event.lifeId,
@@ -2376,18 +2396,16 @@ function createGameServer({
           killer: event.killer || null,
           reason: event.type,
         };
-        if (ws) {
-          ws.lastLifeResult = result;
-          answerEndedCasts(ws, result.id, profile);
-          safeSend(
-            ws,
-            JSON.stringify({
-              type: "lifeEnded",
-              result,
-              profile: profile ? profiles.view(profile) : undefined,
-            }),
-          );
-        }
+        ws.lastLifeResult = result;
+        answerEndedCasts(ws, result.id, profile);
+        safeSend(
+          ws,
+          JSON.stringify({
+            type: "lifeEnded",
+            result,
+            profile: profile ? profiles.view(profile) : undefined,
+          }),
+        );
       }
     publishArenaProfiles();
   }
