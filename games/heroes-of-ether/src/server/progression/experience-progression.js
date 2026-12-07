@@ -436,7 +436,7 @@ function applyEvent(p, event, at) {
       event.sequence <= (session.massAccrualSequence || 0)
     )
       return;
-    const bounded = event.ruleVersion === massAccrual.BOUNDED_PAYOUT_VERSION;
+    const bounded = event.ruleVersion === 8 || event.ruleVersion === massAccrual.BOUNDED_PAYOUT_VERSION;
     const currentRule = bounded || [2, 3, 4, 5, 6, 7].includes(event.ruleVersion);
     if (
       (event.ruleVersion !== undefined && !currentRule) ||
@@ -454,8 +454,9 @@ function applyEvent(p, event, at) {
       (event.baseXpUnits || 0) * accessories.bonus(outfit, "massXp");
     const multiplier = event.ruleVersion >= 3 ? event.xpMultiplier : 1;
     const finalUnits = weightedUnits * multiplier;
+    const maxPayoutXp = event.ruleVersion === 8 ? 350 : massAccrual.MAX_PAYOUT_XP;
     const xpUnits = add(currentRule ? 0 : session.massXpRemainder || 0,
-      bounded ? Math.min(massAccrual.MAX_PAYOUT_XP * denominator, finalUnits) : finalUnits);
+      bounded ? Math.min(maxPayoutXp * denominator, finalUnits) : finalUnits);
     const killUnits = add(currentRule ? 0 : session.massKillRemainder || 0, event.killUnits);
     const round = currentRule ? massAccrual.roundRatio : (n, d) => Math.floor(n / d);
     const roundedXp = round(xpUnits, denominator);

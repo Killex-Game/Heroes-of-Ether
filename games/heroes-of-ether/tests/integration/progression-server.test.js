@@ -299,13 +299,13 @@ test("Сервер: масса в момент выплаты каждые 30 а
   app.tick();
   assert.equal(xp(), 0);
   activeTicks(app, at, 180000, 192000);
-  assert.equal(xp(), 350, "пакет использует массу в момент выплаты");
+  assert.equal(xp(), 500, "пакет использует массу в момент выплаты");
   app.tick();
-  assert.equal(xp(), 350, "повтор такта не начисляет опыт");
+  assert.equal(xp(), 500, "повтор такта не начисляет опыт");
   assert.equal(app.arena.snapshot(192000).players[0].lifeSeconds, 192);
   assert.equal(app.profiles.find(a.token).progress.xp, base);
   await disconnect(ca);
-  assert.equal(app.profiles.find(a.token).progress.xp, base + 350);
+  assert.equal(app.profiles.find(a.token).progress.xp, base + 500);
 });
 test("Сервер: гибель сбрасывает остаток, выход не даёт опыта вне арены", async (t) => {
   const { app, session, connect, disconnect, at } = await setup(t),

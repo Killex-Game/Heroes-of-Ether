@@ -2,8 +2,8 @@
 "use strict";
 const { VIP_XP_MULTIPLIER } = require("../accounts/account-benefits");
 const MASS_PER_XP = 200;
-const BOUNDED_PAYOUT_VERSION = 8;
-const MIN_PAYOUT_XP = 15, MAX_PAYOUT_XP = 350, MAX_PAYOUT_KILLS = 75;
+const BOUNDED_PAYOUT_VERSION = 9;
+const MIN_PAYOUT_XP = 15, MAX_PAYOUT_XP = 500, MAX_PAYOUT_KILLS = 75;
 const alchemy = require("./alchemy-effects");
 // Старые знаменатели нужны для воспроизведения уже записанных событий и остатков.
 const XP_DENOMINATOR = 90000000, KILL_DENOMINATOR = 300000000,

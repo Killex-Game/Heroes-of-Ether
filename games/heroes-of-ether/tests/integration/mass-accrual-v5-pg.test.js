@@ -13,7 +13,7 @@ test('Legacy and bounded arena ticks retain exact amounts through PostgreSQL fai
     const old={...event,ruleVersion:5,xpMultiplier:3,sequence:1,xpUnits:10*accrual.XP_DENOMINATOR,baseXpUnits:10*accrual.XP_DENOMINATOR,killUnits:5*accrual.KILL_DENOMINATOR},legacy={...event,ruleVersion:7,sequence:2,xpUnits:250*accrual.XP_DENOMINATOR,baseXpUnits:250*accrual.XP_DENOMINATOR},fresh={...event,sequence:3},small={...event,sequence:4,xpUnits:0,baseXpUnits:0,killUnits:0};
     const events=[old,legacy,fresh,small].map(e=>({...e,profileId:user.profile.id}));
     store.applyArenaProgress('v5-pg-awards',[{type:'lifeStarted',lifeId:actor.lifeId,profileId:user.profile.id},...events],30000);
-    assert.equal(store.find(user.token).progress.session.kills,283);assert.equal(store.find(user.token).progress.session.xp,895);
+    assert.equal(store.find(user.token).progress.session.kills,283);assert.equal(store.find(user.token).progress.session.xp,1045);
     const world={...store.data,_journalRevision:2},next=pack(world,{}),put=state.put;
     state.put=async function(client,docs){await put.call(this,client,docs.slice(0,1));throw Error('v5 injected persistence failure');};
     await assert.rejects(state.sync(next),/v5 injected/);state.put=put;assert.deepEqual((await state.read()).world,beforeWorld);
