@@ -115,6 +115,24 @@ for (const [name, select] of Object.entries(scenarios)) {
   });
 }
 
+test("a deposit updates the shared treasury without rewriting a teammate's profile", () => {
+  const f = fixture();
+  const watch = () => f.clans.updates(f.a.token, ["members"]);
+  const before = watch();
+  const teammate = f.store.find(f.a.token);
+  const donor = f.store.find(f.b.token);
+  const amount = 100;
+  const command = { action: "deposit", clanId: f.own, amount, requestId: randomUUID() };
+  f.clans.mutate(f.b.token, command);
+  const after = f.clans.updates(f.a.token, ["members"], before.versions);
+  assert.strictEqual(f.store.find(f.a.token), teammate);
+  assert.equal(after.changes.profile, undefined);
+  assert.equal(after.changes.members.mine.treasury, before.changes.members.mine.treasury + amount);
+  assert.equal(f.store.find(f.b.token).wallet.bucks, donor.wallet.bucks - amount);
+  assert.equal(f.clans.mutate(f.b.token, command).replay, true);
+  assert.equal(f.store.data.clans[f.own].treasury, after.changes.members.mine.treasury);
+});
+
 test("clan write set is resolved after refresh, and joining refunds all other applications", () => {
   const f = fixture(), original = f.store.refreshCompetition.bind(f.store);
   let refreshed = false;

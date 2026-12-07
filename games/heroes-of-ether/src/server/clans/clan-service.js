@@ -77,11 +77,12 @@ const clanAt = (data, id) =>
 function mutationWriteSet(player, data, input) {
   const own = clanAt(data, player.clanId), target = clanAt(data, input.clanId);
   const profileIds = new Set(), clanIds = new Set();
-  // The existing identity refresh below updates every member of the actor's
-  // clan, even when only its treasury or appearance changes.
+  // transactWorld always includes the payer. Treasury is published in the
+  // clan's members update independently of individual profile revisions.
   if (own) {
     clanIds.add(own.id);
-    for (const id of own.members) profileIds.add(id);
+    if (input.action !== "deposit")
+      for (const id of own.members) profileIds.add(id);
   }
   if (["apply", "cancel"].includes(input.action) && target) clanIds.add(target.id);
   if (["accept", "reject", "kick", "transfer", "role"].includes(input.action))
@@ -836,7 +837,7 @@ class ClanService {
         delete data.clans[own.id];
       }
       // Изменение префикса/состава обновляет клиентские профили всех участников.
-      if (own && data.clans[own.id])
+      if (action !== "deposit" && own && data.clans[own.id])
         for (const id of own.members) if (id !== p.id) member(id).revision++;
     }, (player, data) => mutationWriteSet(player, data, input));
   }
