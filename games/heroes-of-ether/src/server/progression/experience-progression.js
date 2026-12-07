@@ -15,7 +15,7 @@ const {
 } = require("./activity-achievements");
 // Load lazily to preserve the existing module-cycle ordering, then reuse the
 // modules in the hot progress path instead of resolving their filenames again.
-let promotionRules, rouletteProgress, giftEffects;
+let promotionRules, rouletteProgress, giftEffects, arenaSettlement;
 
 // Стоимость перехода зависит от текущего уровня.
 const LEVEL_BANDS = Object.freeze([
@@ -141,7 +141,7 @@ function validVictimHistory(history, prior) {
   return true;
 }
 function validateProgress(p, previousProgress) {
-  require('../clans/arena-settlement').validate(p);
+  (arenaSettlement ||= require('../clans/arena-settlement')).validate(p);
   (promotionRules ||= require("../shop/promotion-offers")).validate(p);
   const s = p.progress;
   if (

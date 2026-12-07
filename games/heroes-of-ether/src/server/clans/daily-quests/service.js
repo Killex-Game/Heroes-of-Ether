@@ -12,6 +12,8 @@ const actions = require('./actions');
 const { awardTitles } = require('../../progression/title-chest-rewards');
 engine.validateCatalog(catalog);
 const calendar = require('../../../../public/shared/clan-season-calendar');
+// Keep this dependency lazy: arena-settlement also calls this service.
+let arenaSettlement;
 const seasonal = require('./season-ranking');
 const active = (data, at) => {
   if (data.clanQuests?.calendarVersion !== 1) return seasons.active(data.clanQuests?.seasons || [], at);
@@ -229,14 +231,14 @@ function progress(data, clanDrafts, p, event, at, changes, earned, before) {
     if(event.absorptionSequence===undefined && event.eaterLifeId===undefined)
       deltas.absorbedMass = Math.max(0,p.progress.absorbedMass-before.mass);
     deltas.xp = Math.max(0,earned);
-    const deferred=require('../arena-settlement');
+    const deferred=(arenaSettlement ||= require('../arena-settlement'));
     if(deferred.enabled(data)) {
       deferred.quest(data,clan,board,p,deltas);
       deltas=event.type==='lifeEnded' && session?.id===event.lifeId ? deferred.questDeltas(clan,board,p,at) : null;
     }
     const result=deltas ? engine.record(board,{playerId:p.id,clanId:clan.id,at,sequence:(board.cursors[p.id]||0)+1,deltas}) : {accepted:false};
     if(result.accepted) clanDrafts.set(clan.id,{...clan,dailyQuests:{...clan.dailyQuests,board:result.board}});
-  } else if (!require('../arena-settlement').enabled(data) && board && at >= board.end && timeDeltas?.arenaMs > 0 && Object.hasOwn(board.eligible,p.id)) {
+  } else if (!(arenaSettlement ||= require('../arena-settlement')).enabled(data) && board && at >= board.end && timeDeltas?.arenaMs > 0 && Object.hasOwn(board.eligible,p.id)) {
     // A sample may arrive on the first tick after 22:00. Credit only the
     // measured interval clipped to the deadline, never that tick's actions,
     // food or XP. The boundary barrier keeps this board open until publication.
@@ -249,9 +251,9 @@ function progress(data, clanDrafts, p, event, at, changes, earned, before) {
 function gift(data,p,at) {
   const clan=data.clans[p.clanId], board=clan?.dailyQuests?.board;
   if(!data.clanQuests || !board || blocked(data,board,at)) return;
-  if(require('../arena-settlement').enabled(data) && p.progress.session) {
+  if((arenaSettlement ||= require('../arena-settlement')).enabled(data) && p.progress.session) {
     if(at>=board.start && at<board.end && Object.hasOwn(board.eligible,p.id))
-      require('../arena-settlement').quest(data,clan,board,p,{gifts:1});
+      (arenaSettlement ||= require('../arena-settlement')).quest(data,clan,board,p,{gifts:1});
     return;
   }
   const result=engine.record(board,{playerId:p.id,clanId:clan.id,at,sequence:(board.cursors[p.id]||0)+1,deltas:{gifts:1}});
