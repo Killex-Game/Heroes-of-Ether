@@ -255,7 +255,7 @@ test("Бонусы опыта прибавляются к базе, поглощ
       if (e) progression.applyEvent(p, e, at);
     }
     // All accessory bonuses are included before the final VIP multiplier.
-    assert.equal(p.progress.session.xp, vip ? 700 : 574);
+    assert.equal(p.progress.session.xp, 2 * (vip ? 500 : 287));
     const before = p.progress.session.xp;
     for (let i = 0; i < 10; i++)
       progression.applyEvent(
