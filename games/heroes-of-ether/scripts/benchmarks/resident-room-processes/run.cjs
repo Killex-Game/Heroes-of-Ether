@@ -114,7 +114,8 @@ async function run(){
     journalStats.peakPendingBytes=Math.max(journalStats.peakPendingBytes,store.journal.pendingBytes+buffer.length);return buffer;};
   store.journal.requestCheckpoint=async()=>{const started=performance.now(),already=store.journal.running;
     await checkpoint();if(!already)journalStats.checkpoints.push(performance.now()-started);};
-  const sink=new RoomProgressSink(store,{maxBatchSize:Number(process.env.ROOM_BENCH_WRITER_BATCH||64)}),all=Object.values(store.data.profiles),key=randomBytes(24).toString('hex');
+  const sink=new RoomProgressSink(store,{maxBatchSize:Number(process.env.ROOM_BENCH_WRITER_BATCH||64),
+    syncBudgetMs:Number(process.env.ROOM_BENCH_SYNC_BUDGET_MS||8)}),all=Object.values(store.data.profiles),key=randomBytes(24).toString('hex');
   const casts=durableCasts?new DurableCasts(store,sink,tokens):null;
   services=await require('./services.cjs').startServices(store,output,lobbyTokens,casts?.queue);
   const configs=Array.from({length:count},(_,i)=>({id:'room-'+i,epoch:randomUUID(),profiles:all.slice(i*35,i*35+35)}));
@@ -179,7 +180,7 @@ async function run(){
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
       process.env.ROOM_BENCH_INPUTS==='socket'?'socket-reported cameras':'whole room',peerProcesses:peerCount,
     peerCpuAffinity:process.env.ROOM_BENCH_PEER_CPUS||null,
-    writer:{cpuMs:(used.user+used.system)/1000,peakRss,ipcBytes,acks,errors,delayMs:summary(delays),queueWaitMs:summary(sink.queueWaitMs),...sink.metrics},
+    writer:{syncBudgetMs:sink.syncBudgetMs,...sink.timingReport(),cpuMs:(used.user+used.system)/1000,peakRss,ipcBytes,acks,errors,delayMs:summary(delays),queueWaitMs:summary(sink.queueWaitMs),...sink.metrics},
     journal:{...journalStats,encodes:summary(journalStats.encodes),checkpoints:summary(journalStats.checkpoints)},
     progressWorker,
     ...serviceResults,
