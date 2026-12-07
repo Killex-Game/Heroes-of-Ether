@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "Killex-Game/Heroes-of-Ether",
-  "deployment": "20261207-elastic-arenas",
-  "server": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
-  "client": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
-  "packaging": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
-  "verifiedAt": "2026-12-07T08:34:35.758Z"
+  "deployment": "20261207-dot-emotes-lobby",
+  "server": "ed56552b0e5d1b3c67f654b43d79325464c0d4d1",
+  "client": "ed56552b0e5d1b3c67f654b43d79325464c0d4d1",
+  "packaging": "ed56552b0e5d1b3c67f654b43d79325464c0d4d1",
+  "verifiedAt": "2026-12-07T09:21:59.116Z"
 }
