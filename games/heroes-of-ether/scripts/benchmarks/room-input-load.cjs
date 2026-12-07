@@ -330,6 +330,7 @@ if (process.env.LOAD_CLIENT === "1") {
     };
   };
   const arenas = [...app.rooms.values()].map((room) => room.arena);
+  const denseScenario = process.env.LOAD_DENSE_SCENARIO === "1" ? require("./dense-arena-sample.cjs") : null;
   let acceptedInputs={split:0,feed:0},attemptedInputs={split:0,feed:0};
   if(process.env.LOAD_REALISTIC === "1")for(const a of arenas)for(const [method,key] of [["splitPlayer","split"],["feedPlayer","feed"]]) {
     const original=a[method];a[method]=function(...args){attemptedInputs[key]++;const ok=original.apply(this,args);if(ok)acceptedInputs[key]++;return ok;};
@@ -405,6 +406,8 @@ if (process.env.LOAD_CLIENT === "1") {
     if (profiles.journal.commitArena) measure(profiles.journal, "commitArena", "startArenaCommit");
     if (process.env.LOAD_DISK_TIMING === "1") {
       measure(profiles.journal, "encode", "encodeJournalEntry");
+      measure(profiles.journal, "encodeChange", "encodeJournalChange");
+      measure(profiles.journal, "append", "appendJournalEntry");
       if (process.env.LOAD_SLOW_DISK === "1") {
         // Inject exactly one delayed flush on this temporary store's WAL.
         // Let the client observe ordinary updates before the delayed tick.
@@ -549,8 +552,9 @@ if (process.env.LOAD_CLIENT === "1") {
       const desiredMass = mixedMass ? (slot === 34 ? 480000 : masses[slot % masses.length]) : 4000;
       const mass = Math.min(desiredMass, massLimitForLevel(p.level) * simulation.maxParts);
       seededMasses.add(mass);
-      const x = 250 + ((i % perRoom) % 7) * 480,
-        y = 200 + Math.floor((i % perRoom) / 7) * 440;
+      const centre = denseScenario?.position(slot);
+      const x = centre?.x ?? 250 + (slot % 7) * 480,
+        y = centre?.y ?? 200 + Math.floor(slot / 7) * 440;
       Object.assign(c.p, {
         mass: Math.min(mass, massLimitForLevel(p.level)),
         radius: radiusForMass(Math.min(mass, massLimitForLevel(p.level))),
@@ -571,6 +575,7 @@ if (process.env.LOAD_CLIENT === "1") {
       database = await require("./database-load-store.cjs").attachTestDatabase(dir, profiles, chat);
     const stageMeter=process.env.LOAD_STAGE_METRICS==='1'
       ?require('./tick-stage-meter.cjs').install({app,profiles,arenas}):null;
+    const denseSample = denseScenario?.install(arenas);
     let massPeak, partsPeak, persistence = {}, tickWorkSamples = [];
     function samplePeaks() {
       for (const simulation of arenas) for (const player of simulation.players.values()) {
@@ -637,6 +642,9 @@ if (process.env.LOAD_CLIENT === "1") {
       if (lobbyDriver) await ask({type:"phase",name},lobbyDriver);
       const stopCpuProfile=await require('./phase-cpu-profile.cjs').start(name,dir);
       const resourceBefore=resources.sample();
+      const stopCounting = denseScenario && process.env.LOAD_COUNT_CONTACTS === "1"
+        ? await denseScenario.countContacts() : null;
+      denseSample?.start();
       const cpu = process.cpuUsage(),
         start = performance.now();
       const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
@@ -648,6 +656,8 @@ if (process.env.LOAD_CLIENT === "1") {
         await sleep(Math.ceil(duration - (performance.now() - start)));
       const elapsed = performance.now() - start,
         usage = process.cpuUsage(cpu);
+      const denseWorkload = denseSample?.stop();
+      if (stopCounting) denseWorkload.contacts = await stopCounting();
       const after = socketSample();
       const socketMs = after.socketConnectedMs - before.socketConnectedMs;
       const written = after.socketBytes - before.socketBytes;
@@ -712,6 +722,7 @@ if (process.env.LOAD_CLIENT === "1") {
           pending: chat.writer?.pending || 0 },
         ...(monitorMode ? {monitoring:{mode:monitorMode,requested:wantsGraphs(),collecting:app.serviceObserver.snapshot().collecting}} : {}),
         phase,
+        ...(denseWorkload ? { denseWorkload } : {}),
         ...(process.env.LOAD_REALISTIC === "1" ? {inputs:{accepted:{...acceptedInputs},attempted:{...attemptedInputs}}} : {}),
         ...(experimentalStepPool ? { experimentalStepPool: { ...experimentalStepPool.stats } } : {}),
         mass: {

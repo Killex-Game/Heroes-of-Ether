@@ -1280,24 +1280,24 @@ class Arena {
         ? new CircleIndex(snapshot, RULES.SPATIAL_CELL_SIZE, true)
         : null;
     const candidateBuffer = [], candidateRegion = [];
+    // In descending radius order, a victim too large for this eater is also
+    // too large for every later eater. Walk that prefix once per snapshot.
+    let firstVictim = 0;
     for (const eater of snapshot) {
       if (eater.radius <= minimumRadius * RULES.ABSORB_SIZE_RATIO || consumed.has(eater.cellId) ||
           eater.effects?.lock > now ||
           (eater.isRemnant && now >= eater.removeAt))
         continue;
-      let firstVictim = 0;
-      if (candidates && orderedRadii) {
-        let end = snapshot.length;
-        while (firstVictim < end) {
-          const mid = (firstVictim + end) >>> 1;
-          if (canAbsorbSize(eater, snapshot[mid])) end = mid;
-          else firstVictim = mid + 1;
-        }
+      if (this.spatialIndex && orderedRadii) {
+        while (firstVictim < snapshot.length && !canAbsorbSize(eater, snapshot[firstVictim]))
+          firstVictim++;
       }
       // A synchronous absorption pass owns these two buffers. No candidate
       // list escapes; the original snapshot ordering remains unchanged.
       candidateRegion[0] = eater;
-      for (const victim of candidates ? candidates.queryMany(candidateRegion, firstVictim, candidateBuffer) : snapshot) {
+      const victims = candidates ? candidates.queryMany(candidateRegion, firstVictim, candidateBuffer) : snapshot;
+      for (let i = candidates ? 0 : firstVictim; i < victims.length; i++) {
+        const victim = victims[i];
         if (consumed.has(victim.cellId) || !canAbsorb(eater, victim, now)) continue;
         consumed.add(victim.cellId);
         events.push({

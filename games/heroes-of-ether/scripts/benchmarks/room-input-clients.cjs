@@ -11,6 +11,7 @@ const wire = require("../../public/shared/arena-wire");
 const gapContext = require("./state-gap-context.cjs");
 const clients = [];
 const realistic = process.env.LOAD_REALISTIC === "1";
+const densePosition = process.env.LOAD_DENSE_SCENARIO === "1" ? require("./dense-arena-sample.cjs").position : null;
 // Optional bounded samples for offline wire-format comparisons. Synthetic
 // load profiles only; never attached to the public game or every live packet.
 let wireSamples = [], nextWireSample = 0;
@@ -145,9 +146,9 @@ process.on("message", async (m) => {
       timer = setInterval(() => {
         beat++;
         for (const [i, c] of clients.entries()) {
-          const index = c.indexInRoom,
-            x = 250 + (index % 7) * 480 + Math.cos(beat / 20 + index) * 160,
-            y = 200 + Math.floor(index / 7) * 440 + Math.sin(beat / 20 + index) * 160;
+          const index = c.indexInRoom, centre = densePosition?.(index),
+            x = (centre?.x ?? 250 + (index % 7) * 480) + Math.cos(beat / 20 + index) * 160,
+            y = (centre?.y ?? 200 + Math.floor(index / 7) * 440) + Math.sin(beat / 20 + index) * 160;
           send(c, { type: "move", x, y });
           if(c.potion && c.serial!==undefined && c.potionLife!==c.serial && !c.potionPending && performance.now()>=c.potionReadyAt){
             const requestId=randomUUID();c.requests.set(requestId,{type:c.potion,at:performance.now()});c.requested++;c.potionPending=true;
@@ -156,9 +157,9 @@ process.on("message", async (m) => {
           // Fixed, explicitly reported viewport, including a generous server margin.
           if (process.env.LOAD_VISIBILITY !== "0" && beat % 3 === 0)
             send(c, { type: "viewport", x: c.x ?? x, y: c.y ?? y, width: 1800, height: 1200 });
-          if ((phase === "split" || phase === "combined") && (!realistic || beat % 37 === i % 37))
+          if ((phase === "split" || phase === "split-feed" || phase === "combined") && (!realistic || beat % 37 === i % 37))
             send(c, { type: "split", sequence: ++c.seq });
-          if ((phase === "feed" || phase === "combined") && (realistic ? beat % 7 === i % 7 : beat % 2 === 0))
+          if ((phase === "feed" || phase === "split-feed" || phase === "combined") && (realistic ? beat % 7 === i % 7 : beat % 2 === 0))
             send(c, { type: "feed", sequence: ++c.seq, x, y });
           if(realistic && beat % 53 === i % 53)send(c,{type:"emote",index:Math.floor(beat/53)%9+1});
           if ((phase === "boosters" || phase === "combined") && beat % 20 === i % 20) {
