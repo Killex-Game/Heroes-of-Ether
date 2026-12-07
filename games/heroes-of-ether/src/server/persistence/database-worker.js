@@ -2,7 +2,7 @@
 const path = require("node:path");
 const { parentPort, workerData } = require("node:worker_threads");
 const {readLocal}=require('./state-snapshot');
-const { safeError } = require('./postgresql-config');
+const { safeError, driverErrorCode } = require('./postgresql-config');
 const { atomicSnapshot } = require("../profiles/profile-journal");
 const dataDir = path.join(workerData.root, "data");
 const State = require('./postgresql-state').PostgreSQLState;
@@ -49,12 +49,13 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
   }
   try {
     let result;
+    const phase = name => parentPort.postMessage({ type: 'database-phase', id, phase: name });
     if (command === "open" || command === "resume") {
       await state.client.connect();
       result = await state.acquire(() => command === "resume" && profileSnapshot
         ? checkpoints.snapshot(profileSnapshot)
         : readLocal(dataDir, command === "open", profileSnapshot,
-            (world,auxiliary)=>builder.pack(world,auxiliary),pin=>pinnedReader.read(pin)).snapshot);
+            (world,auxiliary)=>builder.pack(world,auxiliary),pin=>pinnedReader.read(pin)).snapshot, phase);
       report({ ...result, connected: true, lastError: null });
     } else if (command === 'prepare') {
       if (!profileSnapshot && pinnedReader.previous) {
@@ -76,7 +77,10 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
       const started = Date.now(), ready = prepared?.source === JSON.stringify(profileSnapshot) ? prepared : null;
       prepared = null;
       const snapshot = ready ? ready.snapshot : checkpoints.snapshot(profileSnapshot);
-      result = await state.sync(snapshot);
+      state.onRetry = error => parentPort.postMessage({ type: 'database-retry', id,
+        error: safeError(error), driverCode: driverErrorCode(error) });
+      try { result = await state.sync(snapshot); }
+      finally { state.onRetry = null; }
       // PostgreSQL only needs acknowledged document hashes for the next delta.
       // The unchanged immutable checkpoint can reuse that compact index too.
       if (checkpoints.value === snapshot) checkpoints.value = state.previous;
@@ -97,6 +101,6 @@ parentPort.on("message", async ({ id, command, type, enabled, profileSnapshot })
     } catch (_) {
       /* Original failure retained. */
     }
-    parentPort.postMessage({ id, error: code, health:status, ...telemetry() });
+    parentPort.postMessage({ id, error: code, driverCode: driverErrorCode?.(error), health:status, ...telemetry() });
   }
 });

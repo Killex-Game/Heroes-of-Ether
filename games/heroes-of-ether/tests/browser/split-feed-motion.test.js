@@ -9,7 +9,7 @@ const { createGameServer } = require("../../src/server/game-server");
 const output = process.env.KILLEX_TEST_ARTIFACTS || path.resolve(__dirname, "../../../../artifacts/arena-feedback-20261025/motion");
 fs.mkdirSync(output, { recursive: true });
 (async () => {
-  for (const engine of ["chromium", "firefox", "webkit"]) {
+  for (const engine of process.argv[2] ? [process.argv[2]] : ["chromium", "firefox", "webkit"]) {
     let time = 5000,
       timer,
       browser;
@@ -31,7 +31,7 @@ fs.mkdirSync(output, { recursive: true });
       await once(app.httpServer, "listening");
       browser = await engines[engine].launch({
         headless: true,
-        ...(engine === "chromium" ? { channel: "chrome" } : {}),
+        ...(engine === "chromium" ? { channel: "chrome", executablePath: process.env.KILLEX_BROWSER_EXECUTABLE || undefined } : {}),
       });
       const page = await browser.newPage({ viewport: { width: 1366, height: 900 } }),
         errors = [];
@@ -94,6 +94,13 @@ fs.mkdirSync(output, { recursive: true });
       await page.waitForTimeout(650);
       await require("../helpers/game-space")(page, page);
       assert.equal(p.parts?.length || 1, 1, "Dialog input did not split the player");
+      await page.locator(".arena-chat-toggle").click();
+      const chat = page.locator(".arena-chat .chat-input");
+      await chat.fill("Два"); await chat.press("End"); await chat.press("Space");
+      await chat.pressSequentially("слова");
+      assert.equal(await chat.inputValue(), "Два слова");
+      assert.equal(p.parts?.length || 1, 1, "Typing in arena chat did not split");
+      await chat.press("Escape");
       await page.mouse.move(1050, 450);
       await page.locator("#leaveButton").focus();
       await page.keyboard.down("Space");

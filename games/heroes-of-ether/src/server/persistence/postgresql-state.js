@@ -3,7 +3,7 @@ const {Pool}=require('pg'),{randomUUID}=require('node:crypto');
 const {gunzipSync}=require('node:zlib');
 const {isDeepStrictEqual}=require('node:util');
 const {unpack,hashParsed}=require('./state-snapshot');
-const {connection,validSchema}=require('./postgresql-config');
+const {connection,validSchema,safeError}=require('./postgresql-config');
 const {gzipDocumentValue}=require('./snapshot-builder');
 const fail=code=>{throw Object.assign(Error(code),{code});};
 function compatible(remote,local,sourceId){
@@ -33,6 +33,13 @@ function differences(previous,next){
 function compact(snapshot){
  return {...snapshot,docs:new Map([...snapshot.docs].map(([id,doc])=>[id,{_id:id,hash:doc.hash,chunked:!!doc.chunked}]))};
 }
+function sameSnapshot(a,b){
+ return a.digest===b.digest&&a.revision===b.revision&&a.worldHash===b.worldHash&&
+  a.chatRevision===b.chatRevision&&a.chatHash===b.chatHash&&a.documentFormat===b.documentFormat&&a.chatFormat===b.chatFormat;
+}
+function notify(observer,value){
+ try{observer?.(value);}catch{/* Optional diagnostics must not affect a verified save. */}
+}
 class PostgreSQLState{
  constructor(config,{pool}={}){
   if(!validSchema(config.schema))fail('PG_CONFIG');
@@ -42,19 +49,33 @@ class PostgreSQLState{
   this.client={connect:()=>this.pool.query('SELECT 1'),close:()=>this.pool.end()};
  }
  async transaction(fn,{readOnly=false}={}){
-  const c=await this.pool.connect();let broken=false;
+  const c=await this.pool.connect();let broken=false,connectionError=null;
+  // pg-pool removes its idle listener while a client is checked out. A
+  // socket closure can reject the query AND separately emit a client error.
+  const disconnected=error=>{connectionError=error;broken=true;};
+  c.on?.('error',disconnected);
   try{
    await c.query(readOnly?'BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY':'BEGIN');
    await c.query("SET LOCAL statement_timeout='20s'");await c.query("SET LOCAL lock_timeout='5s'");
    await c.query("SET LOCAL idle_in_transaction_session_timeout='30s'");
-   const result=await fn(c);await c.query('COMMIT');return result;
-  }catch(e){try{await c.query('ROLLBACK');}catch{broken=true;}throw e;}finally{c.release(broken);}
+   const result=await fn(c);await c.query('COMMIT');
+   if(connectionError)throw connectionError;
+   return result;
+  }catch(error){
+   const connectionFailure=safeError(error)==='PG_CONNECTION_FAILED';
+   if(connectionFailure)broken=true;
+   if(!broken)try{await c.query('ROLLBACK');}catch{broken=true;}
+   if(connectionError&&(error===connectionError||connectionFailure))
+    throw Object.assign(new Error('PostgreSQL connection closed',{cause:connectionError}),{code:'PG_CONNECTION_FAILED'});
+   throw error;
+  }finally{c.release(broken);c.off?.('error',disconnected);}
  }
  async manifest(c,lock=false){
   return (await c.query(`SELECT document FROM ${this.table}.metadata WHERE id='state'${lock?' FOR UPDATE':''}`)).rows[0]?.document;
  }
- async read(){
+ async read(onPhase){
   return this.metrics.run('read',async()=>{
+   notify(onPhase,'remote_read');
    const {manifest,documents}=await this.transaction(async c=>{
     const manifest=await this.manifest(c);if(!manifest)fail('PG_NOT_INITIALIZED');
     const documents=[];let after='';
@@ -65,6 +86,7 @@ class PostgreSQLState{
    // The repeatable-read transaction ends as soon as its compressed rows are
    // copied. Release each buffer as it is decoded. The shared restore path
    // verifies each physical row once, then verifies the logical world and chat.
+   notify(onPhase,'remote_verify');
    for(let i=0;i<documents.length;i++)documents[i]=parseRow(documents[i]);
    return unpack(documents,manifest,'PG_CHECKSUM_FAILED',hashParsed);
   });
@@ -101,15 +123,17 @@ class PostgreSQLState{
   });
   const verified=await this.read();if(verified.snapshot.digest!==snapshot.digest)fail('PG_CHECKSUM_FAILED');return verified;
  }
- async verifiedIndex(){
-  const {manifest,snapshot}=await this.read();
+ async verifiedIndex(onPhase){
+  const {manifest,snapshot}=await this.read(onPhase);
   return {manifest,snapshot:compact(snapshot)};
  }
- async acquire(local){
-  const remote=await this.verifiedIndex();
+ async acquire(local,onPhase){
+  const remote=await this.verifiedIndex(onPhase);
   // The worker can defer reading the local world until the verified cloud
   // world and decoded documents are eligible for collection.
+  notify(onPhase,'local_verify');
   compatible(remote.manifest,typeof local==='function'?local():local,this.config.sourceId);
+  notify(onPhase,'writer_claim');
   const acquired=await this.transaction(async c=>{
    const current=await this.manifest(c,true);if(!isDeepStrictEqual(current,remote.manifest))fail('PG_CONCURRENT_WRITE');
    const now=Number((await c.query('SELECT extract(epoch from clock_timestamp())*1000 AS now')).rows[0].now);
@@ -121,7 +145,19 @@ class PostgreSQLState{
  }
  prepare(next){compatible(this.manifestValue,next,this.config.sourceId);this.prepared={previous:this.previous,next,...differences(this.previous,next)};}
  async sync(next){
-  if(this.pending&&this.pending.digest!==next.digest)await this.sync(this.pending);
+  const save=async()=>{
+   if(this.pending&&!sameSnapshot(this.pending,next))await this.writeSnapshot(this.pending);
+   return this.writeSnapshot(next);
+  };
+  try{return await save();}catch(error){
+   if(safeError(error)!=='PG_CONNECTION_FAILED')throw error;
+   notify(this.onRetry,error);
+   // One retry per sync command, even when draining an older
+   // pending snapshot. Each transaction rechecks the locked manifest first.
+   return save();
+  }
+ }
+ async writeSnapshot(next){
   compatible(this.manifestValue,next,this.config.sourceId);this.pending=next;
   const batch=this.prepared?.previous===this.previous&&this.prepared.next===next?this.prepared:differences(this.previous,next);this.prepared=null;
   const base=this.manifestValue;
@@ -129,8 +165,8 @@ class PostgreSQLState{
    const current=await this.manifest(c,true);
    if(current?.sourceId!==this.config.sourceId||current.writer!==this.writer)fail('PG_WRITER_LOST');
    // Lost COMMIT acknowledgements must not replay a saved revision.
-   if(current.generation===base.generation+1&&current.digest===next.digest&&current.revision===next.revision)return current;
-   if(current.generation!==base.generation)fail('PG_CONCURRENT_WRITE');
+   if(current.generation===base.generation+1&&current.version===base.version&&sameSnapshot(current,next))return current;
+   if(!isDeepStrictEqual(current,base))fail('PG_CONCURRENT_WRITE');
    await this.put(c,batch.writes);
    if(batch.deletes.length)await c.query(`DELETE FROM ${this.table}.state WHERE id=ANY($1::text[])`,[batch.deletes]);
    const now=Number((await c.query('SELECT extract(epoch from clock_timestamp())*1000 AS now')).rows[0].now);

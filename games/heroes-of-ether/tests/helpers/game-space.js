@@ -43,12 +43,13 @@ module.exports = async function checkGameSpace(page, scope) {
     assert(await form.isHidden());
     await form.evaluate(el => {
       const menu = document.createElement("div"), outside = document.createElement("span");
-      menu.setAttribute("popover", "manual");
+      if (menu.showPopover) menu.setAttribute("popover", "manual");
+      else menu.setAttribute("role", "dialog");
       menu.append(document.createElement("button"));
       outside.tabIndex = 0;
       outside.addEventListener("keydown", () => { el.dataset.leaked = "yes"; });
       el.after(menu,outside);
-      menu.showPopover();
+      if (menu.showPopover) menu.showPopover();
       outside.focus();
     });
     await page.keyboard.press("Space");

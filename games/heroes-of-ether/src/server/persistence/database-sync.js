@@ -2,7 +2,8 @@
 const path = require("node:path");
 const { Worker } = require("node:worker_threads");
 const { randomUUID } = require("node:crypto");
-const { loadConfig, safeError } = require("./postgresql-config");
+const { loadConfig, safeError, driverErrorCode } = require("./postgresql-config");
+const { DatabaseRecoveryTrace } = require("./database-recovery-trace");
 class DatabaseSync {
   static async open(root) {
     const config = loadConfig(root);
@@ -21,6 +22,7 @@ class DatabaseSync {
     this.config = { ...config, writerId: randomUUID() };
     this.serial = 0;
     this.startedAt = Date.now();
+    this.trace = new DatabaseRecoveryTrace();
     this.spawn();
   }
   spawn() {
@@ -37,11 +39,26 @@ class DatabaseSync {
       // Metrics are unsolicited messages, including after collection stops.
       // An absent response id must never match an absent pending command.
       if (!pending || message.id !== pending.id) return;
+      if (message.type === 'database-phase') {
+        this.trace.enter(message.phase);
+        return;
+      }
+      if (message.type === 'database-retry') {
+        this.trace.failed(message.error, message.driverCode);
+        this.trace.enter('retry_write');
+        return;
+      }
       this.waiting = null;
       clearTimeout(pending.timeout);
-      if (message.error)
+      if (message.error) {
+        this.trace.failed(message.error, message.driverCode);
         pending.reject(Object.assign(Error(message.error), { code: message.error }));
-      else pending.resolve(message.result);
+      } else {
+        this.trace.enter(null);
+        if (pending.command === 'sync' && Number.isFinite(message.result?.syncedAt))
+          this.trace.confirmed(message.result.syncedAt);
+        pending.resolve(message.result);
+      }
     });
     let workerError = false;
     const failed = (kind, detail) => {
@@ -51,13 +68,17 @@ class DatabaseSync {
         const code = detail?.code === 'ERR_WORKER_OUT_OF_MEMORY' ? 'DATABASE_WORKER_OUT_OF_MEMORY'
           : detail?.code === 'ERR_WORKER_INIT_FAILED' ? 'DATABASE_WORKER_INIT_FAILED' : 'DATABASE_WORKER_ERROR';
         this.workerFailure = { at: Date.now(), kind, code };
+        this.trace.failed(code, driverErrorCode?.(detail));
         // Keep the useful category without logging driver messages, paths,
         // connection strings or stack traces that may contain credentials.
         console.error(`PostgreSQL worker: ${code}.`);
-      } else if (!workerError) this.workerFailure = {
-        at: Date.now(), kind: 'exit', code: 'DATABASE_WORKER_EXIT',
-        exitCode: Number.isInteger(detail) && detail >= 0 && detail <= 255 ? detail : null,
-      };
+      } else if (!workerError) {
+        if (!this.failed && !this.closing) this.trace.failed('DATABASE_WORKER_EXIT');
+        this.workerFailure = {
+          at: Date.now(), kind: 'exit', code: 'DATABASE_WORKER_EXIT',
+          exitCode: Number.isInteger(detail) && detail >= 0 && detail <= 255 ? detail : null,
+        };
+      }
       this.failed = true;
       if (this.waiting) {
         clearTimeout(this.waiting.timeout);
@@ -78,17 +99,20 @@ class DatabaseSync {
       );
     return new Promise((resolve, reject) => {
       const id = ++this.serial;
+      if (command === 'open') this.trace?.begin();
+      this.trace?.enter(command === 'resume' || command === 'open' ? 'connect' : command === 'sync' ? 'write' : command);
       const timeout = setTimeout(() => {
         this.failed = true;
         this.waiting = null;
         void this.worker.terminate();
         const code = command === 'prepare' ? 'DATABASE_PREPARE_TIMEOUT' : 'DATABASE_SYNC_TIMEOUT';
+        this.trace?.failed(code);
         reject(Object.assign(Error(code), { code }));
       // Cold snapshot reads include the complete database and checksum scan.
       // Allow throttled cold transfers to finish their full verification.
       // Keep ordinary writes bounded separately; no arena ACK waits on PostgreSQL.
       }, command === "open" || command === "resume" ? 1260000 : command === 'prepare' ? 120000 : 45000);
-      this.waiting = { id, timeout, resolve, reject };
+      this.waiting = { id, command, timeout, resolve, reject };
       this.worker.postMessage({ id, command, profileSnapshot });
     });
   }
@@ -111,6 +135,8 @@ class DatabaseSync {
   flush(final = false) {
     if (this.running) return this.running;
     this.running = (async () => {
+      this.trace?.begin();
+      this.trace?.enter('local_checkpoint');
       // Read the same durable revision from pinned checkpoint + sealed WAL.
       // A regular PostgreSQL sync must not rewrite the whole world on disk first.
       // Only paths/revision cross the worker boundary; no live-world clone.
@@ -148,7 +174,10 @@ class DatabaseSync {
         if (pinned?.releaseAsync) await pinned.releaseAsync();
         else pinned?.release();
       }
-    })().finally(() => {
+    })().catch(error => {
+      if (this.trace?.phase === 'local_checkpoint') this.trace.failed(safeError(error), driverErrorCode?.(error));
+      throw error;
+    }).finally(() => {
       this.running = null;
     });
     return this.running;
@@ -160,6 +189,7 @@ class DatabaseSync {
     const health=require('./database-health').syncHealth(this.health,Date.now(),this.config.intervalMs);
     if(this.health?.connected&&!this.health?.syncedAt&&Date.now()-this.startedAt<Math.max(90000,this.config.intervalMs*3))health.state='starting';
     return {enabled:true,backend:'postgresql',health:this.failed?{...health,state:'error',lastError:'DATABASE_WORKER_FAILED'}:this.lastError?{...health,state:'error',lastError:this.lastError}:health,metrics:this.metrics||null,metricsError:this.metricsError||null,
+      ...(this.trace?.incident || this.trace?.lastRecovery ? { recovery: this.trace.incident || this.trace.lastRecovery } : {}),
       ...(this.workerFailure?{lastWorkerFailure:this.workerFailure}:{})};
   }
   sendMetricsControl(enabled){
@@ -172,6 +202,7 @@ class DatabaseSync {
     this.metricsEnabled=!!enabled;return true;
   }
   async close(final = true) {
+    this.closing = true;
     this.pause();
     try {
       await this.running?.catch((error) => this.warn(error));

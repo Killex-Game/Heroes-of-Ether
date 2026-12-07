@@ -606,7 +606,8 @@
       this.noticeRequests = new Map();
       this.noticeProfile = null;
       this.toast = el("div", "clan-reward-toast");
-      this.toast.setAttribute("popover", "manual");
+      if (this.toast.showPopover) this.toast.setAttribute("popover", "manual");
+      else this.toast.hidden = true;
       this.toast.setAttribute("role", "status");
       this.toast.setAttribute("aria-label", "Клановые награды");
       document.body.append(this.toast);
@@ -626,17 +627,21 @@
         true,
       );
     }
+    hideToast() {
+      if (this.toast.hidePopover) this.toast.hidePopover();
+      else this.toast.hidden = true;
+    }
     notify(profile) {
       this.queuedNoticeProfile = profile;
       if (this.resultDialog.open && ((this.noticeProfile && this.noticeProfile !== profile.id) ||
           (this.resultClanId && this.resultClanId !== profile.clanId)))
         this.resultDialog.close();
-      if (this.noticeProfile && this.noticeProfile !== profile.id) this.toast.hidePopover();
+      if (this.noticeProfile && this.noticeProfile !== profile.id) this.hideToast();
       this.noticeProfile = profile.id;
       // Уведомление вне модального окна недоступно для нажатия: дождаться его закрытия.
       if (this.owner.game.isArena() || document.querySelector("dialog[open]")) {
         if (this.toast.childElementCount) {
-          this.toast.hidePopover();
+          this.hideToast();
           this.toast.replaceChildren();
         }
         return;
@@ -673,7 +678,7 @@
           })),
         ],
         fresh = notices.filter((n) => !this.seen.has(n.noticeKey));
-      if (this.toast.matches(":popover-open")) {
+      if (this.toast.showPopover ? this.toast.matches(":popover-open") : !this.toast.hidden) {
         const current = new Map(notices.map((n) => [n.noticeKey, n]));
         for (const card of this.toast.querySelectorAll(".clan-notice-card")) {
           const notice = current.get(card.dataset.noticeKey);
@@ -682,7 +687,7 @@
         }
         const count = this.toast.querySelectorAll(".clan-notice-card").length;
         if (count) this.toast.querySelector(".clan-notice-count").textContent = String(count);
-        else this.toast.hidePopover();
+        else this.hideToast();
       }
       if (!fresh.length) {
         this.saveRewardNotices(profile);
@@ -690,7 +695,7 @@
       }
       const celebration = fresh.find(n => n.result);
       if (celebration) {
-        this.toast.hidePopover();
+        this.hideToast();
         this.seen.add(celebration.noticeKey);
         const group = remembered.clan;
         group.ids.add(celebration.id);
@@ -706,7 +711,7 @@
           : "Клановые награды";
       this.toast.setAttribute("aria-label", title);
       const heading = el("header", "clan-notice-heading");
-      const close = button("×", () => this.toast.hidePopover());
+      const close = button("×", () => this.hideToast());
       close.className = "booster-close";
       close.setAttribute("aria-label", "Закрыть уведомления о наградах");
       heading.append(
@@ -717,7 +722,8 @@
       const list = el("div", "clan-notice-list");
       for (const n of fresh) list.append(this.noticeCard(n));
       this.toast.replaceChildren(heading, list);
-      this.toast.showPopover();
+      if (this.toast.showPopover) this.toast.showPopover();
+      else this.toast.hidden = false;
       fresh.forEach((n) => {
         this.seen.add(n.noticeKey);
         remembered[n.kind === "quest" ? "quest" : "clan"].ids.add(n.id);
@@ -833,7 +839,7 @@
       if (chest)
         actions.append(
           button(awaitingClaim ? "В клан" : "В Сокровищницу", () => {
-            this.toast.hidePopover();
+            this.hideToast();
             if (awaitingClaim) {
               this.owner.dialog?.close();
               document.getElementById("clanSection").click();

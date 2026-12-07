@@ -85,10 +85,11 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
     await page.evaluate(() => {
       const menu = document.createElement("div");
       menu.id = "parent-menu";
-      menu.popover = "manual";
+      if (menu.showPopover) menu.popover = "manual";
+      else menu.setAttribute("role", "dialog");
       menu.append(document.createElement("button"));
       document.body.append(menu);
-      menu.showPopover();
+      if (menu.showPopover) menu.showPopover();
     });
     assert(await page.evaluate(() => document.activeElement.tagName === "IFRAME"));
     await page.keyboard.press("Space");
@@ -375,7 +376,7 @@ async function main() {
   const profile = store.find(owner.token);
   const state = event.state(profile);
   const winterState = { ...state, ...require("../../src/server/events/winter-bustle/workshop").view(
-    profile, { ...run, endsAt: Date.now() + 3600000 }, store, Date.now()) };
+    profile, { ...run, endsAt: Date.now() + 3600000 }, store, Date.now()), guideComplete: true };
   event.join(profile, owner.token);
   const battle = event.positions.get(profile.id).view(Date.now());
   event.close();
@@ -423,7 +424,8 @@ async function main() {
   await once(server, "listening");
   let browser;
   try {
-    browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+    browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+      executablePath: process.env.KILLEX_BROWSER_EXECUTABLE || undefined });
     const url = "http://127.0.0.1:" + server.address().port;
     for (const winter of [true, false]) {
       await checkResultRewards(browser, url, session, winter);

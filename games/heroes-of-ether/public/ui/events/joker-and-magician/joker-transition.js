@@ -32,7 +32,7 @@
       load("link","welcome/guide.css?v=20261206-effi-sprite"),
       load("script","ui/events/winter-bustle/effi-tour.js?v=20261206-effi-sprite"),
       load("script","ui/events/winter-bustle/workshop.js?v=20261207-tab-name"));
-    if(child) load("script","ui/boosters/booster-tooltip.js?v=20261206-reward-glow").catch(()=>{});
+    if(child) load("script","ui/boosters/booster-tooltip.js?v=20261207-popover-fallback").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
     return preparation;
   }

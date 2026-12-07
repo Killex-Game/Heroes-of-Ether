@@ -6,7 +6,8 @@
   tip.id = "boosterTooltip";
   tip.className = "booster-tooltip";
   tip.setAttribute("role", "tooltip");
-  tip.setAttribute("popover", "manual");
+  if (tip.showPopover) tip.setAttribute("popover", "manual");
+  else tip.hidden = true;
   document.body.append(tip);
   let anchor = null;
   let nativeTitle = null;
@@ -30,7 +31,8 @@
     }
     nativeTitle = null;
     anchor = null;
-    if (tip.matches(":popover-open")) tip.hidePopover();
+    if (!tip.hidePopover) tip.hidden = true;
+    else if (tip.matches(":popover-open")) tip.hidePopover();
   }
   function setDescription(paragraph, description) {
     // Render key references in catalog copy with the same keycap as the wardrobe.
@@ -141,7 +143,12 @@
     node.removeAttribute("title");
     window.KillexUITheme.inherit(tip, node);
     node.setAttribute("aria-describedby", tip.id);
-    tip.showPopover();
+    if (tip.showPopover) tip.showPopover();
+    else {
+      // Keep the tooltip above its trigger even inside a native modal dialog.
+      (node.closest('dialog[open]') || document.body).append(tip);
+      tip.hidden = false;
+    }
     const box = node.getBoundingClientRect(),
       w = tip.offsetWidth,
       h = tip.offsetHeight;

@@ -32,6 +32,44 @@ function fixture() {
   return new module.exports.DatabaseSync("unused", { intervalMs: 5000 });
 }
 
+test("recovery phases and a retry preserve the pending write and only a synced revision ends an incident", async () => {
+  const { DatabaseRecoveryTrace } = require("../../src/server/persistence/database-recovery-trace");
+  const { driverErrorCode } = require("../../src/server/persistence/postgresql-config");
+  const sync = fixture(), records = [];
+  let now = 1000;
+  sync.trace = new DatabaseRecoveryTrace(record => records.push(record), () => now);
+  assert.equal(driverErrorCode({cause:{code:"ECONNRESET"}}), "ECONNRESET");
+  assert.equal(driverErrorCode({code:"private hostname",message:"postgres://user:secret"}), null);
+  const send = data => sync.worker.emit("message", {id:sync.waiting.id, ...data});
+  sync.trace.begin();
+  const first = sync.command("sync");
+  now += 45;
+  send({type:"database-retry",error:"PG_CONNECTION_FAILED",driverCode:"ECONNRESET"});
+  assert.ok(sync.waiting);
+  now += 10;
+  send({error:"PG_CONNECTION_FAILED"});
+  await assert.rejects(first,{code:"PG_CONNECTION_FAILED"});
+  sync.trace.begin();
+  const resuming = sync.command("resume");
+  for (const phase of ["remote_read","remote_verify","local_verify","writer_claim"]) {
+    now += 12;
+    send({type:"database-phase",phase});
+    assert.ok(sync.waiting);
+  }
+  send({result:{revision:1}});
+  await resuming;
+  assert.ok(sync.trace.incident);
+  const write = sync.command("sync");
+  now += 5;
+  send({result:{revision:2,syncedAt:now}});
+  await write;
+  assert.equal(sync.trace.incident,null);
+  assert.equal(records.at(-1).attempts,2);
+  assert.equal(records.at(-1).firstFailure.driverCode,"ECONNRESET");
+  assert.equal(records.at(-1).timingsMs.remote_verify,12);
+  assert.equal(records.at(-1).confirmedAt,now);
+});
+
 test("Slow cold verification does not extend ordinary write deadlines", async () => {
   const sync = fixture();
   for (const command of ['open', 'resume', 'prepare', 'sync']) {
