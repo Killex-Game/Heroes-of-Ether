@@ -74,3 +74,17 @@ test('clan economy, membership and frame edits do not recreate personal arena ap
   assert.notEqual(store.arenaAppearance(p),first);
   assert.equal(store.arenaAppearance(p).appearance.arenaFrame,'default');
 });
+
+test("arena identity matches the normal projection before and at an entitlement expiry", () => {
+  let at = Date.parse("2026-12-07T08:00:00Z");
+  const store = new ProfileStore({ now: () => at });
+  const auth = store.open(), profile = store.find(auth.token);
+  profile.account = require("../../src/server/accounts/account-benefits").fresh();
+  profile.account.premiumUntil = at + 1000;
+  const compare = () => assert.deepEqual(store.identity(profile, true), store.identity(profile));
+  compare(); compare();
+  profile.progress.xp += 100; profile.revision++;
+  compare();
+  at = profile.account.premiumUntil;
+  compare();
+});

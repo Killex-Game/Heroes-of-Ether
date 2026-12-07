@@ -5,7 +5,7 @@
   else root.KillexEmotes = api;
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
-  const DURATION_MS = 3000, COOLDOWN_MS = 5000;
+  const DURATION_MS = 3000, COOLDOWN_MS = 5000, BATCH_PROTOCOL = "arena-emotes-batch-v1";
   const items = Object.freeze([
     [1, "drakosha", "Сердитый Дракоша"], [6, "leva", "Дурачащийся Лёва"],
     [2, "zaya", "Смеющаяся Зая"], [4, "leva", "Плачущий Лёва"],
@@ -23,5 +23,5 @@
     if (!match || (event.code.startsWith("Numpad") && event.key !== match[1])) return null;
     return Number(match[1]);
   }
-  return { items, valid, key, DURATION_MS, COOLDOWN_MS };
+  return { items, valid, key, DURATION_MS, COOLDOWN_MS, BATCH_PROTOCOL };
 });

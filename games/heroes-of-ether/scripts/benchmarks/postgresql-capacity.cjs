@@ -6,7 +6,10 @@ const {fork}=require('node:child_process'),{randomBytes}=require('node:crypto');
 const root=path.resolve(__dirname,'../..');
 async function main(){
   const [configFile,output,roomText='1']=process.argv.slice(2),rooms=Number(roomText);
-  if(!configFile||!output||!Number.isInteger(rooms)||rooms<1||rooms>(process.env.CAPACITY_REALISTIC==='1'?12:3))
+  const direct = process.env.CAPACITY_DIRECT_3000 === '1';
+  if (direct && (rooms !== 84 || process.env.CAPACITY_REALISTIC !== '1' || process.env.CAPACITY_FIXTURE || process.env.CAPACITY_SEED))
+    throw Error('Direct 3000 requires realistic mode, 84 rooms and a fresh synthetic fixture');
+  if(!configFile||!output||!Number.isInteger(rooms)||rooms<1||rooms>(direct?84:process.env.CAPACITY_REALISTIC==='1'?12:3))
     throw Error('Usage: node scripts/benchmarks/postgresql-capacity.cjs CONFIG OUTPUT_DIRECTORY ROOMS(1..3; realistic up to 12)');
   let repository=root;
   for(let dir=root;path.dirname(dir)!==dir;dir=path.dirname(dir))
@@ -16,6 +19,9 @@ async function main(){
     throw Error('Keep private benchmark output outside the game repository');
   if(fs.existsSync(out))throw Error('Output directory must be new');
   const source=JSON.parse(fs.readFileSync(path.resolve(configFile),'utf8'));
+  if (direct && !['127.0.0.1','::1'].includes(source.host)) throw Error('Direct 3000 requires a loopback test database');
+  const arenaClients = direct ? 2500 : rooms * require('../../config/arena-rooms.json').arenaCapacity;
+  const lobbyClients = direct ? 245 : 5, profileCount = direct ? 3200 : 1280;
   const gameClock=require('./game-clock.cjs').fromStart(process.env.CAPACITY_GAME_AT);
   if(process.env.CAPACITY_SEED&&process.env.CAPACITY_FIXTURE)
     throw Error('Choose a verified synthetic seed or a legacy fixture, not both');
@@ -31,30 +37,44 @@ async function main(){
   const seed=process.env.CAPACITY_SEED?require('./capacity-seed.cjs').read(path.resolve(process.env.CAPACITY_SEED),gameClock):null;
   const fixtureData=seed?seed.fixture:process.env.CAPACITY_FIXTURE
     ? JSON.parse(fs.readFileSync(path.resolve(process.env.CAPACITY_FIXTURE),'utf8'))
-    : require('./database-room-fixture.cjs').createFixture(Date.now()+gameClock.offsetMs);
-  assert.equal(Object.keys(fixtureData.data.profiles).length,1280);
+    : require('./database-room-fixture.cjs').createFixture(Date.now()+gameClock.offsetMs,profileCount);
+  if(direct) {
+    // Spread lobby actors across clans so removing them never empties a seeded clan.
+    const lobby=fixtureData.tokens.filter((_,i)=>i%10===9).slice(0,lobbyClients);
+    const selected=new Set(lobby), remaining=fixtureData.tokens.filter(t=>!selected.has(t));
+    fixtureData.tokens=[...remaining.slice(0,arenaClients),...lobby,...remaining.slice(arenaClients)];
+  }
+  assert.equal(Object.keys(fixtureData.data.profiles).length,profileCount);
   assert(Object.values(fixtureData.data.profiles).every(p=>p.testFixture==='database-capacity-20261110'));
   const realistic=process.env.CAPACITY_REALISTIC==='1',mixedMinutes=Number(process.env.CAPACITY_MIXED_MINUTES||0);
   const progressBackend=require('./capacity-progress-backend.cjs').progressBackend(process.env.CAPACITY_PROGRESS_BACKEND);
+  const eventClients=direct ? 255 : Number(process.env.CAPACITY_EVENT_CLIENTS||0);
+  assert([0,15,30,255].includes(eventClients) && (!eventClients || (realistic && mixedMinutes > 0)),
+    'Event cohort requires realistic mixed load and complete groups of 15');
+  const eventKind=process.env.CAPACITY_EVENT_KIND||'winter-bustle';
+  if(eventClients)assert(['winter-bustle','joker-and-magician'].includes(eventKind) && process.env.CAPACITY_ALCHEMY!=='1',
+    'Only one seasonal event can be active on this stand');
   assert(Number.isInteger(mixedMinutes)&&mixedMinutes>=0&&mixedMinutes<=120);
   const perRoom=require('../../config/arena-rooms.json').arenaCapacity;
   if(process.env.CAPACITY_RETAINED_HISTORY==='1'){
     assert(!process.env.CAPACITY_FIXTURE,'Fresh retained histories cannot extend a supplied fixture');
-    require('./retained-capacity-fixture.cjs').extend(fixtureData,{active:rooms*perRoom+5});
+    require('./retained-capacity-fixture.cjs').extend(fixtureData,{active:arenaClients+lobbyClients+eventClients});
   }
   const stateWorkerPolicy=require('./capacity-worker-policy.cjs').workerPolicy(require('../../config/arena-state-workers.json'));
-  const linkedLobby=Number(process.env.CAPACITY_LINKED_LOBBY||0);
-  assert(Number.isInteger(linkedLobby)&&linkedLobby>=0&&linkedLobby<=4&&(!linkedLobby||realistic));
-  if(realistic)require('./realistic-lobby-plan.cjs').detachLobby(fixtureData,rooms*perRoom,5,linkedLobby);
+  const linkedLobby=Number(process.env.CAPACITY_LINKED_LOBBY||(direct?196:0));
+  assert(Number.isInteger(linkedLobby)&&linkedLobby>=0&&linkedLobby<lobbyClients&&(!linkedLobby||realistic));
+  if(realistic)require('./realistic-lobby-plan.cjs').detachLobby(fixtureData,arenaClients,lobbyClients,linkedLobby);
   fs.writeFileSync(fixture,JSON.stringify(fixtureData),{mode:0o600});
   const fixtureSha256=require('node:crypto').createHash('sha256').update(fs.readFileSync(fixture)).digest('hex');
   const wire=require('../../public/shared/arena-wire');
   const protocol=process.env.CAPACITY_PROTOCOL||wire.ROOM_HEADER_PROTOCOL;
   assert([wire.PROTOCOL,wire.SCHEMA_PROTOCOL,wire.PLAYER_SCHEMA_PROTOCOL,wire.ROOM_HEADER_PROTOCOL].includes(protocol),'Unsupported benchmark protocol');
-  const summary={at:new Date().toISOString(),gameClock,rooms,perRoom,protocol,fixtureSha256,players:rooms*perRoom,lobby:5,phaseSeconds:30,mode:'database',
+  const summary={at:new Date().toISOString(),gameClock,rooms,perRoom,protocol,fixtureSha256,players:arenaClients,lobby:lobbyClients,phaseSeconds:30,mode:'database',
     scope:'Synthetic PostgreSQL schema and loopback WebSocket clients; no browser FPS or long-run guarantee',evidence:null};
+  if(direct)Object.assign(summary,{lastRoomPlayers:arenaClients-(rooms-1)*perRoom,arenaDriverProcesses:12,eventDriverSeparateProcess:true});
   summary.stateWorkerPolicy={count:Number(stateWorkerPolicy.LOAD_STATE_WORKERS),maxRooms:Number(stateWorkerPolicy.LOAD_STATE_WORKER_ROOMS),source:'config/arena-state-workers.json'};
   summary.progressBackend=progressBackend.name;
+  if(eventClients){summary.eventArena={kind:eventKind,clients:eventClients};summary.ordinarySocial=true;}
   if(progressBackend.profileWorker){summary.profileWorker=true;summary.experimentalProgressBackend=true;}
   if(seed)summary.startingSeed=seed.proof;
   if(mixedMinutes)Object.assign(summary,{mixedMinutes,phaseSeconds:60});
@@ -70,13 +90,15 @@ async function main(){
   // Old shell experiment flags must not silently change a production-parity run.
   for(const key of Object.keys(env))if(key.startsWith('LOAD_'))delete env[key];
   Object.assign(env,{LOAD_GAME_OFFSET_MS:String(gameClock.offsetMs),LOAD_PROTOCOL:protocol,LOAD_CLIENT:'0',LOAD_CAPACITY:'0',LOAD_COMBAT:'1',LOAD_ROOMS:String(rooms),LOAD_PLAYERS:String(perRoom),LOAD_REJOIN:'1',
-      LOAD_PHASES:'move,split,feed,boosters,combined',LOAD_PHASE_MS:'30000',LOAD_JOURNAL:'1',LOAD_CONNECT_INTERVAL:'100',
-      ...stateWorkerPolicy,LOAD_DRIVER_PER_ROOM:'1',LOAD_LOBBY:'5',LOAD_ALL_BOOSTERS:'1',LOAD_STOCK:'3000',LOAD_GC_METRICS:'1',
+      LOAD_PHASES:'move,split,feed,boosters,combined',LOAD_PHASE_MS:'30000',LOAD_JOURNAL:'1',LOAD_CONNECT_INTERVAL:direct?'0':'100',
+      ...stateWorkerPolicy,LOAD_DRIVER_PER_ROOM:'1',LOAD_LOBBY:String(lobbyClients),LOAD_ALL_BOOSTERS:'1',LOAD_STOCK:'3000',LOAD_GC_METRICS:'1',
       LOAD_INCREMENTAL_SETTLEMENT:'1',LOAD_WORLD_FIXTURE:fixture,LOAD_DATABASE_CONFIG:privateConfig,LOAD_ACK_DIR:path.join(out,'acks')});
+  if(direct)Object.assign(env,{LOAD_DIRECT_3000:'1',LOAD_LOBBY_DISTINCT_IPS:'1'});
   if(mixedMinutes)Object.assign(env,{LOAD_PHASES:Array(mixedMinutes).fill('combined').join(','),LOAD_PHASE_MS:'60000'});
   Object.assign(env,progressBackend.environment);
   if(realistic)Object.assign(env,{LOAD_REALISTIC:'1',LOAD_MIXED_SOCIAL:'1',LOAD_LOBBY_INTERVAL:'1500'});
   if(summary.alchemy)Object.assign(env,{LOAD_ALCHEMY:'1',LOAD_EVENT:'ether-alchemy'});
+  if(eventClients)Object.assign(env,{LOAD_EVENT: eventKind,LOAD_EVENT_CLIENTS:String(eventClients),LOAD_ARENA_CHAT:"1"});
   if(process.env.CAPACITY_DIAGNOSTICS==='1'){
     summary.diagnosticOnly=true;
     summary.diagnosticCaveat='Stage, CPU sampling and synchronous I/O probes add overhead; not a capacity acceptance run';
@@ -88,7 +110,7 @@ async function main(){
       caveat:'Extra client serialization and bounded capture affect timing; not a capacity or A/B run.'};
     Object.assign(env,{LOAD_WIRE_DIAG:'1',LOAD_CAPTURE_WIRE:path.join(out,'wire')});
   }
-  const child=fork(path.join(__dirname,'room-input-load.cjs'),[],{cwd:root,execArgv:['--max-old-space-size=2048'],env,
+  const child=fork(path.join(__dirname,'room-input-load.cjs'),[],{cwd:root,execArgv:[direct?'--max-old-space-size=4096':'--max-old-space-size=2048'],env,
     stdio:['ignore',stdout,stderr,'ipc']});
   child.on('message',message=>{
     if(message.type!=='evidence')return;

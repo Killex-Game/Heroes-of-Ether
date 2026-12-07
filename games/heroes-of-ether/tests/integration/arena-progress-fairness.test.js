@@ -66,16 +66,17 @@ async function fixture(t, arenaProgressWorker = false, fairRetries = false) {
     return result;
   });
   const base = `http://127.0.0.1:${app.httpServer.address().port}`;
-  const request = fetch(base + "/api/shop/buy", {
+  const buy = (auth, requestId = randomUUID()) => fetch(base + "/api/shop/buy", {
     method: "POST",
     headers: {
-      Cookie: `sferorumiya_session=${buyer.token}`,
+      Cookie: `sferorumiya_session=${auth.token}`,
       Origin: base,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ boosterId: "candy", requestId: randomUUID() }),
+    body: JSON.stringify({ boosterId: "candy", requestId }),
     signal: AbortSignal.timeout(5000),
   });
+  const request = buy(buyer);
   await ready.promise;
   function tick() {
     time += 50;
@@ -95,6 +96,7 @@ async function fixture(t, arenaProgressWorker = false, fairRetries = false) {
     queue,
     tick,
     request,
+    buy,
     release() {
       held.mock.restore();
       gate.resolve();
@@ -238,3 +240,32 @@ test(
     }
   },
 );
+
+test("shop admits an unrelated lobby buyer while queued arena progress still bars its own player", {timeout: 10000}, async t => {
+  const f = await fixture(t);
+  const externalBuyer = f.store.open(), unrelated = deferred();
+  t.after(() => f.release());
+  const admitted = [];
+  const use = f.queue.use.bind(f.queue);
+  t.mock.method(f.queue, "use", cmd => {
+    admitted.push(cmd.owner);
+    if (cmd.owner === externalBuyer.profile.id) unrelated.resolve();
+    return use(cmd);
+  });
+  const unrelatedReceipt = randomUUID(), ownReceipt = randomUUID();
+  const external = f.buy(externalBuyer, unrelatedReceipt), internal = f.buy(f.runner, ownReceipt);
+  try {
+    await Promise.race([unrelated.promise, new Promise((_, reject) => {
+      const timer = setTimeout(() => reject(Error("Unrelated purchase blocked by pending arena ticks")), 2000);
+      timer.unref();
+    })]);
+    assert.deepEqual(admitted, [externalBuyer.profile.id]);
+    assert.equal(f.app.persistenceStatus().arenaBatches, 12);
+    assert.equal(f.store.find(externalBuyer.token).inventory.candy || 0, 0);
+  } finally { f.release(); }
+  for (const response of await Promise.all([f.request, external, internal])) assert.equal(response.status, 200);
+  const replay = await f.buy(externalBuyer, unrelatedReceipt);
+  assert.equal((await replay.json()).replay, true);
+  assert.equal(f.store.find(externalBuyer.token).inventory.candy, 10);
+  assert.equal(f.store.find(f.runner.token).inventory.candy, 10);
+});

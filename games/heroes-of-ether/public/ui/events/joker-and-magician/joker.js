@@ -421,6 +421,7 @@
     if(JokerWire.etherMapProtocol)protocols.push(JokerWire.etherMapProtocol);
     if(JokerWire.finishReceiptProtocol)protocols.push(JokerWire.finishReceiptProtocol);
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
+    if(window.KillexEmotes?.BATCH_PROTOCOL)protocols.push(window.KillexEmotes.BATCH_PROTOCOL);
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     const connectedProfile=state.id;
@@ -433,7 +434,7 @@
         if(chat.draft)chat.confirmDraft(JSON.parse(e.data),connectedProfile);
         return;
       }
-      const m=JSON.parse(e.data);if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}
+      const m=JSON.parse(e.data);if(m.type==="emoteBatch"&&Array.isArray(m.emotes)){const at=performance.now();for(const emote of m.emotes)emotes.receive(emote,at);return;}if(m.type==="emote"){emotes.receive(m,performance.now());return;}if(m.type?.startsWith("chat")){chat.receive(m);return;}
       if(m.type==="shieldHit"){
         if(battle?.id===connectedRoom && m.room===connectedRoom &&
            battle.players.some(p=>p.id===connectedProfile && p.life===m.life)) effectsAudio.play("shield");

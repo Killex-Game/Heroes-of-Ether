@@ -224,16 +224,25 @@ class ArenaDirectory {
       const value = counts.rooms.get(id);
       return value ? value.members + value.lingering : 0;
     };
-    const available = [...this.rooms.values()].filter(
-      (r) => r.status === "ready" && (!this.levelGroups || r.group === group) && roomCount(r.id) < this.capacity(r.group),
-    );
-    // Автовход сначала наполняет уже используемые арены.
-    available.sort(
-      (a, b) =>
-        roomCount(b.id) - roomCount(a.id) ||
-        Number(a.id.slice(6)) - Number(b.id.slice(6)),
-    );
-    const room = available.find((r) => r.id === preferredArenaId) || (!exact && available[0]);
+    const accepts = (room) => room?.status === "ready" &&
+      (!this.levelGroups || room.group === group) && roomCount(room.id) < this.capacity(room.group);
+    const preferred = this.rooms.get(preferredArenaId);
+    let room = accepts(preferred) ? preferred : undefined;
+    if (!room && !exact) {
+      // Only the best available room is used. Keep the same occupancy and
+      // numeric ID tie-break, without allocating or sorting all candidates.
+      let bestCount = -1;
+      for (const candidate of this.rooms.values()) {
+        if (candidate.status !== "ready" || (this.levelGroups && candidate.group !== group)) continue;
+        const count = roomCount(candidate.id);
+        if (count >= this.capacity(candidate.group)) continue;
+        if (count > bestCount || (count === bestCount &&
+            Number(candidate.id.slice(6)) < Number(room.id.slice(6)))) {
+          room = candidate;
+          bestCount = count;
+        }
+      }
+    }
     if (!room) return exact ? { ok: false, code: "CLAN_ARENA_FULL", message: "На арене соклановца сейчас нет свободных мест. Попробуй позже." } : this.full();
     Object.assign(player, {
       state: "reserved",

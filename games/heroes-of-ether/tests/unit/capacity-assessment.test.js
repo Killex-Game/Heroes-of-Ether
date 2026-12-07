@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { assessCapacity } = require("../../scripts/benchmarks/capacity-assessment.cjs");
+const { assessCapacity, requiredRoomBoosters } = require("../../scripts/benchmarks/capacity-assessment.cjs");
 const make = () => ({
   summary: { code: 0, mode: "database", players: 35, lobby: 30, databaseVerification: { matched: true } },
   rows: ["move", "split", "feed", "boosters", "combined"].map(phase => ({
@@ -9,7 +9,7 @@ const make = () => ({
     actionRequests: 500, actionPending: 2, actionLatencyP95Max: 100,
     successfulActionLatencyP95Max: 100, oldestPendingActionMs: 100,
     persistence: { pausedSamples: 0, end: { paused: false } },
-    usedByType: Object.fromEntries(Array.from({length:30}, (_, i) => ["booster-" + i, 1])),
+    usedByType: Object.fromEntries(requiredRoomBoosters().map(id => [id, 1])),
     lobby: {clients: 30, success: 100, errors: {}, latencyMs: {p95: 200},
       actions: { profile: 1, rankings: 1, "social-view": 1, loadout: 1, purchase: 1, "account-bonus": 1 }},
   })),
@@ -85,13 +85,15 @@ test("fast reads and snapshots cannot hide paused progress or stalled gameplay a
   rows[0].persistence.pausedSamples = 1;
   delete rows[1].persistence;
   delete rows[2].lobby.actions.purchase;
-  rows[3].usedByType["booster-0"] = 0;
+  rows[3].usedByType.fire_sword = 0;
+  rows[3].usedByType.unknown = 100;
   const result = assessCapacity(rows, summary);
   assert.equal(result.shortRunMeetsTargets, false);
   assert.ok(result.phases[0].issues.includes("progress-paused-or-unverified"));
   assert.ok(result.phases[1].issues.includes("progress-paused-or-unverified"));
   assert.ok(result.phases[2].issues.includes("lobby-action-coverage"));
   assert.ok(result.phases[3].issues.includes("booster-coverage"));
+  assert.ok(result.phases[3].issues.includes("missing-booster:fire_sword"));
 });
 
 test("long runs use daily rewards after the driver exhausts account bonuses", () => {
@@ -139,4 +141,63 @@ test("mixed mode retains storage, lobby and action requirements and rejects inva
     const { rows, summary } = mixedRun(); change(rows[1]);
     assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, false);
   }
+});
+
+test("fast rooms cannot hide a slow or missing room under a passing global average", () => {
+  const { rows, summary } = make();
+  Object.assign(summary, { rooms: 2, perRoom: 30, players: 60 });
+  for (const row of rows) {
+    row.connections = 60;
+    row.rooms = ["arena-1", "arena-2"].map(roomId => ({
+      roomId, connections: 30, updatesPerClient: 20,
+    }));
+  }
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[0].rooms[0].updatesPerClient = 18.5;
+  rows[0].rooms[1].updatesPerClient = 22;
+  rows[1].rooms[1].roomId = "arena-1";
+  const result = assessCapacity(rows, summary);
+  assert.ok(result.phases[0].issues.includes("per-room-state-frequency"));
+  assert.ok(result.phases[1].issues.includes("per-room-occupancy-unverified"));
+});
+
+test("an event arena must participate in the same window and show accepted actions", () => {
+  const { rows, summary } = make();
+  summary.eventArena = { kind: "winter-bustle", clients: 15 };
+  for (const row of rows) row.eventArena = {
+    kind: "winter-bustle", connected: 15, frames: 500, frameRecipients: 15, frameGapP99Ms: 120,
+    decodeErrors: 0, casts: 10, chat: 2, emotes: 50, accepted: { split: 1, feed: 10 },
+  };
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[0].eventArena.frameRecipients = 14;
+  rows[1].eventArena.accepted.split = 0;
+  assert.ok(assessCapacity(rows, summary).phases[0].issues.includes("event-arena-transport"));
+  assert.ok(assessCapacity(rows, summary).phases[1].issues.includes("event-arena-action-coverage"));
+});
+
+test("mixed load requires ordinary arena chat and emotes in each room", () => {
+  const { rows, summary } = make();
+  summary.ordinarySocial = true;
+  for (const row of rows) row.rooms = [{ social: { chatAccepted: 1, chatDelivered: 30, emoteDelivered: 30 } }];
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[4].rooms.push({ social: { chatAccepted: 0, chatDelivered: 0, emoteDelivered: 15 } });
+  assert.ok(assessCapacity(rows, summary).phases[4].issues.includes("ordinary-arena-social-coverage"));
+});
+
+test("the direct scenario permits the exact partly filled final room but requires every lobby actor", () => {
+  const { rows, summary } = make();
+  Object.assign(summary, {rooms: 84, perRoom: 30, lastRoomPlayers: 10, players: 2500, lobby: 245});
+  for (const row of rows) {
+    row.connections = 2500;
+    Object.assign(row.lobby, {clients: 245, activeClients: 245});
+    row.rooms = Array.from({length: 84}, (_, i) => ({
+      roomId: `arena-${i+1}`, connections: i === 83 ? 10 : 30, updatesPerClient: 20,
+    }));
+  }
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[4].rooms[83].connections = 30;
+  rows[4].lobby.activeClients--;
+  assert.deepEqual(assessCapacity(rows, summary).phases[4].issues, [
+    "per-room-occupancy-unverified", "lobby-cohort-incomplete",
+  ]);
 });

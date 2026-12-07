@@ -1,7 +1,7 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict');
 const plan=require('../../scripts/benchmarks/realistic-lobby-plan.cjs');
-const {assessCapacity}=require('../../scripts/benchmarks/capacity-assessment.cjs');
+const {assessCapacity,requiredRoomBoosters}=require('../../scripts/benchmarks/capacity-assessment.cjs');
 const rules=require('../../public/shared/alchemy-rules');
 const {mergeCounts}=require('../../scripts/benchmarks/merge-action-counts.cjs');
 
@@ -21,9 +21,9 @@ test('realistic alchemy alternates all sixteen brews and matching equipment whil
  assert.equal(plan.count(false),21);assert.equal(plan.count(true),22);
 });
 
-test('alchemy assessment requires successful potion use separately from thirty ordinary boosters and lobby crafting',()=>{
+test('alchemy assessment requires successful potion use separately from all configured ordinary boosters and lobby crafting',()=>{
  const actions=Object.fromEntries([...plan.required(true),'profile','rankings','social-view','loadout','purchase','account-bonus'].map(k=>[k,1]));
- const core=Object.fromEntries(Array.from({length:30},(_,i)=>['booster-'+i,1]));
+ const core=Object.fromEntries(requiredRoomBoosters().map(id=>[id,1]));
  const row={phase:'combined',elapsed:60000,connections:30,updatesPerClient:20,tickGaps:{p95:50},clientGapP99Max:60,
   inputs:{accepted:{split:10,feed:10}},actionRequests:100,actionPending:0,actionLatencyP95Max:50,successfulActionLatencyP95Max:50,oldestPendingActionMs:0,
   persistence:{pausedSamples:0,end:{paused:false}},usedByType:{...core,...Object.fromEntries(rules.potions.map(p=>[p.boosterId,1]))},
@@ -37,9 +37,9 @@ test('alchemy assessment requires successful potion use separately from thirty o
  assert.equal(assessCapacity([row],summary).shortRunMeetsTargets,true);
  row.usedByType[rules.potions[0].boosterId]=0;
  assert(assessCapacity([row],summary).problems.includes('missing-potion:'+rules.potions[0].id));
- row.usedByType[rules.potions[0].boosterId]=1;delete row.usedByType['booster-0'];
+ row.usedByType[rules.potions[0].boosterId]=1;delete row.usedByType.fire_sword;
  assert(assessCapacity([row],summary).phases[0].issues.includes('booster-coverage'));
- row.usedByType['booster-0']=1;delete actions['alchemy-brew'];
+ row.usedByType.fire_sword=1;delete actions['alchemy-brew'];
  assert(assessCapacity([row],summary).problems.includes('missing-realistic-action:alchemy-brew'));
 });
 

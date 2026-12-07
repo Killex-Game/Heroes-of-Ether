@@ -135,7 +135,8 @@ function createGameServer({
     throw new RangeError("Invalid shutdown grace period");
   if (!Number.isInteger(arenaProgressGroupSize) || arenaProgressGroupSize < 1 || arenaProgressGroupSize > 16)
     throw new RangeError("Invalid progress group size");
-  const emotes = new (require("./arena/emotes").ArenaEmotes)();
+  const { ArenaEmotes, supportsEmoteBatch } = require("./arena/emotes");
+  const emotes = new ArenaEmotes();
   const root = path.resolve(publicDir);
   const newsMedia = new (require('./admin/news-media').NewsMedia)(profiles.filePath ? path.join(path.dirname(profiles.filePath),'news-media') : null);
   const feedback = ownerAccess.sendFeedback ? null : new (require('./admin/feedback-store').FeedbackStore)({
@@ -147,6 +148,8 @@ function createGameServer({
   // Ordinary arena peers are owned by their room, independently of profile
   // connections (which only track authenticated players).
   const arenaPeers = new WeakMap();
+  const ordinaryCloseReasons = Object.create(null), countedOrdinaryClose = new WeakSet();
+  const ordinaryInputLimitTypes = Object.create(null), ordinaryInputDiscards = { move: 0, viewport: 0 };
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");
   const joker = new BossEvent(profiles, events, wallNow);
@@ -162,7 +165,7 @@ function createGameServer({
   });
   if (externalBoosterQueue && externalBoosterQueue.profiles !== profiles)
     throw new Error("External action queue belongs to another profile store");
-  const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize });
+  const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize, lobbyReserve: 64 });
   for (const event of bossEvents) {
     event.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
     event.actions = boosterQueue;
@@ -316,13 +319,17 @@ function createGameServer({
         paused: arenaProgressPaused(), staging: !!boosterQueue.staging,
         walRevision: profiles.journal?.revision ?? null, pendingWalBytes: profiles.journal?.pendingBytes ?? 0, maxWalBytes: profiles.journal?.maxPendingBytes ?? null },
       ...(collector ? { scenarios: scenarioSnapshot, database: databaseMonitor() } : {}),
-      stateWorkers: { ...stateWorkers.stats } };
+      stateWorkers: { ...stateWorkers.stats }, ordinaryCloseReasons: { ...ordinaryCloseReasons },
+      ordinaryInputLimitTypes: { ...ordinaryInputLimitTypes }, ordinaryInputDiscards: { ...ordinaryInputDiscards },
+      emoteDelivery: { ordinary: { ...emotes.stats }, joker: { ...joker.emotes.stats }, winter: { ...winter.emotes.stats } } };
   }
   // A blocked server turn can deliver several seconds of legitimate input in
   // one read. Only arena controls may spend this bounded catch-up allowance.
   let lastArenaTurn = rateNow(),
     stalledAt = -Infinity,
-    stalledControls = 0;
+    stalledControls = 0,
+    lastArenaTickAt = lastArenaTurn,
+    lastDelayedTickAt = -Infinity;
   function observeArenaTurn(at) {
     const gap = at - lastArenaTurn;
     if (gap > 250) {
@@ -350,6 +357,7 @@ function createGameServer({
   let pendingProgress = null,
     progressErrorReported = false;
   const arenaBatches = [];
+  const arenaBatchProfiles = new WeakMap();
   let lastArenaProgressAt = wallNow();
   let arenaWrite = null;
   let arenaProgressThrough = null;
@@ -439,13 +447,13 @@ function createGameServer({
           code: "MAINTENANCE",
         });
       const current = requireLobby(token, { allowArena });
-      extraCheck?.();
+      extraCheck?.(current);
       if (current.id !== profile.id)
         throw new BoosterError("Сессия изменилась. Открой лобби снова.", 409);
     };
     return new Promise((resolve, reject) =>
       boosterQueue.use({
-        owner: profile.id,
+        owner: profile.id, lobby: !inPlayerArena(profile.id),
         target, gift,
         prepare(batch) {
           check();
@@ -529,7 +537,7 @@ function createGameServer({
             }
           }
         }
-        Object.assign(player, profiles.identity(profile));
+        Object.assign(player, profiles.identity(profile, true));
         safeSend(ws, JSON.stringify({ type: "profile", profile: profiles.view(profile) }));
         changed = true;
       }
@@ -1430,13 +1438,24 @@ function createGameServer({
         if (req.url === "/api/shop/buy" && req.method === "POST") {
           if (!(req.headers["content-type"] || "").startsWith("application/json"))
             throw new BoosterError("Нужен JSON-запрос.", 415);
-          const body = await playableBody(req);
-          requireRunning();
-          const token = sessionToken(req);
-          // Recheck lobby access both before preparation and after durable staging.
+          const body = await jsonBody(req), token = sessionToken(req);
+          // A shop purchase only touches the buyer. Wait for their own arena
+          // result, not for the latest tick from several unrelated rooms.
+          const buyer = requireLobby(token);
+          if (maintenance.active)
+            throw Object.assign(new BoosterError(maintenance.status().message,503), {code:"MAINTENANCE"});
+          const ownBatch = latestArenaBatchFor(buyer.id);
+          if (ownBatch && !(await waitForArenaWrites(ownBatch)))
+            throw new BoosterError("Не удалось сохранить прогресс арены. Повтори позже.", 503);
+          // Recheck the buyer and their current life at prepare and publish.
           const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
           const result = await durableLobbyAction(token, (batch) =>
             profiles.buy(token, body.boosterId, body.requestId, batch, body.quantity, body.offerRevision),
+            { check(current) {
+              if (latestArenaBatchFor(current.id) ||
+                  pendingProgress?.progress.some(e => e.profileId === current.id || e.victimProfileId === current.id))
+                throw new BoosterError("Твой результат арены ещё сохраняется. Повтори позже.", 503);
+            } },
           );
           observeLobbyAction(observer, token, req.url, body, result, lobbyObservedAt);
           return reply(200, result);
@@ -1616,14 +1635,23 @@ function createGameServer({
       );
     }
   }
+  function countOrdinaryClose(ws, reason) {
+    if (!ws.arena || countedOrdinaryClose.has(ws)) return;
+    countedOrdinaryClose.add(ws);
+    ordinaryCloseReasons[reason] = (ordinaryCloseReasons[reason] || 0) + 1;
+  }
+  function terminateOrdinary(ws, reason) {
+    countOrdinaryClose(ws, reason);
+    ws.terminate();
+  }
   function safeSend(ws, data) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > 1024 * 1024) {
-      ws.terminate();
+      terminateOrdinary(ws, "send-backlog");
       return;
     }
     ws.send(data, { binary: false }, (error) => {
-      if (error) ws.terminate();
+      if (error) terminateOrdinary(ws, "send-error");
     });
     return true;
   }
@@ -1679,13 +1707,13 @@ function createGameServer({
       arenaPets.start(p, profiles.byId(profile.id), now(), profiles.now());
       p.profileId = profile.id;
       profileConnections.set(profile.id, ws);
-      Object.assign(p, profiles.identity(profile));
+      Object.assign(p, profiles.identity(profile, true));
       accessoryAbilities.start(p, profiles.byId(profile.id), profiles.accessoryCatalog());
       require("./arena/accessory-passives").start(arena, p, now());
       p.quickSlots = [...(profile.quickSlots || [])];
     }
     ws.playerId = p.id;
-    emotes.join(room, ws);
+    emotes.join(room, ws, supportsEmoteBatch(req));
     ws.alive = true;
     ws.stateStream = stateWorkers.createStream(room.id, ws, safeSend);
     let roomPeers = arenaPeers.get(room);
@@ -1723,22 +1751,22 @@ function createGameServer({
     });
     let continuingLife = null;
     ws.on("message", async (raw, isBinary) => {
-      if (closing || maintenance.active || arenaTesting.active) return;
-      if (profile && activeBan(profiles.byId(profile.id), wallNow())) {
+      if (ws.readyState !== WebSocket.OPEN || closing || maintenance.active || arenaTesting.active) return;
+      if (profile && activeBan(profiles.profileRecord(profile.id), wallNow())) {
         disconnectBanned(profile.id);
         return;
       }
       let t = now();
       const receivedAt = refreshInputBudget(inputBudget);
       if (isBinary) {
-        ws.terminate();
+        terminateOrdinary(ws, "binary-input");
         return;
       }
       let message;
       try {
         message = JSON.parse(raw.toString());
       } catch (_) {
-        if (!inputBudget.take()) ws.terminate();
+        if (!inputBudget.take()) terminateOrdinary(ws, "invalid-input-budget");
         return;
       }
       // A valid acknowledgement is server-paced. It must not consume the
@@ -1747,8 +1775,20 @@ function createGameServer({
       const control = message?.type;
       const movement = control === "move" || control === "stop" || control === "viewport" ||
         control === "split" || control === "feed";
+      const replaceable = (control === "move" || control === "viewport") &&
+        Number.isFinite(message.x) && Number.isFinite(message.y);
+      // Frequent callbacks can keep the input-stall clock moving even when
+      // the simulation and its progress queue are not keeping up.
+      if (replaceable && inputBudget.discardReplaceable(
+        receivedAt - lastArenaTickAt > 250 || receivedAt - lastDelayedTickAt < 1000 || arenaProgressPaused(),
+      )) {
+        ordinaryInputDiscards[control]++;
+        return;
+      }
       if (!inputBudget.take(movement)) {
-        ws.terminate();
+        const bucket = movement || control === "stateAck" || control === "clientTiming" ? control : "other";
+        ordinaryInputLimitTypes[bucket] = (ordinaryInputLimitTypes[bucket] || 0) + 1;
+        terminateOrdinary(ws, "input-budget");
         return;
       }
       if (message?.type === "stateAck") return;
@@ -1935,7 +1975,7 @@ function createGameServer({
                     // player are synchronous: disconnect cannot split the pair.
                     const fresh = profiles.find(token),
                       startedAt = now();
-                    if (fresh) Object.assign(p, profiles.identity(fresh));
+                    if (fresh) Object.assign(p, profiles.identity(fresh, true));
                     arena.resetPlayer(p, startedAt, lifeId);
                     if (fresh) {
                       arenaPets.start(p, fresh, startedAt, profiles.now());
@@ -2145,7 +2185,7 @@ function createGameServer({
                 result.profile ??= ws.stateStream.entityDeltas
                   ? profiles.arenaView(current)
                   : profiles.view(current);
-                Object.assign(p, profiles.identity(current));
+                Object.assign(p, profiles.identity(current, true));
                 p.quickSlots = [...(result.profile.quickSlots || [])];
                 if (!result.replay) {
                   const event = apply();
@@ -2292,8 +2332,12 @@ function createGameServer({
       }
     };
     ws.removeFromArena = remove;
-    ws.on("close", remove);
+    ws.on("close", code => {
+      countOrdinaryClose(ws, code === 1000 || code === 1001 ? "normal-close" : "other-close");
+      remove();
+    });
     ws.on("error", () => {
+      countOrdinaryClose(ws, "socket-error");
       remove();
       ws.terminate();
     });
@@ -2369,7 +2413,7 @@ function createGameServer({
         player =
           ws?.arena.players.get(ws.playerId) ||
           findBot(id);
-      if (player) Object.assign(player, profiles.identity(p));
+      if (player) Object.assign(player, profiles.identity(p, true));
       // Persist first; coalesce only the heavy UI projection. Purchases,
       // booster receipts and lifeEnded retain their immediate reliable replies.
       if (ws) dirtyArenaProfiles.add(id);
@@ -2432,10 +2476,24 @@ function createGameServer({
     }
     for (const done of batch.waiters || []) done(true);
   }
-  function waitForArenaWrites() {
-    // Wait through the last tick already queued by this request. New ticks
-    // from other rooms must not indefinitely postpone a lobby action.
-    const last = arenaBatches.at(-1);
+  function latestArenaBatchFor(profileId) {
+    for (let i = arenaBatches.length - 1; i >= 0; i--) {
+      const batch = arenaBatches[i];
+      let ids = arenaBatchProfiles.get(batch);
+      if (!ids) {
+        ids = new Set();
+        for (const e of batch.progress) {
+          if (e.profileId) ids.add(e.profileId);
+          if (e.victimProfileId) ids.add(e.victimProfileId);
+        }
+        arenaBatchProfiles.set(batch, ids);
+      }
+      if (ids.has(profileId)) return batch;
+    }
+    return null;
+  }
+  function waitForArenaWrites(last = arenaBatches.at(-1)) {
+    // Wait through the selected existing tick, never through newer arrivals.
     if (!last) return true;
     return new Promise((done) => {
       (last.waiters ||= []).push(done);
@@ -2509,6 +2567,9 @@ function createGameServer({
     );
   }
   function tick() {
+    const at = rateNow();
+    if (at - lastArenaTickAt > 250) lastDelayedTickAt = at;
+    lastArenaTickAt = at;
     const startedAt = performance.now(), before = tickSequence;
     try { return tickOnce(); }
     finally { performanceMonitor.record(startedAt, performance.now() - startedAt, tickSequence !== before); }
@@ -2638,7 +2699,7 @@ function createGameServer({
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.alive) {
-        ws.terminate();
+        terminateOrdinary(ws, "heartbeat");
         continue;
       }
       ws.alive = false;
@@ -2806,6 +2867,7 @@ function createGameServer({
     persistenceStatus: () => ({
       arenaBatches: arenaBatches.length,
       queuedActions: boosterQueue.waiting.length,
+      lobbyActionBatches: boosterQueue.lobbyBatches,
       paused: arenaProgressPaused(),
       staging: !!boosterQueue.staging,
       restages: { ...boosterQueue.restages },

@@ -1109,15 +1109,17 @@ class ProfileStore {
     ).recruit;
     return { clanApplications: canRecruit ? clan.applications.length : 0 };
   }
-  identity(profile) {
-    const clan = this.data.clans[profile.clanId];
-    const physics = physicsRules.forWorld(this.data);
-    const account = accounts.publicAccount(profile, this.now(), physics);
+  identity(profile, forArena = false) {
+    const clan = this.data.clans[profile.clanId], at = this.now();
+    // The arena already shares the expiry-aware, immutable appearance fields
+    // when stepping. Use the same projection when applying durable progress.
+    const cached = forArena ? this.arenaAppearance(profile) : null;
+    const account = cached?.account || accounts.publicAccount(profile, at, physicsRules.forWorld(this.data));
     return {
       name: profile.name,
-      giftAppearance: require("./gift-effects").appearance(profile, this.now()),
+      giftAppearance: require("./gift-effects").appearance(profile, at),
       online: this.isOnline?.(profile.id) || false,
-      skinId: playerIdentity.skinAllowed(
+      skinId: cached?.skinId ?? (playerIdentity.skinAllowed(
         profile.skinId,
         account,
         appearance.skinSets(profile),
@@ -1125,12 +1127,12 @@ class ProfileStore {
         profile.grantedSkins,
       )
         ? profile.skinId
-        : "moon-dragon",
+        : "moon-dragon"),
       account,
-      appearance: appearance.selected(
+      appearance: cached ? cached.appearance : appearance.selected(
         profile,
         this.data.clans,
-        this.now(),
+        at,
         this.unlockLeagueBackgrounds,
         this.unlockLeagueFrames,
       ),
@@ -1177,9 +1179,13 @@ class ProfileStore {
       clanQuestMedals: structuredClone(p.clanQuestMedals || []),
     };
   }
-  byId(id, data = this.data) {
+  profileRecord(id, data = this.data) {
     const key = profileKeys(data.profiles).get(id);
-    return key === undefined ? undefined : this.bindAccessoryOutfit(data.profiles[key],data);
+    return key === undefined ? undefined : data.profiles[key];
+  }
+  byId(id, data = this.data) {
+    const profile = this.profileRecord(id, data);
+    return profile === undefined ? undefined : this.bindAccessoryOutfit(profile, data);
   }
   startLife(profileId, lifeId, newArena = true, batch) {
     if (this.residentRecoveryProfiles.has(profileId)) throw Error("Resident progress recovery is still pending");

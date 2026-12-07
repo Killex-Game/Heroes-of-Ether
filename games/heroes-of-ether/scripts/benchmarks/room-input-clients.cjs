@@ -10,7 +10,9 @@ const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
 const wire = require("../../public/shared/arena-wire");
 const gapContext = require("./state-gap-context.cjs");
 const clients = [];
+const roomPeers = new Map(), grouped = process.env.LOAD_DIRECT_3000 === "1";
 const realistic = process.env.LOAD_REALISTIC === "1";
+const arenaChat = process.env.LOAD_ARENA_CHAT === "1";
 const densePosition = process.env.LOAD_DENSE_SCENARIO === "1" ? require("./dense-arena-sample.cjs").position : null;
 // Optional bounded samples for offline wire-format comparisons. Synthetic
 // load profiles only; never attached to the public game or every live packet.
@@ -30,6 +32,9 @@ const reset = (c) =>
     longGaps: [],
     last: null,
     used: 0,
+    chatAccepted: 0,
+    chatDelivered: 0,
+    emoteDelivered: 0,
     usedByType: {},
     failures: {},
     fieldBytes: {},
@@ -63,11 +68,14 @@ process.on("message", async (m) => {
       };
       reset(c);
       clients.push(c);
+      if (!roomPeers.has(c.roomId)) roomPeers.set(c.roomId, []);
+      roomPeers.get(c.roomId).push(c);
       c.ws = new WebSocket(
         m.url,
-        [process.env.LOAD_PROTOCOL || wire.ROOM_HEADER_PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : [])],
+        [process.env.LOAD_PROTOCOL || wire.ROOM_HEADER_PROTOCOL, ...(m.ticket ? ["ticket." + m.ticket] : []), require("../../public/shared/arena-emotes").BATCH_PROTOCOL],
         {
-          headers: { Cookie: "sferorumiya_session=" + m.token },
+          handshakeTimeout: 15000,
+          headers: { Cookie: "sferorumiya_session=" + m.token, ...(m.address ? { "X-Real-IP": m.address } : {}) },
         },
       );
       c.ws.on("error", () => {});
@@ -83,6 +91,13 @@ process.on("message", async (m) => {
             c.lastLifeEndAt = at;
             if (process.env.LOAD_REJOIN === "1") send(c, { type: "continueLife", lifeId: v.result.id });
           }
+          if (arenaChat && v.type === "chatResult" && v.ok) {
+            c.chatAccepted++;
+            c.audit(v.requestId, "arena-chat");
+          }
+          if (arenaChat && v.type === "chatMessage") c.chatDelivered++;
+          if (arenaChat && v.type === "emote") c.emoteDelivered++;
+          if (arenaChat && v.type === "emoteBatch") c.emoteDelivered += v.emotes.length;
           if (v.type === "boosterResult") {
             const request = c.requests.get(v.requestId);
             const type = request?.type || "unknown";
@@ -145,8 +160,8 @@ process.on("message", async (m) => {
     } else if (m.type === "start")
       timer = setInterval(() => {
         beat++;
-        for (const [i, c] of clients.entries()) {
-          const index = c.indexInRoom, centre = densePosition?.(index),
+        for (const [slot, c] of clients.entries()) {
+          const i = grouped ? c.indexInRoom : slot, index = c.indexInRoom, centre = densePosition?.(index),
             x = (centre?.x ?? 250 + (index % 7) * 480) + Math.cos(beat / 20 + index) * 160,
             y = (centre?.y ?? 200 + Math.floor(index / 7) * 440) + Math.sin(beat / 20 + index) * 160;
           send(c, { type: "move", x, y });
@@ -162,6 +177,8 @@ process.on("message", async (m) => {
           if ((phase === "feed" || phase === "split-feed" || phase === "combined") && (realistic ? beat % 7 === i % 7 : beat % 2 === 0))
             send(c, { type: "feed", sequence: ++c.seq, x, y });
           if(realistic && beat % 53 === i % 53)send(c,{type:"emote",index:Math.floor(beat/53)%9+1});
+          if (arenaChat && phase === "combined" && i % 5 === 0 && beat % 120 === i % 120)
+            send(c, { type: "chatSend", requestId: randomUUID(), text: "Сбор группы " + beat });
           if ((phase === "boosters" || phase === "combined") && beat % 20 === i % 20) {
             const boosterId =
               c.boosters[
@@ -171,7 +188,7 @@ process.on("message", async (m) => {
             const requestId = randomUUID();
             c.requests.set(requestId, { type: boosterId, at: performance.now() });
             c.requested++;
-            const peers = clients.filter((p) => p.roomId === c.roomId);
+            const peers = roomPeers.get(c.roomId);
             const target =
               process.env.LOAD_COMBAT === "1" ? peers[(index + 1) % peers.length] : null;
             send(c, {
@@ -197,11 +214,15 @@ process.on("message", async (m) => {
           clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },
         connections: clients.filter((c) => c.ws.readyState === 1).length,
-        rooms: [...new Set(clients.map((c) => c.roomId))].map((roomId) => {
-          const peers = clients.filter((c) => c.roomId === roomId);
+        rooms: [...roomPeers].map(([roomId, peers]) => {
           return {
             roomId,
             connections: peers.filter((c) => c.ws.readyState === 1).length,
+            ...(arenaChat ? { social: {
+              chatAccepted: peers.reduce((n, c) => n + c.chatAccepted, 0),
+              chatDelivered: peers.reduce((n, c) => n + c.chatDelivered, 0),
+              emoteDelivered: peers.reduce((n, c) => n + c.emoteDelivered, 0),
+            } } : {}),
             updatesPerClient:
               ((peers.reduce((s, c) => s + c.packets, 0) / peers.length) * 1000) / elapsed,
             gaps: q(peers.flatMap((c) => c.gaps)),

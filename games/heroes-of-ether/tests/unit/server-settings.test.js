@@ -71,3 +71,11 @@ test("Doctor reports stale sync without exposing credentials or profile contents
   assert.equal(report.server.processPresent, false);
   assert.deepEqual(report.localStorage.files, [{ name: "profiles.json.wal-7", bytes: 20 }]);
 });
+
+test("Doctor reports per-room capacity without a global admission ceiling", t => {
+  const { root } = fixture(t);
+  const limits = inspect(root, { configOnly: true, env: {} }).limits;
+  assert.equal(limits.playersPerRoom, 30);
+  assert.equal(limits.arenaPlayers, undefined);
+  assert.equal(limits.arenaRooms, undefined);
+});

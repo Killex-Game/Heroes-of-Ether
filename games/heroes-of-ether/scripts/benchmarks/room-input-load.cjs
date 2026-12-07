@@ -94,9 +94,10 @@ if (process.env.LOAD_CLIENT === "1") {
   const { Arena, RULES, radiusForMass, massLimitForLevel } = require("../../src/server/arena/arena-simulation");
   const { freshProgress } = require("../../src/server/progression/experience-progression");
   const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
+  const direct = process.env.LOAD_DIRECT_3000 === "1";
   const roomCount = Number(process.env.LOAD_ROOMS || 1),
     perRoom = Number(process.env.LOAD_PLAYERS || require('../../config/arena-rooms.json').arenaCapacity),
-    count = perRoom * roomCount,
+    count = direct ? 2500 : perRoom * roomCount,
     duration = Number(process.env.LOAD_PHASE_MS || 8000);
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
   const perRoomDriver = coordinated || process.env.LOAD_DRIVER_PER_ROOM === "1";
@@ -105,17 +106,22 @@ if (process.env.LOAD_CLIENT === "1") {
   if (withBots && (roomCount !== 1 || coordinated)) throw Error("Use one room for the AI/client mix");
   const clientCount = withBots ? perRoom - 16 : count;
   const lobbyCount = Number(process.env.LOAD_LOBBY || 0);
-  const lobbyLimit = process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
+  const eventCount = Number(process.env.LOAD_EVENT_CLIENTS || 0);
+  if (!(direct ? eventCount === 255 : [0, 15, 30].includes(eventCount)) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
+    throw Error("Event clients require full lobby-and-arena mixed load");
+  let eventDriver, eventProcess;
+  const lobbyLimit = direct ? 245 : process.env.LOAD_LOBBY_IDLE === "1" ? 700 : 30;
   if (!Number.isInteger(lobbyCount) || lobbyCount < 0 || lobbyCount > lobbyLimit)
     throw Error("Too many synthetic lobby players for this scenario");
-  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(perRoom))
+  if (!Number.isInteger(roomCount) || roomCount < 1 || roomCount > (direct ? 84 : coordinated ? 20 : process.env.LOAD_REALISTIC === "1" ? 12 : 3) || ![30, 35].includes(perRoom))
     throw Error("Use the capacity ladder for more than three rooms; supported room sizes are 30 and legacy 35");
+  if (direct && (roomCount !== 84 || perRoom !== 30 || lobbyCount !== 245 || !process.env.LOAD_DATABASE_CONFIG))
+    throw Error("Direct run requires the exact 3000-player scenario on a synthetic database");
   const stock = Number(process.env.LOAD_STOCK || 100);
   if (!Number.isInteger(stock) || stock < 1 || stock > 100000) throw Error("Invalid synthetic stock");
   const combat = process.env.LOAD_COMBAT === "1";
   const allBoosters = process.env.LOAD_ALL_BOOSTERS === "1";
-  const catalogIds = [...require("../../src/server/boosters/booster-catalog").BOOSTERS.values()]
-    .filter(item => item.ready && item.tier !== "potion").map(item => item.id);
+  const catalogIds = require("./capacity-assessment.cjs").requiredRoomBoosters();
   const loadouts = allBoosters
     ? catalogIds.map((_, index) => Array.from({length: 6}, (_, slot) => catalogIds[(index + slot) % catalogIds.length]))
     : combat
@@ -128,8 +134,8 @@ if (process.env.LOAD_CLIENT === "1") {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sferorumia-input-load-"));
   const fixture = process.env.LOAD_WORLD_FIXTURE
     ? JSON.parse(fs.readFileSync(process.env.LOAD_WORLD_FIXTURE, "utf8")) : null;
-  if (fixture && (fixture.summary?.profiles !== 1280 || fixture.summary?.clans !== 128 ||
-      Object.keys(fixture.data.profiles).length !== 1280 || fixture.tokens?.length !== 1280 ||
+  if (fixture && (fixture.summary?.profiles !== (direct ? 3200 : 1280) || fixture.summary?.clans !== (direct ? 320 : 128) ||
+      Object.keys(fixture.data.profiles).length !== fixture.summary?.profiles || fixture.tokens?.length !== fixture.summary?.profiles ||
       Object.values(fixture.data.profiles).some(p => p.testFixture !== "database-capacity-20261110")))
     throw Error("Invalid synthetic world");
   const dataDir = fixture ? path.join(dir, "data") : dir;
@@ -210,7 +216,11 @@ if (process.env.LOAD_CLIENT === "1") {
   const arena = new Arena({ random, etherCount: naturalFood }),
     clients = [],
     rows = [];
-  const drivers = Array.from({ length: perRoomDriver ? roomCount : 1 }, () =>
+  // Group complete rooms into a bounded number of client processes. On a
+  // same-host diagnostic, a Node heap per room can exhaust the host's memory
+  // before the server has even produced a full measurement window.
+  const driverCount = direct ? 12 : perRoomDriver ? roomCount : 1;
+  const drivers = Array.from({ length: driverCount }, () =>
     fork(path.join(__dirname, "room-input-load.cjs"), [], {
       env: { ...process.env, LOAD_CLIENT: "1" },
       execArgv: [],
@@ -223,13 +233,21 @@ if (process.env.LOAD_CLIENT === "1") {
   const ask = (payload, driver = drivers[0]) =>
     new Promise((resolve, reject) => {
       const id = ++requestSequence;
-      const receive = (m) => {
-        if (m.id !== id) return;
+      const cleanup = () => {
+        clearTimeout(timeout);
         driver.off("message", receive);
+        driver.off("exit", exited);
+      };
+      const receive = m => {
+        if (m.id !== id) return;
+        cleanup();
         m.error ? reject(Error(m.error)) : resolve(m.result);
       };
+      const exited = () => { cleanup(); reject(Error("Benchmark driver exited")); };
+      const timeout = setTimeout(() => { cleanup(); reject(Error("Benchmark driver reply timed out")); }, 60000);
       driver.on("message", receive);
-      driver.send({ ...payload, id });
+      driver.once("exit", exited);
+      driver.send({ ...payload, id }, error => { if (error) { cleanup(); reject(error); } });
     });
   const askAll = (payload) => Promise.all(drivers.map((driver) => ask(payload, driver)));
   const experimentalStepPool = process.env.LOAD_STEP_WORKERS
@@ -240,7 +258,9 @@ if (process.env.LOAD_CLIENT === "1") {
   let events;
   if (process.env.LOAD_EVENT || process.env.LOAD_REALISTIC === "1") {
     const kind = process.env.LOAD_EVENT || "lucky-week";
-    if (!["black-friday", "easter-hunt", "ether-alchemy", "lucky-week"].includes(kind)) throw Error("Invalid synthetic event");
+    const eventKinds = eventCount ? ["winter-bustle", "joker-and-magician"]
+      : ["black-friday", "easter-hunt", "ether-alchemy", "lucky-week"];
+    if (!eventKinds.includes(kind)) throw Error("Invalid synthetic event");
     const at = Math.floor(gameNow() / 60000) * 60000;
     events = new (require("../../src/server/events/event-manager").EventManager)({ now: () => at });
     events.apply("fixture", "start", { requestId: randomUUID(), revision: events.data.revision,
@@ -498,14 +518,19 @@ if (process.env.LOAD_CLIENT === "1") {
         clanIds:tokens.map(token=>profiles.find(token).clanId)},lobbyDriver);
     }
     for (let i = 0; i < clientCount; i++) {
-      if (process.env.LOAD_CONNECT_INTERVAL) await sleep(Number(process.env.LOAD_CONNECT_INTERVAL));
+      if (Number(process.env.LOAD_CONNECT_INTERVAL) > 0) await sleep(Number(process.env.LOAD_CONNECT_INTERVAL));
       const auth = profiles.open(fixture?.tokens[i]),
         p = profiles.find(auth.token);
       if (!fixture) { p.level = 600; p.progress = freshProgress(600); }
       else if (p.level < 121) { p.level = 121; p.progress = freshProgress(121); }
       p.personal.nameSet = true;
       p.personal.introPending = false;
-      const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount) : i % perRoom;
+      // Spread starting slots across the entire catalog in each room. In a
+      // 30-player room the first 30 overlapping loadouts omit the last ID
+      // when the catalog contains 36 entries and each loadout has six slots.
+      const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount)
+        : allBoosters ? Math.floor((i % perRoom) * loadouts.length / Math.min(perRoom, clientCount - Math.floor(i / perRoom) * perRoom))
+          : i % perRoom;
       p.quickSlots = [...loadouts[loadoutIndex % loadouts.length]];
       if (combat) {
         p.account = require("../../src/server/accounts/account-benefits").fresh();
@@ -533,9 +558,10 @@ if (process.env.LOAD_CLIENT === "1") {
         roomId,
         indexInRoom: i % perRoom,
         token: auth.token,
+        address: direct ? "198.18." + Math.floor(i / 250) + "." + (i % 250 + 1) : null,
         boosters: p.quickSlots,
         potion: p.alchemy?.equipped ? "alchemy_"+p.alchemy.equipped : null,
-      }, perRoomDriver ? drivers[Math.floor(i / perRoom)] : drivers[0]);
+      }, perRoomDriver ? drivers[Math.floor(i / perRoom) % driverCount] : drivers[0]);
       const c = { p: simulation.players.get(connected.playerId) };
       const receiptHistory = Number(process.env.LOAD_RECEIPT_HISTORY || 0);
       if (!Number.isInteger(receiptHistory) || receiptHistory < 0 || receiptHistory > 5000)
@@ -565,6 +591,30 @@ if (process.env.LOAD_CLIENT === "1") {
       // The simulation uses performance.now(), not the calendar's epoch.
       require("./seed-arena-parts.cjs").seedParts(simulation, c.p, mass, p.level);
     }
+    if (eventCount) {
+      const users = [];
+      for (let i = 0; i < eventCount; i++) {
+        const auth = profiles.open(fixture?.tokens[count + lobbyCount + i]), p = profiles.find(auth.token);
+        p.level = Math.max(121, p.level); p.progress = freshProgress(p.level);
+        p.personal.nameSet = true;
+        p.personal.introPending = false;
+        p.account = require("../../src/server/accounts/account-benefits").fresh();
+        p.account.vipUntil = p.account.premiumUntil = gameNow() + 86400000;
+        p.quickSlots = loadouts[Math.floor(i * loadouts.length / eventCount)].slice();
+        for (const id of p.quickSlots) p.inventory[id] = stock;
+        users.push({ id: p.id, token: auth.token, address: direct ? "198.19." + Math.floor(i / 250) + "." + (i % 250 + 1) : null });
+      }
+      const options = { url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR };
+      eventProcess = fork(path.join(__dirname, "event-arena-clients.cjs"), [], { execArgv: [] });
+      await ask({ type: "setup", options }, eventProcess);
+      eventDriver = {
+        start: () => ask({ type: "start" }, eventProcess),
+        reset: () => ask({ type: "phase" }, eventProcess),
+        stats: () => ask({ type: "stats" }, eventProcess),
+        stop: () => ask({ type: "stop" }, eventProcess),
+      };
+    }
+    if (direct) console.log(JSON.stringify({ stage: "connected", ordinary: clients.length, event: (await eventDriver.stats()).connected, lobbyActors: lobbyCount }));
     if (fixture) profiles.save(structuredClone(profiles.data));
     if (process.env.LOAD_ALCHEMY === "1") fs.writeFileSync(path.join(dir, "alchemy-baseline.json"),
       JSON.stringify(require("./alchemy-load-audit.cjs").capture(profiles.data)), { flag: "wx" });
@@ -595,7 +645,7 @@ if (process.env.LOAD_CLIENT === "1") {
         persistence.end = pending;
         samplePeaks();
       }, 50);
-      return askAll({ type: "start" });
+      return Promise.all([askAll({ type: "start" }), eventDriver?.start()]);
     }
     const delay = monitorEventLoopDelay({ resolution: 10 });
     delay.enable();
@@ -646,6 +696,11 @@ if (process.env.LOAD_CLIENT === "1") {
         start = performance.now();
       const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
       const before = socketSample();
+      const closesBefore = app.performanceStatus(true).ordinaryCloseReasons;
+      const eventSample = () => ({ ...app.performanceStatus(true).scenarios[
+        process.env.LOAD_EVENT === "winter-bustle" ? "winter" : "joker"].actions });
+      if (eventDriver) await eventDriver.reset();
+      const eventBefore = eventDriver && eventSample();
       await sleep(duration);
       // Timers may wake slightly before their fractional deadline. Keep the
       // promised full measurement window instead of weakening its assessment.
@@ -656,6 +711,9 @@ if (process.env.LOAD_CLIENT === "1") {
       const denseWorkload = denseSample?.stop();
       if (stopCounting) denseWorkload.contacts = await stopCounting();
       const after = socketSample();
+      const inputPressure = app.performanceStatus(true), closesAfter = inputPressure.ordinaryCloseReasons;
+      const disconnectReasons = closesAfter && Object.fromEntries(Object.entries(closesAfter)
+        .map(([reason, count]) => [reason, count - (closesBefore?.[reason] || 0)]));
       const socketMs = after.socketConnectedMs - before.socketConnectedMs;
       const written = after.socketBytes - before.socketBytes;
       const read = after.socketReadBytes - before.socketReadBytes;
@@ -719,6 +777,10 @@ if (process.env.LOAD_CLIENT === "1") {
           pending: chat.writer?.pending || 0 },
         ...(monitorMode ? {monitoring:{mode:monitorMode,requested:wantsGraphs(),collecting:app.serviceObserver.snapshot().collecting}} : {}),
         phase,
+        ...(disconnectReasons ? { disconnectReasons, ordinaryCloseReasonsTotal: closesAfter } : {}),
+        ...(inputPressure.emoteDelivery ? { emoteDelivery: inputPressure.emoteDelivery } : {}),
+        ...(inputPressure.ordinaryInputLimitTypes ? { inputLimitTypes: inputPressure.ordinaryInputLimitTypes,
+          inputDiscards: inputPressure.ordinaryInputDiscards } : {}),
         ...(denseWorkload ? { denseWorkload } : {}),
         ...(process.env.LOAD_REALISTIC === "1" ? {inputs:{accepted:{...acceptedInputs},attempted:{...attemptedInputs}}} : {}),
         ...(experimentalStepPool ? { experimentalStepPool: { ...experimentalStepPool.stats } } : {}),
@@ -730,6 +792,9 @@ if (process.env.LOAD_CLIENT === "1") {
         players: clientCount,
         receiptHistory: Number(process.env.LOAD_RECEIPT_HISTORY || 0),
         ...(lobby ? {lobby} : {}),
+        ...(eventDriver ? { eventArena: { ...await eventDriver.stats(),
+          accepted: Object.fromEntries(Object.entries(eventSample()).map(([key, count]) => [key, count - eventBefore[key]])),
+        } } : {}),
         ...(withBots ? { liveBots: [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length, botUses } : {}),
         roomCount,
         alive: clients.filter((c) => !c.p.dead).length,
@@ -785,6 +850,9 @@ if (process.env.LOAD_CLIENT === "1") {
       clearInterval(inputTimer);
       for (const driver of drivers) driver.kill();
       lobbyDriver?.kill();
+      try { await eventDriver?.stop(); }
+      catch (error) { console.error(error.message); process.exitCode = 1; }
+      finally { eventProcess?.kill(); }
       database?.sync.pause();
       await app.close();
       await experimentalStepPool?.close();
