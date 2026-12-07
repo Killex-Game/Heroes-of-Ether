@@ -39,3 +39,16 @@ test("shedding is bounded during measured stalls and never grants another accept
   b.refresh(1176, 176, 0);
   assert.equal(b.discardReplaceable(), false);
 });
+
+test("late simulation ticks can shed replaceable inputs even if callbacks are still being serviced", () => {
+  const b = new ArenaInputBudget();
+  b.refresh(0);
+  for (let i = 0; i < 80; i++) assert(b.take());
+  for (let t = 25; t <= 300; t += 25) {
+    b.refresh(t); // No individual input callback stall.
+    assert(b.take());
+  }
+  assert.equal(b.discardReplaceable(), false);
+  assert.equal(b.discardReplaceable(true), true);
+  assert.equal(b.take(), false);
+});

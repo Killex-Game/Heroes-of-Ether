@@ -323,7 +323,9 @@ function createGameServer({
   // one read. Only arena controls may spend this bounded catch-up allowance.
   let lastArenaTurn = rateNow(),
     stalledAt = -Infinity,
-    stalledControls = 0;
+    stalledControls = 0,
+    lastArenaTickAt = lastArenaTurn,
+    lastDelayedTickAt = -Infinity;
   function observeArenaTurn(at) {
     const gap = at - lastArenaTurn;
     if (gap > 250) {
@@ -1757,7 +1759,11 @@ function createGameServer({
         control === "split" || control === "feed";
       const replaceable = (control === "move" || control === "viewport") &&
         Number.isFinite(message.x) && Number.isFinite(message.y);
-      if (replaceable && inputBudget.discardReplaceable()) {
+      // Frequent callbacks can keep the input-stall clock moving even when
+      // the simulation and its progress queue are not keeping up.
+      if (replaceable && inputBudget.discardReplaceable(
+        receivedAt - lastArenaTickAt > 250 || receivedAt - lastDelayedTickAt < 1000 || arenaProgressPaused(),
+      )) {
         ordinaryInputDiscards[control]++;
         return;
       }
@@ -2517,6 +2523,9 @@ function createGameServer({
     );
   }
   function tick() {
+    const at = rateNow();
+    if (at - lastArenaTickAt > 250) lastDelayedTickAt = at;
+    lastArenaTickAt = at;
     const startedAt = performance.now(), before = tickSequence;
     try { return tickOnce(); }
     finally { performanceMonitor.record(startedAt, performance.now() - startedAt, tickSequence !== before); }

@@ -19,12 +19,14 @@ class ArenaInputBudget {
     this.at = this.at === null ? at : Math.max(this.at, at);
     this.stallAt = stallAt;
   }
-  discardReplaceable() {
+  discardReplaceable(tickOverloaded = false) {
     // When the server itself has stalled, do not spend the last reliability
     // tokens processing positions/camera samples superseded by later packets.
     // This never accepts extra commands and cannot renew on repeated stalls
     // in the same window. Non-replaceable controls still need normal tokens.
-    if (this.at === null || this.at - this.stallAt >= 1000 || this.catchUp > 0 || this.tokens > 8)
+    if (this.at === null || this.tokens > 8) return false;
+    const recentInputStall = this.at - this.stallAt < 1000;
+    if ((!recentInputStall && !tickOverloaded) || (recentInputStall && this.catchUp > 0))
       return false;
     if (this.at - this.discardFrom >= 1000) {
       this.discardFrom = this.at;
