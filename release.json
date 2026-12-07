@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "Killex-Game/Heroes-of-Ether",
-  "deployment": "20261207-treasury-physics",
-  "server": "470cfd93fdb2933a192f4f5d2e7ea03719f2805f",
-  "client": "470cfd93fdb2933a192f4f5d2e7ea03719f2805f",
-  "packaging": "470cfd93fdb2933a192f4f5d2e7ea03719f2805f",
-  "verifiedAt": "2026-12-07T06:43:54.115Z"
+  "deployment": "20261207-routing-xp-500",
+  "server": "da680f1422ce34c3e8f98add522af27e17fb2976",
+  "client": "da680f1422ce34c3e8f98add522af27e17fb2976",
+  "packaging": "da680f1422ce34c3e8f98add522af27e17fb2976",
+  "verifiedAt": "2026-12-07T08:07:19.428Z"
 }
