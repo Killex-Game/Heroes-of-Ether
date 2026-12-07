@@ -51,11 +51,11 @@ async function setup(t, filePath = null) {
   };
   const reserve = (auth, preferredArenaId = null, requestId = randomUUID()) =>
     api(auth, "/api/arena-reservations", { preferredArenaId, requestId });
-  const connect = (auth, reservation, overridePath) =>
+  const connect = (auth, reservation, overridePath, protocols = []) =>
     new Promise((resolve, reject) => {
       const ws = new WebSocket(
         url.replace("http:", "ws:") + (overridePath || reservation.wsPath),
-        [`ticket.${reservation.ticket}`],
+        [...protocols, `ticket.${reservation.ticket}`],
         { headers: { Cookie: auth.cookie } },
       );
       sockets.push(ws);
@@ -70,10 +70,10 @@ async function setup(t, filePath = null) {
         if (!messages.some((m) => m.type === "welcome")) reject(Error(`Closed ${code}`));
       });
     });
-  const join = async (auth, room) => {
+  const join = async (auth, room, protocols = []) => {
     const response = await reserve(auth, room);
     assert.equal(response.status, 200);
-    return connect(auth, response.body);
+    return connect(auth, response.body, null, protocols);
   };
   return {
     app,
@@ -133,4 +133,23 @@ test("only current authoritative Premium selects pet emotions; VIP and spoofed v
   assert.equal(await emit(),'pets');
   profile.account.premiumUntil=1;env.advance(5000);
   assert.equal(await emit(),'basic');
+});
+
+test("the ordinary socket capability stays room-local and compatible with the legacy socket", async t => {
+  const env = await setup(t);
+  const { BATCH_PROTOCOL } = require("../../public/shared/arena-emotes");
+  const { ROOM_HEADER_PROTOCOL } = require("../../public/shared/arena-wire");
+  const old = await env.join(env.player(), "arena-1");
+  const modern = await env.join(env.player(), "arena-1", [ROOM_HEADER_PROTOCOL, BATCH_PROTOCOL]);
+  const elsewhere = await env.join(env.player(), "arena-2", [ROOM_HEADER_PROTOCOL, BATCH_PROTOCOL]);
+  const players = env.app.rooms.get("arena-1").arena.players;
+  for (const [i, client] of [old, modern].entries())
+    client.ws.send(JSON.stringify({type:"emote", index:i+1, spawnSerial:players.get(client.welcome.id).spawnSerial}));
+  const emotes = client => client.messages.flatMap(m => m.type === "emoteBatch" ? m.emotes :
+    m.type === "emote" ? [m] : []);
+  await until(() => emotes(modern).length === 2);
+  assert.deepEqual(emotes(modern).map(e => e.index).sort(), [1, 2]);
+  assert.deepEqual(emotes(old).map(e => e.index).sort(), [1, 2]);
+  assert(!old.messages.some(m => m.type === "emoteBatch"));
+  assert.deepEqual(emotes(elsewhere), []);
 });

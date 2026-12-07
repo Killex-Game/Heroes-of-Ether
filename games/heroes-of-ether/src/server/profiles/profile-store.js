@@ -1179,9 +1179,13 @@ class ProfileStore {
       clanQuestMedals: structuredClone(p.clanQuestMedals || []),
     };
   }
-  byId(id, data = this.data) {
+  profileRecord(id, data = this.data) {
     const key = profileKeys(data.profiles).get(id);
-    return key === undefined ? undefined : this.bindAccessoryOutfit(data.profiles[key],data);
+    return key === undefined ? undefined : data.profiles[key];
+  }
+  byId(id, data = this.data) {
+    const profile = this.profileRecord(id, data);
+    return profile === undefined ? undefined : this.bindAccessoryOutfit(profile, data);
   }
   startLife(profileId, lifeId, newArena = true, batch) {
     if (this.residentRecoveryProfiles.has(profileId)) throw Error("Resident progress recovery is still pending");

@@ -38,7 +38,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
       const entry = await response.json();
       assert.equal(response.status, 200, "Event arena admission failed");
       assert.ok(entry.room, "No event arena assigned");
-      const ws = new WebSocket(url + "/ws/" + endpoint, ["joker-frame-v4", wire.foodOrderProtocol, wire.etherMapProtocol], { headers, handshakeTimeout: 8000 });
+      const ws = new WebSocket(url + "/ws/" + endpoint, ["joker-frame-v4", wire.foodOrderProtocol, wire.etherMapProtocol, require("../../public/shared/arena-emotes").BATCH_PROTOCOL], { headers, handshakeTimeout: 8000 });
       const client = {
         ws, id: user.id, index, room: entry.room, sequence: 0, receivedFrames: 0, requests: new Map(),
         key: createHash("sha256").update(user.token).digest("hex"),
@@ -56,6 +56,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
           }
           if (message.hud) client.hud = message.hud;
           if (message.type === "emote") emotes++;
+          if (message.type === "emoteBatch") emotes += message.emotes.length;
           if (message.type === "chatResult" && message.ok) {
             chat++;
             acknowledgements.push(JSON.stringify({ id: message.requestId, key: client.key, type: "event-chat" }));

@@ -110,3 +110,20 @@ test("arena actions cannot exhaust the lobby reserve; all admitted actions still
   assert.equal(store.data.count, 4);
   assert.throws(() => new ArenaBoosterQueue(store, { maxPending: 4, lobbyReserve: 4 }), /lobby reserve/);
 });
+
+test("a bounded lobby turn skips preceding owner/recipient conflicts and never consumes arena turns", () => {
+  const q = new ArenaBoosterQueue({}, {maxPending: 32, lobbyReserve: 8, maxBatchSize: 1});
+  const arena = Array.from({length: 7}, (_, i) => ({owner: "arena-" + i, target: i === 4 ? "shared" : null}));
+  const conflictOwner = {owner: "arena-4", lobby: true};
+  const conflictTarget = {owner: "gift-sender", target: "shared", lobby: true, gift: true};
+  const independent = {owner: "independent", lobby: true};
+  q.waiting = [...arena, conflictOwner, conflictTarget, independent];
+  q.lobbyPending = 3;
+  for (let i = 0; i < 3; i++) assert.deepEqual(q.takeBatch(), [arena[i]]);
+  assert.deepEqual(q.takeBatch(), [independent]);
+  assert.equal(q.lobbyBatches, 1);
+  assert.deepEqual(q.takeBatch(), [arena[3]]);
+  assert.deepEqual(q.takeBatch(), [arena[4]]);
+  assert(q.waiting.includes(conflictOwner));
+  assert(q.waiting.includes(conflictTarget));
+});
