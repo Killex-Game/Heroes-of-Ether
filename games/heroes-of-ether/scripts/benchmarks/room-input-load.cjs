@@ -286,6 +286,7 @@ if (process.env.LOAD_CLIENT === "1") {
     stateWorkerRoomLimit: Number(process.env.LOAD_STATE_WORKER_ROOMS ?? 3),
     stateWorkerPackedFood: process.env.LOAD_PACKED_FOOD === "1",
     stateWorkerPackedParts: process.env.LOAD_PACKED_PARTS !== "0",
+    stateWorkerOverflowSlicing: direct && process.env.LOAD_SLICED_OVERFLOW === "1",
     profiles,
     arena,
     maxPlayers: count + lobbyCount,

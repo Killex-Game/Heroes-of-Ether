@@ -91,6 +91,7 @@ function createGameServer({
   stateWorkerRoomLimit = 3,
   stateWorkerPackedFood = false,
   stateWorkerPackedParts = true,
+  stateWorkerOverflowSlicing = false,
   arenaProgressGroupSize = 4,
   experimentalStepPool = null,
   arenaBoosterFairRetries = false,
@@ -161,6 +162,7 @@ function createGameServer({
     maxRooms: stateWorkerRoomLimit,
     packedFood: stateWorkerPackedFood,
     packedParts: stateWorkerPackedParts,
+    overflowSlicing: stateWorkerOverflowSlicing,
     now: rateNow,
   });
   if (externalBoosterQueue && externalBoosterQueue.profiles !== profiles)
