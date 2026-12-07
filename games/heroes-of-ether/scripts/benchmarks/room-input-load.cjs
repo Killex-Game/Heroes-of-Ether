@@ -781,6 +781,7 @@ if (process.env.LOAD_CLIENT === "1") {
         ...(monitorMode ? {monitoring:{mode:monitorMode,requested:wantsGraphs(),collecting:app.serviceObserver.snapshot().collecting}} : {}),
         phase,
         ...(disconnectReasons ? { disconnectReasons, ordinaryCloseReasonsTotal: closesAfter } : {}),
+        ...(inputPressure.emoteDelivery ? { emoteDelivery: inputPressure.emoteDelivery } : {}),
         ...(inputPressure.ordinaryInputLimitTypes ? { inputLimitTypes: inputPressure.ordinaryInputLimitTypes,
           inputDiscards: inputPressure.ordinaryInputDiscards } : {}),
         ...(denseWorkload ? { denseWorkload } : {}),

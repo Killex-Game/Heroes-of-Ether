@@ -165,7 +165,7 @@ class BossEvent {
       this.peers.set(id,ws);let lastInput=-Infinity;
       const joined=this.positions.get(id);
       ws.send(JSON.stringify({effectIcons}));
-      if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws);}
+      if(joined){this.chatHistory?.(ws,profile,joined.id);this.emotes.join(joined,ws,require("../../arena/emotes").supportsEmoteBatch(req));}
       ws.on("error",()=>ws.terminate());
       const inputBudget=new ArenaInputBudget();
       this.refreshInputBudget(inputBudget);

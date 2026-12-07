@@ -776,6 +776,7 @@
         window.KillexArenaWire.PRIVATE_STATE_PROTOCOL,
         window.KillexArenaWire.MOTION_PROTOCOL,
         window.KillexPlatform.stateProtocol(1),
+        ...(window.KillexEmotes?.BATCH_PROTOCOL ? [window.KillexEmotes.BATCH_PROTOCOL] : []),
         `ticket.${reservation.ticket}`,
       ]);
     } catch (_) {
@@ -837,6 +838,11 @@
       if(window.KillexMaintenance?.blocked)return;
       if (message.type === "accountBanned") {
         location.assign("/blocked.html");
+        return;
+      }
+      if (message.type === "emoteBatch" && Array.isArray(message.emotes)) {
+        const at = performance.now();
+        for (const emote of message.emotes) emoteView.receive(emote, at);
         return;
       }
       if (message.type === "emote") {

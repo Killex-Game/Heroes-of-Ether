@@ -84,3 +84,29 @@ test("renderer replaces one emotion per player, expires without timers and bound
   assert.equal(loaded, 2);
   r.clear(); assert.equal(r.active.size, 0);
 });
+
+test("opt-in sockets receive ordered batches, legacy sockets remain immediate and joins have no history", () => {
+  const stream = new ArenaEmotes(), room = {}, elsewhere = {};
+  const socket = () => ({readyState: 1, bufferedAmount: 0, received: []});
+  const old = socket(), modern = socket(), other = socket(), late = socket(), slow = socket();
+  slow.bufferedAmount = 32000;
+  stream.join(room, old); stream.join(room, modern, true); stream.join(room, slow, true);
+  stream.join(elsewhere, other, true);
+  const a = {profileId: "a", id: "a", mass: 100, spawnSerial: 1},
+    b = {profileId: "b", id: "b", mass: 100, spawnSerial: 1};
+  const send = (peer, packet) => peer.received.push(JSON.parse(packet));
+  assert(stream.send(room, a, {index: 1, spawnSerial: 1}, 10, send));
+  assert(stream.send(room, b, {index: 2, spawnSerial: 1}, 10, send, true));
+  assert.equal(stream.send(room, a, {index: 3, spawnSerial: 1}, 11, send), false);
+  assert.deepEqual(old.received.map(e => e.index), [1, 2]);
+  assert.deepEqual(modern.received, []);
+  stream.join(room, late, true); // Flush existing recipients before admitting late.
+  assert.deepEqual(modern.received, [{type:"emoteBatch",emotes:old.received}]);
+  for (const peer of [late, slow, other]) assert.deepEqual(peer.received, []);
+  assert.deepEqual(stream.stats, {accepted: 2, singleFrames: 2, batchFrames: 1, deliveredEmotes: 4});
+  stream.send(room, a, {index: 3, spawnSerial: 1}, 5010, send);
+  stream.leave(room, modern);
+  stream.flush(room);
+  assert.equal(modern.received.length, 1);
+  assert.equal(late.received[0].index, 3);
+});

@@ -4,6 +4,7 @@ const { randomUUID } = require("node:crypto"),
   { performance } = require("node:perf_hooks");
 const clients = [];
 const realistic = process.env.LOAD_REALISTIC === "1";
+const direct = process.env.LOAD_DIRECT_3000 === "1";
 const plan = require("./realistic-lobby-plan.cjs");
 const mixedSocial = realistic || process.env.LOAD_MIXED_SOCIAL === "1";
 const chatLoad = process.env.LOAD_CHAT === "1";
@@ -14,7 +15,7 @@ let base,
   enabled = false,
   timers = new Set(),
   stats;
-const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, latencies: [], active: new Set() });
+const reset = () => (stats = { requests: 0, success: 0, errors: {}, actions: {}, attemptedActions: {}, latencies: [], active: new Set() });
 reset();
 function scheduleIdle(c, pathname, interval, delay = interval) {
   const timer = setTimeout(async () => {
@@ -103,6 +104,7 @@ async function run(c) {
   async function execute([name,url,body]) {
     const start=performance.now();
     measured.requests++;
+    measured.attemptedActions[name] = (measured.attemptedActions[name] || 0) + 1;
     try {
     const response = await fetch(base + url, {
       method: body ? "POST" : "GET",
@@ -144,7 +146,7 @@ process.on("message", (m) => {
       throw Error("Mixed social load requires recipient profiles");
     if(chatLoad && (!Array.isArray(m.clanIds) || m.clanIds.length!==m.tokens.length || m.clanIds.some(id=>!id)))
       throw Error("Chat load requires clan membership for every lobby player");
-    clients.push(...m.tokens.map((token, i) => ({ token, slot:i+1, step: realistic ? 0 : i % actionCount, bonus: 0,alchemyRunId:m.alchemyRunId,
+    clients.push(...m.tokens.map((token, i) => ({ token, slot:i+1, step: realistic && !direct ? 0 : i % actionCount, bonus: 0,alchemyRunId:m.alchemyRunId,
       address: process.env.LOAD_LOBBY_DISTINCT_IPS === "1" ? `198.19.${(2 + Math.floor(i / 250))}.${i % 250 + 1}` : null,
       targetId: m.profileIds?.[(i + 1) % m.tokens.length], clanId:m.clanIds?.[i], notices: [],
       audit: require("./load-ack-audit.cjs").createAckAudit(token) })));

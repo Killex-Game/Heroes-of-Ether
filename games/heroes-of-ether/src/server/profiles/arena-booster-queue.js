@@ -19,6 +19,8 @@ class ArenaBoosterQueue {
       throw new RangeError("Invalid pending lobby reserve");
     this.lobbyReserve = lobbyReserve;
     this.lobbyPending = 0;
+    this.lobbySelectionTurn = 0;
+    this.lobbyBatches = 0;
     this.pending = 0;
     this.overloadRejections = 0;
     this.fairRetries = fairRetries;
@@ -68,7 +70,30 @@ class ArenaBoosterQueue {
     if (!this.running)
       this.running = new Promise((done) => setImmediate(done)).then(() => this.drain());
   }
+  takeLobbyBatch() {
+    // At most one bounded lobby turn per four batches. Every earlier owner
+    // and target is reserved, including commands that cannot yet run.
+    if (!this.lobbyReserve || !this.lobbyPending || ++this.lobbySelectionTurn % 4 !== 0)
+      return null;
+    const occupied = new Set(), selected = new Set(), batch = [];
+    const size = Math.min(8, this.maxBatchSize);
+    for (const command of this.waiting) {
+      const conflict = occupied.has(command.owner) || (command.target && occupied.has(command.target));
+      occupied.add(command.owner);
+      if (command.target) occupied.add(command.target);
+      if (command.lobby !== true || conflict || this.deferred.has(command)) continue;
+      selected.add(command);
+      batch.push(command);
+      if (batch.length === size) break;
+    }
+    if (!batch.length) return null;
+    this.waiting = this.waiting.filter(command => !selected.has(command));
+    this.lobbyBatches++;
+    return batch;
+  }
   takeBatch() {
+    const lobbyBatch = this.takeLobbyBatch();
+    if (lobbyBatch) return lobbyBatch;
     // Gifts prepare in queue order against the previous successful draft. Keep
     // one sender per commit so an HTTP reply never exposes a later debit.
     if (this.waiting[0]?.gift && !this.deferred.has(this.waiting[0])) {
