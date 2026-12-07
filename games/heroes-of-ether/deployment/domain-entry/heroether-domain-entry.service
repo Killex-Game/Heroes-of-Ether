@@ -1,0 +1,21 @@
+[Unit]
+Description=Heroes of Ether legacy address session handoff
+After=network.target
+
+[Service]
+ExecStart=/usr/local/bin/node /usr/local/lib/heroether-domain-entry/handoff.cjs
+DynamicUser=true
+Restart=on-failure
+RestartSec=2
+MemoryMax=80M
+TasksMax=24
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

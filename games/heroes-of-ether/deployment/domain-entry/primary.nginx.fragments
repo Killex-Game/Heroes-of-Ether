@@ -1,0 +1,50 @@
+# In the http context, before both HTTPS virtual hosts
+map "$http_sec_fetch_dest:$host:$uri:$http_upgrade:$request_method" $heroether_legacy_page {
+  default 0;
+  ~^(?:document)?:195[.]208[.]123[.]221:/(?:index[.]html|joker[.]html|blocked[.]html|game-paused[.]html)?::(?:GET|HEAD)$ 1;
+}
+
+# In both HTTPS virtual hosts (domain and legacy IP)
+location ^~ /_game-entry/ {
+    proxy_pass http://127.0.0.1:3127;
+    proxy_set_header Host $host;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Cookie $http_cookie;
+    proxy_read_timeout 5s;
+    proxy_buffering off;
+    client_max_body_size 16k;
+    access_log off;
+    add_header X-Frame-Options DENY always;
+  }
+
+# In the legacy IP HTTPS virtual host only
+if ($heroether_legacy_page) { return 418; }
+  error_page 418 = @domain_handoff;
+  location @domain_handoff {
+    proxy_pass http://127.0.0.1:3127;
+    proxy_set_header Host $host;
+    proxy_set_header Origin $http_origin;
+    proxy_set_header Cookie $http_cookie;
+    proxy_read_timeout 5s;
+    proxy_buffering off;
+    client_max_body_size 16k;
+    access_log off;
+    add_header X-Frame-Options DENY always;
+  }
+
+# In the domain HTTPS virtual host only
+set_real_ip_from 170.168.91.254;
+real_ip_header X-Real-IP;
+real_ip_recursive off;
+
+# Replace the existing HTTP-01 location in the domain HTTP virtual host
+location ^~ /.well-known/acme-challenge/ {
+    root /var/www/heroether-acme;
+    try_files $uri @peer_acme;
+  }
+  location @peer_acme {
+    proxy_pass http://170.168.91.254;
+    proxy_set_header Host 170.168.91.254;
+    proxy_connect_timeout 3s;
+    proxy_read_timeout 5s;
+  }
