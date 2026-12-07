@@ -6,19 +6,16 @@
 "use strict";
 const { randomUUID, randomBytes } = require("node:crypto");
 const defaults = require("../../../config/arena-rooms.json");
-const { arenaName, groups, names } = require("./arena-names");
+const { arenaName, groups } = require("./arena-names");
 const FULL_MESSAGE = "Сейчас все арены заняты, попробуйте позже";
 
 function desiredArenaCount(occupied, policy = defaults) {
   if (!Number.isInteger(occupied) || occupied < 0) throw new RangeError("Invalid occupancy");
-  let count = policy.minimumArenas;
-  while (
-    count < policy.maximumArenas &&
-    occupied >= count * policy.arenaCapacity - policy.spareSeatsBeforeExpansion
-  ) {
-    count = Math.min(policy.maximumArenas, count + policy.expansionBatch);
-  }
-  return count;
+  const { minimumArenas, arenaCapacity, spareSeatsBeforeExpansion, expansionBatch } = policy;
+  const extraSeats = occupied + spareSeatsBeforeExpansion - minimumArenas * arenaCapacity;
+  if (extraSeats < 0) return minimumArenas;
+  const batches = 1 + Math.floor(extraSeats / (expansionBatch * arenaCapacity));
+  return minimumArenas + batches * expansionBatch;
 }
 
 class ArenaDirectory {
@@ -34,9 +31,7 @@ class ArenaDirectory {
     }
     const p = this.policy;
     if (
-      p.minimumArenas > p.maximumArenas ||
       p.spareSeatsBeforeExpansion >= p.minimumArenas * p.arenaCapacity ||
-      p.maximumArenaPlayers > p.maximumArenas * p.arenaCapacity ||
       typeof now !== "function"
     )
       throw new RangeError("Inconsistent arena policy");
@@ -82,13 +77,10 @@ class ArenaDirectory {
   }
 
   expand() {
-    // Rooms stay resident. At the global limit no population change can add one.
-    if (this.rooms.size >= this.policy.maximumArenas) return;
     if (this.levelGroups) {
       // Include the current remnant population when choosing new rooms.
       const counts = this.census().rooms;
       // One permanent home per level band; additional rooms follow actual demand.
-      // A single global room/player budget applies across all three bands.
       for (const group of groups) {
         const members = [...this.rooms.values()].filter(r => r.group === group.id);
         const occupied = members.reduce((n, r) => {
@@ -100,9 +92,9 @@ class ArenaDirectory {
           ...this.policy, minimumArenas: 1, arenaCapacity: capacity,
           spareSeatsBeforeExpansion: Math.max(0, this.policy.spareSeatsBeforeExpansion - (this.policy.arenaCapacity - capacity)),
         });
-        while (members.length < wanted && this.rooms.size < this.policy.maximumArenas) {
+        while (members.length < wanted) {
           const id = "arena-" + (this.rooms.size + 1);
-          const room = { id, group: group.id, name: names[members.length], status: "starting", workerLease: null, heartbeatAt: null };
+          const room = { id, group: group.id, name: arenaName("arena-" + (members.length + 1)), status: "starting", workerLease: null, heartbeatAt: null };
           this.rooms.set(id, room);
           members.push(room);
         }
@@ -211,10 +203,6 @@ class ArenaDirectory {
         this.nextPlayerExpiry = Math.min(this.nextPlayerExpiry, existing.seenAt + this.policy.lobbyPresenceTtlMs);
       return { ok: true, state: existing.state };
     }
-    // 400 мест для игры + 30 гарантированных мест для лобби.
-    // При неполных аренах в лобби может находиться больше 30 человек.
-    if (this.players.size >= this.policy.maximumArenaPlayers + this.policy.lobbyReserve)
-      return { ok: false, code: "ONLINE_LIMIT", message: "Сервер заполнен, попробуйте позже" };
     const player = {};
     this.toLobby(player);
     this.players.set(playerId, player);
@@ -236,7 +224,6 @@ class ArenaDirectory {
       const value = counts.rooms.get(id);
       return value ? value.members + value.lingering : 0;
     };
-    if (counts.occupied >= this.policy.maximumArenaPlayers) return this.full();
     const available = [...this.rooms.values()].filter(
       (r) => r.status === "ready" && (!this.levelGroups || r.group === group) && roomCount(r.id) < this.capacity(r.group),
     );
@@ -326,8 +313,7 @@ class ArenaDirectory {
         capacity: this.capacity(room.group),
         joinable:
           room.status === "ready" &&
-          members + lingering < this.capacity(room.group) &&
-          counts.occupied < this.policy.maximumArenaPlayers,
+          members + lingering < this.capacity(room.group),
       };
     });
   }

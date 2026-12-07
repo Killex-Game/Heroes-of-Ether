@@ -83,18 +83,33 @@ test("studio reads require the owner session and its changes require CSRF", asyn
     assert.equal((await f.request(route, {}, { headers: { "X-Owner-CSRF": "invalid" } })).status, 403);
   }
 });
+test("pre-upgrade room settings keep the owner's per-room settings when global limits are retired", () => {
+  const { StudioRooms, validateSaved } = require("../../src/server/admin/studio-rooms");
+  const saved = { revision: 3, values: {
+    arenaCapacity: 28, maximumArenaPlayers: 400, spareSeatsBeforeExpansion: 10,
+    lobbyReserve: 30, reservationTtlMs: 8000,
+  }};
+  validateSaved(saved);
+  const studio = new StudioRooms({data: {administration: {studioRooms: saved}}});
+  assert.equal(studio.active.arenaCapacity, 28);
+  assert.equal(studio.active.reservationTtlMs, 8000);
+  assert.equal(studio.active.maximumArenaPlayers, undefined);
+  assert.equal(studio.view().desired.lobbyReserve, undefined);
+  assert.equal(studio.view().restartRequired, false);
+});
+
 test("ordinary players see the active room capacity; a pending restart survives reopening and clears on application", async t => {
   const f = await setup(t), url = "/api/admin/studio-rooms";
   await f.login();
   const current = (await f.request(url)).data;
-  const desired = { ...current.desired, arenaCapacity: 34, maximumArenaPlayers: 34 };
+  const desired = { ...current.desired, arenaCapacity: 34 };
   const update = { action: "save", requestId: randomUUID(), revision: current.revision, reason: "Изменение вместимости", values: desired };
   assert.equal((await f.request(url, { ...update, values: { ...desired, maximumArenaPlayers: 45 } })).status, 400);
   assert.equal((await f.request(url, update)).data.restartRequired, true);
   assert.equal((await f.request(url, update)).data.revision, 1);
   assert.equal((await f.request(url, { ...update, requestId: randomUUID() })).status, 409);
   assert.equal((await f.request(url)).data.active.arenaCapacity, 32);
-  assert.deepEqual((await f.request(url)).data.pending, ["arenaCapacity", "maximumArenaPlayers"]);
+  assert.deepEqual((await f.request(url)).data.pending, ["arenaCapacity"]);
   assert.equal((await f.request("/api/arenas", null, {cookie: f.targetCookie})).data.arenas[0].capacity, 32);
   const fs = require("node:fs"), path = require("node:path");
   const dir = fs.mkdtempSync(path.join(require("node:os").tmpdir(), "studio-restart-"));

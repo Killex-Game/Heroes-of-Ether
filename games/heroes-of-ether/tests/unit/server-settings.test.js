@@ -26,7 +26,7 @@ test("Startup settings preserve the configured rules and do not touch data", t =
 });
 test("Bad startup settings fail before opening a journal or cloud connection", t => {
   for (const [name, edit] of [
-    ["arena-rooms", p => { p.maximumArenaPlayers = p.maximumArenas * p.arenaCapacity + 1; }],
+    ["arena-rooms", p => { p.spareSeatsBeforeExpansion = p.minimumArenas * p.arenaCapacity; }],
     ["arena-rooms", p => { p.maximumArenaPlayres = 700; }],
     ["arena-state-workers", p => { p.maxWorkers = 9; }],
     ["arena-state-workers", p => { p.enabled = "true"; }],

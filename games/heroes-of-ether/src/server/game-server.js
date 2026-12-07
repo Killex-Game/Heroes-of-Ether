@@ -248,8 +248,7 @@ function createGameServer({
   const { ArenaRooms } = require("./arena/arena-rooms");
   const roomSettings = new (require("./admin/studio-rooms").StudioRooms)(profiles, arenaPolicy
     ? Object.fromEntries(Object.entries(arenaPolicy).filter(([key]) => key !== "levelGroups"))
-    : { arenaCapacity: maxPlayers, maximumArenaPlayers: maxPlayers, minimumArenas: 1,
-      maximumArenas: 1, spareSeatsBeforeExpansion: Math.max(0, maxPlayers - 1) });
+    : { arenaCapacity: maxPlayers, minimumArenas: 1, spareSeatsBeforeExpansion: 0 });
   const arenaRooms = new ArenaRooms({
     levelGroups: !!arenaPolicy && arenaPolicy.levelGroups !== false,
     profileFor: (id) => profiles.byId(id),
@@ -1116,8 +1115,6 @@ function createGameServer({
           if (!visitor && req.headers["x-killex-profile"])
             throw new BoosterError("Не удалось восстановить сеанс. Разреши cookie для игры и обнови страницу.", 401);
           if (!profiles.find(sessionToken(req))) limitRequest(req, "registration");
-          if (!arenaRooms.hasLobbySpace(visitor?.id))
-            throw new BoosterError("Сервер заполнен, попробуйте позже", 503);
           const opened = profiles.open(sessionToken(req));
           arenaRooms.enterLobby(opened.profile.id);
           if (!eventViews.current(opened.profile.id)) presence.touch(opened.profile.id);
@@ -1464,7 +1461,6 @@ function createGameServer({
             "CHAT_MUTED",
             "CHAT_REJECTED",
             "ARENAS_FULL",
-            "ONLINE_LIMIT",
             "INVALID_ARENA",
             "RESERVATION_EXPIRED",
             "REQUEST_CONFLICT",
@@ -1531,7 +1527,9 @@ function createGameServer({
     }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
-    if (!rooms.has(roomId) || wss.clients.size >= arenaRooms.directory.policy.maximumArenaPlayers) {
+    const room = rooms.get(roomId);
+    // The local legacy endpoint also accepts connections without reserved seats.
+    if (!room || (!arenaPolicy && (arenaPeers.get(room)?.size || 0) >= arenaRooms.directory.capacity(room.group))) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
     }

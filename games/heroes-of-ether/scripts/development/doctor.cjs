@@ -12,12 +12,11 @@ function inspect(root, { configOnly = false, env = process.env, now = Date.now()
   const s = loadServerSettings(root, env);
   const report = { configuration: "ok", node: process.versions.node, availableCpus: os.availableParallelism(),
     address: { host: s.host, port: s.port },
-    limits: { arenaPlayers: s.arena.maximumArenaPlayers, arenaRooms: s.arena.maximumArenas,
-      playersPerRoom: s.arena.arenaCapacity, stateWorkers: s.stateWorkerCount,
+    limits: { playersPerRoom: s.arena.arenaCapacity, stateWorkers: s.stateWorkerCount,
       stateWorkerRooms: s.stateWorkers.maxRooms, simulationProcesses: 1 },
     ownerConfigured: !!s.owner.ownerId,
     notes: ["Лимиты конфигурации не подтверждают производительность при таком онлайне."] };
-  if (s.stateWorkers.enabled && s.stateWorkers.maxRooms < s.arena.maximumArenas)
+  if (s.stateWorkers.enabled)
     report.notes.push("Подготовка снимков комнат сверх stateWorkerRooms выполняется в основном потоке.");
   if (configOnly) return report;
   let pid = null, processPresent = false;

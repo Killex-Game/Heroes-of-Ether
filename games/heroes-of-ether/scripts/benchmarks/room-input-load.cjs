@@ -277,9 +277,6 @@ if (process.env.LOAD_CLIENT === "1") {
             levelGroups: false,
             arenaCapacity: perRoom,
             minimumArenas: roomCount,
-            maximumArenas: roomCount,
-            maximumArenaPlayers: count,
-            lobbyReserve: count,
             spareSeatsBeforeExpansion: 0,
           },
         }

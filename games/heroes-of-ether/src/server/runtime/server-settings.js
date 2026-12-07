@@ -5,8 +5,7 @@ const { STATE_WORKER_LIMITS } = require("../arena/state-worker-policy");
 const PROFILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ARENA_FIELDS = Object.freeze({
   arenaCapacity: "players", minimumArenas: "rooms", expansionBatch: "rooms",
-  spareSeatsBeforeExpansion: "players", maximumArenas: "rooms", maximumArenaPlayers: "players",
-  lobbyReserve: "players", reservationTtlMs: "ms", workerHeartbeatTtlMs: "ms", lobbyPresenceTtlMs: "ms",
+  spareSeatsBeforeExpansion: "players", reservationTtlMs: "ms", workerHeartbeatTtlMs: "ms", lobbyPresenceTtlMs: "ms",
 });
 function invalid(field, reason) {
   throw Object.assign(new Error(field + ": " + reason), { code: "SERVER_CONFIG" });
@@ -38,9 +37,8 @@ function loadServerSettings(root, env = process.env, parallelism = os.availableP
   const arena = readConfig(root, "arena-rooms");
   keys(arena, ["enabled", ...Object.keys(ARENA_FIELDS)], "arena-rooms"); boolean(arena.enabled, "arena-rooms.enabled");
   for (const key of Object.keys(ARENA_FIELDS)) integer(arena[key], "arena-rooms." + key, key === "spareSeatsBeforeExpansion" ? 0 : 1);
-  if (arena.minimumArenas > arena.maximumArenas || arena.spareSeatsBeforeExpansion >= arena.minimumArenas * arena.arenaCapacity ||
-      arena.maximumArenaPlayers > arena.maximumArenas * arena.arenaCapacity)
-    invalid("arena-rooms", "несогласованные пределы комнат, мест и игроков");
+  if (arena.spareSeatsBeforeExpansion >= arena.minimumArenas * arena.arenaCapacity)
+    invalid("arena-rooms", "порог открытия комнат превышает стартовую вместимость");
   const stateWorkers = readConfig(root, "arena-state-workers");
   keys(stateWorkers, ["enabled", "maxWorkers", "maxRooms"], "arena-state-workers");
   boolean(stateWorkers.enabled, "arena-state-workers.enabled");

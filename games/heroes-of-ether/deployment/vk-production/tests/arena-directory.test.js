@@ -1,7 +1,8 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { ArenaDirectory, desiredArenaCount, FULL_MESSAGE } = require("../arena-directory");
+const { ArenaDirectory, desiredArenaCount } = require("../arena-directory");
+const policy = require("../arena-policy.json");
 function ready(directory) {
   for (const room of directory.list()) if (room.status !== "ready") directory.markReady(room.id);
 }
@@ -13,7 +14,7 @@ function join(directory, id, preferred) {
   ready(directory);
   return reservation;
 }
-test("точные пороги расширения до 13 арен", () => {
+test("точные пороги открытия дополнительных комнат", () => {
   for (const [count, arenas] of [
     [0, 3],
     [79, 3],
@@ -26,12 +27,12 @@ test("точные пороги расширения до 13 арен", () => {
     [290, 11],
     [359, 11],
     [360, 13],
-    [400, 13],
+    [429, 13], [430, 15], [500, 17],
   ])
-    assert.equal(desiredArenaCount(count), arenas, `players=${count}`);
+    assert.equal(desiredArenaCount(count, policy), arenas, `players=${count}`);
 });
 test("starting не принимает игроков; заполненная выбранная арена перенаправляет", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy });
   d.enterLobby("waiting");
   assert.equal(d.reserve("waiting").code, "ARENAS_FULL");
   ready(d);
@@ -41,8 +42,8 @@ test("starting не принимает игроков; заполненная в
   assert.equal(next.redirected, true);
   assert.equal(d.list()[0].playing, 35);
 });
-test("400 участников плюс 30 мест лобби; 401-й вход на арену отклонён", () => {
-  const d = new ArenaDirectory();
+test("401-й участник входит на арену, лобби принимает следующие подключения", () => {
+  const d = new ArenaDirectory({ policy });
   ready(d);
   for (let i = 0; i < 400; i++) join(d, `p${i}`);
   assert.equal(d.list().length, 13);
@@ -52,15 +53,15 @@ test("400 участников плюс 30 мест лобби; 401-й вход 
   );
   assert.ok(d.list().every((r) => r.playing <= 35));
   for (let i = 0; i < 30; i++) assert.equal(d.enterLobby(`lobby${i}`).ok, true);
-  assert.equal(d.reserve("lobby0").message, FULL_MESSAGE);
-  assert.equal(d.enterLobby("overflow").code, "ONLINE_LIMIT");
+  assert.ok(d.reserve("lobby0").ok);
+  assert.ok(d.enterLobby("overflow").ok);
   d.leaveArena("p0");
-  assert.equal(d.reserve("lobby0").ok, true);
-  assert.equal(d.players.size, 430);
+  assert.equal(d.reserve("overflow").ok, true);
+  assert.equal(d.players.size, 431);
 });
 test("бронь занимает место, истекает, привязана к игроку и применяется один раз", () => {
   let time = 0;
-  const d = new ArenaDirectory({ now: () => time, policy: { workerHeartbeatTtlMs: 60000 } });
+  const d = new ArenaDirectory({ now: () => time, policy: { ...policy, workerHeartbeatTtlMs: 60000 } });
   ready(d);
   d.enterLobby("a");
   d.enterLobby("b");
@@ -75,7 +76,7 @@ test("бронь занимает место, истекает, привязан
   assert.equal(d.confirm("a", second.ticket, second.workerLease).ok, false);
 });
 test("одновременная волна броней не превышает 35; новые комнаты ждут готовности", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy });
   ready(d);
   for (let i = 0; i < 105; i++) {
     d.enterLobby(`p${i}`);
@@ -90,7 +91,7 @@ test("одновременная волна броней не превышает
 });
 test("падение worker освобождает места, старые heartbeat и ticket не оживляют его", () => {
   let time = 0;
-  const d = new ArenaDirectory({ now: () => time });
+  const d = new ArenaDirectory({ now: () => time, policy });
   ready(d);
   const old = join(d, "a");
   d.enterLobby("b");
@@ -106,7 +107,7 @@ test("падение worker освобождает места, старые hear
 });
 test("лобби имеет срок присутствия, повторная вкладка не занимает второе место", () => {
   let time = 0;
-  const d = new ArenaDirectory({ now: () => time });
+  const d = new ArenaDirectory({ now: () => time, policy });
   d.enterLobby("a");
   d.enterLobby("a");
   assert.equal(d.players.size, 1);
@@ -115,7 +116,7 @@ test("лобби имеет срок присутствия, повторная 
   assert.equal(d.players.size, 0);
 });
 test("отказ от брони и выход не уменьшают список и не удаляют чужие сессии", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy });
   ready(d);
   for (let i = 0; i < 80; i++) join(d, `p${i}`);
   for (let i = 0; i < 79; i++) d.disconnect(`p${i}`);

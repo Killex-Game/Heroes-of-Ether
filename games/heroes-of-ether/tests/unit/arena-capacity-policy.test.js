@@ -2,24 +2,36 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const {ArenaDirectory}=require('../../src/server/arena/arena-directory');
 const {arenaName}=require('../../src/server/arena/arena-names');
-test('30-seat rooms preserve the 400-player admission limit and 30 lobby seats',()=>{
-  const directory=new ArenaDirectory({now:()=>5000});
-  const ready=()=>{for(const room of directory.rooms.values())if(room.status==='starting')directory.markReady(room.id);};
+test('lobby and ordinary arenas accept players beyond former global limits within each level band', () => {
+  const directory = new ArenaDirectory({now: () => 5000, levelGroups: true});
+  const ready = () => {
+    for (const room of directory.rooms.values()) if (room.status === 'starting') directory.markReady(room.id);
+  };
   ready();
-  for(let i=0;i<400;i++){
-    const id='capacity-'+i;assert(directory.enterLobby(id).ok);
-    const r=directory.reserve(id);assert(r.ok);ready();
-    assert(directory.confirm(id,r.ticket,r.workerLease).ok);
+  for (let i = 0; i < 500; i++) assert.ok(directory.enterLobby('player-' + i).ok);
+  for (let i = 0; i < 450; i++) {
+    const id = 'player-' + i;
+    const group = i < 420 ? 'sandbox' : 'glade';
+    const seat = directory.reserve(id, null, group);
+    assert.ok(seat.ok);
+    assert.ok(directory.confirm(id, seat.ticket, seat.workerLease, group).ok);
+    ready();
   }
-  const rooms=directory.list();assert.equal(rooms.length,14);assert.equal(arenaName('arena-14'),'Кси');
-  assert.equal(rooms.reduce((n,r)=>n+r.playing,0),400);
-  assert(rooms.every(r=>r.capacity===30&&r.playing<=30&&!r.joinable));
-  for(let i=0;i<30;i++)assert(directory.enterLobby('lobby-'+i).ok);
-  assert.equal(directory.reserve('lobby-0').code,'ARENAS_FULL');
-  assert.equal(directory.enterLobby('overflow').code,'ONLINE_LIMIT');
-  assert(directory.leaveArena('capacity-0'));
-  assert(directory.reserve('lobby-0').ok);
-  assert.equal(directory.occupancy(),400);
+  const sandbox = directory.list('sandbox');
+  assert.ok(sandbox.length > 14);
+  assert.equal(new Set(sandbox.map(room => room.name)).size, sandbox.length);
+  assert.equal(arenaName('arena-14'), 'Кси');
+  assert.equal(arenaName('arena-100'), 'Арена 100');
+  assert.equal(directory.roomOccupancy(null), 50);
+  assert.equal(directory.occupancy(), 450);
+  assert.ok(sandbox.every(room => room.capacity === 15 && room.playing <= 15));
+  assert.ok(directory.list('glade').every(room => room.capacity === 30 && room.playing <= 30));
+  assert.equal(directory.list('arena').length, 1);
+  const full = sandbox.find(room => room.playing === 15);
+  assert.equal(directory.reserve('player-450', full.id, 'sandbox', true).code, 'CLAN_ARENA_FULL');
+  const redirect = directory.reserve('player-450', full.id, 'sandbox');
+  assert.ok(redirect.ok && redirect.redirected);
+  assert.equal(directory.rooms.get(redirect.arenaId).group, 'sandbox');
 });
 
 test('reservations and lobby presence expire exactly on the next deadline, including a clock rollback',()=>{

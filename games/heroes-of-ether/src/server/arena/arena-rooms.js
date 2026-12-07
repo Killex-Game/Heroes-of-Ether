@@ -57,14 +57,6 @@ class ArenaRooms {
       else if (cutoff > this.unorderedThrough) break;
     }
   }
-  hasLobbySpace(id) {
-    this.refresh();
-    return (
-      this.directory.players.has(id) ||
-      this.directory.players.size <
-        this.directory.policy.maximumArenaPlayers + this.directory.policy.lobbyReserve
-    );
-  }
   enterLobby(id) {
     this.refresh();
     const result = this.directory.enterLobby(id);
@@ -96,7 +88,7 @@ class ArenaRooms {
       (input.preferredArenaId != null &&
         (typeof input.preferredArenaId !== "string" ||
           !/^arena-[1-9][0-9]*$/.test(input.preferredArenaId) ||
-          Number(input.preferredArenaId.slice(6)) > this.directory.policy.maximumArenas))
+          !Number.isSafeInteger(Number(input.preferredArenaId.slice(6)))))
     )
       throw fail("Некорректный выбор арены.", "INVALID_ARENA", 400);
   }

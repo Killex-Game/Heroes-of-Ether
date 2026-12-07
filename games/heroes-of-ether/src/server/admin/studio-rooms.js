@@ -6,9 +6,7 @@ const defaults = require("../../../config/arena-rooms.json");
 
 const fields = [
   ["arenaCapacity", "Мест в обычной комнате", 1, 256],
-  ["maximumArenaPlayers", "Общий лимит игроков на обычных аренах", 1, 65536],
   ["spareSeatsBeforeExpansion", "Свободных мест для открытия следующих комнат", 0, 4096],
-  ["lobbyReserve", "Дополнительных мест в лобби", 1, 65536],
   ["reservationTtlMs", "Время брони входа, мс", 1000, 180000],
 ];
 
@@ -23,14 +21,17 @@ function validateShape(input) {
     throw new BoosterError("Проверь значения полей и допустимые пределы.", 400);
 }
 function compatible(input, base) {
-  return input.maximumArenaPlayers <= input.arenaCapacity * base.maximumArenas &&
-    input.spareSeatsBeforeExpansion < input.arenaCapacity * base.minimumArenas;
+  return input.spareSeatsBeforeExpansion < input.arenaCapacity * base.minimumArenas;
 }
 function validateSaved(saved) {
   if (saved === undefined) return;
   if (!saved || !Number.isSafeInteger(saved.revision) || saved.revision < 1)
     throw new Error("Повреждена версия настроек обычных арен.");
-  if (saved.values !== null) validateShape(saved.values);
+  if (saved.values !== null) {
+    // Older saved forms included two global limits. Only room settings are applied.
+    const { maximumArenaPlayers, lobbyReserve, ...roomValues } = saved.values;
+    validateShape(roomValues);
+  }
 }
 
 // Take the active policy once, at the same boundary as the room directory.
@@ -40,7 +41,7 @@ class StudioRooms {
     this.store = store;
     this.base = Object.freeze({ ...defaults, ...options });
     const saved = this.saved();
-    const overrides = saved.values && compatible(saved.values, this.base) ? saved.values : null;
+    const overrides = saved.values && compatible(saved.values, this.base) ? values(saved.values) : null;
     this.active = Object.freeze({ ...this.base, ...overrides });
   }
   saved() {
@@ -51,7 +52,7 @@ class StudioRooms {
     const pending = fields.filter(([key]) => desired[key] !== this.active[key]).map(([key]) => key);
     const needsCorrection = !!saved.values && !compatible(desired, this.base);
     return { fields, revision: saved.revision, active: values(this.active), desired, defaults: values(this.base),
-      maximumArenas: this.base.maximumArenas, minimumArenas: this.base.minimumArenas,
+      minimumArenas: this.base.minimumArenas,
       pending, needsCorrection, restartRequired: pending.length > 0 && !needsCorrection, customized: !!saved.values };
   }
   apply(access, actor, input) {
@@ -66,7 +67,7 @@ class StudioRooms {
     if (input.action === "save") {
       validateShape(input.values);
       if (!compatible(input.values, this.base))
-        throw new BoosterError("Предел игроков превышает число мест или порог открытия превышает вместимость стартовых комнат.", 400);
+        throw new BoosterError("Порог открытия должен быть меньше вместимости стартовых комнат.", 400);
     }
     const nextValues = input.action === "save" ? values(input.values) : null;
     const reason = input.reason.trim(), before = this.saved();

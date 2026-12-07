@@ -21,7 +21,10 @@
     "Ню",
     "Кси",
   ]);
-  const arenaName = (id) => names[Number(String(id).slice(6)) - 1] || "Арена";
+  const arenaName = (id) => {
+    const number = /^arena-([1-9][0-9]*)$/.exec(id)?.[1];
+    return number ? names[Number(number) - 1] || "Арена " + number : "Арена";
+  };
   const groups = Object.freeze([
     Object.freeze({ id: "sandbox", maxParts: 8, maxBots: 10, minLevel: 1, maxLevel: 11, title: "Выбор Песочницы", world: Object.freeze({ width: 3060, height: 2040 }) }),
     Object.freeze({ id: "glade", maxParts: 12, maxBots: 20, minLevel: 12, maxLevel: 120, title: "Выбор Полянки" }),
