@@ -194,7 +194,9 @@
       this.volume = volumeLevel(volume);
       this.winter = false;
       this.track = this.sceneTrack();
-      this.audio = Audio ? new Audio(this.track) : null;
+      this.musicMirror = document.location?.origin === "https://195.208.123.221"
+        ? "https://170.168.91.254/32c6b956" : "";
+      this.audio = Audio ? new Audio(this.musicMirror + this.track) : null;
       if (this.audio) {
         this.audio.loop = true;
         this.audio.volume = 0.32 * this.volume;
@@ -204,6 +206,23 @@
           if (this.audio.currentTime < 0.1) this.sync();
         };
         this.audio.addEventListener("seeked", this.onLoopSeek);
+        this.onMirrorError = () => {
+          if (this.audio.error) this.useLocalMusic();
+        };
+        this.cancelMirrorTimeout = () => {
+          clearTimeout(this.mirrorTimer);
+          this.mirrorTimer = undefined;
+        };
+        this.watchMirror = () => {
+          if (!this.musicMirror || !this.shouldPlay() || this.audio.readyState >= 3 || this.mirrorTimer !== undefined) return;
+          this.mirrorTimer = setTimeout(() => {
+            this.mirrorTimer = undefined;
+            if (this.shouldPlay() && this.audio.readyState < 3) this.useLocalMusic();
+          }, 4000);
+        };
+        this.audio.addEventListener("error", this.onMirrorError);
+        this.audio.addEventListener("waiting", this.watchMirror);
+        this.audio.addEventListener("playing", this.cancelMirrorTimeout);
       }
       this.onGesture = (event) => {
         if (!event.isTrusted) return;
@@ -219,12 +238,24 @@
     shouldPlay() {
       return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.scene !== "lobby") && !this.document.hidden;
     }
+    useLocalMusic() {
+      if (!this.musicMirror) return;
+      this.musicMirror = "";
+      this.cancelMirrorTimeout();
+      const position = this.audio.currentTime;
+      this.audio.pause();
+      this.audio.src = this.track;
+      if (Number.isFinite(position) && position > 0) this.audio.currentTime = position;
+      this.sync();
+    }
     sync() {
       if (!this.audio) return;
       if (!this.shouldPlay()) {
+        this.cancelMirrorTimeout();
         this.audio.pause();
         return;
       }
+      this.watchMirror();
       if (!this.audio.paused) return;
       try {
         Promise.resolve(this.audio.play())
@@ -242,9 +273,10 @@
     selectTrack() {
       const track = this.sceneTrack();
       if (this.active && this.track !== track && this.audio) {
+        this.cancelMirrorTimeout();
         this.track = track;
         this.audio.pause();
-        this.audio.src = track;
+        this.audio.src = this.musicMirror + track;
       }
     }
     setWinter(active) {
@@ -280,6 +312,10 @@
       this.document.removeEventListener("keydown", this.onGesture, { capture: true });
       this.document.removeEventListener("visibilitychange", this.onVisibility);
       if (this.audio) {
+        this.cancelMirrorTimeout();
+        this.audio.removeEventListener("error", this.onMirrorError);
+        this.audio.removeEventListener("waiting", this.watchMirror);
+        this.audio.removeEventListener("playing", this.cancelMirrorTimeout);
         this.audio.removeEventListener("seeked", this.onLoopSeek);
         this.audio.removeAttribute("src");
         this.audio.load();

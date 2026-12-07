@@ -181,6 +181,33 @@ test("Lobby music: gesture, late playback, pause settings and WebKit loop recove
   music.destroy();
 });
 
+test("Music retries the same track on the primary once and keeps subsequent scenes local", () => {
+  const document = { location: { origin: "https://195.208.123.221" }, addEventListener() {}, removeEventListener() {} };
+  class Audio {
+    constructor(src) { this.src = src; this.currentTime = 0; this.paused = true; }
+    addEventListener() {}
+    removeEventListener() {}
+    play() { this.paused = false; return Promise.resolve(); }
+    pause() { this.paused = true; }
+    removeAttribute() {}
+    load() {}
+  }
+  const music = new LobbyMusic({ document, Audio });
+  music.setActive(true);
+  music.setWinter(true);
+  assert.match(music.audio.src, /^https:\/\/170\.168\.91\.254\/32c6b956\/assets\//);
+  music.audio.currentTime = 12;
+  music.audio.error = { code: 2 };
+  music.onMirrorError();
+  assert.equal(music.audio.src, "/assets/world/lobby/music/ether-winter-tale-v1.mp3");
+  assert.equal(music.audio.currentTime, 12);
+  assert.equal(music.audio.paused, true);
+  music.onMirrorError();
+  music.setActive(true, "arena");
+  assert.equal(music.audio.src, "/assets/world/arenas/audio/ether-song-revision-v1.mp3");
+  music.destroy();
+});
+
 test("Effi's title music follows the welcome scene, mute and the first allowed gesture", async () => {
   const document = { hidden: false, addEventListener() {}, removeEventListener() {} };
   class Audio {
