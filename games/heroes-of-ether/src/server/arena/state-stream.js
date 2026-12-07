@@ -62,27 +62,23 @@ function rankingFor(rows) {
   return ranking;
 }
 function eventPayload(batches) {
-  const payload = eventKinds.map((key) => {
-    const rows = batches[key];
-    return {
-      rows,
-      ids: rows.map((row) => row.serial),
-      events: rows.map((row) => row.event),
-      wire: '"' + key + '":[' + rows.map((row) => row.json).join(",") + "]",
-    };
-  });
-  // Split/feed bursts can carry hundreds of event IDs. The signature is a
-  // property of this shared payload, not of each recipient's camera/sequence.
-  payload.signature = JSON.stringify(payload.map(batch => batch.ids));
-  return payload;
+  return eventKinds.map(key => ({ key, rows: batches[key] }));
+}
+function eventSignature(payload) {
+  // Only spectator packets use the final-wire cache. Active players should
+  // not allocate ID arrays or stringify a signature for their personal HUD.
+  return payload.signature ??= JSON.stringify(payload.map(batch => batch.rows.map(row => row.serial)));
+}
+function eventWire(batch) {
+  return batch.wire ??= fieldPrefix(batch.key) + "[" + batch.rows.map(row => row.json).join(",") + "]";
 }
 const noSparseEvents = Buffer.from(',"q":');
 function eventPrefix(payload, sparse) {
   if (!sparse)
-    return payload.prefix ??= Buffer.from("," + payload.map(batch => batch.wire).join(",") + ',"stateSequence":');
+    return payload.prefix ??= Buffer.from("," + payload.map(eventWire).join(",") + ',"stateSequence":');
   if (payload.sparsePrefix) return payload.sparsePrefix;
   let text = "";
-  for (const batch of payload) if (batch.rows.length) text += "," + batch.wire;
+  for (const batch of payload) if (batch.rows.length) text += "," + eventWire(batch);
   return payload.sparsePrefix = text ? Buffer.from(text + ',"q":') : noSparseEvents;
 }
 function renderEvent(event) {
@@ -137,8 +133,9 @@ class HistoryCache {
 // Unknown/legacy event shapes and all audio/contact effects remain unchanged.
 function visibleEventPayload(payload, players, previous) {
   const rows = payload[0].rows;
-  if (!rows.some(row => row.event.type === "absorbed" && typeof row.event.victimId === "string"))
-    return payload;
+  const hasVictim = payload.hasVictim ??= rows.some(row =>
+    row.event.type === "absorbed" && typeof row.event.victimId === "string");
+  if (!hasVictim) return payload;
   const views = payload.views ??= new WeakMap();
   let view = views.get(players);
   if (!view) views.set(players, (view = {
@@ -319,6 +316,7 @@ function encodeFood(orb, roomCache) {
   const birth = orb.birth;
   const key = orb.ejected ? (birth && typeof birth === "object" && Object.isFrozen(birth) ? birth : null) : orb;
   const previous = roomCache ? roomCache.previous.get(orb.id) : key && encodedFood.get(key);
+  if (!roomCache && key === orb && previous?.immutableNatural) return previous.row;
   const keys = (roomCache || key) && Object.keys(orb);
   // Structured clone does not preserve object identity/frozen flags between
   // worker jobs. A room-local cache compares values instead. Keep nested JSON
@@ -338,10 +336,13 @@ function encodeFood(orb, roomCache) {
   }
   const row = { id, px, py, meta };
   if (orb.ejected && typeof id === "string" && id[0] === "e") {
-    const number = parseInt(id.slice(1), 36);
-    if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36) &&
-        px >= 0 && px <= 6553.5 && py >= 0 && py <= 6553.5) {
-      row.movementId = number;
+    let movementId = previous?.row.id === id ? previous.row.movementId : undefined;
+    if (movementId === undefined) {
+      const number = parseInt(id.slice(1), 36);
+      if (number >= 0 && number <= 0xffffffff && id === "e" + number.toString(36)) movementId = number;
+    }
+    if (movementId !== undefined && px >= 0 && px <= 6553.5 && py >= 0 && py <= 6553.5) {
+      row.movementId = movementId;
       row.movementXY = Math.round(py * 10) * 65536 + Math.round(px * 10);
     }
   }
@@ -370,9 +371,15 @@ function encodeFood(orb, roomCache) {
     const values = keys.map(field => orb[field]);
     const primitive = value => value === null || (typeof value !== "object" && typeof value !== "function");
     if (values.every(value => primitive(value) || (value === birth && Object.isFrozen(birth) &&
-        Object.values(birth).every(primitive))))
-      encodedFood.set(key, { keys, values, row });
-    else encodedFood.delete(key);
+        Object.values(birth).every(primitive)))) {
+      // Natural snapshots reuse the same frozen scalar row until it moves.
+      // Do not assume frozen accessors or inherited coordinates are stable.
+      const immutableNatural = key === orb && Object.isFrozen(orb) &&
+        ["id", "x", "y"].every(field => keys.includes(field)) &&
+        keys.every((field, i) => primitive(values[i]) &&
+          Object.hasOwn(Object.getOwnPropertyDescriptor(orb, field), "value"));
+      encodedFood.set(key, { keys, values, row, immutableNatural });
+    } else encodedFood.delete(key);
   }
   return row;
 }
@@ -966,7 +973,7 @@ class ArenaStateStream {
         (Number(this.relativeFood) << 8) | (Number(this.playerRefs) << 9) | (Number(this.effectTimers) << 10) |
         (Number(this.groupedMotion) << 11) | (Number(this.entityOrder) << 12) | (Number(this.projectileAreas) << 13) | (Number(this.sparseFrame) << 14);
       cacheKey = (format | (Number(this.roomHeader) << 15) | (fullHeader ? 1 << 16 : 0)) + ":" + (this.sequence + 1) + ":" +
-        (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + payload.signature;
+        (ranks[0]?.id ?? "-") + ":" + (ranks[1]?.id ?? "-") + ":" + eventSignature(payload);
       const cached = cache.get(cacheKey);
       if (cached) {
         this.players = cached.players;
@@ -1033,7 +1040,10 @@ class ArenaStateStream {
       this.send(this.ws, data);
     } else {
       const legacyPacket = { ...packet, players: legacyRoster(packet, this.ws.playerId) };
-      eventKinds.forEach((key, index) => { legacyPacket[key] = payload[index].events; });
+      eventKinds.forEach((key, index) => {
+        const batch = payload[index];
+        legacyPacket[key] = batch.events ??= batch.rows.map(row => row.event);
+      });
       this.send(this.ws, JSON.stringify(legacyPacket));
     }
   }

@@ -1041,6 +1041,23 @@ class Arena {
     // Natural drops yield first. When the field consists of player drops,
     // retire the oldest collectable ones, never a still-protected launch.
     const needed = requested - free;
+    if (needed === 1) {
+      // The usual single-body W only needs one slot. Find its exact victim
+      // once; let Array.splice shift the suffix without walking it in JS.
+      const food = this.ether;
+      let firstMature = -1;
+      for (let i = 0; i < food.length; i++) {
+        const orb = food[i];
+        if (!orb.ejected) {
+          food.splice(i, 1);
+          return requested;
+        }
+        if (firstMature < 0 && orb.sourcePickupAt <= now) firstMature = i;
+      }
+      if (firstMature < 0) return partial ? free : 0;
+      food.splice(firstMature, 1);
+      return requested;
+    }
     let natural = 0, mature = 0;
     for (const orb of this.ether) {
       if (!orb.ejected) {
