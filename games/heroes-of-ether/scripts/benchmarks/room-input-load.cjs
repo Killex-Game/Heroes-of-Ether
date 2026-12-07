@@ -699,8 +699,7 @@ if (process.env.LOAD_CLIENT === "1") {
         start = performance.now();
       const socketSample = () => ({ ...app.performanceStatus(true).scenarios.ordinary });
       const before = socketSample();
-      const closeReasons = () => app.performanceStatus(true).ordinaryCloseReasons;
-      const closesBefore = closeReasons();
+      const closesBefore = app.performanceStatus(true).ordinaryCloseReasons;
       const eventSample = () => ({ ...app.performanceStatus(true).scenarios[
         process.env.LOAD_EVENT === "winter-bustle" ? "winter" : "joker"].actions });
       if (eventDriver) await eventDriver.reset();
@@ -715,7 +714,7 @@ if (process.env.LOAD_CLIENT === "1") {
       const denseWorkload = denseSample?.stop();
       if (stopCounting) denseWorkload.contacts = await stopCounting();
       const after = socketSample();
-      const closesAfter = closeReasons();
+      const inputPressure = app.performanceStatus(true), closesAfter = inputPressure.ordinaryCloseReasons;
       const disconnectReasons = closesAfter && Object.fromEntries(Object.entries(closesAfter)
         .map(([reason, count]) => [reason, count - (closesBefore?.[reason] || 0)]));
       const socketMs = after.socketConnectedMs - before.socketConnectedMs;
@@ -782,6 +781,8 @@ if (process.env.LOAD_CLIENT === "1") {
         ...(monitorMode ? {monitoring:{mode:monitorMode,requested:wantsGraphs(),collecting:app.serviceObserver.snapshot().collecting}} : {}),
         phase,
         ...(disconnectReasons ? { disconnectReasons, ordinaryCloseReasonsTotal: closesAfter } : {}),
+        ...(inputPressure.ordinaryInputLimitTypes ? { inputLimitTypes: inputPressure.ordinaryInputLimitTypes,
+          inputDiscards: inputPressure.ordinaryInputDiscards } : {}),
         ...(denseWorkload ? { denseWorkload } : {}),
         ...(process.env.LOAD_REALISTIC === "1" ? {inputs:{accepted:{...acceptedInputs},attempted:{...attemptedInputs}}} : {}),
         ...(experimentalStepPool ? { experimentalStepPool: { ...experimentalStepPool.stats } } : {}),

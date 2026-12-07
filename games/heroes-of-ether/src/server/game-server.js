@@ -145,6 +145,7 @@ function createGameServer({
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
   const ordinaryCloseReasons = Object.create(null), countedOrdinaryClose = new WeakSet();
+  const ordinaryInputLimitTypes = Object.create(null), ordinaryInputDiscards = { move: 0, viewport: 0 };
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");
   const joker = new BossEvent(profiles, events, wallNow);
@@ -315,7 +316,8 @@ function createGameServer({
         paused: arenaProgressPaused(), staging: !!boosterQueue.staging,
         walRevision: profiles.journal?.revision ?? null, pendingWalBytes: profiles.journal?.pendingBytes ?? 0, maxWalBytes: profiles.journal?.maxPendingBytes ?? null },
       ...(collector ? { scenarios: scenarioSnapshot, database: databaseMonitor() } : {}),
-      stateWorkers: { ...stateWorkers.stats }, ordinaryCloseReasons: { ...ordinaryCloseReasons } };
+      stateWorkers: { ...stateWorkers.stats }, ordinaryCloseReasons: { ...ordinaryCloseReasons },
+      ordinaryInputLimitTypes: { ...ordinaryInputLimitTypes }, ordinaryInputDiscards: { ...ordinaryInputDiscards } };
   }
   // A blocked server turn can deliver several seconds of legitimate input in
   // one read. Only arena controls may spend this bounded catch-up allowance.
@@ -1729,7 +1731,7 @@ function createGameServer({
     });
     let continuingLife = null;
     ws.on("message", async (raw, isBinary) => {
-      if (closing || maintenance.active || arenaTesting.active) return;
+      if (ws.readyState !== WebSocket.OPEN || closing || maintenance.active || arenaTesting.active) return;
       if (profile && activeBan(profiles.byId(profile.id), wallNow())) {
         disconnectBanned(profile.id);
         return;
@@ -1753,7 +1755,15 @@ function createGameServer({
       const control = message?.type;
       const movement = control === "move" || control === "stop" || control === "viewport" ||
         control === "split" || control === "feed";
+      const replaceable = (control === "move" || control === "viewport") &&
+        Number.isFinite(message.x) && Number.isFinite(message.y);
+      if (replaceable && inputBudget.discardReplaceable()) {
+        ordinaryInputDiscards[control]++;
+        return;
+      }
       if (!inputBudget.take(movement)) {
+        const bucket = movement || control === "stateAck" || control === "clientTiming" ? control : "other";
+        ordinaryInputLimitTypes[bucket] = (ordinaryInputLimitTypes[bucket] || 0) + 1;
         terminateOrdinary(ws, "input-budget");
         return;
       }
