@@ -179,6 +179,52 @@ test("Комнаты изолируют снимки, поглощение и ч
   assert.equal(profile.body.profile.id, a.profile.id);
 });
 
+test("Чат и результаты жизней адресуются комнате без обхода всех подключений", async (t) => {
+  const env = await setup(t);
+  const a = await env.join(env.player(), "arena-1");
+  const b = await env.join(env.player(), "arena-2");
+  const c = await env.join(env.player(), "arena-1");
+  const allPeers = t.mock.method(env.app.wss.clients, Symbol.iterator);
+  a.ws.send(JSON.stringify({ type: "chatSend", text: "Сообщение команды", requestId: randomUUID() }));
+  await until(() => c.messages.some((m) => m.type === "chatMessage"));
+  assert.equal(allPeers.mock.callCount(), 0, "room chat must not scan global peers");
+  assert.ok(!b.messages.some((m) => m.type === "chatMessage"));
+
+  const firstRoom = env.app.rooms.get("arena-1").arena;
+  const secondRoom = env.app.rooms.get("arena-2").arena;
+  const firstLife = firstRoom.players.get(a.welcome.id);
+  const secondLife = secondRoom.players.get(b.welcome.id);
+  a.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: firstLife.spawnSerial }));
+  await until(() => a.messages.some((m) => m.type === "lifeEnded"));
+  assert.ok(!b.messages.some((m) => m.type === "lifeEnded"));
+  assert.ok(!c.messages.some((m) => m.type === "lifeEnded"));
+
+  b.ws.send(JSON.stringify({ type: "leaveLife", spawnSerial: secondLife.spawnSerial }));
+  await until(() => b.messages.some((m) => m.type === "lifeEnded"));
+  assert.equal(a.messages.find((m) => m.type === "lifeEnded").result.id, firstLife.lifeId);
+  assert.equal(b.messages.find((m) => m.type === "lifeEnded").result.id, secondLife.lifeId);
+  assert.equal(a.messages.filter((m) => m.type === "lifeEnded").length, 1);
+  assert.ok(!c.messages.some((m) => m.type === "lifeEnded"));
+  assert.equal(allPeers.mock.callCount(), 2, "one global snapshot pass per departure, not another for its receipt");
+  await until(() => c.messages.some((m) => m.type === "state" &&
+    m.events?.some((event) => event.type === "left" && event.playerId === a.welcome.id)));
+  assert.ok(!c.messages.some((m) => m.type === "state" &&
+    m.events?.some((event) => event.type === "left" && event.playerId === b.welcome.id)));
+  assert.ok(!b.messages.some((m) => m.type === "state" &&
+    m.events?.some((event) => event.type === "left" && event.playerId === a.welcome.id)));
+
+  const closed = once(c.ws, "close");
+  c.ws.close();
+  await closed;
+  await until(() => env.app.wss.clients.size === 2);
+  const replacement = await env.join(env.player(), "arena-1");
+  allPeers.mock.resetCalls();
+  replacement.ws.send(JSON.stringify({ type: "chatSend", text: "Снова на арене", requestId: randomUUID() }));
+  await until(() => a.messages.some((m) => m.type === "chatMessage" && m.message.text === "Снова на арене"));
+  assert.equal(allPeers.mock.callCount(), 0);
+  assert.ok(!b.messages.some((m) => m.type === "chatMessage"));
+});
+
 test("Бронь повторяется без второго места, чужой билет и другая комната отклоняются", async (t) => {
   const env = await setup(t),
     a = env.player(),
