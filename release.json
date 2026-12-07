@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "Killex-Game/Heroes-of-Ether",
-  "deployment": "20261207-routing-xp-500",
-  "server": "da680f1422ce34c3e8f98add522af27e17fb2976",
-  "client": "da680f1422ce34c3e8f98add522af27e17fb2976",
-  "packaging": "da680f1422ce34c3e8f98add522af27e17fb2976",
-  "verifiedAt": "2026-12-07T08:07:19.428Z"
+  "deployment": "20261207-elastic-arenas",
+  "server": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
+  "client": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
+  "packaging": "b5d319c73dd59d7cb15b91611efafdfe6b24d8e2",
+  "verifiedAt": "2026-12-07T08:34:35.758Z"
 }
