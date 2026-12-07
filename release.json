@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "repository": "Killex-Game/Heroes-of-Ether",
-  "deployment": "20261207-pg-space",
-  "server": "826e44f972bed00e9344e0ae1d93c4b5b7c7ba5e",
-  "client": "826e44f972bed00e9344e0ae1d93c4b5b7c7ba5e",
-  "packaging": "826e44f972bed00e9344e0ae1d93c4b5b7c7ba5e",
-  "verifiedAt": "2026-12-07T14:43:14.274Z"
+  "deployment": "20261207-dot17-progress",
+  "server": "033d17d5a492007d8aeaffa89b0d742366e1a35f",
+  "client": "033d17d5a492007d8aeaffa89b0d742366e1a35f",
+  "packaging": "033d17d5a492007d8aeaffa89b0d742366e1a35f",
+  "verifiedAt": "2026-12-07T15:29:51.483Z"
 }
