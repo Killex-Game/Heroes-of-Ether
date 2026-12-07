@@ -74,10 +74,22 @@ function audit(directory) {
     receipts.validate(p, world.version); history.validate(p);
     assert(Object.values(p.inventory).every(n => Number.isSafeInteger(n) && n >= 0), "Invalid inventory");
   }
-  assert(acknowledged > 100, "Insufficient successful action coverage");
-  if (summary.mixedSocial) assert(gifts > 0 && notices > 0, "Mixed social acknowledgments missing");
-  if(summary.realistic){assert.equal(created,summary.lobby-(summary.scenario?.linkedLobby||0));assert(deposits>0);
-    for(const [id,amount]of treasury)assert.equal(world.clans[id]?.treasury,amount,'Treasury debit/credit mismatch');}
+  // Test two different facts: whether every observed ACK survived and whether
+  // enough kinds of operations completed for a successful capacity result.
+  // A failed direct run can still provide the former; never pass it as the latter.
+  const coverageIssues = [];
+  if (acknowledged <= 100) coverageIssues.push("insufficient-acknowledgements");
+  if (summary.mixedSocial && !(gifts > 0 && notices > 0)) coverageIssues.push("gifts-or-notices-missing");
+  if (summary.realistic) {
+    const expectedClans = summary.lobby - (summary.scenario?.linkedLobby || 0);
+    assert(created <= expectedClans, "Too many acknowledged clan creations");
+    if (created !== expectedClans) coverageIssues.push("clan-creations-missing");
+    if (!deposits) coverageIssues.push("clan-deposits-missing");
+    for (const [id, amount] of treasury)
+      assert.equal(world.clans[id]?.treasury, amount, "Treasury debit/credit mismatch");
+  }
+  if (!(summary.lastRoomPlayers && summary.databaseVerification?.matched && summary.assessment?.shortRunMeetsTargets === false))
+    assert.equal(coverageIssues.length, 0, "Insufficient action coverage: " + coverageIssues.join(", "));
   let applied;
   if (resident) {
     const appliedIds = new Set();
@@ -95,7 +107,7 @@ function audit(directory) {
     assert.equal(applied, Object.entries(types).reduce((n,[type,count])=>n+(type.startsWith("booster:")?count:0),0));
   }
   const report = { acknowledged, recovered: acknowledged, duplicates: 0, profiles: profiles.length,
-    types, gifts, notices, deposits, created, ...(resident ? { appliedEffects: applied } : {}), validInventoriesAndTransactions: true };
+    types, gifts, notices, deposits, created, ...(coverageIssues.length ? { coverageIssues } : {}), ...(resident ? { appliedEffects: applied } : {}), validInventoriesAndTransactions: true };
   if (alchemy) report.alchemy = alchemy.finish(world);
   if (summary.retainedHistory) {
     const bytes = fs.readFileSync(path.join(output, "synthetic-world.json"));
