@@ -167,7 +167,7 @@ async function run(){
       (full?' + 1280 synthetic profiles/128 clans/30 real HTTP lobby clients':'')+
       (serviceResults.database?' + PostgreSQL verified':'')+'; no production arena admission in this run',
     rooms:count,players:count*35,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
-    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
+    scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',gateLife:process.env.ROOM_BENCH_GATE_LIFE==='1',realSpawnProtection:process.env.ROOM_BENCH_REAL_SPAWN_PROTECTION==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
       process.env.ROOM_BENCH_INPUTS==='socket'?'socket-reported cameras':'whole room',peerProcesses:peerCount,
     peerCpuAffinity:process.env.ROOM_BENCH_PEER_CPUS||null,
@@ -177,12 +177,12 @@ async function run(){
     ...serviceResults,
     casts:casts&&{...casts.metrics,latency:summary(casts.metrics.latency),waiting:casts.queue.waiting.length,restages:casts.queue.restages},
     minFreeMiB:Math.round(minFree/1048576),durableSequences:cursors.reduce((s,c)=>s+c.sequence,0),
-    pending:rooms.reduce((s,r)=>s+r.outbox,0),pendingCommandReplies:casts?.commandReplies.size||0,allBoosters:[...new Set(rooms.flatMap(r=>Object.keys(r.boosters)))].sort()};
+    pending:rooms.reduce((s,r)=>s+r.outbox,0),pendingAdmittedLives:rooms.reduce((s,r)=>s+(r.lifeAdmission?.waiting||0),0),pendingCommandReplies:casts?.commandReplies.size||0,allBoosters:[...new Set(rooms.flatMap(r=>Object.keys(r.boosters)))].sort()};
   fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({done:true,aborted,pending:report.pending,errors,boosters:report.allBoosters.length,
     minHz:Math.min(...reports.flatMap(r=>(r.measuredRooms||r.rooms).map(room=>room.ticks/(r.elapsed/1000)))),
     pauses:rooms.reduce((s,r)=>s+r.pauses,0),writerP95:report.writer.delayMs.p95,minFreeMiB:report.minFreeMiB}));
-  if(aborted||report.pending||errors)process.exitCode=1;
+  if(aborted||report.pending||report.pendingAdmittedLives||errors)process.exitCode=1;
 }
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   for(const child of children)if(child.connected)child.kill();
