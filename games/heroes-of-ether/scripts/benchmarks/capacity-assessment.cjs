@@ -4,8 +4,15 @@ const PHASES = ["move", "split", "feed", "boosters", "combined"];
 const LOBBY_ACTIONS = ["profile", "rankings", "social-view", "loadout", "purchase"];
 const TARGETS = Object.freeze({ updatesHz: 19, tickP95Ms: 100, stateGapP99Ms: 150, lobbyP95Ms: 1000, actionP95Ms: 500 });
 
+function requiredRoomBoosters() {
+  return [...require("../../src/server/boosters/booster-catalog").BOOSTERS.values()]
+    .filter(booster => booster.ready && booster.tier !== "potion")
+    .map(booster => booster.id);
+}
+
 function assessCapacity(rows, summary) {
   const problems = [];
+  const boosterIds = requiredRoomBoosters();
   if (summary.code !== 0 || summary.failure) problems.push("run-not-completed");
   if (summary.mode === "database" && summary.databaseVerification?.matched !== true)
     problems.push("database-consistency-unverified");
@@ -44,11 +51,11 @@ function assessCapacity(rows, summary) {
       // Fast snapshots of a paused simulation are not successful gameplay.
       if (!row.persistence || row.persistence.pausedSamples !== 0 || row.persistence.end?.paused !== false)
         issues.push("progress-paused-or-unverified");
-      const ordinary = Object.entries(row.usedByType || {}).filter(([id])=>!summary.alchemy || !id.startsWith('alchemy_'));
-      if (["boosters", "combined"].includes(name) &&
-          (!row.usedByType || ordinary.length !== 30 || ordinary.some(([,count]) => !(count > 0))))
-        issues.push("booster-coverage");
       if (["boosters", "combined"].includes(name)) {
+        const missingBoosters = boosterIds.filter(id => !(Number.isFinite(row.usedByType?.[id]) && row.usedByType[id] > 0));
+        if (missingBoosters.length) {
+          issues.push("booster-coverage", ...missingBoosters.map(id => "missing-booster:" + id));
+        }
         if (!(row.actionRequests > 0) || !Number.isFinite(row.actionPending))
           issues.push("action-latency-unverified");
         max(row.actionLatencyP95Max ?? row.actionLatencyMs?.p95, TARGETS.actionP95Ms, "action-delay");
@@ -60,6 +67,15 @@ function assessCapacity(rows, summary) {
       if (row.connections !== summary.players) issues.push("connections");
       if (!Number.isFinite(row.updatesPerClient) || row.updatesPerClient < TARGETS.updatesHz)
         issues.push("state-frequency");
+      if (Number.isInteger(summary.rooms) && summary.rooms > 1) {
+        const rooms = row.rooms;
+        if (!Array.isArray(rooms) || rooms.length !== summary.rooms ||
+            new Set(rooms.map(room => room?.roomId)).size !== summary.rooms ||
+            rooms.some(room => typeof room?.roomId !== "string" || room.connections !== summary.perRoom))
+          issues.push("per-room-occupancy-unverified");
+        else if (rooms.some(room => !Number.isFinite(room.updatesPerClient) || room.updatesPerClient < TARGETS.updatesHz))
+          issues.push("per-room-state-frequency");
+      }
       max(row.tickGaps?.p95, TARGETS.tickP95Ms, "tick-delay");
       max(row.clientGapP99Max ?? row.clientGaps?.p99, TARGETS.stateGapP99Ms, "state-delay");
       if (summary.lobby > 0) {
@@ -81,4 +97,4 @@ function assessCapacity(rows, summary) {
   return { targets: TARGETS, shortRunMeetsTargets: problems.length === 0 && phases.every(p => p.meetsTargets),
     problems, phases, scope: "Server and WebSocket clients only; no browser rendering or long-duration guarantee." };
 }
-module.exports = { assessCapacity, TARGETS };
+module.exports = { assessCapacity, TARGETS, requiredRoomBoosters };

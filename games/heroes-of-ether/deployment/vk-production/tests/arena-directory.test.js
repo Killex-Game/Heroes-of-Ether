@@ -2,6 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ArenaDirectory, desiredArenaCount, FULL_MESSAGE } = require("../arena-directory");
+const productionExample = require("../arena-policy.json");
 function ready(directory) {
   for (const room of directory.list()) if (room.status !== "ready") directory.markReady(room.id);
 }
@@ -13,7 +14,7 @@ function join(directory, id, preferred) {
   ready(directory);
   return reservation;
 }
-test("точные пороги расширения до 13 арен", () => {
+test("пример VK: точные пороги расширения до 13 арен", () => {
   for (const [count, arenas] of [
     [0, 3],
     [79, 3],
@@ -28,10 +29,10 @@ test("точные пороги расширения до 13 арен", () => {
     [360, 13],
     [400, 13],
   ])
-    assert.equal(desiredArenaCount(count), arenas, `players=${count}`);
+    assert.equal(desiredArenaCount(count, productionExample), arenas, `players=${count}`);
 });
 test("starting не принимает игроков; заполненная выбранная арена перенаправляет", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy: productionExample });
   d.enterLobby("waiting");
   assert.equal(d.reserve("waiting").code, "ARENAS_FULL");
   ready(d);
@@ -42,7 +43,7 @@ test("starting не принимает игроков; заполненная в
   assert.equal(d.list()[0].playing, 35);
 });
 test("400 участников плюс 30 мест лобби; 401-й вход на арену отклонён", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy: productionExample });
   ready(d);
   for (let i = 0; i < 400; i++) join(d, `p${i}`);
   assert.equal(d.list().length, 13);
@@ -75,7 +76,7 @@ test("бронь занимает место, истекает, привязан
   assert.equal(d.confirm("a", second.ticket, second.workerLease).ok, false);
 });
 test("одновременная волна броней не превышает 35; новые комнаты ждут готовности", () => {
-  const d = new ArenaDirectory();
+  const d = new ArenaDirectory({ policy: productionExample });
   ready(d);
   for (let i = 0; i < 105; i++) {
     d.enterLobby(`p${i}`);
@@ -122,4 +123,43 @@ test("отказ от брони и выход не уменьшают спис�
   assert.equal(d.list().length, 5);
   assert.equal(d.occupancy(), 1);
   assert.equal(d.leaveArena("unknown"), false);
+});
+
+test("актуальные пороги расширения для комнат на 30 мест", () => {
+  for (const [count, arenas] of [
+    [0, 3], [64, 3], [65, 5], [124, 5], [125, 7], [184, 7],
+    [185, 9], [244, 9], [245, 11], [304, 11], [305, 13],
+    [364, 13], [365, 14], [400, 14],
+  ])
+    assert.equal(desiredArenaCount(count), arenas, `players=${count}`);
+});
+
+test("при равной занятости остаётся меньший номер комнаты, явный выбор важнее", () => {
+  const d = new ArenaDirectory({ now: () => 0 });
+  ready(d);
+  join(d, "arena-one", "arena-1");
+  join(d, "arena-two", "arena-2");
+  assert.equal(join(d, "tie").arenaId, "arena-1");
+  assert.equal(join(d, "preferred", "arena-3").arenaId, "arena-3");
+  d.enterLobby("exact");
+  assert.equal(d.reserve("exact", "arena-99", null, true).code, "CLAN_ARENA_FULL");
+});
+
+test("3 000 синтетических броней: только координатор, без игровой симуляции", () => {
+  const d = new ArenaDirectory({ now: () => 0, policy: {
+    minimumArenas: 100, maximumArenas: 100, maximumArenaPlayers: 3000,
+  } });
+  ready(d);
+  for (let i = 0; i < 3000; i++) {
+    const id = `scale-${i}`;
+    assert.equal(d.enterLobby(id).ok, true);
+    const result = d.reserve(id);
+    assert.equal(result.ok, true);
+    assert.equal(result.arenaId, `arena-${Math.floor(i / 30) + 1}`);
+    assert.equal(d.confirm(id, result.ticket, result.workerLease).ok, true);
+  }
+  assert.equal(d.occupancy(), 3000);
+  assert.ok(d.list().every(room => room.playing === 30 && !room.joinable));
+  assert.equal(d.enterLobby("waiting").ok, true);
+  assert.equal(d.reserve("waiting").code, "ARENAS_FULL");
 });

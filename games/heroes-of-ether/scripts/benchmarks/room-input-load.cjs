@@ -114,8 +114,7 @@ if (process.env.LOAD_CLIENT === "1") {
   if (!Number.isInteger(stock) || stock < 1 || stock > 100000) throw Error("Invalid synthetic stock");
   const combat = process.env.LOAD_COMBAT === "1";
   const allBoosters = process.env.LOAD_ALL_BOOSTERS === "1";
-  const catalogIds = [...require("../../src/server/boosters/booster-catalog").BOOSTERS.values()]
-    .filter(item => item.ready && item.tier !== "potion").map(item => item.id);
+  const catalogIds = require("./capacity-assessment.cjs").requiredRoomBoosters();
   const loadouts = allBoosters
     ? catalogIds.map((_, index) => Array.from({length: 6}, (_, slot) => catalogIds[(index + slot) % catalogIds.length]))
     : combat
@@ -508,7 +507,11 @@ if (process.env.LOAD_CLIENT === "1") {
       else if (p.level < 121) { p.level = 121; p.progress = freshProgress(121); }
       p.personal.nameSet = true;
       p.personal.introPending = false;
-      const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount) : i % perRoom;
+      // Spread starting slots across the entire catalog in each room. In a
+      // 30-player room the first 30 overlapping loadouts omit the last ID
+      // when the catalog contains 36 entries and each loadout has six slots.
+      const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount)
+        : allBoosters ? Math.floor((i % perRoom) * loadouts.length / perRoom) : i % perRoom;
       p.quickSlots = [...loadouts[loadoutIndex % loadouts.length]];
       if (combat) {
         p.account = require("../../src/server/accounts/account-benefits").fresh();
