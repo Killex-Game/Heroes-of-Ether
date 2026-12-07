@@ -7,6 +7,7 @@ const { appendFileSync } = require("node:fs");
 const path = require("node:path");
 const WebSocket = require("ws");
 const wire = require("../../public/shared/joker-wire");
+const { summarize: frameFreshness, noteClose } = require("./frame-freshness.cjs");
 const { sessionCookie } = require("../../public/shared/platform-contract");
 
 async function createEventArenaClients({ url, kind, users, ackDir }) {
@@ -14,7 +15,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
   assert(["winter-bustle", "joker-and-magician"].includes(kind));
   const endpoint = kind === "winter-bustle" ? kind : "joker";
   const clients = [];
-  let timer, beat = 0, closed = 0, decodeErrors = 0;
+  let timer, beat = 0, closed = 0, decodeErrors = 0, phaseStart = performance.now();
   let frames = 0, bytes = 0, casts = 0, chat = 0, emotes = 0, gaps = [], acknowledgements = [];
   const send = (client, value) => {
     if (client.ws.readyState === WebSocket.OPEN) client.ws.send(JSON.stringify(value));
@@ -45,7 +46,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
       };
       clients.push(client);
       ws.on("error", () => {});
-      ws.on("close", () => { closed++; });
+      ws.on("close", code => { closed++; noteClose(client, code, performance.now()); });
       ws.on("message", raw => {
         try {
           bytes += raw.length;
@@ -124,6 +125,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
     }, 100);
   }
   function reset() {
+    phaseStart = performance.now();
     frames = bytes = casts = chat = emotes = 0;
     gaps = [];
     for (const client of clients) {
@@ -133,8 +135,15 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
   }
   function stats() {
     flush();
-    const sorted = gaps.slice().sort((a, b) => a - b);
+    const observedAt = performance.now(), sorted = gaps.slice().sort((a, b) => a - b), rooms = new Map();
+    for (const client of clients) {
+      if (!rooms.has(client.room)) rooms.set(client.room, []);
+      rooms.get(client.room).push(client);
+    }
     return { kind, clients: clients.length, connected: clients.length - closed, frames, bytes, casts, chat, emotes, decodeErrors,
+      frameFreshness: frameFreshness(clients, observedAt, phaseStart),
+      roomFreshness: [...rooms].map(([roomId, peers]) => ({ roomId,
+        ...frameFreshness(peers, observedAt, phaseStart) })),
       frameRecipients: clients.filter(client => client.receivedFrames > 0).length,
       frameGapP99Ms: sorted.length ? sorted[Math.floor(sorted.length * 0.99)] : null };
   }
