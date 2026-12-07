@@ -122,15 +122,14 @@ class RoomProgressSink {
     this.schedule();
     await Promise.allSettled(pending);
   }
-  markCalculation(entry) {
+  markCalculation(entry, at = performance.now()) {
     if (entry.calculationStarted) return;
     entry.calculationStarted = true;
-    this.queueWaitMs.push(performance.now() - entry.queuedAt);
+    this.queueWaitMs.push(Math.max(0,at - entry.queuedAt));
   }
   async prepareInWorker() {
     const base=this.store.data, cursors={...base.roomProgress}, selected=[], inputs=[];
     for(const entry of this.queue.slice(0,this.maxBatchSize)){
-      this.markCalculation(entry);
       const {batch:b,hash}=entry,cursor=cursors[b.roomId];
       let error,replay=false;
       if(cursor?.epoch!==b.epoch)error=Error('Stale room owner');
@@ -144,10 +143,17 @@ class RoomProgressSink {
       item.input=true;
       inputs.push({id:`room:${b.roomId}:${b.epoch}:${b.sequence}`,at:b.at,progress:b.progress});
     }
-    if(!inputs.length)return {snapshot:base,selected};
+    let beganAt=performance.now();
+    if(!inputs.length){
+      for(const {entry} of selected)this.markCalculation(entry,beganAt);
+      return {snapshot:base,selected};
+    }
     let result=await this.store.arenaPreparer.prepare(this.store,inputs,50);
     if(result===null)return null; // A lobby transaction won; retry on its new state.
-    if(result===undefined)result=this.store.prepareArenaBatches(inputs,8);
+    if(result===undefined){
+      beganAt=performance.now();
+      result=this.store.prepareArenaBatches(inputs,8);
+    }
     let used=0;const prefix=[];const nextCursors={...base.roomProgress};
     for(const item of selected){
       if(item.input){
@@ -156,6 +162,9 @@ class RoomProgressSink {
         const b=item.entry.batch;
         nextCursors[b.roomId]=advance(nextCursors[b.roomId],b.epoch,b.sequence,item.entry.hash);
       }
+      // Only a prefix was actually prepared. Do not mark the offered tail
+      // as started: it remains in the queue until a later calculation.
+      this.markCalculation(item.entry,beganAt);
       prefix.push(item);
     }
     // The profile calculation and its fencing cursor share ONE fsynced commit.
