@@ -10,6 +10,18 @@ const REVISION = "_journalRevision";
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 const walPath = (file) => file + ".wal";
 const openJournal = (file) => fs.openSync(file, fs.existsSync(file) ? "r+" : "w+", 0o600);
+function cleanOrphanBoosterStages(file) {
+  const parent = path.dirname(file), legacy = path.basename(file) + ".booster-pending";
+  if (!fs.existsSync(parent)) return;
+  for (const entry of fs.readdirSync(parent, { withFileTypes: true })) {
+    const generation = entry.name.startsWith(legacy + "-") && entry.name.slice(legacy.length + 1);
+    if (!entry.isFile() || (entry.name !== legacy &&
+        !(generation && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(generation)))) continue;
+    // Unpublished temp files are never part of recovery. A stale/locked file
+    // must not prevent startup; leave any failed cleanup for a later boot.
+    try { fs.unlinkSync(path.join(parent, entry.name)); } catch (_) {}
+  }
+}
 function segments(file) {
   const dir = path.dirname(file),
     prefix = path.basename(file) + ".wal-";
@@ -312,6 +324,7 @@ class ProfileJournal {
     // The store has exclusive writer ownership before opening its journal.
     // Remove only flat read-link directories left by a previous process crash.
     require("./profile-read-snapshot").cleanup(file);
+    cleanOrphanBoosterStages(file);
     this.readWindow = readWindow === false ? null : new (require("./profile-read-window").ProfileReadWindow)(file, readWindow);
     this.revision = restored.revision;
     this.maxPendingBytes = maxPendingBytes;

@@ -80,3 +80,16 @@ test("a reply dispatched after the elapsed deadline cannot win ahead of the time
   assert.equal(journal.boosterStageTimeouts,1);
   assert.equal(recover(name).revision,0);
 });
+
+test("startup clears only orphaned staging files in the own journal namespace", async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(),"killex-stage-orphans-"));
+  const file = path.join(dir,"profiles.json"), other = file + ".booster-pending-not-a-generation";
+  const stage = file + ".booster-pending-" + require("node:crypto").randomUUID();
+  fs.writeFileSync(stage,"unpublished");
+  fs.writeFileSync(other,"unrelated");
+  const journal = new ProfileJournal(file);
+  t.after(async () => { await journal.close(); fs.rmSync(dir,{recursive:true,force:true}); });
+  assert.equal(fs.existsSync(stage),false);
+  assert.equal(fs.readFileSync(other,"utf8"),"unrelated");
+  assert.equal(recover(file).revision,0);
+});
