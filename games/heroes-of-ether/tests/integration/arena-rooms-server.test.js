@@ -432,3 +432,30 @@ test("Отказ сохранения замораживает обе арены
   for (const [i, auth] of [a, b].entries())
     assert.deepEqual(env.profiles.find(auth.token).progress, progress[i]);
 });
+
+test("Причина закрытия обычного сокета учитывается один раз", async t => {
+  const env = await setup(t);
+  const a = await env.join(env.player(), "arena-1");
+  const closed = once(a.ws, "close");
+  a.ws.send(Buffer.from([0]));
+  await closed;
+  await until(() => env.app.wss.clients.size === 0);
+  assert.deepEqual(env.app.performanceStatus().ordinaryCloseReasons, { "binary-input": 1 });
+});
+
+test("После паузы сервера устаревающие движения не отбирают последние токены у остановки", async t => {
+  const env = await setup(t);
+  const a = await env.join(env.player(), "arena-1");
+  const actor = env.app.rooms.get("arena-1").arena.players.get(a.welcome.id);
+  env.advance(1000); env.app.tick();
+  const send = (type, fields = {}) => a.ws.send(JSON.stringify({ type, spawnSerial: actor.spawnSerial, ...fields }));
+  for (let i = 0; i < 72; i++) send("clientTiming");
+  for (let i = 0; i < 41; i++) send("move", { x: 900, y: 900 });
+  send("stop");
+  await until(() => actor.stopped && env.app.performanceStatus().ordinaryInputDiscards.move === 1);
+  assert.equal(a.ws.readyState, WebSocket.OPEN);
+  const closed = once(a.ws, "close");
+  for (let i = 0; i < 40; i++) send("move", { x: 900, y: 900 });
+  await closed;
+  assert.deepEqual(env.app.performanceStatus().ordinaryInputLimitTypes, { move: 1 });
+});

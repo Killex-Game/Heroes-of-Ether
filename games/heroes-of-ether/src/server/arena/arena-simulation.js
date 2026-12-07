@@ -171,6 +171,7 @@ class Arena {
     this.spatialIndex = spatialIndex;
     this.etherCount = etherCount;
     this.players = new Map();
+    this.remnantIds = new Set();
     this.combat = new (require("./projectile-combat").Combat)(this);
     this.boosters = BOOSTERS;
     this.boosterEffects = new (require("../boosters/booster-effects").BoosterEffects)(this);
@@ -324,6 +325,7 @@ class Arena {
   }
   removePlayer(id) {
     this.players.delete(id);
+    this.remnantIds.delete(id);
   }
   leaveRemnant(p, now) {
     if (p.dead || p.isRemnant || p.departureRemnantId) return null;
@@ -348,6 +350,7 @@ class Arena {
     remnant.turbo.active = false;
     p.departureRemnantId = remnant.id;
     this.players.set(remnant.id, remnant);
+    this.remnantIds.add(remnant.id);
     return remnant;
   }
   bodies(p) {

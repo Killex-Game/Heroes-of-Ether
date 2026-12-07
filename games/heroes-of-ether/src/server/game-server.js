@@ -144,6 +144,8 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
+  const ordinaryCloseReasons = Object.create(null), countedOrdinaryClose = new WeakSet();
+  const ordinaryInputLimitTypes = Object.create(null), ordinaryInputDiscards = { move: 0, viewport: 0 };
   const { BossEvent } = require("./events/joker-and-magician/joker-event");
   const winterRules = require("./events/winter-bustle/winter-bustle");
   const joker = new BossEvent(profiles, events, wallNow);
@@ -159,7 +161,7 @@ function createGameServer({
   });
   if (externalBoosterQueue && externalBoosterQueue.profiles !== profiles)
     throw new Error("External action queue belongs to another profile store");
-  const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize });
+  const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize, lobbyReserve: 64 });
   for (const event of bossEvents) {
     event.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
     event.actions = boosterQueue;
@@ -314,13 +316,16 @@ function createGameServer({
         paused: arenaProgressPaused(), staging: !!boosterQueue.staging,
         walRevision: profiles.journal?.revision ?? null, pendingWalBytes: profiles.journal?.pendingBytes ?? 0, maxWalBytes: profiles.journal?.maxPendingBytes ?? null },
       ...(collector ? { scenarios: scenarioSnapshot, database: databaseMonitor() } : {}),
-      stateWorkers: { ...stateWorkers.stats } };
+      stateWorkers: { ...stateWorkers.stats }, ordinaryCloseReasons: { ...ordinaryCloseReasons },
+      ordinaryInputLimitTypes: { ...ordinaryInputLimitTypes }, ordinaryInputDiscards: { ...ordinaryInputDiscards } };
   }
   // A blocked server turn can deliver several seconds of legitimate input in
   // one read. Only arena controls may spend this bounded catch-up allowance.
   let lastArenaTurn = rateNow(),
     stalledAt = -Infinity,
-    stalledControls = 0;
+    stalledControls = 0,
+    lastArenaTickAt = lastArenaTurn,
+    lastDelayedTickAt = -Infinity;
   function observeArenaTurn(at) {
     const gap = at - lastArenaTurn;
     if (gap > 250) {
@@ -443,7 +448,7 @@ function createGameServer({
     };
     return new Promise((resolve, reject) =>
       boosterQueue.use({
-        owner: profile.id,
+        owner: profile.id, lobby: !inPlayerArena(profile.id),
         target, gift,
         prepare(batch) {
           check();
@@ -527,7 +532,7 @@ function createGameServer({
             }
           }
         }
-        Object.assign(player, profiles.identity(profile));
+        Object.assign(player, profiles.identity(profile, true));
         safeSend(ws, JSON.stringify({ type: "profile", profile: profiles.view(profile) }));
         changed = true;
       }
@@ -1615,14 +1620,23 @@ function createGameServer({
       );
     }
   }
+  function countOrdinaryClose(ws, reason) {
+    if (!ws.arena || countedOrdinaryClose.has(ws)) return;
+    countedOrdinaryClose.add(ws);
+    ordinaryCloseReasons[reason] = (ordinaryCloseReasons[reason] || 0) + 1;
+  }
+  function terminateOrdinary(ws, reason) {
+    countOrdinaryClose(ws, reason);
+    ws.terminate();
+  }
   function safeSend(ws, data) {
     if (ws.readyState !== WebSocket.OPEN) return;
     if (ws.bufferedAmount > 1024 * 1024) {
-      ws.terminate();
+      terminateOrdinary(ws, "send-backlog");
       return;
     }
     ws.send(data, { binary: false }, (error) => {
-      if (error) ws.terminate();
+      if (error) terminateOrdinary(ws, "send-error");
     });
     return true;
   }
@@ -1678,7 +1692,7 @@ function createGameServer({
       arenaPets.start(p, profiles.byId(profile.id), now(), profiles.now());
       p.profileId = profile.id;
       profileConnections.set(profile.id, ws);
-      Object.assign(p, profiles.identity(profile));
+      Object.assign(p, profiles.identity(profile, true));
       accessoryAbilities.start(p, profiles.byId(profile.id), profiles.accessoryCatalog());
       require("./arena/accessory-passives").start(arena, p, now());
       p.quickSlots = [...(profile.quickSlots || [])];
@@ -1719,7 +1733,7 @@ function createGameServer({
     });
     let continuingLife = null;
     ws.on("message", async (raw, isBinary) => {
-      if (closing || maintenance.active || arenaTesting.active) return;
+      if (ws.readyState !== WebSocket.OPEN || closing || maintenance.active || arenaTesting.active) return;
       if (profile && activeBan(profiles.byId(profile.id), wallNow())) {
         disconnectBanned(profile.id);
         return;
@@ -1727,14 +1741,14 @@ function createGameServer({
       let t = now();
       const receivedAt = refreshInputBudget(inputBudget);
       if (isBinary) {
-        ws.terminate();
+        terminateOrdinary(ws, "binary-input");
         return;
       }
       let message;
       try {
         message = JSON.parse(raw.toString());
       } catch (_) {
-        if (!inputBudget.take()) ws.terminate();
+        if (!inputBudget.take()) terminateOrdinary(ws, "invalid-input-budget");
         return;
       }
       // A valid acknowledgement is server-paced. It must not consume the
@@ -1743,8 +1757,20 @@ function createGameServer({
       const control = message?.type;
       const movement = control === "move" || control === "stop" || control === "viewport" ||
         control === "split" || control === "feed";
+      const replaceable = (control === "move" || control === "viewport") &&
+        Number.isFinite(message.x) && Number.isFinite(message.y);
+      // Frequent callbacks can keep the input-stall clock moving even when
+      // the simulation and its progress queue are not keeping up.
+      if (replaceable && inputBudget.discardReplaceable(
+        receivedAt - lastArenaTickAt > 250 || receivedAt - lastDelayedTickAt < 1000 || arenaProgressPaused(),
+      )) {
+        ordinaryInputDiscards[control]++;
+        return;
+      }
       if (!inputBudget.take(movement)) {
-        ws.terminate();
+        const bucket = movement || control === "stateAck" || control === "clientTiming" ? control : "other";
+        ordinaryInputLimitTypes[bucket] = (ordinaryInputLimitTypes[bucket] || 0) + 1;
+        terminateOrdinary(ws, "input-budget");
         return;
       }
       if (message?.type === "stateAck") return;
@@ -1931,7 +1957,7 @@ function createGameServer({
                     // player are synchronous: disconnect cannot split the pair.
                     const fresh = profiles.find(token),
                       startedAt = now();
-                    if (fresh) Object.assign(p, profiles.identity(fresh));
+                    if (fresh) Object.assign(p, profiles.identity(fresh, true));
                     arena.resetPlayer(p, startedAt, lifeId);
                     if (fresh) {
                       arenaPets.start(p, fresh, startedAt, profiles.now());
@@ -2141,7 +2167,7 @@ function createGameServer({
                 result.profile ??= ws.stateStream.entityDeltas
                   ? profiles.arenaView(current)
                   : profiles.view(current);
-                Object.assign(p, profiles.identity(current));
+                Object.assign(p, profiles.identity(current, true));
                 p.quickSlots = [...(result.profile.quickSlots || [])];
                 if (!result.replay) {
                   const event = apply();
@@ -2287,8 +2313,12 @@ function createGameServer({
       }
     };
     ws.removeFromArena = remove;
-    ws.on("close", remove);
+    ws.on("close", code => {
+      countOrdinaryClose(ws, code === 1000 || code === 1001 ? "normal-close" : "other-close");
+      remove();
+    });
     ws.on("error", () => {
+      countOrdinaryClose(ws, "socket-error");
       remove();
       ws.terminate();
     });
@@ -2353,7 +2383,7 @@ function createGameServer({
         player =
           ws?.arena.players.get(ws.playerId) ||
           findBot(id);
-      if (player) Object.assign(player, profiles.identity(p));
+      if (player) Object.assign(player, profiles.identity(p, true));
       // Persist first; coalesce only the heavy UI projection. Purchases,
       // booster receipts and lifeEnded retain their immediate reliable replies.
       if (ws) dirtyArenaProfiles.add(id);
@@ -2493,6 +2523,9 @@ function createGameServer({
     );
   }
   function tick() {
+    const at = rateNow();
+    if (at - lastArenaTickAt > 250) lastDelayedTickAt = at;
+    lastArenaTickAt = at;
     const startedAt = performance.now(), before = tickSequence;
     try { return tickOnce(); }
     finally { performanceMonitor.record(startedAt, performance.now() - startedAt, tickSequence !== before); }
@@ -2622,7 +2655,7 @@ function createGameServer({
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.alive) {
-        ws.terminate();
+        terminateOrdinary(ws, "heartbeat");
         continue;
       }
       ws.alive = false;

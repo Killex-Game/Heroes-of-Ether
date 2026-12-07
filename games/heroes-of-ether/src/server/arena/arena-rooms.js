@@ -37,11 +37,17 @@ class ArenaRooms {
     for (const entry of this.directory.rooms.values())
       if (entry.status === "ready") entry.heartbeatAt = at;
     this.directory.remnants.clear();
-    if (this.holdRemnants)
+    if (this.holdRemnants) {
+      // Admission and profile polls only need lingering bodies, not every
+      // active player in every arena. Keep the existing expiry/death check.
+      const gameAt = this.gameNow();
       for (const room of this.rooms.values())
-        for (const p of room.arena.players.values())
-          if (p.isRemnant && !p.dead && p.removeAt > this.gameNow())
-            this.directory.remnants.set(p.id, room.id);
+        for (const id of room.arena.remnantIds) {
+          const p = room.arena.players.get(id);
+          if (p?.isRemnant && !p.dead && p.removeAt > gameAt)
+            this.directory.remnants.set(id, room.id);
+        }
+    }
     for (const [player, id] of this.directory.playing) {
       if (this.connections.has(id)) continue;
       this.directory.toLobby(player);

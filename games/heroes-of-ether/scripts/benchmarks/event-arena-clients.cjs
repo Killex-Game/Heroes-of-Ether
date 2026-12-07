@@ -140,3 +140,20 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
   return { start, reset, stats, stop };
 }
 module.exports = { createEventArenaClients };
+
+if (require.main === module && process.send) {
+  let driver;
+  process.on("message", async ({ id, type, options }) => {
+    try {
+      if (type === "setup" && !driver) driver = await createEventArenaClients(options);
+      else if (type === "start") driver.start();
+      else if (type === "phase") driver.reset();
+      else if (type === "stop") driver.stop();
+      else if (type !== "stats") throw Error("Invalid event benchmark command");
+      process.send({ id, result: type === "stats" ? driver.stats() : null });
+    } catch (error) {
+      process.send({ id, error: error.message });
+    }
+  });
+  process.on("disconnect", () => { driver?.stop(); process.exit(); });
+}
