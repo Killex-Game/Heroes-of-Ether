@@ -36,7 +36,7 @@
       if (dialog?.open && anchor) parent.KillexLobbyGuide.positionCard(anchor, card, ring, arrow);
     }
     function schedule() {
-      if (!frame) frame = requestAnimationFrame(() => { frame = 0; position(); });
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; selectAnchor(currentStep()[0]); position(); });
     }
     function close() {
       if (!dialog) return;
@@ -47,11 +47,25 @@
       if (dialog.open) dialog.close();
       dialog.remove(); dialog = null; anchor = null;
     }
-    function draw() {
-      const step = index === 2 && state.stage === 5
+    function currentStep() {
+      return index === 2 && state.stage === 5
         ? ["#winterPhase", "Ёлочка украшена", "Ты уже собрал все пять нарядов. Оставшиеся игрушки можно обменять на Эфир внизу под ёлочкой"]
         : steps[index];
-      anchor = document.querySelector(step[0]);
+    }
+    function selectAnchor(selector) {
+      let target = document.querySelector(selector);
+      if (!target.getClientRects().length) {
+        const portal = index === 1 ? ".winter-craft" : index === 6 ? ".winter-boss" : null;
+        if (portal) target = document.querySelector(portal + " .winter-portal");
+      }
+      if (target !== anchor) {
+        anchor = target;
+        watch.disconnect(); watch.observe(anchor); watch.observe(card);
+      }
+    }
+    function draw() {
+      const step = currentStep();
+      selectAnchor(step[0]);
       title.textContent = step[1];
       copy.textContent = step[2];
       pager.textContent = (index + 1) + " / " + steps.length;
@@ -60,7 +74,6 @@
       status.hidden = true;
       if (!complete) storeStep(index);
       anchor.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
-      watch.disconnect(); watch.observe(anchor); watch.observe(card);
       next.focus({preventScroll:true});
       position();
     }

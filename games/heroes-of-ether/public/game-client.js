@@ -121,6 +121,7 @@
   let frameId = null;
   let lastFrameAt = 0;
   let lastStateAt = 0;
+  let arenaVisibleAt = 0;
   let deferredStop = false;
   let myId = null;
   let world = { width: 6120, height: 4080 };
@@ -1119,7 +1120,8 @@
     transition?.finish(transitionToken, true, () => ui.canvas.focus({ preventScroll: true }));
     inputTimer = setInterval(() => {
       if (phase !== "arena") return;
-      if (performance.now() - lastStateAt > STATE_TIMEOUT_MS) {
+      if (document.hidden) return;
+      if (performance.now() - Math.max(lastStateAt, arenaVisibleAt) > STATE_TIMEOUT_MS) {
         showConnectionLost("Сервер перестал обновлять арену.");
         return;
       }
@@ -1499,8 +1501,9 @@
       retainMovement();
       if (frameId !== null) cancelAnimationFrame(frameId);
       frameId = null;
-    } else if (phase === "arena" && frameId === null) {
-      frameId = requestAnimationFrame(frame);
+    } else if (phase === "arena") {
+      arenaVisibleAt = performance.now();
+      if (frameId === null) frameId = requestAnimationFrame(frame);
     }
   });
   addEventListener("pagehide", () => {

@@ -448,6 +448,15 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
       });
       assert(rect, "guide card outside viewport at step " + step);
       assert(await tour.locator(".effi-tour-ring").isVisible());
+      if (width === 390 && [2, 7].includes(step)) {
+        const aligned = await tour.evaluate((dialog, selector) => {
+          const portal = document.querySelector(selector).getBoundingClientRect();
+          const ring = dialog.querySelector(".effi-tour-ring").getBoundingClientRect();
+          const x = portal.left + portal.width / 2, y = portal.top + portal.height / 2;
+          return portal.width > 0 && portal.height > 0 && x >= ring.left && x <= ring.right && y >= ring.top && y <= ring.bottom;
+        }, (step === 2 ? ".winter-craft" : ".winter-boss") + " .winter-portal");
+        assert(aligned, "Guide points at the visible entry for step " + step);
+      }
       const actionsFit = await tour.locator(".effi-tour-actions").evaluate(row => {
         const buttons = [...row.querySelectorAll("button")].filter(el => !el.hidden);
         const pager = row.querySelector("small").getBoundingClientRect();

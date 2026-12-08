@@ -886,6 +886,12 @@
 }
 #achievementNotice .achievement-earned-banner { box-sizing: border-box; padding: 24px 42px 0; }
 #achievementNotice .achievement-earned-icon { width: 112px; height: 112px; margin: -55px auto 0; }
+/* The medal remains visible while the individual illustration is in flight. */
+#achievementNotice .achievement-earned-icon:not([data-ready="true"])::after {
+  visibility:visible; content:"★"; display:grid; place-items:center;
+  inset:12%; border-radius:50%; border:3px solid #ba781b;
+  background:linear-gradient(145deg,#fff2a3,#e99c27); color:#82501d; font-size:38px;
+}
 #achievementNotice .achievement-earned-stars { align-items: center; }
 #achievementNotice .achievement-earned-name {
   display: grid; place-items: center; min-height: 0; margin: 0; font-size: 22px; line-height: 1.15;
@@ -904,8 +910,8 @@
   #achievementNotice .achievement-earned-reward { font-size: 15px; }
 }
 @media (min-width: 621px) and (max-height: 500px) {
-  #achievementNotice { width: min(640px, calc(100vw - 24px)); }
-  #achievementNotice[open] { grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 88px 52px minmax(0, 1fr) 42px 42px; column-gap: 14px; }
+  #achievementNotice { width: min(560px, calc(100vw - 24px)); height:min(310px,calc(100dvh - 16px)); padding-bottom:10px; }
+  #achievementNotice[open] { grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 64px 44px minmax(2.5em, 1fr) 40px 42px; column-gap: 14px; }
   #achievementNotice .achievement-earned-banner { grid-column: 1 / -1; grid-row: 1; padding-top: 20px; }
   #achievementNotice .achievement-earned-icon { grid-column: 1; grid-row: 2 / 5; align-self: center; margin: 0 auto; }
   #achievementNotice .achievement-earned-stars { grid-column: 1; grid-row: 5; }

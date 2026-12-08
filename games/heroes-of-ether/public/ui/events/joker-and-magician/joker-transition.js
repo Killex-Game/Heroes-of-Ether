@@ -3,7 +3,7 @@
   const child = document.body.hasAttribute("data-joker-entry");
   let winter = new URLSearchParams(location.search).get("event")==="winter";
   const title = () => winter ? "Новогодняя суета" : "Джокер и Фокусник";
-  const lobbyEndpoint = () => winter ? "/api/winter-bustle/lobby" : "/api/joker/lobby";
+  const lobbyEndpoint = isWinter => isWinter ? "/api/winter-bustle/lobby" : "/api/joker/lobby";
   const resources = new Map();
   function load(tag, url) {
     if (!resources.has(url)) {
@@ -26,11 +26,11 @@
   let preparation;
   function prepareWinter() {
     if(preparation)return preparation;
-    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261206-effi-sprite"),
+    const tasks=[load("link","ui/events/winter-bustle/winter.css?v=20261208-mobile-return"),
       load("script","ui/events/winter-bustle/decor.js?v=20261206-lobby-idle")];
     if(child)tasks.push(load("script","shared/winter-bustle.js?v=20261205-winter-layout-presents"),
       load("link","welcome/guide.css?v=20261206-effi-sprite"),
-      load("script","ui/events/winter-bustle/effi-tour.js?v=20261206-effi-sprite"),
+      load("script","ui/events/winter-bustle/effi-tour.js?v=20261208-mobile-return"),
       load("script","ui/events/winter-bustle/workshop.js?v=20261207-tab-name"));
     if(child) load("script","ui/boosters/booster-tooltip.js?v=20261207-popover-fallback").catch(()=>{});
     preparation=Promise.all(tasks).catch(error=>{preparation=null;throw error;});
@@ -63,13 +63,24 @@
   function signal() {
     try { localStorage.setItem(signalKey, window.KillexRequestIds.create()); } catch {}
   }
-  async function lease(action, keepalive = false) {
+  // Only a browser that previously acquired this exact view can release it.
+  const leaseKey = "killex.event-view.owner.v1";
+  function savedLease() {
+    try { return JSON.parse(localStorage.getItem(leaseKey)); } catch { return null; }
+  }
+  function forgetLease(id) {
+    try { if (savedLease()?.view === id) localStorage.removeItem(leaseKey); } catch {}
+  }
+  async function lease(action, keepalive = false, target = {view, winter}) {
     const startedAt = performance.now();
-    const res = await fetch(lobbyEndpoint(), {method:"POST", headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({action,view}), keepalive, signal:AbortSignal.timeout(8000)});
+    const res = await fetch(lobbyEndpoint(target.winter), {method:"POST", headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action,view:target.view}), keepalive, signal:AbortSignal.timeout(8000)});
     const data = await res.json();
     if (!res.ok) throw Object.assign(new Error(data.error || "Не удалось открыть событие."), {code:data.code});
-    if (action === "enter") lastLeaseAt = startedAt;
+    if (action === "enter") {
+      lastLeaseAt = startedAt;
+      try { localStorage.setItem(leaseKey, JSON.stringify(target)); } catch {}
+    } else forgetLease(target.view);
   }
   function show() {
     if (!loading) {
@@ -103,33 +114,70 @@
     actions.hidden = false;
     actions.querySelector("button").onclick = () => { if (!winter) close(); retry(); };
   }
-  function block(busy) {
+  let dismissedBusy = false;
+  function dismissBlocker() {
+    dismissedBusy = true;
+    clearInterval(busyTimer);
+    if (blocker?.open) { blocker.close(); changed(); }
+  }
+  function block(busy, requested = false) {
     if (child || entering || layer?.open || window.KillexBoot?.active) return;
     if (!busy) {
+      dismissedBusy = false;
       clearInterval(busyTimer);
       if (blocker?.open) { blocker.close(); changed(); document.dispatchEvent(new Event("killex:events-changed")); }
       return;
     }
+    if (dismissedBusy && !requested) return;
+    if (requested) dismissedBusy = false;
     if (!blocker) {
       blocker = document.createElement("dialog");
       blocker.className = "transaction-notice";
       blocker.setAttribute("aria-label","Событие открыто в другой вкладке");
       const text = document.createElement("p");
-      text.textContent = "Событие открыто в другой вкладке. Вернись из него в лобби, чтобы играть здесь.";
-      blocker.append(text);
-      blocker.oncancel = e => e.preventDefault();
+      const actions = document.createElement("div");
+      actions.className = "event-busy-actions";
+      const resume = document.createElement("button"), dismiss = document.createElement("button");
+      resume.type = dismiss.type = "button";
+      resume.className = "sf-button sf-primary";
+      dismiss.className = "sf-button";
+      resume.textContent = "Играть здесь";
+      dismiss.textContent = "Закрыть";
+      dismiss.onclick = dismissBlocker;
+      blocker.oncancel = e => { e.preventDefault(); dismissBlocker(); };
+      resume.onclick = async () => {
+        const owner = savedLease();
+        if (!owner?.view) { await checkBusy(); return; }
+        resume.disabled = true;
+        try {
+          await lease("leave", false, owner);
+          signal();
+          await checkBusy(true);
+        } catch { text.textContent = "Связь прервалась. Попробуй ещё раз или закрой окно"; }
+        finally { resume.disabled = false; }
+      };
+      actions.append(resume, dismiss);
+      blocker.append(text, actions);
       document.body.append(blocker);
     }
+    blocker.querySelector("p").textContent = savedLease()?.view
+      ? "Событие ещё открыто. Можно вернуться в обычное лобби на этом устройстве"
+      : "Событие открыто в другой вкладке или на другом устройстве. Для участия здесь выйди из него там";
+    blocker.querySelector(".sf-primary").hidden = !savedLease()?.view;
     if (!blocker.open) { blocker.showModal(); changed(); busyTimer = setInterval(checkBusy,5000); }
   }
   let busyGeneration = 0;
-  async function checkBusy() {
+  async function checkBusy(reportFailure = false) {
     const generation = ++busyGeneration;
     if (child || entering || layer?.open || document.hidden) return;
     try {
       const res = await fetch("/api/joker/lobby",{cache:"no-store",signal:AbortSignal.timeout(6000)});
-      if (res.ok) { const data = await res.json(); if (generation === busyGeneration) block(data.busy); }
-    } catch {}
+      if (!res.ok) throw Error();
+      const data = await res.json();
+      if (generation === busyGeneration) block(data.busy);
+    } catch (error) {
+      if (reportFailure === true) throw error;
+    }
   }
   async function leave() {
     if (leaving) return;
@@ -192,14 +240,14 @@
     catch (e) {
       layer?.remove(); layer = null;
       entering = false; close(); changed();
-      if (e.code === "EVENT_LOBBY_BUSY") block(true); else failed(()=>enter(chest,winterEntry),e.message);
+      if (e.code === "EVENT_LOBBY_BUSY") block(true, true); else failed(()=>enter(chest,winterEntry),e.message);
       return;
     }
     if (!winter) { close(); openLayer(); }
     frame = document.createElement("iframe");
     frame.setAttribute("aria-label",title()); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
-    target.searchParams.set("v","20261207-tab-name");
+    target.searchParams.set("v","20261208-mobile-return");
     if (winter) {
       target.searchParams.set("event","winter");
       frameTimer = setTimeout(() => failed(async () => { await leave(); enter(chest,true); },

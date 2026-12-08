@@ -89,14 +89,19 @@
     if (badge.dataset.source === url && badge.dataset.ready === "true") return;
     badge.dataset.source = url;
     badge.dataset.ready = "false";
-    image.src = url;
     const generation = (badge._paintGeneration || 0) + 1;
     badge._paintGeneration = generation;
-    Promise.all([loaded(url), ...template.map(src => loaded(src).catch(() => null))]).then(() => {
-      if (badge._paintGeneration === generation) badge.dataset.ready = "true";
-    }).catch(() => {
+    const reveal = () => {
+      if (badge._paintGeneration === generation && image.naturalWidth) badge.dataset.ready = "true";
+    };
+    image.onload = reveal;
+    image.onerror = () => {
       if (badge._paintGeneration === generation) badge.dataset.ready = "error";
-    });
+    };
+    if (badge.classList.contains("achievement-earned-icon")) image.loading = "eager";
+    for (const src of template) loaded(src).catch(() => {});
+    image.src = url;
+    if (image.complete) reveal();
   }
   function create(id, cls = "achievement-emblem", size = 80, illustration) {
     const badge = document.createElement("span"),

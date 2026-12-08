@@ -1,3 +1,6 @@
+.event-busy-actions {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.event-busy-actions button {min-height:44px}
+.event-busy-actions [hidden] {display:none}
 dialog.joker-transition[open] {
   position: fixed; inset: 0; margin: 0; padding: 24px; border: 0; border-radius: 0;
   width: 100%; max-width: none; height: 100%; max-height: none; box-sizing: border-box;

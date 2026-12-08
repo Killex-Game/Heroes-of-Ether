@@ -8,7 +8,8 @@ const assert = require("node:assert/strict"),
 const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { Arena } = require("../../src/server/arena/arena-simulation");
-const out = path.resolve(__dirname, "../artifacts/connection-lost");
+const out = process.env.KILLEX_TEST_ARTIFACTS || path.resolve(__dirname, "../artifacts/connection-lost");
+const {prepareProfile, prepareContext, clearInitialDialogs} = require("../helpers/browser-established-profile");
 fs.mkdirSync(out, { recursive: true });
 const app = createGameServer({
   profiles: new ProfileStore(),
@@ -43,10 +44,9 @@ async function until(check, label) {
       });
       for (const width of [1280, 390]) {
         const context = await browser.newContext({ viewport: { width, height: 900 } });
-        const auth = app.profiles.open(), prepared = app.profiles.find(auth.token);
+        const auth = app.profiles.open(), prepared = prepareProfile(app.profiles, auth);
+        await prepareContext(context);
         prepared.name = "Странник";
-        prepared.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
-        prepared.loginReward = { date: require("../../src/server/accounts/account-benefits").loginRewardDay(app.profiles.now()), day: 1 };
         await context.addCookies([{ name: "sferorumiya_session", value: auth.token, url }]);
         await context.addInitScript(() => {
           const NativeWebSocket = window.WebSocket;
@@ -97,8 +97,8 @@ async function until(check, label) {
         await page.waitForFunction(() => !document.querySelector("#playButton").disabled);
         await page.unroute("**/api/profile");
         await page.unroute("**/api/arena/availability");
-        await page.locator("#releaseNotesDialog").waitFor({ state: "visible" });
-        await page.locator("#releaseNotesDialog").getByRole("button", { name: "Понятно", exact: true }).click();
+        await page.waitForFunction(() => !window.KillexBoot.active);
+        await clearInitialDialogs(page);
         const { profile } = await (await context.request.get(url + "/api/profile")).json();
         const saved = () => app.profiles.byId(profile.id);
         const enter = async () => {
@@ -131,6 +131,7 @@ async function until(check, label) {
                 b.top >= 0 &&
                 b.bottom <= innerHeight + 1,
               scrolls: d.scrollWidth > d.clientWidth + 1,
+              transform: s.transform,
               animation: s.animationName,
               border: s.borderImageSource,
             };
@@ -138,6 +139,7 @@ async function until(check, label) {
           assert.deepEqual(layout, {
             fits: true,
             scrolls: false,
+            transform: "none",
             animation: "connection-lost-enter",
             border: "none",
           });
@@ -311,6 +313,18 @@ async function until(check, label) {
           // Соединение остаётся открытым, но сервер больше не присылает снимки арены.
           await enter();
           broadcasting = false;
+          await page.evaluate(() => {
+            Object.defineProperty(document, "hidden", {configurable:true, value:true});
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await page.waitForTimeout(10500);
+          assert.equal(await lost.isVisible(), false, "A background pause must not disconnect the player");
+          await page.evaluate(() => {
+            delete document.hidden;
+            document.dispatchEvent(new Event("visibilitychange"));
+          });
+          await page.waitForTimeout(300);
+          assert.equal(await lost.isVisible(), false, "Give the first frame time to arrive after resume");
           await lost.waitFor({ state: "visible", timeout: 15000 });
           await checkLost();
           assert.match(

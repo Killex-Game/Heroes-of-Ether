@@ -13,7 +13,7 @@ async function verify() {
   const engine = process.argv[2] || "chromium";
   const player = fixture.p();
   player.name = "Laifer";
-  player.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
+  player.personal = { nameSet: true, introPending: false, guidePending: false, gender: "male", vkUrl: "" };
   player.level = 16;
   player.progress.xp = require("../../src/server/progression/experience-progression").xpForLevel(16);
   player.wallet = { coins: 6620, crystals: 562, bucks: 75 };
@@ -39,11 +39,11 @@ async function verify() {
       localStorage.setItem(KillexPlatform.storageKey(".releaseNotes.v1." + id), KillexRelease.id);
       for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
     }, player.id);
-    await page.locator(".effi-lobby-dismiss").tap();
+    await require("../helpers/browser-established-profile").clearInitialDialogs(page);
     const directory = process.env.KILLEX_TEST_ARTIFACTS;
     if (directory) fs.mkdirSync(directory, { recursive: true });
     const results = [];
-    for (const [width, height] of [[844,390], [390,844], [320,568], [667,375], [1280,597], [768,1024], [1366,900]]) {
+    for (const [width, height] of [[844,390], [390,844], [320,568], [667,375], [1280,597], [768,1024], [980,1760], [1366,900]]) {
       await page.setViewportSize({ width, height });
       await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const geometry = await page.evaluate(() => {
@@ -88,7 +88,7 @@ async function verify() {
     await page.waitForFunction(() => document.body.dataset.screen === "arena");
     assert.deepEqual(errors, []);
     if (directory) fs.writeFileSync(path.join(directory, engine + "-verified.json"), JSON.stringify(results, null, 2));
-    console.log(engine + ": 7 viewports, 5 dialogs and arena entry passed.");
+    console.log(engine + ": 8 viewports, 5 dialogs and arena entry passed.");
   } finally {
     await browser?.close();
     await game.close();
