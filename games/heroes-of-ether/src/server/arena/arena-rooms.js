@@ -1,4 +1,5 @@
 "use strict";
+const {randomBytes} = require("node:crypto");
 const { ArenaDirectory } = require("./arena-directory");
 const { arenaName, groupForLevel } = require("./arena-names");
 const { BoosterError } = require("../boosters/booster-catalog");
@@ -12,6 +13,7 @@ class ArenaRooms {
     this.now = now;
     this.gameNow = gameNow;
     this.connections = connections;
+    this.returns = new Map();
     this.delegatedSessions = new Map();
     this.delegatedRooms = new Map();
     this.ownerTransports = new Map();
@@ -53,12 +55,12 @@ class ArenaRooms {
       for (const room of this.rooms.values())
         for (const id of room.arena.remnantIds) {
           const p = room.arena.players.get(id);
-          if (p?.isRemnant && !p.dead && p.removeAt > gameAt)
+          if (p?.isRemnant && !p.dead && p.removeAt > gameAt + (room.clockOffset || 0))
             this.directory.remnants.set(id, room.id);
         }
     }
     for (const [player, id] of this.directory.playing) {
-      if (this.connections.has(id) || this.delegatedSessions.has(id)) continue;
+      if (this.connections.has(id) || this.returns.has(id) || this.delegatedSessions.has(id)) continue;
       this.directory.toLobby(player);
     }
     this.directory.sweep();
@@ -209,6 +211,8 @@ class ArenaRooms {
     this.refresh();
     if (typeof requestId !== "string" || requestId.length !== 36) return { ok: true };
     const key = `${id}:${requestId}`;
+    const held = this.returns.get(id);
+    if (held?.requestId === requestId) held.ticket = null;
     const pending = this.preparing.get(key);
     if (pending) {
       pending.cancelled = true;
@@ -229,6 +233,58 @@ class ArenaRooms {
     this.rooms.delete(arenaId);
     this.delegatedRooms.set(arenaId, lease);
     return lease;
+  }
+  adoptRoom(arenaId, lease, room) {
+    const entry = this.directory.rooms.get(arenaId);
+    if (this.delegatedRooms.get(arenaId) !== lease || entry?.status !== "offline" ||
+        this.ownerTransports.has(arenaId) || this.rooms.has(arenaId) || room.id !== arenaId)
+      throw Error("Only a fenced room can be adopted");
+    const members = new Map();
+    for (const p of room.arena.players.values()) {
+      if (p.isRemnant) continue;
+      const seat = this.delegatedSessions.get(p.profileId);
+      const profile = this.profileFor(p.profileId);
+      const life = p.dead ? profile?.progress.lastLife : profile?.progress.session;
+      if (!seat || seat.arenaId !== arenaId || seat.lease !== lease || members.has(p.profileId) ||
+          life?.id !== p.lifeId || this.connections.has(p.profileId))
+        throw Error("Recovered player does not match the recorded seat and life");
+      members.set(p.profileId, p);
+    }
+    for (const [id, seat] of this.delegatedSessions) {
+      if (seat.arenaId === arenaId && seat.lease === lease && !members.has(id))
+        throw Error("Incomplete recovered roster");
+    }
+    this.directory.markReady(arenaId);
+    this.delegatedRooms.delete(arenaId);
+    this.rooms.set(arenaId, room);
+    const deadline = this.now() + 60000;
+    for (const [id, p] of members) {
+      this.delegatedSessions.delete(id);
+      this.directory.enterLobby(id);
+      const player = this.directory.players.get(id);
+      Object.assign(player, {state: "playing", arenaId, ticket: null, expiresAt: null});
+      this.directory.playing.set(player, id);
+      this.returns.set(id, {room, player: p, deadline, requestId: null, ticket: null});
+    }
+    if (members.size) this.directory.roomMembers.set(arenaId, {members: members.size, active: members.size});
+  }
+  returnSeat(id, input) {
+    this.validateReservation(input);
+    const slot = this.returns.get(id);
+    if (!slot || this.now() >= slot.deadline) throw expired();
+    if (slot.requestId !== input.requestId || !slot.ticket) {
+      slot.ticket = randomBytes(32).toString("base64url");
+      slot.requestId = input.requestId;
+    }
+    const arenaId = slot.room.id;
+    return {arenaId, wsPath: "/ws/" + arenaId, name: this.directory.rooms.get(arenaId).name,
+      ticket: slot.ticket, expiresAt: slot.deadline, resumed: true, redirected: false};
+  }
+  returningPlayer(id, arenaId, ticket) {
+    const slot = this.returns.get(id);
+    if (!slot || this.now() >= slot.deadline || slot.room.id !== arenaId || !ticket ||
+        slot.ticket !== ticket || this.connections.has(id)) return null;
+    return slot.player;
   }
   registerTransport(arenaId, lease, port) {
     if (!Number.isInteger(port) || port < 1 || port > 65535 || !lease ||

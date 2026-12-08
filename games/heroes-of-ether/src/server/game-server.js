@@ -146,7 +146,7 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
-  const onOrdinaryArena = id => profileConnections.has(id) || arenaRooms.delegatedSessions.has(id);
+  const onOrdinaryArena = id => profileConnections.has(id) || arenaRooms.delegatedSessions.has(id) || arenaRooms.returns.has(id);
   // Ordinary arena peers are owned by their room, independently of profile
   // connections (which only track authenticated players).
   const arenaPeers = new WeakMap();
@@ -417,7 +417,7 @@ function createGameServer({
     const endedRead = allowEndedRead && connection?.lastLifeResult &&
       (!player || ((player.dead || player.isRemnant) && connection.lastLifeResult.id === player.lifeId));
     const boss=occupiedBoss(profile.id);
-    if (!allowArena && ((connection && !endedRead) || arenaRooms.delegatedSessions.has(profile.id) || (boss && boss!==allowBoss)))
+    if (!allowArena && ((connection && !endedRead) || arenaRooms.delegatedSessions.has(profile.id) || arenaRooms.returns.has(profile.id) || (boss && boss!==allowBoss)))
       throw Object.assign(
         new BoosterError("Это действие доступно только в лобби. Профиль уже на арене.", 409),
         { code: "ARENA_ACTIVE" },
@@ -1095,8 +1095,23 @@ function createGameServer({
           if (req.url === "/api/arena-entry") {
             if (body.profileId !== profile.id)
               throw new BoosterError("Профиль изменился. Войди на арену ещё раз.", 409);
-            if (!body.loadout || typeof body.loadout !== "object" || Array.isArray(body.loadout))
+            const held = arenaRooms.returns.get(profile.id);
+            if (body.resumeOnly) {
+              const target = body.resumeOnly;
+              if (!held && arenaRooms.delegatedSessions.get(profile.id)?.arenaId === target.arenaId)
+                throw Object.assign(new BoosterError("Восстанавливаем арену", 409), {code: "ROOM_RECOVERING"});
+              if (!held || target.arenaId !== held.room.id || target.playerId !== held.player.id ||
+                  target.lifeId !== held.player.lifeId)
+                throw Object.assign(new BoosterError("Этот бой завершён", 409), {code: "LIFE_ENDED"});
+            }
+            if (!body.resumeOnly && (!body.loadout || typeof body.loadout !== "object" || Array.isArray(body.loadout)))
               throw new BoosterError("Выбери экипировку для входа на арену.", 400);
+            if (arenaRooms.returns.has(profile.id)) {
+              requireLobby(token, {allowArena: true});
+              if (eventViews.current(profile.id) || profileConnections.has(profile.id))
+                throw new BoosterError("Сеанс арены уже активен", 409);
+              return reply(200, arenaRooms.returnSeat(profile.id, body));
+            }
             const fields = { skinId: body.loadout.skinId, quickSlots: body.loadout.quickSlots, requestId: body.requestId };
             const seat = await arenaRooms.reserveAfterLoadout(profile.id, body,
               () => durableLobbyAction(token, batch => profiles.setLoadout(token, fields, batch), { loadoutReceipt: true }),
@@ -1522,9 +1537,9 @@ function createGameServer({
     maxPayload: 2048,
     perMessageDeflate: false,
   });
-  function ordinaryAdmissionError(profile) {
+  function ordinaryAdmissionError(profile, returning = false) {
     if (activeBan(profile, wallNow())) return "403 Forbidden";
-    if (profile && (onOrdinaryArena(profile.id) || occupiedBoss(profile.id) || eventViews.current(profile.id)))
+    if (profile && ((onOrdinaryArena(profile.id) && !returning) || occupiedBoss(profile.id) || eventViews.current(profile.id)))
       return "409 Conflict";
     return null;
   }
@@ -1603,27 +1618,24 @@ function createGameServer({
       return;
     }
     const profile = profiles.find(sessionToken(req));
-    const admissionError = ordinaryAdmissionError(profile);
+    const ticket = (req.headers["sec-websocket-protocol"] || "").split(",")
+      .map(value => value.trim()).find(value => value.startsWith("ticket."))?.slice(7);
+    const returning = match && profile && arenaRooms.returningPlayer(profile.id, roomId, ticket);
+    const admissionError = ordinaryAdmissionError(profile, !!returning);
     if (admissionError) {
       socket.end("HTTP/1.1 " + admissionError + "\r\nConnection: close\r\n\r\n");
       return;
     }
-    if (match) {
-      const ticket = (req.headers["sec-websocket-protocol"] || "")
-        .split(",")
-        .map((value) => value.trim())
-        .find((value) => value.startsWith("ticket."))
-        ?.slice(7);
-      if (!profile || !arenaRooms.claim(profile.id, roomId, ticket)) {
-        socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
-        return;
-      }
+    if (match && !returning && (!profile || !arenaRooms.claim(profile.id, roomId, ticket))) {
+      socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
+      return;
     }
+    req.returningPlayer = returning;
     req.arenaRoomId = roomId;
     try {
       wss.handleUpgrade(req, socket, head, (ws) => wss.emit("connection", ws, req));
     } catch (error) {
-      if (match && profile) arenaRooms.release(profile.id);
+      if (match && profile && !returning) arenaRooms.release(profile.id);
       socket.destroy();
     }
   });
@@ -1724,16 +1736,17 @@ function createGameServer({
     require("./arena/socket-frames").coalesceServerFrames(ws);
     const room = rooms.get(req.arenaRoomId);
     const { arena } = room;
+    const gameNow = () => now() + (room.clockOffset || 0);
     ws.arena = arena;
     ws.arenaId = room.id;
     const token = sessionToken(req);
     const profile = profiles.find(token);
-    const p = arena.addPlayer(
-      now(),
+    const p = req.returningPlayer || arena.addPlayer(
+      gameNow(),
       undefined,
       profile ? accounts.publicAccount(profile, profiles.now()) : undefined,
     );
-    if (profile) {
+    if (profile && !req.returningPlayer) {
       try {
         profiles.startLife(profile.id, p.lifeId);
       } catch (error) {
@@ -1748,13 +1761,17 @@ function createGameServer({
         profiles.now(),
       );
       if (p.massAccrual) p.massAccrual.giftXp = p.giftModifiers.xp;
-      arenaPets.start(p, profiles.byId(profile.id), now(), profiles.now());
+      arenaPets.start(p, profiles.byId(profile.id), gameNow(), profiles.now());
       p.profileId = profile.id;
-      profileConnections.set(profile.id, ws);
       Object.assign(p, profiles.identity(profile, true));
       accessoryAbilities.start(p, profiles.byId(profile.id), profiles.accessoryCatalog());
-      require("./arena/accessory-passives").start(arena, p, now());
+      require("./arena/accessory-passives").start(arena, p, gameNow());
       p.quickSlots = [...(profile.quickSlots || [])];
+    }
+    if (profile) {
+      arenaRooms.returns.delete(profile.id);
+      profileConnections.set(profile.id, ws);
+      if (req.returningPlayer?.dead) ws.lastLifeResult = profile.progress.lastLife;
     }
     ws.playerId = p.id;
     emotes.join(room, ws, supportsEmoteBatch(req));
@@ -1776,11 +1793,14 @@ function createGameServer({
           arenaRooms.directory.rooms.get(room.id)?.name ||
           require("./arena/arena-names").arenaName(room.id),
         world: arena.world,
+        ...(req.returningPlayer && {resumed: true, splitSequence: p.splitSequence, feedSequence: p.feedSequence}),
         backgroundId: arenaBackground(arena),
         serverVersion: "0.6.0",
       }),
     );
-    ws.stateStream.publish(arenaSnapshot(arena, now()));
+    ws.stateStream.publish(arenaSnapshot(arena, gameNow()));
+    if (req.returningPlayer?.dead && ws.lastLifeResult)
+      safeSend(ws, JSON.stringify({type: "lifeEnded", result: ws.lastLifeResult}));
     if (profile) sendChatHistory(ws,profile,room.id);
     if (profile)
       safeSend(
@@ -1800,7 +1820,7 @@ function createGameServer({
         disconnectBanned(profile.id);
         return;
       }
-      let t = now();
+      let t = gameNow();
       const receivedAt = refreshInputBudget(inputBudget);
       if (isBinary) {
         terminateOrdinary(ws, "binary-input");
@@ -1879,7 +1899,7 @@ function createGameServer({
           if (arenaBatches.length && !(await waitForArenaWrites()))
             throw new BoosterError("Не удалось сохранить результат. Повтори позже.", 503);
           if (closing || removed) return;
-          t = now();
+          t = gameNow();
           if (!Number.isInteger(message.spawnSerial) || message.spawnSerial !== p.spawnSerial)
             throw new BoosterError("Этот вход на арену уже завершён или продолжен.", 409);
           if (pendingProgress && !commitProgress())
@@ -1902,7 +1922,7 @@ function createGameServer({
               }),
             );
           } else {
-            const progress = departureProgress(t);
+            const progress = departureProgress(arena, p, profile, t);
             arena.leaveRemnant(p, t);
             p.dead = true;
             p.endedAt = t;
@@ -1956,7 +1976,7 @@ function createGameServer({
           )
             throw new BoosterError("Не удалось сохранить результат. Повтори позже.", 503);
           if (closing || removed) return;
-          t = now();
+          t = gameNow();
           if (!p.dead && ws.lastContinuedLifeId === message.lifeId) {
             safeSend(
               ws,
@@ -2018,7 +2038,7 @@ function createGameServer({
                     // Publishing the durable session and resetting the arena
                     // player are synchronous: disconnect cannot split the pair.
                     const fresh = profiles.find(token),
-                      startedAt = now();
+                      startedAt = gameNow();
                     if (fresh) Object.assign(p, profiles.identity(fresh, true));
                     arena.resetPlayer(p, startedAt, lifeId);
                     if (fresh) {
@@ -2172,7 +2192,7 @@ function createGameServer({
                 throw new BoosterError(
                   "Этот бустер не выбран в доступных слотах перед входом на арену.",
                 );
-              apply = arena.prepareBooster(p.id, message, now());
+              apply = arena.prepareBooster(p.id, message, gameNow());
               const booster = BOOSTERS.get(message.boosterId);
               const gain =
                 booster.kind === "mass"
@@ -2180,7 +2200,7 @@ function createGameServer({
                       0,
                       Math.min(
                         Math.floor(
-                          require("./arena/alchemy-effects").prepare(p, booster, now()).booster.amount *
+                          require("./arena/alchemy-effects").prepare(p, booster, gameNow()).booster.amount *
                             arenaPets.positiveFactor(p) *
                             require("./profiles/gift-effects").arena(p, "outgoing"),
                         ),
@@ -2245,7 +2265,7 @@ function createGameServer({
                     ok: true,
                     repeatAfterMs: Math.max(
                       0,
-                      Math.ceil((p.boosterItemReadyAt[message.boosterId] || 0) - now()),
+                      Math.ceil((p.boosterItemReadyAt[message.boosterId] || 0) - gameNow()),
                     ),
                     ...(ws.stateStream.entityDeltas
                       ? { profilePatch: result.profile, replay: result.replay }
@@ -2321,27 +2341,6 @@ function createGameServer({
       if (!profile || message?.type === "move" || message?.type === "stop")
         arena.handleInput(p.id, message, t);
     });
-    function departureProgress(at) {
-      if (!profile) return [];
-      const progress = require("./arena/quest-actions").takePending(arena, p.id)
-        .map(event => ({ ...event, profileId: profile.id }));
-      if (p.dead) return progress;
-      arena.decayMass(p, at);
-      progress.push({ type: "massPeak", profileId: profile.id, mass: p.mass });
-      const bonus = require("./arena/mass-accrual").sample(p, at, true);
-      if (bonus) progress.push({ ...bonus, profileId: profile.id });
-      progress.push({
-        type: "lifeEnded",
-        profileId: profile.id,
-        lifeId: p.lifeId,
-        durationSeconds: Math.max(0, Math.floor((at - p.lifeStartedAt) / 1000)),
-        durationMs: Math.max(0, Math.floor(at - p.lifeStartedAt)),
-        food: p.questFoodCount,
-        clanFood: p.clanFoodCount,
-        reason: "left",
-      });
-      return progress;
-    }
     let removed = false;
     const remove = () => {
       if (removed) return;
@@ -2350,11 +2349,11 @@ function createGameServer({
       emotes.leave(room, ws);
       ws.stateStream.dispose?.();
       // Закрытие между тиками сохраняет накопление за последний активный интервал.
-      const departedAt=Math.min(maintenanceFreezeAt??Infinity,arenaTestingFreezeAt??Infinity,now());
+      const departedAt=Math.min(maintenanceFreezeAt??Infinity,arenaTestingFreezeAt??Infinity,now()) + (room.clockOffset || 0);
       const departureWallAt=arenaTestingFreezeWallAt??wallNow();
-      const progress = departureProgress(departedAt);
+      const progress = departureProgress(arena, p, profile, departedAt);
       if (!closing && !maintenance.active && !arenaTesting.active && !activeBan(profile && profiles.byId(profile.id), wallNow()))
-        arena.leaveRemnant(p, now());
+        arena.leaveRemnant(p, gameNow());
       arena.removePlayer(p.id);
 
       if (profileConnections.get(profile?.id) === ws) profileConnections.delete(profile.id);
@@ -2418,7 +2417,7 @@ function createGameServer({
     for (const [arenaId, audience] of audiences) {
       const currentEvents = roomEvents ? (roomEvents.get(arenaId) || [])
         : events.filter(event => (event.arenaId || "arena-1") === arenaId);
-      const snapshot = arenaSnapshot(audience.arena, at, currentEvents,
+      const snapshot = arenaSnapshot(audience.arena, at + (rooms.get(arenaId)?.clockOffset || 0), currentEvents,
         includeRankings, audience.hudOwners);
       for (const ws of audience.peers) ws.stateStream.publish(snapshot);
     }
@@ -2598,6 +2597,42 @@ function createGameServer({
       return false;
     }
   }
+  function departureProgress(arena, p, profile, at) {
+    if (!profile) return [];
+    const progress = require("./arena/quest-actions").takePending(arena, p.id)
+      .map(event => ({ ...event, profileId: profile.id }));
+    if (p.dead) return progress;
+    arena.decayMass(p, at);
+    progress.push({ type: "massPeak", profileId: profile.id, mass: p.mass });
+    const bonus = require("./arena/mass-accrual").sample(p, at, true);
+    if (bonus) progress.push({ ...bonus, profileId: profile.id });
+    progress.push({
+      type: "lifeEnded",
+      profileId: profile.id,
+      lifeId: p.lifeId,
+      durationSeconds: Math.max(0, Math.floor((at - p.lifeStartedAt) / 1000)),
+      durationMs: Math.max(0, Math.floor(at - p.lifeStartedAt)),
+      food: p.questFoodCount,
+      clanFood: p.clanFoodCount,
+      reason: "left",
+    });
+    return progress;
+  }
+  function expireRoomReturns(at, progress, all = false) {
+    for (const [id, slot] of arenaRooms.returns) {
+      if (!all && wallNow() < slot.deadline) continue;
+      const {arena, clockOffset = 0} = slot.room;
+      progress.push(...departureProgress(arena, slot.player, profiles.byId(id), at + clockOffset));
+      arena.removePlayer(slot.player.id);
+      arenaRooms.returns.delete(id);
+      arenaRooms.release(id);
+    }
+  }
+  function closeRoomReturns() {
+    const progress = [];
+    expireRoomReturns(now(), progress, true);
+    if (progress.length) arenaBatches.push({id: runId + ":close-returns:" + (++tickSequence), at: wallNow(), progress, events: []});
+  }
   function stepRoom(room, at, wallAt) {
     return require("./arena/room-step").stepRoom(
       room,
@@ -2656,14 +2691,16 @@ function createGameServer({
         if (!commitProgress()) return [];
       }
     }
+    expireRoomReturns(at, progress);
     const activeRooms = [...rooms.values()];
-    if (experimentalStepPool) for (const room of activeRooms)
+    const stepPool = experimentalStepPool && activeRooms.every(room => !room.clockOffset) ? experimentalStepPool : null;
+    if (stepPool) for (const room of activeRooms)
       require("./arena/room-step").prepareRoomStep(room, at, wallAt, profiles);
-    const stepped = experimentalStepPool?.step(activeRooms.map(room => room.arena), at);
+    const stepped = stepPool?.step(activeRooms.map(room => room.arena), at);
     for (const [i, room] of activeRooms.entries()) {
       const result = stepped
         ? require("./arena/room-step").finishRoomStep(room, at, profiles, stepped[i])
-        : stepRoom(room, at, wallAt);
+        : stepRoom(room, at + (room.clockOffset || 0), wallAt);
       progress.push(...result.progress);
       events.push(...result.events);
     }
@@ -2754,6 +2791,7 @@ function createGameServer({
       await boosterQueue.running;
       await arenaWrite;
       if(!commitProgress())throw Error('Progress pending');
+      closeRoomReturns();
       for(const ws of wss.clients)ws.removeFromArena?.();
       await arenaWrite;
       if(!commitProgress())throw Error('Life results pending');
@@ -2787,6 +2825,7 @@ function createGameServer({
       await boosterQueue.running;
       await arenaWrite;
       if(!commitProgress())throw Error('Progress pending');
+      closeRoomReturns();
       for(const ws of wss.clients)ws.removeFromArena?.();
       await arenaWrite;
       if(!commitProgress())throw Error('Life results pending');
@@ -2845,6 +2884,7 @@ function createGameServer({
         for (const room of rooms.values())
           for (const player of room.arena.players.values())
             if (player.isRemnant) room.arena.removePlayer(player.id);
+        closeRoomReturns();
         await drained;
         // Обработчики close добавляют итоги жизней; сохраняем и их.
         if (!commitProgress())
@@ -2868,6 +2908,10 @@ function createGameServer({
     rooms,
     arenaRooms,
     claimDelegatedSeat,
+    adoptFencedRoom(id, lease, room, capturedAt) {
+      room.clockOffset = capturedAt - now();
+      arenaRooms.adoptRoom(id, lease, room);
+    },
     stateWorkers,
     profiles,
     clans,

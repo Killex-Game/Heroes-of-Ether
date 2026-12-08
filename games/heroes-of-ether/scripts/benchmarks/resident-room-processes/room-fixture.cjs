@@ -76,6 +76,11 @@ class RoomFixture {
       previous.ws.close(1000,'Reconnected');
     }
     this.clients.add(stream);
+    if (this.checkpoints) {
+      const player = this.players[index];
+      send(ws, {type: "welcome", id: player.id, arenaId: this.id, lifeId: player.lifeId,
+        roomRecovery: true, world: this.arena.world, backgroundId: this.arena.backgroundId});
+    }
     this.socketInputs?.connect(ws,index);
     ws.on('message',bytes=>{
       if(this.connectionsByPlayer.get(ws.playerId)!==stream)return;
@@ -129,6 +134,10 @@ class RoomFixture {
     const progress=result.progress.filter(e=>this.lookup.has(e.profileId));
     for (const event of progress) this.metrics.progressTypes[event.type]=(this.metrics.progressTypes[event.type]||0)+1;
     if(progress.length){this.outbox.push({roomId:this.id,epoch:this.epoch,sequence:++this.seq,at:wallAt,progress});
+      if (this.checkpoints) {
+        const frame = this.outbox[this.outbox.length - 1];
+        frame.checkpoint = require('../../../src/server/arena/resident/room-checkpoint').encodeRoom(this, at);
+      }
       this.metrics.maxOutbox=Math.max(this.metrics.maxOutbox,this.outbox.length);}
     this.networkEvents.events.push(...result.events);
     this.networkEvents.audioEvents.push(...this.arena.audioEvents);

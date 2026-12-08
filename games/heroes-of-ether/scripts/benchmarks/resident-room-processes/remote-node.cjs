@@ -18,12 +18,27 @@ function identity() {
     [name, fs.readFileSync(path.join(dir, name + ".pem"))]));
 }
 
+// TCP can stay open across a silent network partition. Both ends retire the
+// old simulation channel when it stops answering within the room lease.
+function watchRoomChannel(ws, ttl = require("../../../config/arena-rooms.json").workerHeartbeatTtlMs) {
+  let lastPong = performance.now();
+  ws.on("pong", () => { lastPong = performance.now(); });
+  const timer = setInterval(() => {
+    if (ws.readyState !== WebSocket.OPEN) return;
+    if (performance.now() - lastPong >= ttl) ws.terminate();
+    else ws.ping();
+  }, Math.max(10, Math.floor(ttl / 4)));
+  timer.unref();
+  ws.once("close", () => clearInterval(timer));
+}
+
 async function connect(role) {
   const endpoint = new URL(process.env.ROOM_BENCH_REMOTE);
   if (endpoint.protocol !== "wss:" || !roles.has(role)) throw Error("Invalid fixture endpoint");
   endpoint.pathname = "/" + role;
   const ws = new WebSocket(endpoint, { ...identity(), handshakeTimeout:6000, perMessageDeflate:false, maxPayload });
   await once(ws, "open");
+  if (role === "room") watchRoomChannel(ws);
   const channel = new EventEmitter();
   channel.connected = true;
   channel.send = message => ws.send(JSON.stringify(message));
@@ -57,6 +72,7 @@ async function serve() {
     const role = request.url.slice(1);
     if (!socket.authorized || !roles.has(role) || active.has(role)) return socket.destroy();
     wss.handleUpgrade(request, socket, head, ws => {
+      if (role === "room") watchRoomChannel(ws);
       const child = fork(path.join(__dirname, roles.get(role)), [], {
         stdio:["ignore","ignore","inherit","ipc"], serialization:"advanced"
       });
@@ -88,5 +104,5 @@ async function serve() {
   process.once("SIGINT", stop);
 }
 
-module.exports = {connect,identity};
+module.exports = {connect,identity,watchRoomChannel};
 if (require.main === module) serve().catch(error => { console.error(error.message); process.exitCode=1; });

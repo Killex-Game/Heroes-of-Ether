@@ -12,10 +12,10 @@ class TicketAdmissions {
     this.denied = 0;
   }
 
-  bind(child, roomId) {
+  bind(child, roomId, roster = []) {
     if (this.owners.has(roomId)) throw Error("Room already assigned");
     const lease = this.app.arenaRooms.attachOwner(roomId);
-    this.owners.set(roomId, {child, lease, handles: new Map(), checking: new Set()});
+    this.owners.set(roomId, {child, lease, roster: roster.map(p => p.id), handles: new Map(), checking: new Set(), detached: new Map()});
   }
 
   async book(roomId, profileId, index, cookie, automatic = false) {
@@ -41,19 +41,42 @@ class TicketAdmissions {
     const owner = this.owners.get(message.roomId);
     const rooms = this.app.arenaRooms;
     if (message.type === "roomHeartbeat") {
-      if(owner?.child === child) rooms.directory.heartbeat(message.roomId,owner.lease);
+      if (owner?.child === child && rooms.directory.heartbeat(message.roomId, owner.lease)) {
+        // A lost player socket and a lost control channel can arrive in either order.
+        // Expire interrupted seats only while the owner continues to attest it is alive.
+        const now = rooms.now();
+        for (const [key, deadline] of owner.detached) {
+          if (now < deadline) continue;
+          const handle = owner.handles.get(key);
+          if (handle) rooms.releaseDelegated(handle.profileId, handle);
+          owner.handles.delete(key);
+          owner.detached.delete(key);
+        }
+      }
       return;
     }
     if (message.type === "leaveRoom") {
       if (owner?.child === child) owner.checking.delete(message.handle);
       const handle = owner?.child === child && owner.handles.get(message.handle);
+      if (handle && message.interrupted && this.recoverInterrupted) {
+        if (!owner.detached.has(message.handle)) owner.detached.set(message.handle, rooms.now() + 60000);
+        return;
+      }
       if (handle) {
+        owner.detached.delete(message.handle);
         rooms.releaseDelegated(handle.profileId, handle);
         owner.handles.delete(message.handle);
       }
       return;
     }
-    const seat = this.pending.get(message.ticket);
+    let seat = this.pending.get(message.ticket);
+    if (!seat && owner?.child === child && typeof message.ticket === "string") {
+      const index = owner.roster.findIndex(id => {
+        const reservation = rooms.directory.players.get(id);
+        return reservation?.state === "reserved" && reservation.arenaId === message.roomId && reservation.ticket === message.ticket;
+      });
+      if (index >= 0) seat = {profileId: owner.roster[index], roomId: message.roomId, index};
+    }
     let index = null;
     if (owner?.child === child && seat?.roomId === message.roomId &&
         !owner.handles.has(message.handle) && !owner.checking.has(message.handle)) {

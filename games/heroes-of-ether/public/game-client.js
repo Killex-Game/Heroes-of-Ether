@@ -162,6 +162,7 @@
   let smoothPlayers = new Map();
   const smoothParts = new Map();
   const bodyMotion = new window.KillexArenaMotion.Motion();
+  let returnTarget = null;
   let splitSequence = 0;
   let feedSequence = 0,
     feedHeld = false,
@@ -521,8 +522,7 @@
     window.KillexWindows.open($("connectionLostDialog"));
     $("connectionLostTitle").focus({ preventScroll: true });
     refreshJoinControls();
-    // Сохраняем последний кадр, но завершаем старое соединение. Поздние ответы
-    // не возобновляют жизнь; новый вход возможен только после выхода в лобби.
+    if (returnTarget) void recoverRoom(returnTarget, joinGeneration);
     if (socket && socket.readyState < WebSocket.CLOSING) {
       try {
         socket.close(1000, "Arena interrupted");
@@ -683,7 +683,29 @@
       revealLobby();
     }
   }
-  async function joinArena(event, clanMemberId = null) {
+  async function recoverRoom(target, generation) {
+    const requestId = window.KillexRequestIds.create();
+    const stillHere = () => phase === "disconnected" && joinGeneration === generation &&
+      returnTarget === target && !window.KillexMaintenance?.blocked;
+    let retryAfter = 0;
+    for (const pause of [350, 1000, 2000, 4000, 7000, 10000]) {
+      await new Promise(resolve => setTimeout(resolve, Math.max(pause, retryAfter)));
+      if (!stillHere()) return;
+      if (document.hidden || socket) continue;
+      try {
+        const seat = await arenaPicker.post("/api/arena-entry", {
+          profileId: boosterUI.profile.id, requestId, resumeOnly: target
+        });
+        if (stillHere() && seat.resumed && seat.arenaId === target.arenaId)
+          await joinArena(null, null, seat);
+        return;
+      } catch (error) {
+        if (error.serverResponse && ![429, 503].includes(error.status) && error.code !== "ROOM_RECOVERING") return;
+        retryAfter = Math.min(60000, (error.retryAfter || 0) * 1000);
+      }
+    }
+  }
+  async function joinArena(event, clanMemberId = null, recoveredSeat = null) {
     event?.preventDefault();
     if (boosterUI?.profile?.personal?.introPending) {
       document.querySelector("#editProfile")?.click();
@@ -691,15 +713,17 @@
     }
     if (window.KillexMaintenance?.blocked) return;
     if (
-      serverUnavailable ||
+      (serverUnavailable && !recoveredSeat) ||
       preparingJoin ||
-      phase !== "lobby" ||
+      phase !== (recoveredSeat ? "disconnected" : "lobby") ||
       socket ||
       closingSocket ||
       !ctx ||
       !boosterUI?.ready
     )
       return;
+    if (recoveredSeat) clearArena();
+    returnTarget = null;
     const generation = ++joinGeneration;
     if (location.protocol !== "http:" && location.protocol !== "https:") {
       setLobbyStatus(
@@ -716,16 +740,16 @@
     preparingJoin = true;
     refreshJoinControls();
     setLobbyStatus("");
-    let reservation, deferredProfile = false;
+    let reservation = recoveredSeat, deferredProfile = false;
     try {
-      if (!(await window.KillexArenaLandscape.begin())) {
+      if (!recoveredSeat && !(await window.KillexArenaLandscape.begin())) {
         if (phase === "connecting" && generation === joinGeneration) ui.cancel.click();
         return;
       }
       if (phase !== "connecting" || generation !== joinGeneration) return;
-      await boosterUI.waitForLoadout();
+      if (!recoveredSeat) await boosterUI.waitForLoadout();
       if (phase !== "connecting" || generation !== joinGeneration) return;
-      if (boosterUI.supportsArenaEntry) {
+      if (!recoveredSeat && boosterUI.supportsArenaEntry) {
         deferredProfile = true;
         try {
           reservation = await arenaPicker.reserve(clanMemberId, {
@@ -868,6 +892,12 @@
         arenaPicker.joined();
         if ((message.mechanicsRevision || 0) > (boosterUI?.catalog?.mechanicsRevision || 0)) boosterUI?.load(true);
         myId = message.id;
+        if (message.roomRecovery && typeof message.lifeId === "string")
+          returnTarget = {arenaId: message.arenaId, playerId: myId, lifeId: message.lifeId};
+        if (message.resumed) {
+          if (Number.isSafeInteger(message.splitSequence)) splitSequence = Math.max(splitSequence, message.splitSequence);
+          if (Number.isSafeInteger(message.feedSequence)) feedSequence = Math.max(feedSequence, message.feedSequence);
+        }
         acceptWorld(message.world);
         backgroundView.select(message.backgroundId);
       } else if (message.type === "state") {

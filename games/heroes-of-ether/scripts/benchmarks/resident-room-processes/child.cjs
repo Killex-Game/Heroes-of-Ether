@@ -19,11 +19,12 @@ function verifyTicket({req}, done) {
   req.socket.once('close',()=>{
     clearTimeout(timeout);
     pendingAdmissions.delete(handle);
-    send({type:'leaveRoom',roomId,handle});
+    if (!req.admittedSocket) send({type:'leaveRoom',roomId,handle});
   });
   pendingAdmissions.set(handle,index=>{
     clearTimeout(timeout);
     req.admittedIndex=index;
+    req.admissionHandle=handle;
     done(Number.isSafeInteger(index),403);
   });
   send({type:'claimRoom',roomId,handle,ticket:token.slice(7)});
@@ -36,13 +37,20 @@ process.on('message',async m=>{
     const at=performance.now();
     rooms=new Map(m.rooms.map(c=>[c.id,new RoomFixture(c.id,c.profiles,at,b=>send({type:'progress',batch:b}),c.epoch,
       m.durableCasts?send:null)]));
+    for (const room of rooms.values()) room.checkpoints = m.checkpoints === true;
     if(stateWorkerCount){
       stateWorkers=new (require('../../../src/server/arena/state-workers').ArenaStateWorkers)({
         maxWorkers:stateWorkerCount,maxRooms:0,packedFood:false,packedParts:false});
       for(const room of rooms.values())room.stateWorkers=stateWorkers;
     }
     server=await transport.listen((ws,req)=>{
-      if(m.ticketEntry) return rooms.get(req.url.slice(4)).connect(ws,req.admittedIndex);
+      if (m.ticketEntry) {
+        const roomId = req.url.slice(4);
+        req.admittedSocket = true;
+        ws.once("close", code => send({type: "leaveRoom", roomId, handle: req.admissionHandle,
+          interrupted: m.checkpoints === true && code === 1006}));
+        return rooms.get(roomId).connect(ws, req.admittedIndex);
+      }
       const url=new URL(req.url,'http://localhost'),r=rooms.get(url.searchParams.get('room'));
       if(url.searchParams.get('key')!==m.key||!r){ws.close();return;}
       const player=url.searchParams.get('player');

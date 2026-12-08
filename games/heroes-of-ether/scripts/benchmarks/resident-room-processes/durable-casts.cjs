@@ -36,8 +36,14 @@ class DurableCasts {
         config.profiles.some(p => !registered.profiles.has(p.id))) throw Error('Invalid cast owner claim');
     for (const p of config.profiles) this.auditByProfile.set(p.id,
       require("../load-ack-audit.cjs").createAckAudit(this.tokens.get(p.id)));
-    this.owners.set(config.id, { child, epoch: config.epoch, profiles: new Set(config.profiles.map(p => p.id)),
+    this.owners.set(config.id, { child, epoch: config.epoch, appliedCount: 0, waiting: new Map(), profiles: new Set(config.profiles.map(p => p.id)),
       players: new Map(config.profiles.map((p, i) => [`room-${config.id}-player-${i}`, p.id])) });
+  }
+  releaseFenced(roomId, child) {
+    const owner = this.owners.get(roomId);
+    if (!owner || owner.child !== child || child.connected) return;
+    if (owner.active) this.commandReplies.delete(owner.active);
+    this.owners.delete(roomId);
   }
   reply(child, message) { if (child.connected) child.send(message); }
   receive(child, message) {
@@ -52,7 +58,17 @@ class DurableCasts {
       const owner = this.owners.get(message.roomId);
       if (owner?.child !== child || owner.epoch !== message.epoch) return;
       const key = JSON.stringify([message.roomId, message.epoch, message.playerId, message.requestId]);
-      if (this.commandReplies.get(key)?.result) this.commandReplies.delete(key);
+      if (this.commandReplies.get(key)?.result) {
+        this.commandReplies.delete(key);
+        if (owner.active === key) {
+          owner.active = null;
+          const next = owner.waiting.entries().next().value;
+          if (next && child.connected) {
+            owner.waiting.delete(next[0]);
+            this.receive(child, next[1]);
+          }
+        }
+      }
       return;
     }
     if (message.type !== "castRequest") return;
@@ -68,6 +84,18 @@ class DurableCasts {
       if (pending.result) this.reply(child, pending.result);
       return;
     }
+    if (this.checkpoints) {
+      if (owner.active && owner.active !== commandKey) {
+        // Preserve order without holding a profile-writer batch open for another
+        // validation of the same model. Overflow stays in the room retry outbox.
+        if (owner.waiting.size < 128 && !owner.waiting.has(commandKey)) owner.waiting.set(commandKey, message);
+        return;
+      }
+      owner.active = commandKey;
+    }
+    let validationImage, validationSequence;
+    const progressConfirmed = () => !this.checkpoints ||
+      this.store.data.roomProgress?.[message.roomId]?.sequence === validationSequence;
     const commandReply = { signature, result: null };
     this.commandReplies.set(commandKey, commandReply);
     const started = performance.now(), input = message.command, store = this.store;
@@ -96,7 +124,15 @@ class DurableCasts {
         send("castValidate", { validationId: id, playerId: message.playerId, command: input });
       });
       if (response.error || response.valid !== true) terminal = response.error || "Room validation failed";
-      else if (earlyReservation) predicted = response.predictedMass;
+      else {
+        if (earlyReservation) predicted = response.predictedMass;
+        if (this.checkpoints) {
+          if (!Number.isSafeInteger(response.checkpointSequence) || typeof response.checkpoint !== "string" ||
+              response.checkpoint.length > 6 * 1024 * 1024)
+            terminal = "Room validation image missing";
+          else { validationImage = response.checkpoint; validationSequence = response.checkpointSequence; }
+        }
+      }
     };
     this.queue.use({
       owner: message.profileId,
@@ -121,15 +157,19 @@ class DurableCasts {
         return {
           valid: !result.replay && (earlyReservation ? (() => {
             validateProfile();
-            return !!validationId && Math.max(store.byId(message.profileId).progress.maxMass, predicted) === recordedPeak;
+            return !!validationId && progressConfirmed() && Math.max(store.byId(message.profileId).progress.maxMass, predicted) === recordedPeak;
           }) : (async () => {
             await reserve();
             if (terminal) return false;
             validateProfile();
-            return !!validationId && Math.max(store.byId(message.profileId).progress.maxMass, predicted) === recordedPeak;
+            return !!validationId && progressConfirmed() && Math.max(store.byId(message.profileId).progress.maxMass, predicted) === recordedPeak;
           })),
           abort: release,
           finish: () => {
+            if (!result.replay) {
+              owner.appliedCount++;
+              if (this.checkpoints) owner.castImage = validationImage;
+            }
             send("castCommit", { validationId, replay: !!result.replay, profile: roomProfile(store.byId(message.profileId)) });
             validationId = null;
             this.metrics[result.replay ? "replays" : "completed"]++;

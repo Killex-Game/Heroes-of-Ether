@@ -41,11 +41,11 @@ class RoomProgressSink {
   }
   commitFrom(channel, batch) {
     const owner = this.owners.get(batch?.roomId);
-    if (!channel || owner?.channel !== channel) return Promise.reject(Error('Unowned room progress channel'));
+    if (!channel || owner?.channel !== channel || owner.fenced) return Promise.reject(Error('Unowned room progress channel'));
     return this.accept(batch, true);
   }
   release(roomId, epoch) {
-    if (this.writing || this.queue.some(x => x.batch.roomId === roomId)) throw Error('Progress still pending');
+    if (this.queue.some(x => x.batch.roomId === roomId)) throw Error('Progress still pending');
     const owner = this.owners.get(roomId);
     if (owner?.epoch === epoch) {
       this.owners.delete(roomId);

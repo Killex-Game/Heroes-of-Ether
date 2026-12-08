@@ -41,7 +41,7 @@ if (ticketEntry && (playersPerRoom>30 || peerCount!==count || workers!==count))
   throw Error('Ticketed run needs one owner and driver per room within its configured 30 seats');
 if(![1,2,3,10,20].includes(count)||!Number.isInteger(workers)||workers<1||workers>count||seconds<10||seconds>3600)throw Error('Invalid load');
 const output=path.resolve(process.argv[5]||path.join(__dirname,'../../../../../artifacts/room-processes-20261110/resident-'+count+'-'+workers));
-const children=[];let store,services,aborted=false;
+const children=[];let store,services,aborted=false,shuttingDown=false;
 async function spawn(file, index){
   if (remote && index === 1 && (file==='child.cjs'||(!remoteGame&&!publicEntry))) {
     const child = await require('./remote-node.cjs').connect(file === 'child.cjs' ? 'room' : 'players');
@@ -143,20 +143,25 @@ async function run(){
   const configs=Array.from({length:count},(_,i)=>({id:ticketEntry?'arena-'+(i+1):'room-'+i,epoch:randomUUID(),profiles:all.slice(i*playersPerRoom,(i+1)*playersPerRoom)}));
   for(const c of configs)sink.claim(c.id,c.epoch,c.profiles.map(p=>p.id));
   let ipcBytes=0,acks=0,errors=0;const delays=[];
+  const failover = process.env.ROOM_BENCH_RECOVERY === "1" && ticketEntry ?
+    new (require("./room-failover.cjs").RoomFailover)(admission, sink, casts) : null;
   let lostAck = null;
   const shards=[];
   for(let i=0;i<workers;i++){
     const child=await spawn('child.cjs',i),subset=configs.filter((_,n)=>n%workers===i);
     if(admission){
-      for(const c of subset)admission.bind(child,c.id);
-      child.once('exit',()=>admission.disconnect(child));
+      for(const c of subset)admission.bind(child,c.id,c.profiles);
+      child.once('exit',()=>{
+        if (failover && !shuttingDown) failover.disconnected(child).catch(error=>{console.error(error.message);aborted=true;});
+        else admission.disconnect(child);
+      });
     }
     for(const config of subset){sink.bind(config.id,config.epoch,child);casts?.claim(child,config);}
     child.on('message',m=>{
       if(admission && ['claimRoom','leaveRoom','roomHeartbeat'].includes(m.type))return admission.receive(child,m);
       if(m.type!=='progress'){casts?.receive(child,m);return;}
       const at=performance.now();ipcBytes+=Buffer.byteLength(JSON.stringify(m));
-      sink.commitFrom(child,m.batch).then(ack=>{
+      (failover ? failover.commit(child,m.batch) : sink.commitFrom(child,m.batch)).then(ack=>{
         acks++;delays.push(performance.now()-at);
         if (loseOneAck && i === 1) {
           if (!lostAck) {
@@ -169,7 +174,7 @@ async function run(){
       },error=>{if(errors++<3)console.error(error.stack);});
     });
     const ready=wait(child,'ready');child.send({type:'init',rooms:subset,key:ticketEntry?undefined:key,durableCasts,ticketEntry,
-      resumeOnAck});
+      resumeOnAck, checkpoints: !!failover});
     const shard = {child,subset,...await ready};
     if (publicEntry) for (const room of subset) {
       const rooms = admission.app.arenaRooms;
@@ -218,6 +223,7 @@ async function run(){
   if(process.env.ROOM_BENCH_INPUTS==='socket')await Promise.all(peerProcesses.map(async peer=>{
     const done=wait(peer,'inputsStopped');peer.send({type:'stopInputs'});await done;
   }));
+  shuttingDown=true;
   const reports=await Promise.all(shards.map(async s=>{const done=wait(s.child,'report');s.child.send({type:'stop'});return(await done).report;}));
   const peerReports=await Promise.all(peerProcesses.map(async peer=>{
     const done=wait(peer,'report');peer.send({type:'stop'});return(await done).report;

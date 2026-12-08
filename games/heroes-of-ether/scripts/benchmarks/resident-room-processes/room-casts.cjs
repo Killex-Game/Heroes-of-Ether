@@ -18,14 +18,29 @@ class RoomCasts {
     if (lock) this.lockDurations.push(performance.now()-lock.startedAt);
     this.locks.delete(id);
   }
-  prepare(playerId, command) {
-    const arena = this.room.arena, p = arena.players.get(playerId);
-    const apply = arena.prepareBooster(playerId, command, performance.now());
+  prepare(playerId, command, arena = this.room.arena, at = performance.now()) {
+    const p = arena.players.get(playerId);
+    const apply = arena.prepareBooster(playerId, command, at);
     const booster = BOOSTERS.get(command.boosterId);
     const gain = booster.kind === "mass" ? Math.max(0, Math.min(
       Math.floor(booster.amount * pets.positiveFactor(p) * gifts.arena(p, "outgoing")),
       massLimitForLevel(p.level) - arena.mainBody(p).mass)) : 0;
     return { apply, predictedMass: p.mass + gain };
+  }
+  stageCheckpoint(playerId, command) {
+    // Pick random effects and projectile IDs once. The active model changes only
+    // after the writer confirms the debit. Its backup receives the exact same model.
+    const at = performance.now(), room = this.room;
+    const {capture, restore} = require("../../../src/server/arena/resident/arena-image");
+    const next = restore(structuredClone(capture(room.arena)), room.arena.random, room.arena.backgroundRandom);
+    const prepared = this.prepare(playerId, command, next, at);
+    prepared.apply();
+    const checkpoint = require("../../../src/server/arena/resident/room-checkpoint")
+      .encodeRoom(room, at, next, this.metrics.applied + 1);
+    return {predictedMass: prepared.predictedMass, checkpoint, apply() {
+      room.arena = next;
+      room.players = room.players.map(p => next.players.get(p.id));
+    }};
   }
   request(p, command) {
     if (this.requests.has(command.requestId)) throw Error("Duplicate fixture request");
@@ -69,9 +84,11 @@ class RoomCasts {
         if (!request || request.playerId !== m.playerId ||
             this.room.arena.players.get(m.playerId)?.lifeId !== request.lifeId)
           throw new BoosterError("Life ended before cast", 409);
-        const prepared = this.prepare(m.playerId, request.command);
+        const prepared = this.room.checkpoints ? this.stageCheckpoint(m.playerId, request.command)
+          : this.prepare(m.playerId, request.command);
         this.locks.set(m.validationId, { requestId: m.requestId, startedAt:performance.now(), ...prepared });
-        response = { valid: true, predictedMass: prepared.predictedMass };
+        response = { valid: true, predictedMass: prepared.predictedMass, checkpoint: prepared.checkpoint,
+          checkpointSequence: prepared.checkpoint ? this.room.seq : undefined };
       } catch (error) { response = { valid: false, error: error.message }; }
       this.send({ type: "castValidation", roomId: this.room.id, epoch: this.room.epoch,
         requestId: m.requestId, validationId: m.validationId, ...response });
