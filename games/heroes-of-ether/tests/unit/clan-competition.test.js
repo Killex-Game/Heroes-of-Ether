@@ -11,60 +11,7 @@ const comp = require("../../src/server/clans/clan-competition-service"),
   accounts = require("../../src/server/accounts/account-benefits"),
   rules = require("../../public/shared/clan-competition-rules");
 const { temporary } = require("../temp");
-function setup(count = 16, filePath = null) {
-  let at = Date.parse("2026-10-19T04:59:00Z");
-  const store = new ProfileStore({ filePath, now: () => at }),
-    clans = new ClanService(store);
-  const user = () => {
-    const u = store.open(),
-      p = store.find(u.token);
-    p.level = 12;
-    p.progress.xp = xpForLevel(12);
-    p.wallet.coins = 10000;
-    return u;
-  };
-  const act = (u, action, extra = {}) =>
-    clans.mutate(u.token, { action, requestId: randomUUID(), ...extra });
-  const heads = [];
-  for (let i = 0; i < count; i++) {
-    const u = user();
-    act(u, "create", { name: "Клан " + i, prefix: "C" + i, emblem: "astral", privacy: "open" });
-    heads.push(u);
-  }
-  let filled = false;
-  const set = (time) => {
-    if (!filled) {
-      filled = true;
-      for (const c of Object.values(store.data.clans)) {
-        while (store.data.clans[c.id].members.length < rules.BATTLE_MIN_MEMBERS)
-          act(user(), "apply", { clanId: c.id });
-      }
-    }
-    at = typeof time === "string" ? Date.parse(time) : time;
-    store.refreshCompetition(at);
-  };
-  const kill = (u) => {
-    const p = store.find(u.token);
-    if (!p.progress.session) store.startLife(p.id, randomUUID());
-    store.applyArenaProgress(
-      randomUUID(),
-      [{ type: "absorbed", profileId: p.id, victimProfileId: randomUUID(), gain: 1 }],
-      at,
-    );
-  };
-  return {
-    store,
-    clans,
-    heads,
-    user,
-    act,
-    set,
-    kill,
-    now: () => at,
-    p: (u) => store.find(u.token),
-    c: (u) => store.data.clans[store.find(u.token).clanId],
-  };
-}
+const { setup } = require("../fixtures/competition-clans.cjs");
 
 test('owner early battle finish settles actual fights and season cups once before opening quests',()=>{
   const f=setup(10);f.set('2026-10-19T06:00:00Z');
@@ -198,36 +145,6 @@ test("Лиги: группы всегда чётные 10–16, максимум
   assert.deepEqual(rules.zones(0, 10), { promote: 3, stay: 4, demote: 3 });
   assert.deepEqual(rules.zones(3, 16), { promote: 2, stay: 7, demote: 7 });
   assert.deepEqual(rules.zones(5, 16), { promote: 1, stay: 3, demote: 12 });
-});
-
-test("Тестовые лиги: место игрокам раньше ботов, без изменений очков и начатых пар", () => {
-  const { prioritizePlayerClans } = require("../../src/server/clans/test-league-priority");
-  const { MARKER } = require("../../src/server/testing/bot-identity");
-  const clans = {}, profiles = {};
-  const ids = Array.from({ length: 27 }, (_, n) => "c" + n);
-  for (const id of ids) {
-    const members = Array.from({ length: 10 }, (_, n) => id + "-" + n);
-    clans[id] = { id, members, competition: { league: 1 } };
-    for (const member of members) profiles[member] = { id: member, clanId: id, testBot: MARKER };
-  }
-  delete profiles["c1-0"].testBot;
-  delete profiles["c26-0"].testBot;
-  const groups = [{ id: "a", league: 1, clans: ids.slice(0,14) }, { id: "b", league: 1, clans: ids.slice(14,26) }];
-  const week = { start: 0, end: 100, groups, scores: { c0: { kills: 7 } } };
-  const data = { profiles, clans, competition: { week, season: {}, day: { pairs: [] } } };
-  const original = structuredClone(groups);
-  assert.equal(prioritizePlayerClans(data, 20), false);
-  assert.deepEqual(groups, original);
-  data.competition.day = null;
-  assert.equal(prioritizePlayerClans(data, 20), true);
-  assert.deepEqual(groups.map(g=>g.clans.length), [14,12]);
-  assert.deepEqual(groups[0].clans.slice(0,3), ["c0","c1","c26"]);
-  assert.deepEqual(week.scores, { c0: { kills: 7 } });
-  assert.equal(prioritizePlayerClans(data, 20), false);
-  week.groups = structuredClone(original);
-  for (const p of Object.values(profiles)) delete p.testBot;
-  assert.equal(prioritizePlayerClans(data, 20), false);
-  assert.deepEqual(week.groups, original);
 });
 
 test("Календарь: 08:00/00:00 МСК, понедельник, полугодовой сезон", () => {

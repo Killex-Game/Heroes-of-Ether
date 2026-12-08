@@ -1,15 +1,14 @@
 "use strict";
 const test = require("node:test"),
   assert = require("node:assert/strict"),
-  { ProfileStore } = require("../../src/server/profiles/profile-store"),
-  { seedTestClans } = require("../../src/server/testing/arena-test-bots"),
+  { setup } = require("../fixtures/competition-clans.cjs"),
   competition = require("../../src/server/clans/clan-competition-service"),
   chests = require("../../src/server/clans/clan-chest-rewards");
 const AT = Date.UTC(2026, 9, 24, 12);
 function fixture() {
-  const store = new ProfileStore({ now: () => AT });
-  store.open();
-  seedTestClans(store);
+  const f = setup(10);
+  f.set(AT);
+  const { store } = f;
   for (const clan of Object.values(store.data.clans)) clan.competition.recruits = {};
   return store;
 }

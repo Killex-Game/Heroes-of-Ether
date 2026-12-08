@@ -207,7 +207,7 @@
       details.append(reason,controls,result);row.append(details);return row;
     }
     buildGrants() {
-      const panel = $('gameGrants'); panel.append(el('h2','Подарок от игры'),el('p','Всем реальным игрокам, включая офлайн. Тестовые боты не получают подарки.','muted'));
+      const panel = $('gameGrants'); panel.append(el('h2','Подарок от игры'),el('p','Всем игрокам, включая тех, кто сейчас вне игры.','muted'));
       this.giftForm = el('form', undefined, 'game-grant-form');
       const field = (label, tag, limit) => { const l=el('label',label), n=el(tag); n.required=true;n.maxLength=limit;l.append(n);this.giftForm.append(l);return n; };
       this.title = field('Название подарка','input',100); this.message = field('Сообщение игрокам','textarea',500);this.message.minLength=3;this.message.rows=2;

@@ -110,11 +110,6 @@
     "purpose": "Безопасная потоковая выдача браузерных файлов и изображений."
   },
   {
-    "old": "test-bots.js",
-    "new": "src/server/testing/arena-test-bots.js",
-    "purpose": "Тестовые кланы, составы и боты, активные при присутствии живого игрока."
-  },
-  {
     "old": "titles.js",
     "new": "src/server/progression/title-chest-rewards.js",
     "purpose": "Звания, величие и содержимое сундуков за звания."
@@ -475,11 +470,6 @@
     "purpose": "Справочник или история разработки; назначение уточнено в docs/README.md."
   },
   {
-    "old": "test-bots.json",
-    "new": "config/test-bots.json",
-    "purpose": "Включение временного режима тестовых ботов."
-  },
-  {
     "old": "public/assets/busters/boosters.json",
     "new": "public/assets/boosters/boosters.json",
     "purpose": "Изображение или каталог бустеров."
@@ -675,11 +665,6 @@
     "purpose": "Браузерный сценарий: full game flow."
   },
   {
-    "old": "scripts/browser-test-bots.js",
-    "new": "tests/browser/temporary-arena-bots.test.js",
-    "purpose": "Браузерный сценарий: temporary arena bots."
-  },
-  {
     "old": "scripts/browser-visual-update.js",
     "new": "tests/browser/interface-layout-and-styling.test.js",
     "purpose": "Браузерный сценарий: interface layout and styling."
@@ -708,11 +693,6 @@
     "old": "scripts/crest-reference-previews.js",
     "new": "scripts/assets/build-crest-previews.js",
     "purpose": "Подготовка графических ресурсов: build-crest-previews."
-  },
-  {
-    "old": "scripts/dev-bots.js",
-    "new": "scripts/development/manage-test-bots.js",
-    "purpose": "Локальная подготовка тестовых данных: manage-test-bots."
   },
   {
     "old": "scripts/dev-coins.js",
@@ -1023,11 +1003,6 @@
     "old": "tests/splitting.test.js",
     "new": "tests/unit/splitting.test.js",
     "purpose": "Модульные проверки игровых правил."
-  },
-  {
-    "old": "tests/test-bots.test.js",
-    "new": "tests/integration/test-bots.test.js",
-    "purpose": "Интеграционные проверки сервера и протокола."
   },
   {
     "old": "tests/test-grant.test.js",

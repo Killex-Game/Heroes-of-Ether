@@ -1,0 +1,38 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { setup } = require("../fixtures/competition-clans.cjs");
+const { retireTestPopulation } = require("../../src/server/profiles/retire-test-population");
+const marker = "local-clan-test-v1";
+
+test("retirement removes only marked accounts, dissolves bot-led clans and refunds applications once", () => {
+  const f = setup(3);
+  const [botOnly, mixed, kept] = f.heads.map(f.c);
+  const member = f.user(), extra = f.user(), applicant = f.user();
+  f.act(member,"apply",{clanId:mixed.id});
+  f.act(extra,"apply",{clanId:kept.id});
+  for (const u of [f.heads[0], f.heads[1], extra]) f.p(u).testBot = marker;
+  f.store.data.clans[mixed.id].applications.push(applicant.profile.id);
+  f.store.data.clans[mixed.id].applicationFees[applicant.profile.id] = 50;
+  const before = structuredClone(f.store.data);
+  const coins = f.p(applicant).wallet.coins;
+  const original = f.store.writeSnapshot;
+  f.store.writeSnapshot = () => { throw Error("disk failure"); };
+  assert.throws(() => retireTestPopulation(f.store), /disk failure/);
+  assert.deepEqual(f.store.data, before);
+  f.store.writeSnapshot = original;
+  const summary = retireTestPopulation(f.store);
+  assert.equal(summary.removedPlayers, 3);
+  assert.equal(summary.disbandedClans, 2);
+  assert.equal(summary.disbandedMixed, 1);
+  assert.equal(summary.retainedMixed, 1);
+  assert.equal(summary.refundedCoins, 50);
+  assert.equal(f.p(applicant).wallet.coins, coins + 50);
+  assert.equal(f.p(member).clanId, null);
+  assert.deepEqual(f.store.data.clans[kept.id].members, [kept.ownerId]);
+  assert.equal(f.store.data.clans[botOnly.id], undefined);
+  assert.equal(f.store.data.clans[mixed.id], undefined);
+  const saved = f.store.data;
+  assert.equal(retireTestPopulation(f.store).removedPlayers, 0);
+  assert.equal(f.store.data,saved);
+});

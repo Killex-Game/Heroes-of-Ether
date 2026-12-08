@@ -69,7 +69,7 @@ test("ordinary rooms maintain five real toys; contested contact, refill, life an
   assert.equal(all.length, 5);
   assert.equal(rival.winterGifts, 0);
   assert.deepEqual(otherArena.snapshot(1111).winterGifts, savedOther);
-  const progress = finishRoomStep(room, 1111, profiles, prepared, []).progress.filter(e => e.type === "winterGiftGather");
+  const progress = finishRoomStep(room, 1111, profiles, []).progress.filter(e => e.type === "winterGiftGather");
   assert.equal(progress.length, 1);
   assert.equal(progress[0].count, 5);
   const old = profile();

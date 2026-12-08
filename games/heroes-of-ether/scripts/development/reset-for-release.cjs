@@ -155,7 +155,6 @@ function run({ gameRoot, backupRoot, apply = false, at = Date.now() }) {
   );
   // Disable automatic test seeding before publishing the clean save.
   for (const [name, patch] of [
-    ["test-bots.json", { enabled: false, maxActive: 0, boostersEnabled: false }],
     ["promotions.json", { preview: false }],
   ]) {
     const file = path.join(gameRoot, "config", name);

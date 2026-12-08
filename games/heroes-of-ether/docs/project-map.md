@@ -96,6 +96,7 @@
 | [src/server/profiles/profile-checkpoint-worker.js](../src/server/profiles/profile-checkpoint-worker.js) | profile-checkpoint-worker.js |
 | [src/server/profiles/profile-index.js](../src/server/profiles/profile-index.js) | profile-index.js |
 | [src/server/profiles/profile-journal.js](../src/server/profiles/profile-journal.js) | Durable small commits; full JSON checkpoints are built outside the arena thread. |
+| [src/server/profiles/retire-test-population.js](../src/server/profiles/retire-test-population.js) | Удаление подтверждённых тестовых профилей из старых сохранений. |
 | [src/server/profiles/profile-store.js](../src/server/profiles/profile-store.js) | Загрузка и атомарное сохранение профилей, транзакции и публичные представления. |
 | [src/server/profiles/profile-transfer.js](../src/server/profiles/profile-transfer.js) | profile-transfer.js |
 | [src/server/profiles/profile-validation.js](../src/server/profiles/profile-validation.js) | Проверка ника, пола и ссылки VK; правила изменения личных данных. |
@@ -128,15 +129,6 @@
 | [src/server/runtime/process-lock.js](../src/server/runtime/process-lock.js) | Защита файла сохранений от одновременного запуска двух серверов. |
 | [src/server/runtime/server-settings.js](../src/server/runtime/server-settings.js) | Read and validate startup settings before opening data files or MongoDB. |
 | [src/server/shop/promotion-offers.js](../src/server/shop/promotion-offers.js) | promotion-offers.js |
-| [src/server/testing/arena-bot-brain.js](../src/server/testing/arena-bot-brain.js) | arena-bot-brain.js |
-| [src/server/testing/arena-test-bots.js](../src/server/testing/arena-test-bots.js) | Тестовые кланы, составы и боты, активные при присутствии живого игрока. |
-| [src/server/testing/battle-population.js](../src/server/testing/battle-population.js) | battle-population.js |
-| [src/server/testing/bronze-population.js](../src/server/testing/bronze-population.js) | bronze-population.js |
-| [src/server/testing/championship-opponents.js](../src/server/testing/championship-opponents.js) | Explicit local fixture, never an automatic population or reward generator. |
-| [src/server/testing/extra-battle-clans.js](../src/server/testing/extra-battle-clans.js) | Explicit offline fixture: prepare everything in memory; never run on server startup. |
-| [src/server/testing/lobby-bots.js](../src/server/testing/lobby-bots.js) | lobby-bots.js |
-| [src/server/testing/population-names.js](../src/server/testing/population-names.js) | Explicit offline preparation only. Human names and clan identities are untouched. |
-| [src/server/testing/sandbox-population.js](../src/server/testing/sandbox-population.js) | sandbox-population.js |
 
 ## Клиент и стили
 
@@ -424,18 +416,12 @@
 | [scripts/deployment/mongodb-check.cjs](../scripts/deployment/mongodb-check.cjs) | mongodb-check.cjs |
 | [scripts/deployment/mongodb-data.cjs](../scripts/deployment/mongodb-data.cjs) | init/verify are offline; export always writes a NEW directory, never live data. |
 | [scripts/deployment/mongodb-health.cjs](../scripts/deployment/mongodb-health.cjs) | mongodb-health.cjs |
-| [scripts/development/apply-arena-population.cjs](../scripts/development/apply-arena-population.cjs) | Explicit owner-approved offline fixture, never loaded by the game server. |
-| [scripts/development/apply-community-population.cjs](../scripts/development/apply-community-population.cjs) | Explicit owner-approved offline operation, never imported by the game server. |
 | [scripts/development/doctor.cjs](../scripts/development/doctor.cjs) | Read-only local diagnostics. Does not open ProfileStore, acquire a writer or connect to Atlas. |
 | [scripts/development/finish-black-friday-ui.cjs](../scripts/development/finish-black-friday-ui.cjs) | finish-black-friday-ui.cjs |
 | [scripts/development/grant-coins.js](../scripts/development/grant-coins.js) | Локальная подготовка тестовых данных: grant-coins. |
 | [scripts/development/grant-hall-heroes.js](../scripts/development/grant-hall-heroes.js) | grant-hall-heroes.js |
 | [scripts/development/grant-test-inventory.js](../scripts/development/grant-test-inventory.js) | Локальная подготовка тестовых данных: grant-test-inventory. |
-| [scripts/development/manage-test-bots.js](../scripts/development/manage-test-bots.js) | Локальная подготовка тестовых данных: manage-test-bots. |
 | [scripts/development/reset-for-release.cjs](../scripts/development/reset-for-release.cjs) | Explicit, offline owner operation. Never imported by the game server. |
-| [scripts/development/seed-bronze-population.cjs](../scripts/development/seed-bronze-population.cjs) | seed-bronze-population.cjs |
-| [scripts/development/seed-championship-opponents.cjs](../scripts/development/seed-championship-opponents.cjs) | seed-championship-opponents.cjs |
-| [scripts/development/seed-extra-battle-clans.js](../scripts/development/seed-extra-battle-clans.js) | seed-extra-battle-clans.js |
 | [scripts/development/upgrade-black-friday-v2.cjs](../scripts/development/upgrade-black-friday-v2.cjs) | upgrade-black-friday-v2.cjs |
 | [scripts/documentation/build-clan-guide.py](../scripts/documentation/build-clan-guide.py) | Сборка PDF гайда по кланам. |
 | [scripts/documentation/build-reference-docs.js](../scripts/documentation/build-reference-docs.js) | Справочники формируются из текущих каталогов и комментариев модулей. |
@@ -460,7 +446,6 @@
 | [tests/unit/arena-and-progression-regressions.test.js](../tests/unit/arena-and-progression-regressions.test.js) | Модульные проверки игровых правил. |
 | [tests/unit/arena-appearance-cache.test.js](../tests/unit/arena-appearance-cache.test.js) | arena-appearance-cache.test.js |
 | [tests/unit/arena-award-settlement.test.js](../tests/unit/arena-award-settlement.test.js) | arena-award-settlement.test.js |
-| [tests/unit/arena-bot-brain.test.js](../tests/unit/arena-bot-brain.test.js) | arena-bot-brain.test.js |
 | [tests/unit/arena-cast-draft.test.js](../tests/unit/arena-cast-draft.test.js) | arena-cast-draft.test.js |
 | [tests/unit/arena-chests-update.test.js](../tests/unit/arena-chests-update.test.js) | Модульные проверки игровых правил. |
 | [tests/unit/arena-clan-rules.test.js](../tests/unit/arena-clan-rules.test.js) | Модульные проверки игровых правил. |
@@ -501,7 +486,6 @@
 | [tests/unit/booster-retry-fairness.test.js](../tests/unit/booster-retry-fairness.test.js) | booster-retry-fairness.test.js |
 | [tests/unit/booster-timing.test.js](../tests/unit/booster-timing.test.js) | Модульные проверки игровых правил. |
 | [tests/unit/capacity-assessment.test.js](../tests/unit/capacity-assessment.test.js) | capacity-assessment.test.js |
-| [tests/unit/championship-opponents.test.js](../tests/unit/championship-opponents.test.js) | championship-opponents.test.js |
 | [tests/unit/clan-admission.test.js](../tests/unit/clan-admission.test.js) | clan-admission.test.js |
 | [tests/unit/clan-appearance-input-cache.test.js](../tests/unit/clan-appearance-input-cache.test.js) | clan-appearance-input-cache.test.js |
 | [tests/unit/clan-chat-retention.test.js](../tests/unit/clan-chat-retention.test.js) | clan-chat-retention.test.js |
@@ -667,7 +651,6 @@
 | [tests/integration/black-friday-server.test.js](../tests/integration/black-friday-server.test.js) | black-friday-server.test.js |
 | [tests/integration/black-friday-stages.test.js](../tests/integration/black-friday-stages.test.js) | black-friday-stages.test.js |
 | [tests/integration/booster-server.test.js](../tests/integration/booster-server.test.js) | Интеграционные проверки сервера и протокола. |
-| [tests/integration/bronze-population.test.js](../tests/integration/bronze-population.test.js) | bronze-population.test.js |
 | [tests/integration/century-promotions.test.js](../tests/integration/century-promotions.test.js) | century-promotions.test.js |
 | [tests/integration/chest-account-bonuses.test.js](../tests/integration/chest-account-bonuses.test.js) | chest-account-bonuses.test.js |
 | [tests/integration/chests-server.test.js](../tests/integration/chests-server.test.js) | Интеграционные проверки сервера и протокола. |
@@ -680,7 +663,6 @@
 | [tests/integration/easter-hunt-server.test.js](../tests/integration/easter-hunt-server.test.js) | easter-hunt-server.test.js |
 | [tests/integration/event-admin.test.js](../tests/integration/event-admin.test.js) | event-admin.test.js |
 | [tests/integration/event-seekers.test.js](../tests/integration/event-seekers.test.js) | event-seekers.test.js |
-| [tests/integration/extra-battle-clans.test.js](../tests/integration/extra-battle-clans.test.js) | extra-battle-clans.test.js |
 | [tests/integration/feeding.test.js](../tests/integration/feeding.test.js) | Интеграционные проверки сервера и протокола. |
 | [tests/integration/friday-roulette.test.js](../tests/integration/friday-roulette.test.js) | friday-roulette.test.js |
 | [tests/integration/gift-effects.test.js](../tests/integration/gift-effects.test.js) | gift-effects.test.js |
@@ -717,10 +699,8 @@
 | [tests/integration/server-resilience.test.js](../tests/integration/server-resilience.test.js) | Интеграционные проверки сервера и протокола. |
 | [tests/integration/server.test.js](../tests/integration/server.test.js) | Интеграционные проверки сервера и протокола. |
 | [tests/integration/skin-collections.test.js](../tests/integration/skin-collections.test.js) | skin-collections.test.js |
-| [tests/integration/smart-bots-server.test.js](../tests/integration/smart-bots-server.test.js) | smart-bots-server.test.js |
 | [tests/integration/social-write-scope.test.js](../tests/integration/social-write-scope.test.js) | social-write-scope.test.js |
 | [tests/integration/state-stream-server.test.js](../tests/integration/state-stream-server.test.js) | state-stream-server.test.js |
-| [tests/integration/test-bots.test.js](../tests/integration/test-bots.test.js) | Интеграционные проверки сервера и протокола. |
 | [tests/integration/title-earned-notice.test.js](../tests/integration/title-earned-notice.test.js) | title-earned-notice.test.js |
 | [tests/integration/title-medal-history.test.js](../tests/integration/title-medal-history.test.js) | title-medal-history.test.js |
 | [tests/integration/title-wardrobe.test.js](../tests/integration/title-wardrobe.test.js) | title-wardrobe.test.js |
@@ -827,7 +807,6 @@
 | [tests/browser/shop-section-navigation.test.js](../tests/browser/shop-section-navigation.test.js) | Браузерный сценарий: shop section navigation. |
 | [tests/browser/showcase-and-daily-bonuses.test.js](../tests/browser/showcase-and-daily-bonuses.test.js) | showcase-and-daily-bonuses.test.js |
 | [tests/browser/split-feed-motion.test.js](../tests/browser/split-feed-motion.test.js) | split-feed-motion.test.js |
-| [tests/browser/temporary-arena-bots.test.js](../tests/browser/temporary-arena-bots.test.js) | Браузерный сценарий: temporary arena bots. |
 | [tests/browser/title-earned-notice.test.js](../tests/browser/title-earned-notice.test.js) | title-earned-notice.test.js |
 | [tests/browser/touch-layout.test.js](../tests/browser/touch-layout.test.js) | Браузерный сценарий: touch layout. |
 | [tests/browser/treasury-camera-inventory.test.cjs](../tests/browser/treasury-camera-inventory.test.cjs) | Isolated in-memory profiles, no production data or live server restarts. |
@@ -840,7 +819,6 @@
 | Путь | Назначение |
 | --- | --- |
 | `server.js` | Точка запуска; npm start |
-| `config/test-bots.json` | Включение тестовых ботов |
 | `data/profiles.json` | Рабочие профили и кланы |
 | `data/backups/` | Резервные копии сохранений и прошлых версий |
 | `tests/artifacts/` | Скриншоты и результаты запусков |

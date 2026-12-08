@@ -10,7 +10,6 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { OwnerAccess } = require("../../src/server/admin/owner-access"),
   { OwnerService } = require("../../src/server/admin/owner-service"),
   { createGameServer } = require("../../src/server/game-server"),
-  { seedTestClans } = require("../../src/server/testing/arena-test-bots"),
   names = require("../../src/server/profiles/nickname-rules"),
   { temporary } = require("../temp");
 const NOW = Date.UTC(2026, 9, 22, 12);
@@ -36,9 +35,6 @@ test("Новые временные ники уникальны, первая у
   assert.equal(new Set(profiles.map((p) => names.key(p.name))).size, profiles.length);
   assert.ok(profiles.every((p) => f.store.view(p).personal.renameCost === 0));
   f.edit(f.a, "Бот T01 Искра");
-  seedTestClans(f.store, NOW);
-  const seeded = Object.values(f.store.data.profiles);
-  assert.equal(new Set(seeded.map((p) => names.key(p.name))).size, seeded.length);
   assert.equal(f.store.find(f.a.token).name, "Бот T01 Искра");
 });
 test("Занятый ник: регистр, пробелы, Unicode и скрытые символы; без списания и изменений", () => {

@@ -98,20 +98,14 @@ async function until(predicate) {
 
 
 const {freshProgress}=require('../../src/server/progression/experience-progression');
-test('Комнаты создаются с лимитами частей 8/12/16 и ботов 10/20/30',async t=>{
+test('Комнаты сохраняют лимиты частей 8/12/16 и содержат только вошедшего игрока',async t=>{
  const env=await setup(t);
- const populated=require('../../src/server/testing/bronze-population').prepareBronzePopulation(env.profiles.data,Date.now(),30).data;
- env.profiles.save(require('../../src/server/testing/sandbox-population').prepareSandboxPopulation(populated,Date.now()).data);
  for(const group of require('../../public/shared/arena-names').groups){
   const user=env.player();level(env,user,group.minLevel);
   const reservation=(await env.reserve(user)).body;await env.connect(user,reservation);
   const room=env.app.rooms.get(reservation.arenaId);
   assert.ok(group);assert.equal(room.arena.maxParts,group.maxParts);
-  assert.equal(room.bots.roomBotLimit,group.maxBots);
-  room.bots.enabled=true;room.bots.maxActive=30;room.bots.update(5000,Date.now(),35);
-  const bots=[...room.arena.players.values()].filter(p=>p.isTestBot&&!p.dead);
-  assert.equal(bots.length,group.maxBots);
-  assert.ok(bots.every(p=>{const n=env.profiles.byId(p.profileId).level;return n>=group.minLevel&&n<=group.maxLevel;}));
+  assert.equal(room.arena.players.size,1);
  }
 });
 function level(env, user, value) { const p=env.profiles.find(user.token); p.level=value; p.progress=freshProgress(value); }

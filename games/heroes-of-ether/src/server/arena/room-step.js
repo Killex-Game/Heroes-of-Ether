@@ -5,13 +5,12 @@ const winterWorkshop = require("../events/winter-bustle/workshop");
 const winterField = require("./winter-gift-field");
 const giftEffects = require("../profiles/gift-effects");
 const { ArenaHazards } = require("./arena-hazards");
-function stepRoom(room, at, wallAt, profiles, capacity) {
-  const prepared = prepareRoomStep(room, at, wallAt, profiles, capacity);
-  return finishRoomStep(room, at, profiles, prepared, room.arena.step(at));
+function stepRoom(room, at, wallAt, profiles) {
+  prepareRoomStep(room, at, wallAt, profiles);
+  return finishRoomStep(room, at, profiles, room.arena.step(at));
 }
-function prepareRoomStep(room, at, wallAt, profiles, capacity) {
-  const { arena, bots } = room;
-  const botProgress = bots.update(at, wallAt, capacity);
+function prepareRoomStep(room, at, wallAt, profiles) {
+  const { arena } = room;
   // Сроки аккаунтов проверяются даже без действий игрока.
   for (const p of arena.players.values())
     if (p.profileId) {
@@ -28,12 +27,9 @@ function prepareRoomStep(room, at, wallAt, profiles, capacity) {
   arena.hazards.setRun(easterHunt.runAt(profiles.events, wallAt));
   arena.alchemyField.setRun(require("../events/ether-alchemy/ether-alchemy").runAt(profiles.events, wallAt), at);
   winterField.setRun(arena, winterWorkshop.runAt(profiles.events, wallAt), at);
-  return { botProgress, botEvents: [...bots.events] };
 }
-function finishRoomStep(room, at, profiles, prepared, arenaEvents) {
-  const { arena, bots } = room;
-  const { botProgress, botEvents } = prepared;
-  const events = [...botEvents, ...arenaEvents];
+function finishRoomStep(room, at, profiles, events) {
+  const { arena } = room;
   let activeProfiles, spouses;
   const spouseOnArena = id => {
     if (!id) return null;
@@ -52,7 +48,7 @@ function finishRoomStep(room, at, profiles, prepared, arenaEvents) {
   const inputActions = require("./quest-actions").takePending(arena);
   // Actions emitted inside this tick also occur in progressEvents. Preserve
   // their order and include between-tick inputs exactly once in the same WAL batch.
-  const progress = [...botProgress];
+  const progress = [];
   function appendEvent(event) {
     const profileId = arena.players.get(event.playerId || event.eaterId)?.profileId;
     const victim = arena.players.get(event.victimId);
@@ -122,7 +118,6 @@ function finishRoomStep(room, at, profiles, prepared, arenaEvents) {
         reason: event.type,
         killer: event.killer,
       });
-  progress.push(...bots.clearIfIdle(at));
   return {
     progress,
     events: events.map((event) => ({ ...event, arenaId: room.id })),

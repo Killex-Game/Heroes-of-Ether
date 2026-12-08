@@ -60,18 +60,9 @@ if (heldMass && process.env.INPUT_HISTORY === "1") {
 for (const id of p.quickSlots) p.inventory[id] = 1000;
 const app = createGameServer({ profiles, arena,
   stateWorkerCount: Number(process.env.LOAD_STATE_WORKERS || 0),
-  testBots: { enabled: true, maxActive: 30, boostersEnabled: true } });
-let botUses;
-const prepareBooster = arena.prepareBooster;
-arena.prepareBooster = function (id, message, ...args) {
-  const apply = prepareBooster.call(this, id, message, ...args);
-  if (!this.players.get(id)?.isTestBot) return apply;
-  return () => {
-    const result = apply();
-    if (botUses) botUses[message.boosterId] = (botUses[message.boosterId] || 0) + 1;
-    return result;
-  };
-};
+});
+
+const { fillRenderCrowd } = require("../../tests/fixtures/arena-render-crowd.cjs");
 let browser;
 (async () => {
   try {
@@ -192,7 +183,7 @@ let browser;
         await cdp.send('Tracing.start',{categories:'devtools.timeline,v8,disabled-by-default-v8.gc,blink.user_timing,gpu',transferMode:'ReturnAsStream'});
         traced=true;
       }
-      botUses = {};
+      fillRenderCrowd(arena, 30);
       await page.evaluate(() => {
         probe.frames = [];
         probe.gaps = [];
@@ -205,7 +196,7 @@ let browser;
         probe.render = [];
       });
       const until = Date.now() + Number(process.env.INPUT_PHASE_MS || 5000);
-      let n = 0, respawns=0, livingSamples=0, maxBots=0;
+      let n = 0, respawns=0, livingSamples=0, maxCrowd=0;
       const heldKey = heldMass && ["a","s","d","f"][massItems.indexOf(phase)];
       if (catalogSlots) {
         if (phase === "sponge") {
@@ -240,7 +231,7 @@ let browser;
           continue;
         }
         livingSamples++;
-        maxBots=Math.max(maxBots,[...arena.players.values()].filter(p=>p.isTestBot&&!p.dead).length);
+        maxCrowd=Math.max(maxCrowd,[...arena.players.values()].filter(p=>p.id.startsWith("render-fixture-")&&!p.dead).length);
         n++;
         await page.mouse.move(1000 + Math.cos(n / 10) * 400, 470 + Math.sin(n / 10) * 250);
         if (["click", "combined"].includes(phase)) await page.mouse.click(1300, 430);
@@ -266,8 +257,8 @@ let browser;
           sent: probe.sent,
         };
       });
-      const bots = [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length;
-      rows.push({ phase, alive: !player.dead, bots, maxBots, livingSamples, respawns, botUses, parts: arena.bodies(player).length, shots: arena.combat.shots.length, ...result,
+      const crowd = [...arena.players.values()].filter(p => p.id.startsWith("render-fixture-") && !p.dead).length;
+      rows.push({ phase, alive: !player.dead, crowd, maxCrowd, livingSamples, respawns, parts: arena.bodies(player).length, shots: arena.combat.shots.length, ...result,
         server:app.performanceStatus(),browserMetrics:(await cdp.send('Performance.getMetrics')).metrics });
       console.log(JSON.stringify(rows.at(-1)));
     }
@@ -288,7 +279,7 @@ let browser;
     fs.writeFileSync(path.join(out, "runtime.json"), JSON.stringify(runtime, null, 2));
     if (browserErrors.length) throw Error("Browser errors: " + browserErrors.join("; "));
     if(rows.some(row=>!row.render.n))throw Error('Actual arena render timing was not captured');
-    if(rows.some(row=>!row.livingSamples||!row.maxBots))throw Error('Active gameplay coverage missing');
+    if(rows.some(row=>!row.livingSamples||!row.maxCrowd))throw Error('Active gameplay coverage missing');
     if (Number(process.env.LOAD_STATE_WORKERS) > 0 &&
         (!runtime.stateWorkers.jobs || runtime.stateWorkers.failures))
       throw Error("Worker replication did not remain healthy during browser benchmark");

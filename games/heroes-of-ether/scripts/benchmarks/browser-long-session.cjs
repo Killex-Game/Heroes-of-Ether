@@ -60,18 +60,9 @@ if (heldMass && process.env.INPUT_HISTORY === "1") {
 for (const id of p.quickSlots) p.inventory[id] = 1000;
 const app = createGameServer({ profiles, arena,
   maxPlayers:35, stateWorkerCount: Number(process.env.LOAD_STATE_WORKERS || 0),
-  testBots: { enabled: true, maxActive: 30, boostersEnabled: true } });
-let botUses; let stepTimes=[];const rawStep=arena.step;arena.step=function(...a){const t=performance.now();try{return rawStep.apply(this,a);}finally{stepTimes.push(performance.now()-t)}};
-const prepareBooster = arena.prepareBooster;
-arena.prepareBooster = function (id, message, ...args) {
-  const apply = prepareBooster.call(this, id, message, ...args);
-  if (!this.players.get(id)?.isTestBot) return apply;
-  return () => {
-    const result = apply();
-    if (botUses) botUses[message.boosterId] = (botUses[message.boosterId] || 0) + 1;
-    return result;
-  };
-};
+});
+ let stepTimes=[];const rawStep=arena.step;arena.step=function(...a){const t=performance.now();try{return rawStep.apply(this,a);}finally{stepTimes.push(performance.now()-t)}};
+const { fillRenderCrowd } = require("../../tests/fixtures/arena-render-crowd.cjs");
 let browser;
 (async () => {
   try {
@@ -173,7 +164,7 @@ let browser;
     const rows = [];
     const phases = ["large-cold", "large-warm", "shield", "egg", "after-egg", "combined"];
     for (const phase of phases) {
-      botUses = {};stepTimes=[];lag.reset();
+      fillRenderCrowd(arena, 30);stepTimes=[];lag.reset();
       await page.evaluate(() => {
         probe.frames = [];
         probe.gaps = [];
@@ -234,8 +225,8 @@ let browser;
         };
       });
       if(player.dead) throw Error("Fixture player died; later phases would be invalid");
-      const bots = [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length;
-      rows.push({ phase, server, mass:player.mass, alive: !player.dead, bots, botUses, parts: arena.bodies(player).length, shots: arena.combat.shots.length, ...result });
+      const crowd = [...arena.players.values()].filter(p => p.id.startsWith("render-fixture-") && !p.dead).length;
+      rows.push({ phase, server, mass:player.mass, alive: !player.dead, crowd, parts: arena.bodies(player).length, shots: arena.combat.shots.length, ...result });
       console.log(JSON.stringify(rows.at(-1)));
     }
     const { profile } = await cdp.send("Profiler.stop");

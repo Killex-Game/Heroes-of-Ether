@@ -1,4 +1,4 @@
-/* Two synthetic players, 15 bots, maximum ejected food, slow Chrome and Firefox. */
+/* Two synthetic players, 15 render fixtures, maximum ejected food, slow Chrome and Firefox. */
 "use strict";
 const assert = require("node:assert/strict"),
   fs = require("node:fs"),
@@ -16,7 +16,7 @@ const output = path.resolve(__dirname, "../artifacts/arena-state-performance");
 fs.mkdirSync(output, { recursive: true });
 const profiles = new ProfileStore(),
   arena = new Arena(),
-  app = createGameServer({ profiles, arena, autoTick: false, testBots: { enabled: true } });
+  app = createGameServer({ profiles, arena, autoTick: false });
 const clients = [],
   errors = [],
   sockets = new Map();
@@ -68,6 +68,7 @@ app.wss.on("connection", (ws) => {
 });
 (async () => {
   try {
+    require("../fixtures/arena-render-crowd.cjs").fillRenderCrowd(arena, 15);
     app.httpServer.listen(0, "127.0.0.1");
     await once(app.httpServer, "listening");
     const url = "http://127.0.0.1:" + app.httpServer.address().port;
@@ -159,7 +160,7 @@ app.wss.on("connection", (ws) => {
         JSON.stringify({
           seconds: (i + 1) * 10,
           food: arena.ether.length,
-          bots: app.bots.status().activeBots,
+          crowd: [...arena.players.values()].filter(p => p.id.startsWith("render-fixture-") && !p.dead).length,
           clients: clients.map((c) => ({ engine: c.engine, ...sockets.get(c.id) })),
         }),
       );

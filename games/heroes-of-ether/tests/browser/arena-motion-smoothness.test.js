@@ -38,12 +38,13 @@ const summary = (values) => {
     };
     const profiles = new ProfileStore(),
       arena = new Arena({ random }),
-      app = createGameServer({ profiles, arena, autoTick: false, testBots: { enabled: true } });
+      app = createGameServer({ profiles, arena, autoTick: false });
     let timer, browser;
     const tickMs = [],
       saveMs = [];
     try {
-      app.httpServer.listen(0, "127.0.0.1");
+      require("../fixtures/arena-render-crowd.cjs").fillRenderCrowd(arena, 15);
+    app.httpServer.listen(0, "127.0.0.1");
       await once(app.httpServer, "listening");
       browser = await engines[engine].launch({
         headless: true,
@@ -165,7 +166,7 @@ const summary = (values) => {
         engine,
         baseline,
         profiles: Object.keys(profiles.data.profiles).length,
-        bots: app.bots.status().activeBots,
+        crowd: [...arena.players.values()].filter(p => p.id.startsWith("render-fixture-") && !p.dead).length,
         saveBytes: fs.statSync(profiles.filePath).size,
         frame: summary(frames.map((p) => p.dt)),
         speed: summary(frames.map((p) => (p.dx / p.dt) * 1000)),

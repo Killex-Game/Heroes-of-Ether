@@ -25,7 +25,6 @@ class RoomFixture {
     this.respawnDelay=Math.max(0,Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0);
     this.deadSince=new Map();
     this.readyLives=new Set();
-    this.bots={events:[],update:()=>this.pendingLives.splice(0),clearIfIdle:()=>[]};
     this.players=profiles.map((profile,i)=>{
       const p=this.arena.addPlayer(now,'room-'+id+'-player-'+i);
       Object.assign(p,{profileId:profile.id,name:profile.name,skinId:profile.skinId,level:600,
@@ -122,7 +121,8 @@ class RoomFixture {
       }catch(error){if(!(error instanceof BoosterError))throw error;this.metrics.rejected++;}
     }
     const physicsAt=performance.now();
-    const wallAt=Date.now(), result=stepRoom(this,at,wallAt,this.profiles,35);
+    const wallAt=Date.now(), result=stepRoom(this,at,wallAt,this.profiles);
+    result.progress.unshift(...this.pendingLives.splice(0));
     this.phases.physics.push(performance.now()-physicsAt);
     const progress=result.progress.filter(e=>this.lookup.has(e.profileId));
     for (const event of progress) this.metrics.progressTypes[event.type]=(this.metrics.progressTypes[event.type]||0)+1;

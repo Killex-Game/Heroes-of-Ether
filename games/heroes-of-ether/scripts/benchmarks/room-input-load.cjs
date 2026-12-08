@@ -102,9 +102,7 @@ if (process.env.LOAD_CLIENT === "1") {
   const coordinated = process.env.LOAD_CAPACITY === "1" && !!process.send;
   const perRoomDriver = coordinated || process.env.LOAD_DRIVER_PER_ROOM === "1";
   // The stock synthetic fixture has sixteen clans and one active AI per clan.
-  const withBots = process.env.LOAD_AI_MIX === "1";
-  if (withBots && (roomCount !== 1 || coordinated)) throw Error("Use one room for the AI/client mix");
-  const clientCount = withBots ? perRoom - 16 : count;
+  const clientCount = count;
   const lobbyCount = Number(process.env.LOAD_LOBBY || 0);
   const eventCount = Number(process.env.LOAD_EVENT_CLIENTS || 0);
   if (!(direct ? eventCount === 255 : [0, 15, 30].includes(eventCount)) || (eventCount && process.env.LOAD_REALISTIC !== "1"))
@@ -302,7 +300,6 @@ if (process.env.LOAD_CLIENT === "1") {
         }
       : {}),
     autoTick: false,
-    testBots: { enabled: withBots, maxActive: 16, boostersEnabled: withBots },
   });
   // Isolated transport experiment only. Live servers keep compression disabled.
   if (process.env.LOAD_COMPRESSION === "1") {
@@ -310,16 +307,6 @@ if (process.env.LOAD_CLIENT === "1") {
       clientNoContextTakeover: true, serverNoContextTakeover: true,
       concurrencyLimit: 4, threshold: 1024,
       zlibDeflateOptions: { level: 1, memLevel: 4, chunkSize: 16384 },
-    };
-  }
-  let botUses = {};
-  if (withBots) {
-    const brain = app.rooms.get("arena-1").bots.brain;
-    const use = brain.use;
-    brain.use = function (p, choice, state, at) {
-      const result = use.call(this, p, choice, state, at);
-      if (result) botUses[choice.b.id] = (botUses[choice.b.id] || 0) + 1;
-      return result;
     };
   }
   let stats = {},
@@ -528,8 +515,7 @@ if (process.env.LOAD_CLIENT === "1") {
       // Spread starting slots across the entire catalog in each room. In a
       // 30-player room the first 30 overlapping loadouts omit the last ID
       // when the catalog contains 36 entries and each loadout has six slots.
-      const loadoutIndex = withBots ? Math.floor(i * loadouts.length / clientCount)
-        : allBoosters ? Math.floor((i % perRoom) * loadouts.length / Math.min(perRoom, clientCount - Math.floor(i / perRoom) * perRoom))
+      const loadoutIndex = allBoosters ? Math.floor((i % perRoom) * loadouts.length / Math.min(perRoom, clientCount - Math.floor(i / perRoom) * perRoom))
           : i % perRoom;
       p.quickSlots = [...loadouts[loadoutIndex % loadouts.length]];
       if (combat) {
@@ -679,7 +665,6 @@ if (process.env.LOAD_CLIENT === "1") {
       profileTiming = {};
       persistence = {};
       applied = {};
-      botUses = {};
       tickGaps = [];
       tickWorkSamples = [];
       lastTick = null;
@@ -795,7 +780,6 @@ if (process.env.LOAD_CLIENT === "1") {
         ...(eventDriver ? { eventArena: { ...await eventDriver.stats(),
           accepted: Object.fromEntries(Object.entries(eventSample()).map(([key, count]) => [key, count - eventBefore[key]])),
         } } : {}),
-        ...(withBots ? { liveBots: [...arena.players.values()].filter(p => p.isTestBot && !p.dead).length, botUses } : {}),
         roomCount,
         alive: clients.filter((c) => !c.p.dead).length,
         parts: arenas.reduce(

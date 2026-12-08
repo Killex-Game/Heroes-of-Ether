@@ -21,7 +21,6 @@ const accessoryAbilities = require("./arena/accessory-abilities");
 const { BOOSTERS, BoosterError, publicCatalog } = require("./boosters/booster-catalog");
 const studioItems = require("./shop/studio-items");
 const { ClanService } = require("./clans/clan-service");
-const { TestBots } = require("./testing/arena-test-bots");
 const { RequestLimits, HTTP_LIMITS } = require("./http/request-rate-limits");
 const { PLAYER_REF_PROTOCOL, EFFECT_TIMER_PROTOCOL, GROUPED_MOTION_PROTOCOL, ENTITY_ORDER_PROTOCOL, PROJECTILE_AREA_PROTOCOL, SPARSE_FRAME_PROTOCOL, ROOM_HEADER_PROTOCOL } = require("../../public/shared/arena-wire");
 const { ArenaInputBudget } = require("./arena/input-budget");
@@ -96,7 +95,6 @@ function createGameServer({
   arenaBoosterFairRetries = false,
   arenaBoosterBatchSize = 32,
   externalBoosterQueue = null,
-  testBots = {},
   chat = new ChatService({ now: wallNow }),
   ownerAccess = new OwnerAccess(),
   events = new EventManager({ now: wallNow }),
@@ -240,14 +238,6 @@ function createGameServer({
   }
   chat.syncProgress();
   const clans = new ClanService(profiles);
-  let lobbyBots;
-  const botAvailable = (id) =>
-    !inPlayerArena(id) &&
-    !lobbyBots?.busy.has(id) &&
-    ![...arenaRooms.rooms.values()].some((r) =>
-      [...r.arena.players.values()].some((p) => p.profileId === id),
-    );
-  const bots = new TestBots({ arena, profiles, ...testBots, isProfileAvailable: botAvailable });
   const { ArenaRooms } = require("./arena/arena-rooms");
   const roomSettings = new (require("./admin/studio-rooms").StudioRooms)(profiles, arenaPolicy
     ? Object.fromEntries(Object.entries(arenaPolicy).filter(([key]) => key !== "levelGroups"))
@@ -261,33 +251,11 @@ function createGameServer({
     connections: profileConnections,
     holdRemnants: !!arenaPolicy,
     createRoom: (id, group) => {
-      const { groups, groupForLevel } = require("./arena/arena-names");
-      const band = groups.find((g) => g.id === group);
-      const eligible = (profile) =>
-        !group || groupForLevel(profile.level).id === group;
-      if (id === "arena-1") {
-        bots.isLevelEligible = eligible;
-        bots.cacheLevelEligibility = true;
-        bots.roomBotLimit = band?.maxBots ?? 30;
-        arena.maxParts = band?.maxParts ?? 16;
-        return { id, arena, bots };
-      }
-      const simulation = new Arena({ world: band?.world });
-      configureArena(simulation);
+      const band = require("./arena/arena-names").groups.find(g => g.id === group);
+      const simulation = id === "arena-1" ? arena : new Arena({ world: band?.world });
+      if (simulation !== arena) configureArena(simulation);
       simulation.maxParts = band?.maxParts ?? 16;
-      return {
-        id,
-        arena: simulation,
-        bots: new TestBots({
-          arena: simulation,
-          profiles,
-          ...testBots,
-          isProfileAvailable: botAvailable,
-          isLevelEligible: eligible,
-          cacheLevelEligibility: true,
-          roomBotLimit: band?.maxBots ?? 30,
-        }),
-      };
+      return { id, arena: simulation };
     },
   });
   const rooms = arenaRooms.rooms;
@@ -1115,8 +1083,8 @@ function createGameServer({
         }
         if (req.url === "/api/test-mode" && req.method === "GET")
           return reply(200, {
-            ...bots.status(),
-            humanPlayers: [...rooms.values()].reduce((n, room) => n + room.bots.livingHumans(), 0),
+            humanPlayers: [...rooms.values()].reduce((n, room) =>
+              n + room.arena.activeHumanCount(), 0),
             arenas: arenaRooms.list(),
           });
         if (req.url === "/api/profile" && req.method === "GET") {
@@ -1679,7 +1647,7 @@ function createGameServer({
     scenarios.socket("ordinary", ws, req.socket);
     require("./arena/socket-frames").coalesceServerFrames(ws);
     const room = rooms.get(req.arenaRoomId);
-    const { arena, bots } = room;
+    const { arena } = room;
     ws.arena = arena;
     ws.arenaId = room.id;
     const token = sessionToken(req);
@@ -1862,7 +1830,7 @@ function createGameServer({
             arena.leaveRemnant(p, t);
             p.dead = true;
             p.endedAt = t;
-            progress.push(...bots.clearIfIdle(t));
+
             const departure = {
               id: `${runId}:leaveLife:${p.lifeId}`,
               manualLeave: true,
@@ -2312,7 +2280,7 @@ function createGameServer({
       if (!closing && !maintenance.active && !arenaTesting.active && !activeBan(profile && profiles.byId(profile.id), wallNow()))
         arena.leaveRemnant(p, now());
       arena.removePlayer(p.id);
-      progress.push(...bots.clearIfIdle(departedAt));
+
       if (profileConnections.get(profile?.id) === ws) profileConnections.delete(profile.id);
       if (progress.length) {
         if (profiles.journal && !closing && !pendingProgress) {
@@ -2406,13 +2374,10 @@ function createGameServer({
     dirtyArenaProfiles.clear();
   }
   function notifyProgress(batch, changed) {
-    const findBot = require("./arena/profile-player-lookup").createBotLookup(rooms);
     for (const id of changed) {
       const ws = profileConnections.get(id),
         p = profiles.byId(id),
-        player =
-          ws?.arena.players.get(ws.playerId) ||
-          findBot(id);
+        player = ws?.arena.players.get(ws.playerId);
       if (player) Object.assign(player, profiles.identity(p, true));
       // Persist first; coalesce only the heavy UI projection. Purchases,
       // booster receipts and lifeEnded retain their immediate reliable replies.
@@ -2563,7 +2528,6 @@ function createGameServer({
       at,
       wallAt,
       profiles,
-      arenaRooms.directory.policy.arenaCapacity,
     );
   }
   function tick() {
@@ -2617,13 +2581,12 @@ function createGameServer({
       }
     }
     const activeRooms = [...rooms.values()];
-    const prepared = experimentalStepPool && activeRooms.map(room =>
-      require("./arena/room-step").prepareRoomStep(room, at, wallAt, profiles,
-        arenaRooms.directory.policy.arenaCapacity));
+    if (experimentalStepPool) for (const room of activeRooms)
+      require("./arena/room-step").prepareRoomStep(room, at, wallAt, profiles);
     const stepped = experimentalStepPool?.step(activeRooms.map(room => room.arena), at);
     for (const [i, room] of activeRooms.entries()) {
       const result = stepped
-        ? require("./arena/room-step").finishRoomStep(room, at, profiles, prepared[i], stepped[i])
+        ? require("./arena/room-step").finishRoomStep(room, at, profiles, stepped[i])
         : stepRoom(room, at, wallAt);
       progress.push(...result.progress);
       events.push(...result.events);
@@ -2685,17 +2648,6 @@ function createGameServer({
       console.error("Клановые соревнования: " + error.message);
     }
   }, 5000);
-  lobbyBots = new (require("./testing/lobby-bots").LobbyBots)({
-    profiles,
-    configPath: testBots.configPath,
-    sessionsPath: testBots.sessionsPath,
-    baseUrl: () => "http://127.0.0.1:" + httpServer.address().port,
-    occupied: (id) => !botAvailable(id),
-    enabled: () =>
-      !closing && !maintenance.active && !!httpServer.address() && !arenaProgressPaused() &&
-      onlineCounts().total>0,
-  });
-  lobbyBots.start();
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
       if (!ws.alive) {
@@ -2722,11 +2674,6 @@ function createGameServer({
       await arenaWrite;
       if(!commitProgress())throw Error('Progress pending');
       for(const ws of wss.clients)ws.removeFromArena?.();
-      const botProgress=[...rooms.values()].flatMap(room=>room.bots.clear(maintenanceFreezeAt??now()));
-      if(botProgress.length){
-        if(pendingProgress)pendingProgress.progress.push(...botProgress);
-        else pendingProgress={id:`${runId}:maintenance:${wallNow()}`,at:wallNow(),progress:botProgress,events:[]};
-      }
       await arenaWrite;
       if(!commitProgress())throw Error('Life results pending');
       // All accepted actions and final life results are durable before disconnect.
@@ -2758,11 +2705,6 @@ function createGameServer({
       await arenaWrite;
       if(!commitProgress())throw Error('Progress pending');
       for(const ws of wss.clients)ws.removeFromArena?.();
-      const botProgress=[...rooms.values()].flatMap(room=>room.bots.clear(arenaTestingFreezeAt??now()));
-      if(botProgress.length){
-        if(pendingProgress)pendingProgress.progress.push(...botProgress);
-        else pendingProgress={id:`${runId}:arena-testing:${arenaTestingFreezeWallAt}`,at:arenaTestingFreezeWallAt,progress:botProgress,events:[]};
-      }
       await arenaWrite;
       if(!commitProgress())throw Error('Life results pending');
       // The notice and disconnect follow the durable departure, never precede it.
@@ -2799,7 +2741,6 @@ function createGameServer({
     clearInterval(registrationTimer);
     closePromise = (async () => {
       await feedback?.close();
-      await lobbyBots.close();
       // Rendering is finished; stop workers/watchdogs before draining durable
       // operations, which may legitimately take longer than a state deadline.
       const stateWorkersStopped = stateWorkers.close();
@@ -2814,18 +2755,6 @@ function createGameServer({
         await boosterQueue.running;
         await arenaWrite;
         commitProgress();
-        const botProgress = [...rooms.values()].flatMap((room) => room.bots.clear(now()));
-        if (botProgress.length) {
-          if (pendingProgress) pendingProgress.progress.push(...botProgress);
-          else
-            pendingProgress = {
-              id: `${runId}:bots:close`,
-              at: wallNow(),
-              progress: botProgress,
-              events: [],
-            };
-          commitProgress();
-        }
         for (const ws of wss.clients) ws.terminate();
         await new Promise((resolve) => wss.close(resolve));
         for (const room of rooms.values())
@@ -2857,7 +2786,6 @@ function createGameServer({
     profiles,
     clans,
     chat,
-    bots,
     owner,
     events,
     maintenance,
@@ -2932,10 +2860,6 @@ async function startServer() {
           settings.appearance.unlockLeagueFrames === true,
         unlockClanCrests: settings.appearance.unlockClanCrests === true,
       }),
-      testBots: {
-        configPath: path.join(__dirname, "../../config/test-bots.json"),
-        sessionsPath: path.join(dataDir, "test-bot-sessions.json"),
-      },
     });
   } catch (error) {
     await database?.close(false);
@@ -2959,6 +2883,13 @@ async function startServer() {
       return closing;
     };
     database.attach(app.profiles, app.chat);
+  }
+  try {
+    const retired = require("./profiles/retire-test-population").retireTestPopulation(app.profiles);
+    if (retired.removedPlayers) console.info("Legacy population retired", JSON.stringify(retired));
+  } catch (error) {
+    await app.close();
+    throw error;
   }
   // A release-local opt-in is set only for the owner-approved test grant.
   // The receipt and all inventory deltas commit together before accepting players.
