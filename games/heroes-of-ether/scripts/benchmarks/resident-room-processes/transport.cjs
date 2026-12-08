@@ -1,14 +1,16 @@
 "use strict";
 // Experimental transport adapter for the isolated benchmark only.
 const { EventEmitter } = require('node:events');
-async function listen(onConnection) {
+async function listen(onConnection, verifyClient) {
   if (process.env.ROOM_BENCH_TRANSPORT !== 'uws') {
     const { WebSocketServer } = require('ws');
-    const server = new WebSocketServer({host:'127.0.0.1',port:0,maxPayload:1024,perMessageDeflate:false});
+    const port = Number(process.env.ROOM_BENCH_SOCKET_PORT || 0);
+    const server = new WebSocketServer({host:'127.0.0.1',port,maxPayload:1024,perMessageDeflate:false,verifyClient});
     server.on('connection', onConnection);
     await new Promise((resolve,reject)=>{server.once('listening',resolve);server.once('error',reject);});
     return server;
   }
+  if (verifyClient) throw Error('Ticket admission requires the ws benchmark transport');
   const uWS = require(process.env.ROOM_BENCH_UWS_MODULE || 'uWebSockets.js');
   const clients = new Set();
   let listenSocket;

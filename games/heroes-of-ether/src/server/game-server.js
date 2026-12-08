@@ -143,6 +143,7 @@ function createGameServer({
   profiles.events = events;
   const requestLimits = new RequestLimits({ now: rateNow, limits: httpLimits });
   const profileConnections = new Map();
+  const onOrdinaryArena = id => profileConnections.has(id) || arenaRooms.delegatedSessions.has(id);
   // Ordinary arena peers are owned by their room, independently of profile
   // connections (which only track authenticated players).
   const arenaPeers = new WeakMap();
@@ -165,7 +166,7 @@ function createGameServer({
     throw new Error("External action queue belongs to another profile store");
   const boosterQueue = externalBoosterQueue || new ArenaBoosterQueue(profiles, { fairRetries: arenaBoosterFairRetries, maxBatchSize: arenaBoosterBatchSize, lobbyReserve: 64 });
   for (const event of bossEvents) {
-    event.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || profileConnections.has(id);
+    event.blocked = id => !!activeBan(profiles.byId(id), wallNow()) || onOrdinaryArena(id);
     event.actions = boosterQueue;
     event.chatHistory = sendChatHistory;
     event.sendChat = sendArenaChat;
@@ -175,14 +176,14 @@ function createGameServer({
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
     now: wallNow,
   });
-  const inPlayerArena = id => profileConnections.has(id) || !!occupiedBoss(id);
+  const inPlayerArena = id => onOrdinaryArena(id) || !!occupiedBoss(id);
   const onlineCounts = () => presence.counts(
-    profileConnections,
+    arenaRooms.connectedProfileIds(),
     id => { const player = profiles.byId(id); return !!player && !player.testBot; },
     joker.positions,winter.positions,
   );
   profiles.onlineLocation = id => joker.positions.has(id) ? "Арена Джокера" : winter.positions.has(id) ? "Арена Злой белки" :
-    profileConnections.has(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" :
+    onOrdinaryArena(id) ? "На арене" : presence.location(id)==="joker-lobby" ? "Лобби Джокера и Фокусника" :
       presence.location(id)==="winter-lobby" ? "Новогодняя суета" : null;
   profiles.isOnline = id => inPlayerArena(id) || presence.isOnline(id);
   profiles.clanArenaFor = (viewer, member) => !inPlayerArena(viewer) && arenaRooms.memberArena(viewer, member);
@@ -245,6 +246,7 @@ function createGameServer({
   const arenaRooms = new ArenaRooms({
     levelGroups: !!arenaPolicy && arenaPolicy.levelGroups !== false,
     profileFor: (id) => profiles.byId(id),
+    recoveryRecordFor: (id) => profiles.data.residentRooms?.[id],
     policy: roomSettings.active,
     now: wallNow,
     gameNow: now,
@@ -400,7 +402,7 @@ function createGameServer({
     const endedRead = allowEndedRead && connection?.lastLifeResult &&
       (!player || ((player.dead || player.isRemnant) && connection.lastLifeResult.id === player.lifeId));
     const boss=occupiedBoss(profile.id);
-    if (!allowArena && ((connection && !endedRead) || (boss && boss!==allowBoss)))
+    if (!allowArena && ((connection && !endedRead) || arenaRooms.delegatedSessions.has(profile.id) || (boss && boss!==allowBoss)))
       throw Object.assign(
         new BoosterError("Это действие доступно только в лобби. Профиль уже на арене.", 409),
         { code: "ARENA_ACTIVE" },
@@ -942,7 +944,7 @@ function createGameServer({
             eventViews.leave(profile.id,input.view,event.rules.key);
             if (!eventViews.current(profile.id) && !inPlayerArena(profile.id)) presence.touch(profile.id);
           } else if (input.action === "enter") {
-            if (profileConnections.has(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
+            if (onOrdinaryArena(profile.id)) throw new BoosterError("Сначала выйди из обычной арены.",409);
             const current=occupiedBoss(profile.id);
             if (current && current!==event) throw new BoosterError("Сначала выйди из другой арены.",409);
             eventViews.enter(profile.id,input.view,event.rules.key);
@@ -1356,7 +1358,7 @@ function createGameServer({
             );
           const observer = lobbyKill, lobbyObservedAt = observer && wallNow();
           if (arenaGift) {
-            const source = occupiedBoss(actor.id)?.rules.key || (profileConnections.has(actor.id) ? "ordinary" : "lobby");
+            const source = occupiedBoss(actor.id)?.rules.key || (onOrdinaryArena(actor.id) ? "ordinary" : "lobby");
             const started = performance.now();
             const result = await durableLobbyAction(token, batch => profiles.socialAction(token, body, batch),
               { allowArena: true, target: body.targetId, gift: true });
@@ -1478,6 +1480,20 @@ function createGameServer({
     maxPayload: 2048,
     perMessageDeflate: false,
   });
+  function ordinaryAdmissionError(profile) {
+    if (activeBan(profile, wallNow())) return "403 Forbidden";
+    if (profile && (onOrdinaryArena(profile.id) || occupiedBoss(profile.id) || eventViews.current(profile.id)))
+      return "409 Conflict";
+    return null;
+  }
+  async function claimDelegatedSeat(id, roomId, ticket, lease, handle, stillConnected) {
+    if (closing || maintenance.active || arenaTesting.active) return false;
+    if (arenaBatches.length && !(await waitForArenaWrites())) return false;
+    if (pendingProgress && !commitProgress()) return false;
+    const profile = profiles.byId(id);
+    return !!profile && !closing && !maintenance.active && !arenaTesting.active &&
+      !ordinaryAdmissionError(profile) && stillConnected() && arenaRooms.claimDelegated(id, roomId, ticket, lease, handle);
+  }
   httpServer.on("upgrade", async (req, socket, head) => {
     if (closing || maintenance.active || arenaTesting.active) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
@@ -1521,16 +1537,10 @@ function createGameServer({
       return;
     }
     const profile = profiles.find(sessionToken(req));
-    if (activeBan(profile, wallNow())) {
-      socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+    const admissionError = ordinaryAdmissionError(profile);
+    if (admissionError) {
+      socket.end("HTTP/1.1 " + admissionError + "\r\nConnection: close\r\n\r\n");
       return;
-    }
-    if (profile && profileConnections.has(profile.id)) {
-      socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");
-      return;
-    }
-    if (profile && (occupiedBoss(profile.id) || eventViews.current(profile.id))) {
-      socket.end("HTTP/1.1 409 Conflict\r\nConnection: close\r\n\r\n");return;
     }
     if (match) {
       const ticket = (req.headers["sec-websocket-protocol"] || "")
@@ -2782,6 +2792,7 @@ function createGameServer({
     arena,
     rooms,
     arenaRooms,
+    claimDelegatedSeat,
     stateWorkers,
     profiles,
     clans,

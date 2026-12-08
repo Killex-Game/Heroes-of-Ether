@@ -96,6 +96,50 @@ async function until(predicate) {
   throw Error("Expected server message was not received");
 }
 
+test("Делегированная комната принимает свой билет один раз и не разделяет профиль между VPS", async t => {
+  const env = await setup(t);
+  const rooms = env.app.arenaRooms, roomId = "arena-2";
+  const auth = env.player(), id = env.profiles.find(auth.token).id;
+  const lease = rooms.attachOwner(roomId);
+  assert.equal(env.app.rooms.has(roomId), false);
+  const first = (await env.reserve(auth, roomId)).body;
+  assert.equal(first.arenaId, roomId);
+  const old = {}, current = {};
+  assert.equal(rooms.claim(id, roomId, first.ticket), false);
+  assert.equal(rooms.claimDelegated(id, roomId, first.ticket, randomUUID(), old), false);
+  const profile = env.profiles.byId(id);
+  const priorModeration = profile.moderation;
+  profile.moderation = {ban:{until:null}};
+  assert.equal(await env.app.claimDelegatedSeat(id, roomId, first.ticket, lease, old, ()=>true), false);
+  profile.moderation = priorModeration;
+  assert.equal(await env.app.claimDelegatedSeat(id, roomId, first.ticket, lease, old, ()=>false), false);
+  assert.equal(await env.app.claimDelegatedSeat(id, roomId, first.ticket, lease, old, ()=>true), true);
+  assert.equal(rooms.claimDelegated(id, roomId, first.ticket, lease, current), false);
+  assert.equal((await env.api(auth, "/api/profile")).body.inArena, true);
+  assert.equal(env.app.performanceStatus().online.arena, 1);
+  assert.equal((await env.reserve(auth, "arena-1")).status, 409);
+  assert.equal((await env.api(auth, "/api/joker/lobby", {action:"enter",view:"test"})).status, 409);
+  assert.equal(rooms.releaseDelegated(id, old), true);
+  const second = (await env.reserve(auth, roomId)).body;
+  assert.equal(rooms.claimDelegated(id, roomId, second.ticket, lease, current), true);
+  assert.equal(rooms.releaseDelegated(id, old), false);
+  rooms.release(id);
+  assert.equal(rooms.directory.players.get(id).state, "playing");
+  env.advance(policy.workerHeartbeatTtlMs + 1);
+  rooms.refresh();
+  assert.equal(rooms.directory.rooms.get(roomId).status, "offline");
+  assert.equal(env.app.performanceStatus().online.arena, 0);
+  assert.equal(rooms.directory.heartbeat(roomId, lease), false);
+  assert.equal((await env.reserve(auth, "arena-1")).status, 409);
+  assert.equal(rooms.fenceOwner(roomId, lease), true);
+  assert.throws(()=>rooms.attachOwner(roomId));
+  assert.equal(rooms.releaseDelegated(id, current), true);
+  const next = rooms.attachOwner(roomId);
+  assert.notEqual(next, lease);
+  assert.equal(rooms.fenceOwner(roomId, lease), false);
+  assert.equal((await env.reserve(auth, "arena-1")).status, 200);
+});
+
 test("Срок истории брони сохраняет точную границу и учитывает перевод часов назад", async (t) => {
   const env = await setup(t);
   const first = env.player(), second = env.player(), third = env.player();
