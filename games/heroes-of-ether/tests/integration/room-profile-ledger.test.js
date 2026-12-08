@@ -6,7 +6,7 @@ const {recover}=require('../../src/server/profiles/profile-journal');
 const {RoomProfileLedger}=require('../../src/server/arena/resident/room-profile-ledger');
 const {RoomOutbox}=require('../../src/server/arena/resident/room-outbox');
 const records=require('../../src/server/arena/resident/room-cast-records');
-async function fixture(t){
+async function fixture(t, directory){
  let cleanup;const root=temporary({after:f=>cleanup=f},'room-profile-ledger'),filePath=path.join(root,'profiles.json');
  let at=Date.parse('2026-11-15T06:00:00Z');
  const store=new ProfileStore({filePath,journal:true,residentRoomExperiment:true,now:()=>at});
@@ -15,7 +15,7 @@ async function fixture(t){
  store.startLife(id,lifeId);
  const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore',windowsHide:true});
  await once(child,'spawn');
- const ledger=new RoomProfileLedger(store),identity={roomId:'room-a',epoch:'epoch-a'};
+ const ledger=new RoomProfileLedger(store),identity=directory ? directory(store) : {roomId:'room-a',epoch:'epoch-a'};
  await ledger.claim({...identity,profileIds:[id]},child);
  const boxes=[],file=path.join(root,'room.json');
  const open=async(recovery=false)=>{const b=await RoomOutbox[recovery?'openExisting':'open']({...identity,file});boxes.push(b);return b;};
@@ -42,6 +42,33 @@ test('resident reserve is durable without success credit, application and frame 
  assert.equal(f.store.find(f.auth.token).progress.boosterUses,before.progress.boosterUses+1);
  const saved=recover(f.filePath).data;assert.equal(saved.residentRooms['room-a'].sequence,1);
  assert.equal(records.read(Object.values(saved.profiles)[0],tx.txId).status,'APPLIED');
+});
+test('an offline delegated room releases its player only after the same epoch is durably settled',async t=>{
+ const {ArenaRooms}=require('../../src/server/arena/arena-rooms');
+ let rooms;
+ const f=await fixture(t,store=>{
+   rooms=new ArenaRooms({policy:{minimumArenas:2},now:store.now,connections:new Map(),holdRemnants:false,
+     createRoom:id=>({id,arena:{players:new Map()}}),profileFor:id=>store.byId(id),
+     recoveryRecordFor:id=>store.data.residentRooms?.[id]});
+   return {roomId:'arena-2',epoch:rooms.attachOwner('arena-2')};
+ });
+ const {roomId,epoch}=f.identity, handle={};
+ const seat=rooms.reserve(f.id,{requestId:randomUUID(),preferredArenaId:roomId});
+ assert.equal(rooms.claimDelegated(f.id,roomId,seat.ticket,epoch,handle),true);
+ const tx=await f.ledger.reserve(f.child,f.auth.token,f.input()),box=await f.open();
+ await box.append({at:f.at(),applied:[f.cast(tx)],progress:[{type:'massPeak',profileId:f.id,mass:250}]});
+ await box.close();await f.stop();
+ rooms.fenceOwner(roomId,epoch);await f.ledger.fenceStopped(f.identity,f.child);
+ const rejoin=()=>rooms.reserve(f.id,{requestId:randomUUID(),preferredArenaId:'arena-1'});
+ assert.equal(rooms.releaseDelegated(f.id,handle),false);
+ assert.throws(rejoin,{code:'ARENA_ACTIVE'});
+ const evidence=await f.open(true);
+ await f.ledger.recoverStopped(evidence,f.child);
+ assert.equal(recover(f.filePath).data.residentRooms[roomId].status,'CLOSED');
+ assert.equal(rejoin().arenaId,'arena-1');
+ assert.equal(f.store.find(f.auth.token).inventory.meat,4);
+ assert.equal(rooms.releaseDelegated(f.id,handle),false);
+ assert.notEqual(rooms.attachOwner(roomId),epoch);
 });
 test('fenced recovery atomically keeps applied progress and refunds only an unapplied reservation',async t=>{
  const f=await fixture(t),before=f.store.find(f.auth.token).progress.boosterUses;

@@ -7,11 +7,32 @@ const stateWorkerCount=Number(process.env.ROOM_BENCH_STATE_WORKERS||0);
 if(!Number.isInteger(stateWorkerCount)||stateWorkerCount<0||stateWorkerCount>2)
   throw Error('Invalid diagnostic state worker count');
 const roomClocks = new Map();
+let resumeOnAck = process.env.ROOM_BENCH_RESUME_CLOCK === '1';
 const send=m=>{if(process.connected)process.send(m);};
+const pendingAdmissions = new Map();
+function verifyTicket({req}, done) {
+  const roomId = req.url.slice(4);
+  const token = (req.headers['sec-websocket-protocol'] || '').split(',').map(s=>s.trim()).find(s=>s.startsWith('ticket.'));
+  if (req.url !== '/ws/' + roomId || !rooms.has(roomId) || !token) return done(false,403);
+  const handle = require('node:crypto').randomUUID();
+  const timeout = setTimeout(()=>{pendingAdmissions.delete(handle);done(false,503);},3000);
+  req.socket.once('close',()=>{
+    clearTimeout(timeout);
+    pendingAdmissions.delete(handle);
+    send({type:'leaveRoom',roomId,handle});
+  });
+  pendingAdmissions.set(handle,index=>{
+    clearTimeout(timeout);
+    req.admittedIndex=index;
+    done(Number.isSafeInteger(index),403);
+  });
+  send({type:'claimRoom',roomId,handle,ticket:token.slice(7)});
+}
 process.on('disconnect',()=>process.exit(1)); // Never advance an orphaned room.
 process.on('message',async m=>{
   if(m.type==='init'){
     if(rooms)throw Error('Already initialized');
+    if (typeof m.resumeOnAck === "boolean") resumeOnAck = m.resumeOnAck;
     const at=performance.now();
     rooms=new Map(m.rooms.map(c=>[c.id,new RoomFixture(c.id,c.profiles,at,b=>send({type:'progress',batch:b}),c.epoch,
       m.durableCasts?send:null)]));
@@ -21,13 +42,20 @@ process.on('message',async m=>{
       for(const room of rooms.values())room.stateWorkers=stateWorkers;
     }
     server=await transport.listen((ws,req)=>{
+      if(m.ticketEntry) return rooms.get(req.url.slice(4)).connect(ws,req.admittedIndex);
       const url=new URL(req.url,'http://localhost'),r=rooms.get(url.searchParams.get('room'));
       if(url.searchParams.get('key')!==m.key||!r){ws.close();return;}
       const player=url.searchParams.get('player');
       if(!/^(0|[1-9]\d*)$/.test(player||'')){ws.close(1008,'Invalid player');return;}
       r.connect(ws,Number(player));
-    });
+    },m.ticketEntry ? verifyTicket : undefined);
+    if(m.ticketEntry) setInterval(()=>{
+      for(const roomId of rooms.keys())send({type:"roomHeartbeat",roomId});
+    },2000).unref();
     send({type:'ready',port:server.address().port,pid:process.pid});
+  }else if(m.type==='roomAdmission'){
+    const complete=pendingAdmissions.get(m.handle);
+    if(complete){pendingAdmissions.delete(m.handle);complete(m.index);}
   }else if(m.type==='ack'){
     rooms?.get(m.roomId)?.ack(m);roomClocks.get(m.roomId)?.resume();
   }
@@ -37,7 +65,7 @@ process.on('message',async m=>{
   }
   else if(m.type==='start'){
     if(timer)return;started=performance.now();cpuStart=process.cpuUsage();
-    if(process.env.ROOM_BENCH_RESUME_CLOCK==='1'){
+    if(resumeOnAck){
       for(const room of rooms.values())roomClocks.set(room.id,startTickClock(()=>{
         const result=room.tick(performance.now());
         peakRss=Math.max(peakRss,process.memoryUsage().rss);return result;

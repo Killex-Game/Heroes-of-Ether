@@ -5,7 +5,7 @@ const {once}=require('node:events'),{randomBytes,randomUUID}=require('node:crypt
 const {fork}=require('node:child_process');
 const {loadConfig,safeError}=require('../../../src/server/persistence/postgresql-config');
 const {PostgreSQLState}=require('../../../src/server/persistence/postgresql-state');
-async function startServices(store,root,lobbyTokens,externalBoosterQueue){
+async function startServices(store,root,lobbyTokens,externalBoosterQueue,ticketRooms=0){
   let app,peer,database,config,sequence=0,closePromise,databaseClosed=false;
   const ask=payload=>new Promise((resolve,reject)=>{
     const id=++sequence,timer=setTimeout(()=>{peer.off('message',receive);reject(Error('Lobby driver timeout'));},30000);
@@ -21,16 +21,20 @@ async function startServices(store,root,lobbyTokens,externalBoosterQueue){
       fs.writeFileSync(path.join(root,'config/postgresql.local.json'),JSON.stringify(config),{mode:0o600});
       database=await require('../database-load-store.cjs').attachTestDatabase(root,store);
     }
-    if(lobbyTokens.length){
+    if(lobbyTokens.length || ticketRooms){
       app=require('../../../src/server/game-server').createGameServer({profiles:store,events:store.events,autoTick:false,externalBoosterQueue,
+        ...(ticketRooms ? {arenaPolicy:{levelGroups:false,minimumArenas:ticketRooms,arenaCapacity:30,spareSeatsBeforeExpansion:0}} : {}),
         maxPlayers:lobbyTokens.length,testBots:{enabled:false,lobbyEnabled:false,
           configPath:path.join(root,'disabled-bots.json'),sessionsPath:path.join(root,'disabled-sessions.json')}});
       app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');
+    }
+    if(lobbyTokens.length){
       peer=fork(path.join(__dirname,'../room-lobby-clients.cjs'),[],{execArgv:[],stdio:['ignore','ignore','pipe','ipc']});
       peer.stderr.on('data',b=>process.stderr.write(b));
       await ask({type:'setup',base:'http://127.0.0.1:'+app.httpServer.address().port,tokens:lobbyTokens,profileIds:lobbyTokens.map(token=>store.find(token).id)});
     }
     return {
+      admission:ticketRooms ? new (require('./ticket-admissions.cjs').TicketAdmissions)(app) : null,
       start:async()=>{if(peer)await ask({type:'phase'});},
       close(){
         return closePromise ||= (async()=>{

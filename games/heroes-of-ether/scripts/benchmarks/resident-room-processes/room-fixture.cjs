@@ -34,6 +34,8 @@ class RoomFixture {
     this.clients=new Set();this.connectionsByPlayer=new Map();this.encoder=new RoomFoodEncoder();this.outbox=[];this.seq=0;this.tickNo=0;
     this.metrics={ticks:0,pauses:0,boosters:{},progressTypes:{},rejected:0,bytes:0,states:0,maxOutbox:0,respawns:0,reconnections:0,aliveSamples:0,minAlive:profiles.length,maxAlive:0};
     this.times=[];this.intervals=[];this.lastTick=null;this.inFlight=new Map();
+    this.confirmedProgress = new Set();
+    this.retriedGap = null;
     this.phases={physics:[],snapshot:[],broadcast:[]};
     this.networkEvery=Math.max(1,Math.min(4,Number(process.env.ROOM_BENCH_NETWORK_EVERY)||1));
     this.networkEvents={events:[],audioEvents:[],visualEvents:[]};
@@ -182,14 +184,29 @@ class RoomFixture {
   }
   ack(m) {
     const first=this.outbox[0];
-    if(first&&m.epoch===this.epoch&&m.sequence===first.sequence){
-      for(const event of first.progress)if(event.type==='lifeStarted')this.readyLives.add(event.lifeId);
-      // Only current lives need a fence; don't retain every respawn forever.
-      const current=new Set(this.players.map(p=>p.lifeId));
-      for(const id of this.readyLives)if(!current.has(id))this.readyLives.delete(id);
-      this.outbox.shift();this.inFlight.delete(m.sequence);this.resend(performance.now());
+    if (!first || m.epoch !== this.epoch || !this.inFlight.has(m.sequence)) return;
+    this.confirmedProgress.add(m.sequence);
+    const at = performance.now();
+    if (m.sequence !== first.sequence) {
+      // A later commit arrived. Replay the missing prefix once without waiting
+      // for the normal retry timeout, and retain the other confirmations.
+      if (this.retriedGap !== first.sequence) {
+        this.retriedGap = first.sequence;
+        this.inFlight.set(first.sequence, at);
+        this.sendProgress(first);
+      }
+      return;
     }
-    this.updateBarrier(performance.now());
+    while (this.outbox.length && this.confirmedProgress.delete(this.outbox[0].sequence)) {
+      const batch = this.outbox.shift();
+      this.inFlight.delete(batch.sequence);
+      for (const event of batch.progress) if (event.type === 'lifeStarted') this.readyLives.add(event.lifeId);
+    }
+    // Only current lives need a fence; don't retain every respawn forever.
+    const current=new Set(this.players.map(p=>p.lifeId));
+    for(const id of this.readyLives)if(!current.has(id))this.readyLives.delete(id);
+    this.resend(at);
+    this.updateBarrier(at);
   }
   report(){return {id:this.id,...this.metrics,outbox:this.outbox.length,clients:this.clients.size,networkEvery:this.networkEvery,
     barrierMs:this.barrierReport(),
