@@ -78,6 +78,8 @@ test("winter admission uses live isolated parties of fifteen, gathering, late pr
   app.tick();
   const [full,forming]=await Promise.all(frames);
   assert.equal(full.battle.forming,false);assert.equal(full.battle.count,15);
+  assert.equal(full.battle.hp,480000);assert.equal(full.battle.maxHp,480000);
+  assert.equal(forming.battle.maxHp,480000);
   assert.equal(full.battle.fightEndsAt,at+300000);
   assert.equal(forming.battle.forming,true);assert.equal(forming.battle.count,1);
   assert.equal((await request(users[0],"/api/joker",{action:"join"})).status,409);

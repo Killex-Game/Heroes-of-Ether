@@ -20,7 +20,7 @@ function damageField([id, rule]) {
 const fields = [
   ["exchangeCost", "Стоимость обмена", "природного эфира", 1, 10000000, alchemy.NATURAL_PER_EXCHANGE, "generator"],
   ["exchangeYield", "Выдача за обмен", "концентрированного эфира", 1, 10000, alchemy.CONCENTRATED_PER_EXCHANGE, "generator"],
-  ["jokerHealth", "Здоровье Джокера", "ОЗ", 1, 10000000, 384000, "joker"],
+  ["jokerHealth", "Здоровье боссов", "ОЗ", 1, 10000000, 480000, "joker"],
   ["jokerStartMass", "Масса игрока при входе и возрождении", "ед. массы", 100, 10000, 1000, "joker"],
   ["jokerWaitSeconds", "Ожидание сбора", "с", 1, 600, 60, "joker"],
   ["jokerFightSeconds", "Продолжительность боя", "с", 5, 3600, 300, "joker"],

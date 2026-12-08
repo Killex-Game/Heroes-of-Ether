@@ -64,7 +64,7 @@ test("natural ether is collected once in warmup and only after a confirmed credi
  assert.equal(f.value,10);assert.equal(total,10);assert.equal(p.mass,1010);assert.equal(f.returnsAt,4200);
 });
 test("boss HP, radius, credited damage and absorb floor",()=>{
- const b=make();assert.equal(b.hp,384000);assert.equal(massForBoss(HP),20000);assert.equal(massForBoss(60000),20000);assert.equal(massForBoss(15000),5000);
+ const b=make();assert.equal(b.hp,480000);assert.equal(massForBoss(HP),20000);assert.equal(massForBoss(60000),20000);assert.equal(massForBoss(15000),5000);
  const p=b.players[0];Object.assign(p,{x:b.boss.x,y:b.boss.y,mass:10000});assert(!b.tactics.bite(b.boss,p));
  b.hp=15000;assert(b.tactics.bite(b.boss,p));assert.equal(p.damage,15000);assert.equal(b.hp,0);
 });

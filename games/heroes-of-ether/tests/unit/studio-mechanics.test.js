@@ -93,7 +93,7 @@ test("new Joker rooms bind mechanics at creation for queue, late arrivals, damag
   assert.equal(first,event.positions.get(secondProfile.id));
   assert.equal(first.players[1].mass,1000); assert.equal(first.deadline,now()+60000);
   first.begin(now()); assert.equal(first.fightEndsAt,now()+300000);
-  assert.equal(first.view(now()).maxHp,384000);
+  assert.equal(first.view(now()).maxHp,480000);
   event.leave(f.owner.id); event.leave(secondProfile.id);
   event.join(f.owner,f.token);
   const next = event.positions.get(f.owner.id), player = next.players[0];

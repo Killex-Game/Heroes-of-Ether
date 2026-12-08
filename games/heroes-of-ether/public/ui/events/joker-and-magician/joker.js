@@ -734,7 +734,7 @@
     const split=$("split"),disabled=me.respawnAt>now || me.parts.length>=8 || !me.parts.some(c=>c.mass>=(b.minSplitMass??4)) || me.effects.includes("web");
     if(split.disabled!==disabled)split.disabled=disabled;
     hudText("healthLabel",b.forming?"До начала боя":bossName);
-    const maxHp=b.maxHp ?? 384000;
+    const maxHp=b.maxHp ?? 480000;
     hudText("hp",b.forming?clock(Math.max(0,Math.ceil((b.deadline-now)/1000))):num(b.hp)+" / "+num(maxHp));
     const countdownHidden=!!b.forming || !b.fightEndsAt;
     hudHidden("fightCountdown",countdownHidden);
