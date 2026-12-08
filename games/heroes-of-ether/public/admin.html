@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="/styles/owner-security.css?v=20261123-interface-art" />
     <script src="/shared/local-clock.js?v=20261201-event-view" defer></script>
     <script src="/ui/admin/vendor/qrcode-generator.js?v=20261123-interface-art" defer></script>
-    <script src="/ui/admin/admin-security.js?v=20261123-interface-art" defer></script>
+    <script src="/ui/admin/admin-security.js?v=20261208-owner-origin" defer></script>
     <link rel="stylesheet" href="/styles/owner-admin.css?v=20261205-winter-layout-presents" />
     <link rel="stylesheet" href="/styles/owner-feedback.css?v=20261123-interface-art" />
     <script src="/ui/admin/feedback-panel.js?v=20261201-gifts-and-fire" defer></script>
@@ -52,7 +52,7 @@
     <script src="/ui/admin/player-tabs.js?v=20261208-registration" defer></script>
     <script src="/ui/admin/player-inventory.js?v=20261123-interface-art" defer></script>
     <script src="/ui/admin/player-editor.js?v=20261123-interface-art" defer></script>
-    <script src="/ui/admin/owner-panel.js?v=20261208-owner-game" defer></script>
+    <script src="/ui/admin/owner-panel.js?v=20261208-owner-origin" defer></script>
   </head>
   <body class="owner-app">
     <aside id="ownerNavigation" class="owner-navigation" aria-label="Разделы администрирования" hidden></aside>
@@ -209,6 +209,7 @@
                 <label id="factorOtpLabel">Код 2FA или резервный код<input id="factorOtp" autocomplete="one-time-code" maxlength="40" /></label>
                 <button class="primary" type="submit">Продолжить</button>
               </form>
+              <p id="privateRecovery" hidden><a href="http://127.0.0.1:3102/admin.html#moderators" rel="noreferrer">Восстановить вход в игровой профиль</a> на компьютере владельца</p>
               <div id="ownerFactorEnrollment" class="security-enrollment" hidden>
                 <h3>Добавь ключ в приложение</h3><div id="ownerFactorQr" class="security-qr"></div><p class="muted">Ключ для ручного ввода:</p><code id="ownerFactorSecret" class="security-secret"></code>
                 <form id="ownerFactorConfirm" class="security-stack"><label>Шестизначный код<input id="ownerFactorCode" class="security-code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required /></label><div class="security-actions"><button class="primary" type="submit">Включить 2FA</button><button id="cancelFactorEnrollment" type="button">Отмена</button></div></form>
