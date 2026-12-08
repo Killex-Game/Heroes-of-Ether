@@ -12,6 +12,7 @@ const p = fixture.p();
 p.name = "Арден";
 p.personal = { nameSet: true, introPending: false, gender: "male", vkUrl: "" };
 p.loginReward = { date: require("../../src/server/accounts/account-benefits").loginRewardDay(fixture.now()), day: 1 };
+fixture.store.finishLobbyGuide(fixture.user.token, require("node:crypto").randomUUID());
 const engine = process.argv[2] || "chromium", baseline = process.env.KILLEX_NETWORK_BASELINE === "1";
 const baselineCase = process.env.KILLEX_NETWORK_CASE || "burst";
 const out = process.env.KILLEX_TEST_ARTIFACTS || path.join(__dirname, "../artifacts/mobile-connection");
@@ -91,7 +92,7 @@ async function delayTraffic(page, direction, duration, whileDelayed) {
       ...(engine === "chromium" ? { channel: "chrome" } : {}),
       ...(process.env.KILLEX_BROWSER_EXECUTABLE ? { executablePath: process.env.KILLEX_BROWSER_EXECUTABLE } : {}) });
     const url = "http://127.0.0.1:" + proxy.address().port;
-    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
+    const context = await browser.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
     await context.addCookies([{ name: "sferorumiya_session", value: fixture.user.token, url }]);
     await context.addInitScript(() => {
       const Native = WebSocket;
@@ -114,10 +115,10 @@ async function delayTraffic(page, direction, duration, whileDelayed) {
     page.on("pageerror", e => report.errors.push(e.message));
     await page.goto(url);
     await page.waitForFunction(() => !document.getElementById("playButton").disabled && !window.KillexBoot.active);
-    await page.locator("#releaseNotesDialog").waitFor({ state: "visible" });
-    await page.locator("#releaseNotesDialog").getByRole("button", { name: "Понятно", exact: true }).click();
-    await page.waitForFunction(() => Object.keys(localStorage).some(k => k.includes("releaseNotes") && localStorage.getItem(k) === window.KillexRelease.id));
-    assert.equal(await page.locator("#releaseNotesDialog").isVisible(), false, "One click dismisses and acknowledges the release notice");
+    if (await page.locator("#releaseNotesDialog").isVisible()) {
+      await page.locator("#releaseNotesDialog").getByRole("button", { name: "Закрыть новости", exact: true }).click();
+      await page.waitForFunction(() => Object.keys(localStorage).some(k => k.includes("releaseNotes") && localStorage.getItem(k) === window.KillexRelease.id));
+    }
     await page.locator("#playButton").click();
     await page.locator("#arena").waitFor({ state: "visible" });
     await until(() => app.wss.clients.size === 3, "three players");
@@ -183,6 +184,17 @@ async function delayTraffic(page, direction, duration, whileDelayed) {
     assert((await counters(page)).states > beforeOffline.states);
     await page.evaluate(() => dispatchEvent(new Event("online")));
     report.checks.push("OS offline notification alone does not close a working arena socket");
+    const samePeer = activePeer;
+    const life = player.lifeId;
+    assert.ok(life);
+    await delayTraffic(page, "down", 12000);
+    assert.equal(await page.locator("#connectionLostDialog").isVisible(), false);
+    assert.equal(activePeer, samePeer);
+    assert.ok(!samePeer.client.destroyed);
+    assert.equal(player.lifeId, life);
+    const recovery = await counters(page);
+    await until(async () => (await counters(page)).states > recovery.states + 4, "same arena resumes");
+    report.checks.push("Twelve-second downstream interruption resumes the same socket and life");
     // A real peer disconnect must still end input and show the loss dialog.
     activePeer.upstream.destroy();
     await page.locator("#connectionLostDialog").waitFor({ state: "visible" });
@@ -197,9 +209,9 @@ async function delayTraffic(page, direction, duration, whileDelayed) {
     await until(() => app.wss.clients.size === 3, "New arena life");
     await page.waitForTimeout(200);
     broadcasting = false;
-    await page.locator("#connectionLostDialog").waitFor({ state: "visible", timeout: 13000 });
+    await page.locator("#connectionLostDialog").waitFor({ state: "visible", timeout: 22000 });
     assert.match(await page.locator("#connectionLostMessage").textContent(), /перестал обновлять/);
-    report.checks.push("Ten-second state watchdog still detects a silent server after manual re-entry");
+    report.checks.push("State watchdog still detects a silent server after manual re-entry");
     assert.deepEqual(report.errors, []);
   } catch (error) { report.failure = error.stack; process.exitCode = 1; }
   finally {

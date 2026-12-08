@@ -49,6 +49,13 @@ class ControlAccess {
     const value=JSON.parse(result.body);if(result.status!==200)throw new BoosterError(value.error||'Не удалось отправить отзыв.',result.status);return value;
   }
   confirmPassword(password,req){return this.control(req,'/_control/password',{password});}
+  async checkGamePass(pass){
+    if (!require('./owner-game-pass').authentic(this.key, pass)) return false;
+    const path='/_control/game-pass', body={pass};
+    const headers={'content-type':'application/json',[transport.HEADER]:transport.sign(this.key,'control','POST',path,{bodyHash:hash(body)},this.now())};
+    const result=await transport.request(this.url,path,{method:'POST',headers,body,timeout:1200,maxBytes:256});
+    return result.status===200 && JSON.parse(result.body).valid===true;
+  }
   async relay(req,res){
     // Keep the private panel's response policy when players use the game origin.
     res.setHeader('Cache-Control','no-store');

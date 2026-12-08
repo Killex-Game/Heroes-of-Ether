@@ -80,6 +80,7 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
       if(url.pathname.startsWith('/_control/')){
         const proof=verifier.read(req,'control'),value=await transport.body(req,url.pathname==='/_control/feedback'?12000:4096);
         if(req.method!=='POST'||proof.value?.bodyHash!==hash(value))throw new BoosterError('Закрытый запрос управления.',403);
+        if(url.pathname==='/_control/game-pass')return json(res,200,{valid:require('./owner-game-pass').valid(access,value.pass)});
         if(url.pathname==='/_control/feedback')return json(res,200,await feedback.submit(value.player,value.input));
         const original={headers:value.headers,method:value.method,url:value.url,socket:{remoteAddress:'127.0.0.1'}};
         const who=actor(original);access.allowRoute(original,new URL(original.url,'http://localhost').pathname);
@@ -111,6 +112,10 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(result.headers['set-cookie'])res.setHeader('Set-Cookie',result.headers['set-cookie']);res.writeHead(result.status,{'Content-Type':'application/json'});return res.end(result.body);
       }
       const who=actor(req);access.allowRoute(req,url.pathname);
+      if(url.pathname==='/api/admin/game-entry' && req.method==='POST'){
+        if(!require('./owner-game-pass').issue(access,req,res,key))return json(res,403,{error:'Требуется сеанс владельца'});
+        return json(res,200,{ok:true});
+      }
       if(url.pathname==='/api/admin/metrics-history'){
         if(req.method!=='GET')return json(res,405,{error:'Метод недоступен.'});
         const view=await history.get(url.searchParams);

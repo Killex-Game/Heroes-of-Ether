@@ -591,6 +591,14 @@
       window.KillexControls.state(button, false);
     }
   };
+  $("enterGame").onclick = async event => {
+    if (!csrf || adminRole !== "owner") return;
+    event.preventDefault();
+    try {
+      await api("game-entry", {});
+      location.assign("/");
+    } catch (error) { fail(error); }
+  };
   $("logout").onclick = async () => {
     if (busy || pending || events.busy || content.busy || securityUI.busy || weekendPromotions.busy || weekendPromotions.dirty) {
       notice("Сначала получи результат текущего сохранения.", "error");

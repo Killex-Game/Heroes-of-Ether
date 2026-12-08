@@ -13,7 +13,7 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  const gameUrl='http://127.0.0.1:'+gamePort,control=createControlServer({access,key,gameUrl,directory:path.join(dir,'control'),publicDir:path.resolve(__dirname,'../../public'),mediaDirectory:path.join(dir,'news-media'),now});
  control.server.listen(0,'127.0.0.1');await once(control.server,'listening');const base='http://127.0.0.1:'+control.server.address().port;
  t.after(async()=>{await control.close();if(app)await app.close();fs.rmSync(dir,{recursive:true,force:true});});
- const start=async()=>{app=createGameServer({profiles,wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
+ const start=async()=>{app=createGameServer({profiles,maintenance:new(require('../../src/server/runtime/maintenance').Maintenance)({now}),wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
  const password='Independent control test password',setupReq={method:'POST',headers:{host:new URL(base).host,origin:base,'content-type':'application/json'},socket:{remoteAddress:'127.0.0.1'}};
  await access.login({password,setupCode:access.bootstrapCode},setupReq,{setHeader(){}},{id:owner.profile.id},true);access.session=null;
  const jar=new Map();let csrf='';
@@ -31,6 +31,34 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  const coldMonitor=await call('monitoring?graphs=1');assert.equal(coldMonitor.status,200);assert.equal(coldMonitor.data.control.gameReady,false);assert.ok(coldMonitor.data.independent);
  assert.equal((await call('overview-calendar')).data.available,false);
  await start();assert.equal((await call('players?view=online')).status,200);
+ // Enter through the independent admin UI flow with no player session cookie.
+ const availability=require('../../src/server/admin/service-availability');
+ const schedule=availability.empty();
+ schedule.windows[0]={mode:'maintenance',enabled:true,startsAt:at-1000,endsAt:at+90000};
+ profiles.save({...profiles.data,serviceAvailability:schedule});
+ app.maintenance.refreshState();
+ while(app.maintenance.held) await new Promise(r=>setTimeout(r,10));
+ assert.equal((await fetch(gameUrl+'/api/profile')).status,503);
+ assert.equal((await call('game-entry',{})).status,200);
+ const pass='killex_owner_game='+jar.get('killex_owner_game');
+ const during=async(route,body)=>fetch(gameUrl+route,{method:body?'POST':'GET',
+   headers:{Cookie:pass,Origin:gameUrl,...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{})});
+ assert.equal((await (await during('/api/service-status')).json()).maintenance,false);
+ const asOwner=await during('/api/profile');assert.equal(asOwner.status,200);
+ assert.equal((await asOwner.json()).profile.id,owner.profile.id);assert.equal(asOwner.headers.get('set-cookie'),null);
+ const buy={boosterId:'candy',requestId:randomUUID()},coins=profiles.find(owner.token).wallet.coins;
+ for(let i=0;i<2;i++){const r=await during('/api/shop/buy',buy);assert.equal(r.status,200,JSON.stringify(await r.json()));}
+ assert.equal(profiles.find(owner.token).wallet.coins,coins-10);
+ assert.equal((await fetch(gameUrl+'/api/profile',{headers:{Cookie:'sferorumiya_session='+player.token}})).status,503);
+ app.maintenance.setFailure(['DATABASE_FAILED']);
+ assert.equal((await during('/api/profile')).status,503);
+ app.maintenance.setFailure([]);
+ profiles.save({...profiles.data,serviceAvailability:availability.empty()});
+ app.maintenance.refreshState();
+ while(app.maintenance.held) await new Promise(r=>setTimeout(r,10));
+ assert.equal(profiles.find(owner.token).wallet.coins,coins-10);
+ assert.equal(Object.keys(profiles.data.profiles).length,2);
+
  const page=await fetch(gameUrl+'/admin.html');
  assert.equal(page.status,200); assert.equal(page.headers.get('cache-control'),'no-store');
  assert.equal(page.headers.get('x-frame-options'),'DENY'); assert.match(page.headers.get('content-security-policy'),/frame-ancestors 'none'/);
