@@ -6,7 +6,9 @@
   const SKINS = window.KillexIdentity.allSkins;
   const STORAGE_KEY = window.KillexPlatform.storageKey(".preferences.v1");
   const CONNECT_TIMEOUT_MS = 10000;
-  const STATE_TIMEOUT_MS = 10000;
+  // TCP may recover from a short handover without losing this arena life.
+  // Controls already stop after INPUT_FRESHNESS_MS while snapshots are stale.
+  const STATE_TIMEOUT_MS = 18000;
   // Do not fill a stalled mobile uplink with obsolete controls. TCP can deliver
   // several seconds of queued input at once and trip the server's flood limit.
   const INPUT_FRESHNESS_MS = 750;

@@ -106,7 +106,7 @@ function createGameServer({
   databaseMetrics = () => {},
 } = {}) {
   const social = new (require("./platform/sessions").PlatformSessions)(socialConfig, { now: wallNow });
-  const sessionToken = req => social.token(req, cookieToken);
+  const sessionToken = req => ownerEntry.requestTokens.get(req) || social.token(req, cookieToken);
   // Construct the first grouped room at its actual size before food is spawned.
   // Explicit Arena instances remain a fixture/embedding override.
   arena ||= new Arena({ world: arenaPolicy && arenaPolicy.levelGroups !== false
@@ -173,7 +173,8 @@ function createGameServer({
     event.actions = boosterQueue;
     event.chatHistory = sendChatHistory;
     event.sendChat = sendArenaChat;
-    event.disabled = () => closing || maintenance.active || arenaTesting.active;
+    event.disabled = id => closing || arenaTesting.active || (maintenance.active && (id !== ownerAccess.ownerId || !ownerEntry.valid()));
+    event.privateRoomOwner = () => maintenance.active ? ownerAccess.ownerId : undefined;
   }
   const eventViews = new (require("./runtime/event-lobby-views").EventLobbyViews)(wallNow);
   const presence = new (require("./runtime/player-presence").PlayerPresence)({
@@ -376,6 +377,17 @@ function createGameServer({
     if(database?.enabled&&!['ok','starting'].includes(database.health?.state))faults.push('DATABASE_'+(database.health?.state==='stale'?'STALE':'FAILED'));
     return {database,faults,windows:profiles.data.serviceAvailability?.windows||[],deployment:maintenance.manual};
   }
+  const ownerEntry = new (require("./runtime/scheduled-owner-entry").ScheduledOwnerEntry)(maintenance, ownerAccess, profiles, wallNow);
+  const blockedFor = req => maintenance.active && !ownerEntry.permits(req);
+  const ownerEntryTimer = setInterval(async () => {
+    if (!ownerEntry.grant) return;
+    await ownerEntry.refresh();
+    if (!maintenance.active || ownerEntry.valid()) return;
+    const peer = profileConnections.get(ownerAccess.ownerId);
+    peer?.close(1012, "Maintenance");
+    for (const event of bossEvents) if (event.occupied(ownerAccess.ownerId)) event.leave(ownerAccess.ownerId);
+  }, 1500);
+  ownerEntryTimer.unref();
   function requireRunning() {
     if (closing) throw new BoosterError("Сервер перезапускается. Попробуй чуть позже.", 503);
   }
@@ -415,7 +427,7 @@ function createGameServer({
   function durableLobbyAction(token, action, { allowArena = false, target, gift = false, check: extraCheck, loadoutReceipt = false } = {}) {
     const profile = requireLobby(token, { allowArena });
     const check = () => {
-      if (maintenance.active)
+      if (maintenance.active && !ownerEntry.permitsToken(token))
         throw Object.assign(new BoosterError("Идёт обновление игры. Попробуй позже.", 503), {
           code: "MAINTENANCE",
         });
@@ -461,7 +473,7 @@ function createGameServer({
     if (arenaBatches.length && !(await waitForArenaWrites()))
       throw new BoosterError("Не удалось сохранить прогресс арены. Повтори позже.", 503);
     requireRunning();
-    if(maintenance.active&&!new URL(req.url,'http://localhost').pathname.startsWith('/api/admin/'))
+    if(blockedFor(req)&&!new URL(req.url,'http://localhost').pathname.startsWith('/api/admin/'))
       throw Object.assign(new BoosterError(maintenance.status().message,503),{code:'MAINTENANCE'});
     requirePlayable(profiles.find(sessionToken(req)), wallNow());
     return body;
@@ -544,20 +556,25 @@ function createGameServer({
       res.writeHead(400);
       return res.end("Bad request");
     }
+    if (!closing && maintenance.active && (pathname === "/" || pathname === "/index.html" ||
+        (pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")))) await ownerEntry.admit(req);
     if (pathname === "/api/service-status" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      if (!closing && maintenance.active && ownerEntry.permits(req)) {
+        return res.end(JSON.stringify({maintenance:false,mode:null,draining:false,automatic:false,serverNow:wallNow()}));
+      }
       return res.end(JSON.stringify(maintenance.status(closing)));
     }
     if(pathname.startsWith('/news-media/'))return newsMedia.serve(req,res,pathname);
     if (
-      (maintenance.active || closing) &&
+      (blockedFor(req) || closing) &&
       pathname.startsWith("/api/") &&
       !pathname.startsWith("/api/admin/")
     ) {
       res.writeHead(503, { "Content-Type": "application/json; charset=utf-8", "Retry-After": "3" });
       return res.end(JSON.stringify({ code: "MAINTENANCE", ...maintenance.status(closing) }));
     }
-    if ((maintenance.active || closing) && ["/", "/index.html"].includes(pathname)) {
+    if ((blockedFor(req) || closing) && ["/", "/index.html"].includes(pathname)) {
       req.url = "/maintenance.html";
       res.statusCode = 503;
       res.setHeader("Retry-After", "3");
@@ -669,6 +686,11 @@ function createGameServer({
             await ownerAccess.refresh?.(request);
             requireRunning(); actorProfile(); return body;
           };
+          if (adminUrl.pathname === "/api/admin/game-entry" && req.method === "POST") {
+            if (!require("./admin/owner-game-pass").issue(ownerAccess, req, res))
+              throw new BoosterError("Требуется сеанс владельца", 403);
+            return reply(200, {ok:true});
+          }
           if (adminUrl.pathname.startsWith('/api/admin/control/')) {
             if (!ownerAccess.proof?.(req)?.editor || !ownerAccess.isOwner(actorProfile())) throw new BoosterError('Закрытый канал редакции.',403);
             const content = require('./admin/control-content'), sources = require('./admin/news-sources').sources(events,wallNow());
@@ -1428,7 +1450,7 @@ function createGameServer({
           // A shop purchase only touches the buyer. Wait for their own arena
           // result, not for the latest tick from several unrelated rooms.
           const buyer = requireLobby(token);
-          if (maintenance.active)
+          if (blockedFor(req))
             throw Object.assign(new BoosterError(maintenance.status().message,503), {code:"MAINTENANCE"});
           const ownBatch = latestArenaBatchFor(buyer.id);
           if (ownBatch && !(await waitForArenaWrites(ownBatch)))
@@ -1511,7 +1533,8 @@ function createGameServer({
       !ordinaryAdmissionError(profile) && stillConnected() && arenaRooms.claimDelegated(id, roomId, ticket, lease, handle);
   }
   httpServer.on("upgrade", async (req, socket, head) => {
-    if (closing || maintenance.active || arenaTesting.active) {
+    if (!closing && maintenance.active) await ownerEntry.admit(req);
+    if (closing || blockedFor(req) || arenaTesting.active) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
     }
@@ -1530,7 +1553,7 @@ function createGameServer({
       (arenaBatches.length && !(await waitForArenaWrites())) ||
       (pendingProgress && !commitProgress()) ||
       closing ||
-      maintenance.active || arenaTesting.active
+      blockedFor(req) || arenaTesting.active
     ) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
@@ -1670,7 +1693,7 @@ function createGameServer({
     }
   }
   wss.on("connection", (ws, req) => {
-    if (closing || maintenance.active || arenaTesting.active) {
+    if (closing || blockedFor(req) || arenaTesting.active) {
       const profile=profiles.find(sessionToken(req));
       if(profile)arenaRooms.release(profile.id);
       if (maintenance.active) safeSend(ws,JSON.stringify({type:'maintenance',...maintenance.status()}));
@@ -1752,7 +1775,7 @@ function createGameServer({
     });
     let continuingLife = null;
     ws.on("message", async (raw, isBinary) => {
-      if (ws.readyState !== WebSocket.OPEN || closing || maintenance.active || arenaTesting.active) return;
+      if (ws.readyState !== WebSocket.OPEN || closing || blockedFor(req) || arenaTesting.active) return;
       if (profile && activeBan(profiles.profileRecord(profile.id), wallNow())) {
         disconnectBanned(profile.id);
         return;
@@ -1822,7 +1845,7 @@ function createGameServer({
       }
       if (message?.type === "chatSend") {
         await sendArenaChat(ws, profile?.id, room.id, message,
-          () => !closing && !removed && !maintenance.active && !arenaTesting.active,
+          () => !closing && !removed && !blockedFor(req) && !arenaTesting.active,
           packet => {
             let recipients = 0;
             for (const peer of roomPeers.values())
@@ -1954,7 +1977,7 @@ function createGameServer({
               prepare(batch) {
                 const valid = () =>
                   !closing &&
-                  !maintenance.active &&
+                  !blockedFor(req) &&
                   !arenaTesting.active &&
                   !removed &&
                   ws.readyState === WebSocket.OPEN &&
@@ -2107,7 +2130,7 @@ function createGameServer({
             const validate = () => {
               if (
                 closing ||
-                maintenance.active ||
+                blockedFor(req) ||
                 arenaTesting.active ||
                 pendingProgress ||
                 arenaProgressPaused() ||
@@ -2575,13 +2598,13 @@ function createGameServer({
     if (closing) return [];
     maintenance.refreshState();
     arenaTesting.refreshState();
-    if(maintenance.active || arenaTesting.active){
+    if((maintenance.active && !ownerEntry.valid()) || arenaTesting.active){
       if(pendingProgress)commitProgress();
       else writeArenaBatches();
       return [];
     }
     observeArenaTurn(rateNow());
-    for (const event of bossEvents) if (event.rooms.size) event.tick();
+    for (const event of bossEvents) if (event.rooms.size) event.tick(maintenance.active ? ownerAccess.ownerId : undefined);
     stateWorkers.drainMixed();
     // Единая очередь сохранения: отказ записи останавливает шаги всех комнат,
     // следующий тик повторяет тот же пакет без повторной выдачи наград.
@@ -2683,15 +2706,19 @@ function createGameServer({
   }, 5000);
   const heartbeat = setInterval(() => {
     for (const ws of wss.clients) {
-      if (!ws.alive) {
+      if (!ws.alive && rateNow() - ws.pingSentAt >= 20000) {
         terminateOrdinary(ws, "heartbeat");
         continue;
       }
+      if (ws.alive) ws.pingSentAt = rateNow();
       ws.alive = false;
       if (ws.readyState === WebSocket.OPEN) ws.ping();
     }
   }, 10000);
   maintenance.onChange = (status) => {
+    const hadOwner = !!ownerEntry.grant;
+    ownerEntry.reset();
+    if (hadOwner && status.maintenance && !closing) maintenanceClosure = false;
     serviceObserver?.observe();
     if (!status.maintenance) {maintenanceClosure=false;maintenanceFreezeAt=null;return;}
     for (const ws of wss.clients) safeSend(ws, JSON.stringify({ type: "maintenance", ...status }));
@@ -2717,6 +2744,7 @@ function createGameServer({
       for(const room of rooms.values())for(const p of room.arena.players.values())if(p.isRemnant)room.arena.removePlayer(p.id);
       arenaRooms.directory.clearPlayers();arenaRooms.directory.remnants.clear();arenaRooms.requests.clear();presence.seen.clear();eventViews.views.clear();
       maintenance.release();
+      maintenanceFreezeAt=null;
     })().catch(error=>{
       console.error('Завершение сеансов отложено до сохранения прогресса:',error.message);
       if(!closing){maintenanceRetry=setTimeout(drainMaintenance,2000);maintenanceRetry.unref();}
@@ -2770,6 +2798,7 @@ function createGameServer({
     for (const event of bossEvents) event.close();
     performanceMonitor.close();
     clearInterval(heartbeat);
+    clearInterval(ownerEntryTimer);
     clearInterval(competitionTimer);
     clearInterval(registrationTimer);
     closePromise = (async () => {

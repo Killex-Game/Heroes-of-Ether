@@ -859,6 +859,15 @@ class ProfileStore {
     await this.arenaPreparer?.close();
     if (this.journal) await this.journal.close();
   }
+  ownerGameToken() {
+    const key = profileKeys(this.data.profiles).get(this.ownerId);
+    if (!key) throw new BoosterError("Профиль владельца не найден", 409);
+    if (this.ownerGameAlias?.key !== key) this.ownerGameAlias = {token:randomBytes(32).toString("hex"), key};
+    return this.ownerGameAlias.token;
+  }
+  storageKey(token) {
+    return this.ownerGameAlias && token === this.ownerGameAlias.token ? this.ownerGameAlias.key : tokenHash(token);
+  }
   rotateOwnerSession() {
     const entries = Object.entries(this.data.profiles).filter(([, p]) => p.id === this.ownerId);
     if (!this.ownerId || entries.length !== 1)
@@ -883,6 +892,7 @@ class ProfileStore {
     // Change only the authentication binding. Do not rerun rewards, calendars
     // or migrations against a new map key. Memory changes after durable write.
     this.writeSnapshot({ ...this.data, profiles });
+    this.ownerGameAlias = null;
     return token;
   }
   accessoryCatalog(world = this.data) {
@@ -895,12 +905,12 @@ class ProfileStore {
   }
   find(token, world = this.data) {
     return typeof token === "string" && /^[a-f0-9]{64}$/.test(token)
-      ? this.bindAccessoryOutfit(world.profiles[tokenHash(token)],world)
+      ? this.bindAccessoryOutfit(world.profiles[this.storageKey(token)],world)
       : undefined;
   }
   openPlatform(identity, secret) {
     const auth = require('../platform/launch');
-    const token = auth.profileToken(identity, secret), key = tokenHash(token);
+    const token = auth.profileToken(identity, secret), key = this.storageKey(token);
     const subject = auth.identityKey(identity);
     // Build once at first social login after startup; progress never changes bindings.
     if (!this.socialBindings) this.socialBindings = new Map(Object.entries(this.data.profiles)
@@ -928,7 +938,7 @@ class ProfileStore {
         activity.validateActivity(draft);
         validateHonors(draft);
         draft.revision++;
-        const key = tokenHash(token), profiles = Object.assign(copyRecord(this.data.profiles), { [key]: draft });
+        const key = this.storageKey(token), profiles = Object.assign(copyRecord(this.data.profiles), { [key]: draft });
         tableDeltas.remember(profiles, this.data.profiles, [key], true);
         this.save({ ...this.data, profiles });
       }
@@ -1663,7 +1673,7 @@ class ProfileStore {
     const draft = lobbyDraft(current),
       loginReward = dailyLogin.grant(draft, at);
     draft.revision++;
-    const key = tokenHash(token), profiles = Object.assign(copyRecord(this.data.profiles), { [key]: shareArenaData(current, draft) });
+    const key = this.storageKey(token), profiles = Object.assign(copyRecord(this.data.profiles), { [key]: shareArenaData(current, draft) });
     tableDeltas.remember(profiles, this.data.profiles, [key], true);
     this.save(
       { ...this.data, profiles },
@@ -1722,7 +1732,7 @@ class ProfileStore {
     // clans remain immutable and shared, including if validation/save fails.
     const writeSet = typeof participantIds === "function" ? participantIds(current, world) : null;
     const ids = writeSet ? writeSet.profileIds : participantIds;
-    const selected = ids && new Set([tokenHash(token)]);
+    const selected = ids && new Set([this.storageKey(token)]);
     if (selected) {
       const index = profileKeys(world.profiles);
       for (const id of ids) {
@@ -1743,7 +1753,7 @@ class ProfileStore {
           ? require("../clans/clan-draft").clanDraft(world.clans[id]) : clone(world.clans[id]);
     }
     const entries = selected ? [...selected].map(key => [key, next.profiles[key]]) : Object.entries(next.profiles);
-    const participants = entries.map(([, p]) => p), draft = next.profiles[tokenHash(token)];
+    const participants = entries.map(([, p]) => p), draft = next.profiles[this.storageKey(token)];
     const at = this.now();
     for (const p of participants) activity.refreshCalendar(p, at);
     for (const p of participants)
@@ -1868,7 +1878,7 @@ class ProfileStore {
         if (Object.hasOwn(current, field) && !(sharedReceipts && field === "receipts"))
           draft[field] = shareArenaData(current[field], draft[field]);
     }
-    const key = tokenHash(token);
+    const key = this.storageKey(token);
     const next = replaceBatchProfile(batch, world, key, draft) ||
       { ...world, profiles: Object.assign(copyRecord(world.profiles), { [key]: draft }) };
     // This synchronous transaction changed exactly one existing profile. Its

@@ -81,10 +81,13 @@ class BossEvent {
     },undefined,undefined,batch);
   }
   nextRoom(runId,now){
+    const owner=this.privateRoomOwner?.();
     for(const room of this.openFights){
+      if(owner && room.ownerVisit!==owner)continue;
       if(room.runId===runId && !room.end && room.hp>0 && now<room.fightEndsAt && room.players.length<15)return room;
     }
     for(const room of this.formingRooms){
+      if(owner && room.ownerVisit!==owner)continue;
       if(room.runId===runId && room.players.length<15)return room;
     }
     return null;
@@ -107,6 +110,7 @@ class BossEvent {
     if(!room){
       const settings=mechanics.values(this.store.data);
       room=new JokerBattle([],at,Math.random,settings,this.rules.key);room.runId=run.id;room.runStartsAt=run.startsAt;room.tokens=new Map();room.forming=true;room.deadline=at+settings.jokerWaitSeconds*1000;
+      room.ownerVisit=this.privateRoomOwner?.();
       room.queueNatural = (actor,amount,complete) => {
         const token = room.tokens.get(actor.id);
         const operation = this.rules.key+"-ether";
@@ -173,7 +177,7 @@ class BossEvent {
         const room=this.positions.get(id),now=this.clock();
         if(ws.readyState!==WebSocket.OPEN || (!ws.finishingBoss && (!room || this.peers.get(id)!==ws)))return;
         if(isBinary || this.blocked(id)){ws.terminate();return;}
-        if(this.disabled?.())return;
+        if(this.disabled?.(id))return;
         this.refreshInputBudget(inputBudget);
         let msg;
         try{msg=JSON.parse(raw);}catch{if(!inputBudget.take())ws.terminate();return;}
@@ -195,13 +199,13 @@ class BossEvent {
         if(msg?.type==="clientTiming"){if(raw.length<=900)this.metrics?.client(ws.bossMode,ws,msg,now);return;}
         if(msg?.type==="emote"){
           const actor=room.players.find(p=>p.id===id);
-          if(actor && !this.disabled?.()&&!this.blocked(id))
+          if(actor && !this.disabled?.(id)&&!this.blocked(id))
             this.emotes.send(room,actor,msg,now,(peer,packet)=>peer.send(packet),actor.premiumUntil>now);
           return;
         }
         if(msg?.type==="chatSend"){
           const valid=()=>this.peers.get(id)===ws && this.positions.get(id)===room && !room.end &&
-            !this.disabled?.() && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
+            !this.disabled?.(id) && !this.blocked(id) && ws.readyState===WebSocket.OPEN;
           if(valid()&&!ws.pendingBossChat && this.sendChat){
             ws.pendingBossChatId=msg.requestId;
             ws.pendingBossChat=this.sendChat(ws,id,room.id,msg,valid,packet=>{
@@ -224,7 +228,7 @@ class BossEvent {
         if(!msg.key && now-lastInput<40)return;
         lastInput=now;room.aim(actor,msg.x,msg.y,now,msg.keepDirection===true&&!msg.key);
         if(msg.key==="Space" || msg.key==="W"){
-          if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.())return;
+          if(msg.room!==room.id || actor.life!==msg.life || !Number.isSafeInteger(msg.sequence) || this.disabled?.(id))return;
           const split=msg.key==="Space";
           if (split ? room.split(actor,now,msg.sequence) : room.feed(actor,now,msg.sequence)) this.metrics?.action(ws.bossMode,split?"split":"feed");
           return;
@@ -240,7 +244,7 @@ class BossEvent {
       const room=this.positions.get(id);if(room)delete room.players.find(p=>p.id===id).offline;
     });
   }
-  tick(){
+  tick(owner){
     if(!this.rooms.size&&!this.waiting.size)return;
     const at=this.clock();
     const publish=at>=this.nextStep;
@@ -248,10 +252,11 @@ class BossEvent {
       this.nextStep = at - this.nextStep >= 100 ? at + 100 : this.nextStep + 100;
       if(this.waiting.size){
         const run=this.run();
-        for(const [id,w] of this.waiting)if(w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000)this.leave(id);
+        for(const [id,w] of this.waiting)if((!owner||id===owner) && (w.runId!==run?.id || this.blocked(id) || !this.peers.has(id)&&at-w.seen>20000))this.leave(id);
       }
     }
     for(const room of this.rooms){
+      if(owner && room.ownerVisit!==owner)continue;
       if(room.resumeAt>at)continue;
       try {
         if (publish) this.tickRoom(room,at);
@@ -324,7 +329,7 @@ class BossEvent {
     let applyCast;
     const validate=()=>{
       const now=this.clock(),p=this.store.find(token);
-      if(!p||this.disabled?.()||this.blocked(actor.id)||this.peers.get(actor.id)!==ws||
+      if(!p||this.disabled?.(actor.id)||this.blocked(actor.id)||this.peers.get(actor.id)!==ws||
           this.positions.get(actor.id)!==room||room.end||(!room.forming && now>=room.fightEndsAt)||actor.abandoned||actor.life!==msg.life||actor.respawnAt>now)
         throw new BoosterError("Этот бой или жизнь уже завершились.",409);
       if(!special){
