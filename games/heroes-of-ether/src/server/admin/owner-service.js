@@ -40,9 +40,14 @@ class OwnerService {
   }
   summary(p) {
     const clan = this.profiles.data.clans[p.clanId];
+    let registrationSource = p.testBot ? "Тестовый профиль" : "Сайт";
+    if (p.platformIdentity?.network === "vk") registrationSource = "ВКонтакте";
+    else if (p.platformIdentity?.network === "ok") registrationSource = "Одноклассники";
+    else if (p.platformIdentity) registrationSource = "Неизвестно";
     return {
       id: p.id,
       name: p.name,
+      registrationSource,
       level: p.level,
       revision: p.revision,
       clan: clan ? `[${clan.prefix}] ${clan.name}` : null,

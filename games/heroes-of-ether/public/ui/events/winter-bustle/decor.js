@@ -82,6 +82,7 @@
   const lightsOnly = { sprigs: [], assets: [], withSnow: false };
   const lightsOnlyWindows = "#eventsDialog, #petsDialog, .pet-confirm, #hallOfFameDialog, .hall-detail-dialog, .winter-lobby-tops";
   function* frameHosts() {
+    if (document.querySelector('#personalDialog[open][data-required="true"]')) return;
     const treeLobby = document.body.dataset.winter === "true" && !document.getElementById("lobby")?.hidden;
     const arena = document.body.dataset.screen === "arena";
     for (const frame of arena ? [] : decorations) {
@@ -362,7 +363,7 @@
           subtree: true,
           childList: true,
           attributes: true,
-          attributeFilter: ["open", "hidden", "role", "data-screen"],
+          attributeFilter: ["open", "hidden", "role", "data-screen", "data-required"],
         });
         addEventListener("resize", schedule);
         schedule();

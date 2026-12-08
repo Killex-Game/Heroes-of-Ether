@@ -44,11 +44,17 @@ test('registrations use saved account dates, exclude bots, page and sort without
   const f = fixture(t), people = f.accounts.map(a => f.profiles.find(a.token));
   people[0].name = 'Зоя'; people[1].name = 'Mr Lāйfēr'; people[2].name = 'Без даты'; people[3].testBot = true;
   people[0].activity.registeredAt = f.now() - 2000;
+  people[0].platformIdentity = {network:'vk', appId:'123', userId:'11'};
+  people[1].platformIdentity = {network:'ok', appId:'789', userId:'22'};
+  people[2].personal.vkUrl = 'https://vk.ru/id33';
   people[1].activity.registeredAt = f.now() - 1000;
   delete people[2].activity.registeredAt;
   f.online.add(people[0].id); f.busy.add(people[0].id);
   let before = structuredClone(f.profiles.data);
   const read = options => f.service.players('', 1, {view:'registrations', ...options});
+  assert.deepEqual(read().players.map(p => p.registrationSource), ['Одноклассники', 'ВКонтакте', 'Сайт']);
+  assert.equal(f.service.player(people[0].id).registrationSource, 'ВКонтакте');
+  assert.ok(read().players.every(p => !Object.hasOwn(p, 'platformIdentity')));
   assert.deepEqual(read().players.map(p=>p.id), [people[1].id, people[0].id, people[2].id]);
   assert.deepEqual(read({order:'asc'}).players.map(p=>p.id), [people[0].id, people[1].id, people[2].id]);
   assert.equal(read().players[0].registeredAt, people[1].activity.registeredAt);

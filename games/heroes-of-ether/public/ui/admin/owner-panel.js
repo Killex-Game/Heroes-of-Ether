@@ -207,6 +207,7 @@
     $("selected").hidden = false;
     $("playerName").textContent = player.name;
     $("playerId").textContent = "ID: " + player.id;
+    $("playerRegistration").textContent = player.registrationSource ? "Источник регистрации — " + player.registrationSource : "";
     $("playerState").textContent =
       `Уровень ${player.level}, ${player.clan || "без клана"}. ${player.inArena ? "Сейчас на арене." : player.online ? "Сейчас в лобби." : "Не в сети."}`;
     $("stats").replaceChildren();

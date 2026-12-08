@@ -142,8 +142,10 @@ function detail(service, actor, id) {
   if (!p) error("Игрок не найден.", 404);
   const store = service.profiles, at = service.now(), progress = experience.levelProgress(p.progress.xp);
   const currentLite = lite.view(p, store.rouletteConfig, at);
+  const summary = service.summary(p);
   const facts = [
     readOnly("Профиль", "Регистрация", p.activity.registeredAt, "date"),
+    readOnly("Профиль", "Источник регистрации", summary.registrationSource),
     readOnly("Профиль", "Аватар", identity.lookupSkin(p.skinId)?.name || p.skinId),
     readOnly("Профиль", "Титул", honors.publicTitle(p)?.name || "Нет"),
     readOnly("Профиль", "Уровень - опыт до перехода", progress.nextLevelXp - progress.levelXp),
@@ -186,7 +188,6 @@ function detail(service, actor, id) {
     facts.push(readOnly("Достижения", item.name, value + "степень " + done + " / " + max));
   }
   facts.push(...events.history(p, store.events));
-  const summary = service.summary(p);
   return { ...summary, capturedAt: at, pendingArena: !!(p.progress.session || p.quests?.session || store.residentRecoveryProfiles?.has(id)),
     fields: fields(p, store, at).map(({write, ...field}) => field), facts,
     ownerGiftSkins: identity.ownerGiftSkins.map(s => ({id: s.id, name: s.name, owned: !!p.grantedSkins?.includes(s.id)})) };
