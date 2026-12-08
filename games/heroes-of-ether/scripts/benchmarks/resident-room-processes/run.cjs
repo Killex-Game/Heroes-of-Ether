@@ -15,6 +15,8 @@ const durableCasts=process.env.ROOM_BENCH_DURABLE_CASTS==='1';
 const {summary}=require('./room-fixture.cjs');
 const count=Number(process.argv[2]||3),workers=Number(process.argv[3]||3),seconds=Number(process.argv[4]||30);
 const remote = process.env.ROOM_BENCH_REMOTE;
+const publicEntry = process.env.ROOM_BENCH_PUBLIC_ENTRY === '1';
+const remoteTunnelPort = Number(process.env.ROOM_BENCH_TUNNEL_PORT || 0);
 const ticketEntry = process.env.ROOM_BENCH_ENTRY_TICKETS === '1';
 const resumeOnAck = process.env.ROOM_BENCH_RESUME_CLOCK === undefined
   ? ticketEntry : process.env.ROOM_BENCH_RESUME_CLOCK === '1';
@@ -32,6 +34,8 @@ const peerCount=Math.max(1,Math.min(count,Number(process.env.ROOM_BENCH_PEERS)||
 if(process.env.ROOM_BENCH_INPUTS && process.env.ROOM_BENCH_INPUTS!=='socket')throw Error('Invalid inputs');
 if(process.env.ROOM_BENCH_SCENARIO && process.env.ROOM_BENCH_SCENARIO!=='balanced-split')throw Error('Invalid scenario');
 if(process.env.ROOM_BENCH_INPUTS==='socket'&&!durableCasts)throw Error('Socket inputs require durable casts');
+if (publicEntry && (!ticketEntry || (remote && !(Number.isInteger(remoteTunnelPort) && remoteTunnelPort > 0 && remoteTunnelPort <= 65535))))
+  throw Error("Public entry requires ticket admission and a private forwarding port for a remote owner");
 if (remote && (workers !== 2 || peerCount !== 2)) throw Error('Use one room process and one generator per host');
 if (ticketEntry && (playersPerRoom>30 || peerCount!==count || workers!==count))
   throw Error('Ticketed run needs one owner and driver per room within its configured 30 seats');
@@ -39,7 +43,7 @@ if(![1,2,3,10,20].includes(count)||!Number.isInteger(workers)||workers<1||worker
 const output=path.resolve(process.argv[5]||path.join(__dirname,'../../../../../artifacts/room-processes-20261110/resident-'+count+'-'+workers));
 const children=[];let store,services,aborted=false;
 async function spawn(file, index){
-  if (remote && index === 1 && (file==='child.cjs'||!remoteGame)) {
+  if (remote && index === 1 && (file==='child.cjs'||(!remoteGame&&!publicEntry))) {
     const child = await require('./remote-node.cjs').connect(file === 'child.cjs' ? 'room' : 'players');
     children.push(child);
     return child;
@@ -166,7 +170,12 @@ async function run(){
     });
     const ready=wait(child,'ready');child.send({type:'init',rooms:subset,key:ticketEntry?undefined:key,durableCasts,ticketEntry,
       resumeOnAck});
-    shards.push({child,subset,...await ready});
+    const shard = {child,subset,...await ready};
+    if (publicEntry) for (const room of subset) {
+      const rooms = admission.app.arenaRooms;
+      rooms.registerTransport(room.id, rooms.delegatedRooms.get(room.id), remote && i===1 ? remoteTunnelPort : shard.port);
+    }
+    shards.push(shard);
   }
   const urlsByShard=shards.map(s=>s.subset.flatMap(c=>Array.from({length:playersPerRoom},(_,i)=>
     `ws://127.0.0.1:${s.port}/?room=${c.id}&player=${i}&key=${key}`)));
@@ -180,8 +189,9 @@ async function run(){
       const shard=shards[i], room=shard.subset[0];
       for(const [index,p] of room.profiles.entries()){
         const seat=await admission.book(room.id,p.id,index,tokens.get(p.id),automaticEntry);
-        const origin=i===1 && remoteGame ? remoteGame : 'ws://127.0.0.1:'+shard.port;
-        urls.push({url:new URL(seat.path,origin).href,ticket:seat.ticket});
+        const origin=publicEntry ? 'ws://127.0.0.1:'+admission.app.httpServer.address().port :
+          i===1 && remoteGame ? remoteGame : 'ws://127.0.0.1:'+shard.port;
+        urls.push({url:new URL(seat.path,origin).href,ticket:seat.ticket,...(publicEntry ? {session:tokens.get(p.id)} : {})});
         await new Promise(resolve=>setTimeout(resolve,150));
       }
     }
@@ -222,8 +232,8 @@ async function run(){
       (durableCasts?' + real inventory/WAL casts':' (casts bypass inventory)')+
       (full?' + 1280 synthetic profiles/128 clans/30 real HTTP lobby clients':'')+
       (serviceResults.database?' + PostgreSQL verified':'')+(admission?'; ordinary HTTP reservations and delegated owner redemption on isolated profiles':'; no production arena admission in this run'),
-    admission:admission?{admitted:admission.admitted,denied:admission.denied,automatic:automaticEntry}:null,
-    peerLocation:remoteGame?'primary including cross-host room connections':remote?'beside each room':'local',
+    admission:admission?{admitted:admission.admitted,denied:admission.denied,automatic:automaticEntry,publicEntry}:null,
+    peerLocation:remote && (remoteGame || publicEntry) ? 'primary including cross-host room connections' : remote ? 'beside each room' : 'local',
     resumeOnAck,
     lostAcknowledgement:lostAck,
     rooms:count,players:count*playersPerRoom,processes:workers,seconds,aborted,shards:reports,peers:peerReports,

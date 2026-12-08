@@ -14,6 +14,7 @@ class ArenaRooms {
     this.connections = connections;
     this.delegatedSessions = new Map();
     this.delegatedRooms = new Map();
+    this.ownerTransports = new Map();
     this.createRoom = createRoom;
     this.holdRemnants = holdRemnants;
     this.profileFor = profileFor;
@@ -39,8 +40,10 @@ class ArenaRooms {
     // extend a delegated room's lease.
     for (const entry of this.directory.rooms.values()) {
       if (entry.status === "ready" && !this.delegatedRooms.has(entry.id)) entry.heartbeatAt = at;
-      if (entry.status === "offline" && this.delegatedRooms.has(entry.id))
+      if (entry.status === "offline" && this.delegatedRooms.has(entry.id)) {
+        this.closeTransport(entry.id);
         this.clearRecoveredOwner(entry.id, this.delegatedRooms.get(entry.id));
+      }
     }
     this.directory.remnants.clear();
     if (this.holdRemnants) {
@@ -227,8 +230,32 @@ class ArenaRooms {
     this.delegatedRooms.set(arenaId, lease);
     return lease;
   }
+  registerTransport(arenaId, lease, port) {
+    if (!Number.isInteger(port) || port < 1 || port > 65535 || !lease ||
+        this.delegatedRooms.get(arenaId) !== lease || this.ownerTransports.has(arenaId))
+      throw Error("The room transport needs its current owner");
+    this.ownerTransports.set(arenaId, {lease, port, sockets:new Set()});
+  }
+  disconnectTransports() {
+    for (const route of this.ownerTransports.values()) {
+      for (const socket of route.sockets) socket.destroy();
+    }
+  }
+  closeTransport(arenaId) {
+    const route = this.ownerTransports.get(arenaId);
+    this.ownerTransports.delete(arenaId);
+    if (route) for (const socket of route.sockets) socket.destroy();
+  }
+  transportFor(arenaId, id, ticket) {
+    this.refresh();
+    const route = this.ownerTransports.get(arenaId), seat = this.directory.players.get(id);
+    if (!route || this.directory.rooms.get(arenaId)?.workerLease !== route.lease ||
+        !ticket || seat?.state !== "reserved" || seat.arenaId !== arenaId || seat.ticket !== ticket) return null;
+    return route;
+  }
   fenceOwner(arenaId, lease) {
     if (!lease || this.delegatedRooms.get(arenaId) !== lease) return false;
+    this.closeTransport(arenaId);
     this.directory.markOffline(arenaId, lease);
     if (this.recoveryRecordFor(arenaId)?.epoch === lease) {
       this.clearRecoveredOwner(arenaId, lease);

@@ -549,3 +549,57 @@ test("После паузы сервера устаревающие движен
   await closed;
   assert.deepEqual(env.app.performanceStatus().ordinaryInputLimitTypes, { move: 1 });
 });
+
+test("Публичная бронь направляет игрока в свою комнату и закрывается при смене её владельца", async t => {
+  const env = await setup(t);
+  const rooms = env.app.arenaRooms;
+  const player = env.player();
+  const profileId = env.profiles.find(player.token).id;
+  const roomId = "arena-2";
+  const lease = rooms.attachOwner(roomId);
+  const protocol = require("../../public/shared/arena-wire").PROTOCOL;
+  const session = {};
+  let forwarded;
+  const worker = new WebSocket.WebSocketServer({
+    host: "127.0.0.1", port: 0, perMessageDeflate: false,
+    verifyClient({req}, done) {
+      forwarded = req.headers;
+      const offers = forwarded["sec-websocket-protocol"].split(",").map(s => s.trim());
+      const ticket = offers.find(x => x.startsWith("ticket."))?.slice(7);
+      env.app.claimDelegatedSeat(profileId, roomId, ticket, lease, session, () => !req.socket.destroyed)
+        .then(accepted => done(accepted, 403), () => done(false, 503));
+    },
+  });
+  await once(worker, "listening");
+  worker.on("connection", socket => {
+    socket.on("message", data => socket.send(data));
+    socket.once("close", () => rooms.releaseDelegated(profileId, session));
+  });
+  t.after(async () => {
+    for (const socket of worker.clients) socket.terminate();
+    await new Promise(resolve => worker.close(resolve));
+  });
+  rooms.registerTransport(roomId, lease, worker.address().port);
+  const seat = (await env.reserve(player, roomId)).body;
+  const url = "ws://127.0.0.1:" + env.app.httpServer.address().port + seat.wsPath;
+  const connect = auth => new WebSocket(url, [protocol, "ticket." + seat.ticket], {
+    headers: {Cookie: auth.cookie},
+  });
+  const stranger = connect(env.player());
+  assert.match((await once(stranger, "error"))[0].message, /409/);
+  assert.equal(forwarded, undefined);
+  const client = connect(player);
+  t.after(() => client.terminate());
+  await once(client, "open");
+  assert.equal(forwarded.cookie, undefined);
+  assert.equal(forwarded.authorization, undefined);
+  assert.equal(client.protocol, protocol);
+  const answer = once(client, "message");
+  client.send("room-ready");
+  assert.equal((await answer)[0].toString(), "room-ready");
+  const repeat = connect(player);
+  assert.match((await once(repeat, "error"))[0].message, /409/);
+  const closed = once(client, "close");
+  assert.equal(rooms.fenceOwner(roomId, lease), true);
+  await closed;
+});

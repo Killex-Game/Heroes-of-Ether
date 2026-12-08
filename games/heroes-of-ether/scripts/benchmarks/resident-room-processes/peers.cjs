@@ -31,7 +31,8 @@ process.on('message',async m=>{
       const url=typeof target==='string'?target:target.url;
       const protocols=typeof target==='string'?protocol:[protocol,'ticket.'+target.ticket];
       const tls = url.startsWith('wss:') ? require('./remote-node.cjs').identity() : {};
-      const ws=new WebSocket(url,protocols,{...tls,perMessageDeflate:false});clients.push(ws);
+      const headers=target.session ? {Cookie:'sferorumiya_session='+target.session} : undefined;
+        const ws=new WebSocket(url,protocols,{...tls,headers,perMessageDeflate:false});clients.push(ws);
       stateCounts.set(ws, 0);
       ws.on('error',reject);ws.once('open',()=>ws.protocol === protocol ? resolve() : reject(Error('Unexpected room protocol')));let last;const client=inputs?.add(ws);
       const decoder=decode&&(!inputs||inputs.inputProjection)?new wire.Decoder():null;

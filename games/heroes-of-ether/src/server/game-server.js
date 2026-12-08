@@ -1576,6 +1576,22 @@ function createGameServer({
     }
     const match = /^\/ws\/(arena-[1-9][0-9]*)$/.exec(req.url || "");
     const roomId = match?.[1] || (req.url === "/" && !arenaPolicy ? "arena-1" : null);
+    if (match && arenaRooms.delegatedRooms.has(roomId)) {
+      const profile = profiles.find(sessionToken(req));
+      const denied = ordinaryAdmissionError(profile);
+      const ticket = (req.headers["sec-websocket-protocol"] || "").split(",")
+        .map(value => value.trim()).find(value => value.startsWith("ticket."))?.slice(7);
+      const route = profile && !denied && arenaRooms.transportFor(roomId, profile.id, ticket);
+      if (!route || maintenance.active) {
+        socket.end("HTTP/1.1 " + (denied || "409 Conflict") + "\r\nConnection: close\r\n\r\n");
+        return;
+      }
+      return require("./arena/room-relay").relayRoom({
+        port:route.port, path:match[0], ticket, request:req, socket, head, track:route.sockets,
+        isCurrent:()=> !closing && !maintenance.active && !arenaTesting.active &&
+          arenaRooms.directory.rooms.get(roomId)?.workerLease === route.lease
+      });
+    }
     const room = rooms.get(roomId);
     // The local legacy endpoint also accepts connections without reserved seats.
     if (!room || (!arenaPolicy && (arenaPeers.get(room)?.size || 0) >= arenaRooms.directory.capacity(room.group))) {
@@ -2723,6 +2739,7 @@ function createGameServer({
     if (!status.maintenance) {maintenanceClosure=false;maintenanceFreezeAt=null;return;}
     for (const ws of wss.clients) safeSend(ws, JSON.stringify({ type: "maintenance", ...status }));
     if(!closing&&!maintenanceClosure){
+      arenaRooms.disconnectTransports();
       maintenanceClosure=true;maintenanceFreezeAt=now();maintenance.hold();drainMaintenance();
     }
   };
@@ -2755,6 +2772,7 @@ function createGameServer({
   arenaTesting.onChange=status=>{
     if(!status.closed){arenaTestingClosure=false;arenaTestingFreezeAt=null;arenaTestingFreezeWallAt=null;return;}
     if(!closing && !arenaTestingClosure){
+      arenaRooms.disconnectTransports();
       arenaTestingClosure=true;arenaTestingFreezeAt=now();arenaTestingFreezeWallAt=wallNow();arenaTesting.hold();drainArenaTesting();
     }
   };
@@ -2799,6 +2817,7 @@ function createGameServer({
     performanceMonitor.close();
     clearInterval(heartbeat);
     clearInterval(ownerEntryTimer);
+    for (const id of arenaRooms.ownerTransports.keys()) arenaRooms.closeTransport(id);
     clearInterval(competitionTimer);
     clearInterval(registrationTimer);
     closePromise = (async () => {
