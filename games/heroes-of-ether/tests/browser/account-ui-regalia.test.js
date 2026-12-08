@@ -3,7 +3,7 @@ const fs = require("node:fs"),
   path = require("node:path"),
   assert = require("node:assert/strict"),
   playwright = require("playwright");
-const { setup } = require("../fixtures/season-trophies"),
+const { setup, recordMedal, recordBattle } = require("../fixtures/season-trophies"),
   { createGameServer } = require("../../src/server/game-server"),
   accounts = require("../../src/server/accounts/account-benefits"),
   { medals } = require("../../public/shared/daily-ranking-rules");
@@ -15,6 +15,8 @@ f.profiles.unlockLeagueBackgrounds = true;
 f.profiles.unlockLeagueFrames = true;
 for (const league of [0, 1, 2, 3, 4, 5, 5]) {
   f.c(head).competition.league = league;
+  recordBattle(f);
+  recordMedal(f, f.c(head), league);
   f.profiles.save(f.profiles.data);
   f.time(f.profiles.data.competition.season.end);
   f.profiles.refreshCompetition();

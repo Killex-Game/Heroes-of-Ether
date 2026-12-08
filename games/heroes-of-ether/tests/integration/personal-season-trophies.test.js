@@ -3,7 +3,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
-const { setupWithBattle: setup, recordBattle } = require("../fixtures/season-trophies"),
+const { setupWithBattle: setup, recordBattle, recordMedal } = require("../fixtures/season-trophies"),
   { temporary } = require("../temp"),
   { ProfileStore } = require("../../src/server/profiles/profile-store");
 
@@ -15,6 +15,7 @@ test("Личные кубки: сохраняются после выхода, �
   for (let i = 0; i < 2; i++) {
     recordBattle(f);
     f.c(head).competition.league = 5;
+    recordMedal(f, f.c(head), 5);
     f.profiles.save(f.profiles.data);
     f.time(f.profiles.data.competition.season.end);
     f.profiles.refreshCompetition();
@@ -43,6 +44,7 @@ test("Миграция кубков: только подтверждённые �
     head = f.heads[0],
     oldMember = f.user();
   f.act(oldMember, "apply", { clanId: f.c(head).id });
+  recordMedal(f, f.c(head), 0);
   f.time(f.profiles.data.competition.season.end);
   f.profiles.refreshCompetition();
   f.act(oldMember, "leave", { clanId: f.c(head).id });

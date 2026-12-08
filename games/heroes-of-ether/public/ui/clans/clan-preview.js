@@ -120,7 +120,7 @@
       );
       info.append(el("p", "", clan.description), meta);
       banner.append(crest, info);
-      const awardsKey = JSON.stringify([competition.medals, competition.trophies, competition.questSeasonMedals, competition.season, competition.seasonPeak]);
+      const awardsKey = JSON.stringify([competition.medals, competition.trophies, competition.questSeasonMedals, competition.season, competition.seasonMedalLeague]);
       if (this.awardsKey !== awardsKey || !this.awards) {
         this.awardsKey = awardsKey;
         this.awards = el("div", "clan-award-showcases clan-preview-awards");

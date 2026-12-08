@@ -4,7 +4,7 @@ const test = require("node:test"),
   fs = require("node:fs"),
   path = require("node:path");
 const { randomUUID } = require("node:crypto");
-const { setup, recordBattle } = require("../fixtures/season-trophies"),
+const { setup, recordBattle, recordMedal } = require("../fixtures/season-trophies"),
   { temporary } = require("../temp");
 const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const activity = require("../../src/server/progression/activity-achievements"),
@@ -36,12 +36,14 @@ test("Лиги: все шесть разных лиг дают одну нагр
   assert.equal(f.p(u).activity.claimed.league_conqueror, 0);
   for (const rank of [1, 2, 1, 3, 4, 3]) {
     f.c(u).competition.league = rank;
+    recordMedal(f, f.c(u), rank);
     f.profiles.save(f.profiles.data);
   }
   assert.equal(f.p(u).activity.values.league_conqueror, 5);
   assert.equal(f.p(u).activity.claimed.league_conqueror, 0);
   const before = structuredClone(f.p(u));
   f.c(u).competition.league = 5;
+  recordMedal(f, f.c(u), 5);
   f.profiles.save(f.profiles.data);
   const p = f.p(u);
   assert.equal(p.activity.claimed.league_conqueror, 1);
@@ -160,6 +162,7 @@ test("Кубки: награда учитывается у всех текущи
   for (const [i, rank] of [2, 5, 5, 5, 5, 5].entries()) {
     recordBattle(f);
     f.c(u).competition.league = rank;
+    recordMedal(f, f.c(u), rank);
     f.profiles.save(f.profiles.data);
     f.time(f.profiles.data.competition.season.end);
     f.profiles.refreshCompetition();

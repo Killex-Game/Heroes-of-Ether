@@ -2887,6 +2887,8 @@ async function startServer() {
   try {
     const retired = require("./profiles/retire-test-population").retireTestPopulation(app.profiles);
     if (retired.removedPlayers) console.info("Legacy population retired", JSON.stringify(retired));
+    const corrected = require("./clans/medal-cup-correction-20261208").apply(app.profiles);
+    if (corrected.clans || corrected.players) console.info("Season cup correction", JSON.stringify(corrected));
   } catch (error) {
     await app.close();
     throw error;

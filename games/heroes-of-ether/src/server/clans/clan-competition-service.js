@@ -290,7 +290,6 @@ function finishWeek(data, at, byId) {
         if (!s.frames.includes("champion")) s.frames.push("champion");
         s.frame = "champion";
       }
-      seasonTrophies.track(c, state.season, state.lastWeek[c.id]);
       const reward = prizePlace
         ? LEAGUES[group.league].reward
         : result === "stay"
@@ -325,6 +324,7 @@ function finishWeek(data, at, byId) {
         league: group.league,
         prizePlace,
       };
+      seasonTrophies.track(c, state.season, state.lastWeek[c.id]);
     });
   }
 }
@@ -426,7 +426,7 @@ function advanceDeclared(data, at, random, byId) {
     state.week=null; state.day=null; state.lastScheduledDay=null;
     for(const c of Object.values(data.clans)) {
       c.competition.league=0;
-      c.competition.seasonPeak={seasonId:announced.id,league:0};
+      c.competition.seasonPeak={seasonId:announced.id,league:0,medalLeague:null};
     }
   }
   if (state.week && !state.week.settled && state.week.end<=at) {finishWeek(data,state.week.end,byId);state.week.settled=true;}
@@ -728,6 +728,7 @@ function publicState(data, clan, at, parts = null) {
       return structuredClone(own.trophies || []);
     },
     seasonPeak: own.seasonPeak?.league ?? own.league,
+    seasonMedalLeague: own.seasonPeak?.medalLeague ?? null,
     trophyBenefits: rules.trophyBenefits(clan, at),
     season: s?.season,
     week: s?.week ? { start: s.week.start, end: s.week.end } : null,
@@ -763,10 +764,10 @@ function publicState(data, clan, at, parts = null) {
   };
   if (!parts) return { ...state, ...require("./daily-quests/service").view(data,clan,at) };
   const fields = {
-    preview: ["wins", "hasGroup", "battle", "nextBattleAt", "lastBattle", "medals", "trophies"],
+    preview: ["wins", "hasGroup", "battle", "nextBattleAt", "lastBattle", "medals", "trophies", "season", "seasonMedalLeague"],
     battle: ["wins", "battle", "nextBattleAt", "personal", "lastBattle"],
-    league: ["league", "week", "group", "lastWeek", "seasonPeak"],
-    identity: ["frames", "frame", "medals", "trophies", "trophyBenefits", "season"],
+    league: ["league", "week", "group", "lastWeek", "seasonPeak", "seasonMedalLeague"],
+    identity: ["frames", "frame", "medals", "trophies", "trophyBenefits", "season", "seasonMedalLeague"],
   };
   return { ...Object.assign({}, ...parts.map(part => require("./daily-quests/service").view(data,clan,at,part))), ...Object.fromEntries(
     parts.flatMap((part) => fields[part] || []).map((key) => [key, state[key]]),

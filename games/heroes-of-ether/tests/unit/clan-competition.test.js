@@ -23,7 +23,15 @@ test('owner early battle finish settles actual fights and season cups once befor
   const saved=admin.apply(f.store,{isOwner:()=>true},{id:'owner'},input);
   assert.equal(saved.current.mode,'quests');assert.equal(f.store.data.competition.season.settled,true);
   assert.equal(f.store.data.competition.day,null);
-  for(const u of f.heads){const trophies=f.c(u).competition.trophies.filter(t=>t.seasonId===before.current.id);assert.equal(trophies.length,1);assert.equal(trophies[0].awardedAt,f.now());}
+  for (const u of f.heads) {
+    const clan = f.c(u), week = f.store.data.competition.lastWeek[clan.id];
+    const cups = clan.competition.trophies.filter(t => t.seasonId === before.current.id);
+    assert.equal(cups.length, week.prizePlace ? 1 : 0);
+    if (week.prizePlace) {
+      assert.equal(cups[0].awardedAt, f.now());
+      assert.equal(cups[0].league, week.league);
+    }
+  }
   const wallets=f.heads.map(u=>structuredClone(f.p(u).wallet));
   assert(admin.apply(f.store,{isOwner:()=>true},{id:'owner'},input).replay);
   f.set(f.now()+1000);assert.deepEqual(f.heads.map(u=>f.p(u).wallet),wallets);

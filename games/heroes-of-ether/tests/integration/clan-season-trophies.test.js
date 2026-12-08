@@ -3,7 +3,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
-const { setupWithBattle: setup } = require("../fixtures/season-trophies"),
+const { setupWithBattle: setup, recordMedal } = require("../fixtures/season-trophies"),
   { temporary } = require("../temp"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { createGameServer } = require("../../src/server/game-server");
@@ -14,6 +14,7 @@ test("Сезон: атомарный отказ записи, потерянны
     offline = f.user();
   f.act(offline, "apply", { clanId: f.c(head).id });
   f.c(head).competition.league = 2;
+  recordMedal(f, f.c(head), 2);
   f.profiles.save(f.profiles.data);
   const before = structuredClone(f.profiles.data),
     disk = fs.readFileSync(filePath, "utf8"),

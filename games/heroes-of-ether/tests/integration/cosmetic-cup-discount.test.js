@@ -1,12 +1,14 @@
 "use strict";
 const test=require('node:test'),assert=require('node:assert/strict'),path=require('node:path'),{randomUUID}=require('node:crypto');
-const {setupWithBattle}=require('../fixtures/season-trophies'),{temporary}=require('../temp');
+const {setupWithBattle, recordMedal}=require('../fixtures/season-trophies'),{temporary}=require('../temp');
 const rules=require('../../public/shared/clan-competition-rules'),skins=require('../../public/shared/skin-collection-preview'),accessories=require('../../public/shared/accessory-catalog');
 const {ProfileStore}=require('../../src/server/profiles/profile-store');
 const counter={coins:'spendthrift',crystals:'spendthrift_i',bucks:'spendthrift_ii'};
 test('Cup prices match actual debit and ordinary achievements for every sold skin and accessory; retries and restore are exact',t=>{
   const filePath=path.join(temporary(t,'cup-cosmetics'),'world.json'),f=setupWithBattle({filePath}),u=f.heads[0];
-  f.c(u).competition.league=5;f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
+  f.c(u).competition.league=5;
+  recordMedal(f, f.c(u), 5);
+  f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
   for(const currency of Object.keys(counter))f.p(u).wallet[currency]=1000000;
   f.profiles.save(f.profiles.data);
   const benefits=f.profiles.view(f.p(u)).seasonBenefits;assert.equal(benefits.discount,15);assert.equal(benefits.until,f.now()+30*rules.DAY);
@@ -21,7 +23,9 @@ test('Cup prices match actual debit and ordinary achievements for every sold ski
 });
 test('A discounted purchase failure rolls back, an expired cup or departed membership uses full price',t=>{
   const f=setupWithBattle({filePath:path.join(temporary(t,'cup-failure'),'world.json')}),u=f.heads[0];
-  f.c(u).competition.league=0;f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
+  f.c(u).competition.league=0;
+  recordMedal(f, f.c(u), 0);
+  f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
   const item=skins.collections[0],input={collectionId:item.id,requestId:randomUUID()},before=structuredClone(f.profiles.data),save=f.profiles.save;
   f.profiles.save=()=>{throw Error('TEST disk');};assert.throws(()=>f.profiles.buySkinCollection(u.token,input),/TEST disk/);assert.deepEqual(f.profiles.data,before);f.profiles.save=save;
   const until=f.profiles.view(f.p(u)).seasonBenefits.until,benefits=f.profiles.view(f.p(u)).seasonBenefits;
@@ -38,7 +42,9 @@ test('The strongest active cup expires into a weaker current cup without extendi
 
 test('A batched skin purchase reads the current clan cup from its own pending world',()=>{
   const f=setupWithBattle(),u=f.heads[0];
-  f.c(u).competition.league=0;f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
+  f.c(u).competition.league=0;
+  recordMedal(f, f.c(u), 0);
+  f.profiles.save(f.profiles.data);f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
   const {createProfileBatch,sealProfileBatch}=require('../../src/server/profiles/profile-batch');
   const batch=createProfileBatch(structuredClone(f.profiles.data)),id=f.c(u).id,item=skins.collections[0];
   batch.next.clans[id].competition.trophies=[];

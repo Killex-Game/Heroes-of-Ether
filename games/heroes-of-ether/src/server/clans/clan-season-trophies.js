@@ -11,7 +11,7 @@ function track(clan, season, lastWeek) {
   if (!state.seasonPeak || state.seasonPeak.seasonId !== season.id) {
     let league = state.league;
     // Recover only dated evidence belonging to this season; all-time medals are insufficient.
-    if (lastWeek?.endedAt >= season.start && lastWeek.endedAt <= season.end)
+    if (lastWeek?.endedAt > season.start && lastWeek.endedAt <= season.end)
       league = Math.max(
         league,
         lastWeek.league,
@@ -19,7 +19,7 @@ function track(clan, season, lastWeek) {
       );
     for (const [id, until] of Object.entries(clan.appearance?.grants || {})) {
       const grantedAt = typeof until === "number" ? until - MONTH : null;
-      if (grantedAt !== null && grantedAt >= season.start && grantedAt <= season.end)
+      if (grantedAt !== null && grantedAt > season.start && grantedAt <= season.end)
         league = Math.max(
           league,
           rules.LEAGUES.findIndex((l) => l.id === id),
@@ -28,6 +28,19 @@ function track(clan, season, lastWeek) {
     state.seasonPeak = { seasonId: season.id, league };
   }
   state.seasonPeak.league = Math.max(state.seasonPeak.league, state.league);
+  const peak = state.seasonPeak;
+  // Earlier saves tracked promotion only. A dated prize grant can recover a medal.
+  if (peak.medalLeague === undefined) {
+    peak.medalLeague = null;
+    for (const [rank, league] of rules.LEAGUES.entries()) {
+      const until = clan.appearance?.grants?.[league.id];
+      if (typeof until !== "number" || !(state.medals?.[league.id] > 0)) continue;
+      const at = until - MONTH;
+      if (at > season.start && at <= season.end) peak.medalLeague = rank;
+    }
+  }
+  if (lastWeek?.prizePlace === true && lastWeek.endedAt > season.start && lastWeek.endedAt <= season.end)
+    peak.medalLeague = Math.max(peak.medalLeague ?? -1, lastWeek.league);
 }
 function finish(data, season, byId) {
   for (const clan of Object.values(data.clans)) {
@@ -39,8 +52,9 @@ function finish(data, season, byId) {
       battle.sides?.length === 2 && battle.sides.some(side => side.id === clan.id));
     const previous = data.competition?.lastBattle?.[clan.id];
     if (!fought && !(previous?.opponent?.id && previous.endedAt > season.start && previous.endedAt <= season.end)) continue;
-    const league = state.seasonPeak.league,
-      trophy = {
+    const league = state.seasonPeak?.medalLeague;
+    if (league == null || state.seasonPeak.seasonId !== season.id) continue;
+    const trophy = {
         seasonId: season.id,
         number: season.number ?? rules.season(season.start).number,
         league,
@@ -78,7 +92,8 @@ function validate(clan) {
     state.seasonPeak !== undefined &&
     (!state.seasonPeak ||
       typeof state.seasonPeak.seasonId !== "string" ||
-      !validLeague(state.seasonPeak.league))
+      !validLeague(state.seasonPeak.league) ||
+      (state.seasonPeak.medalLeague != null && !validLeague(state.seasonPeak.medalLeague)))
   )
     fail();
   if (state.trophies === undefined) return;

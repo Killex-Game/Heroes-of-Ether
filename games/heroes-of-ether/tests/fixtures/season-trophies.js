@@ -51,4 +51,11 @@ function recordBattle(f) {
       { id: 'opponent-' + clan.id, name: 'Соперник', prefix: 'TEST' }, 1, 0, at);
 }
 function setupWithBattle(options) { const f = setup(options); recordBattle(f); return f; }
-module.exports = { setup, setupWithBattle, recordBattle };
+function recordMedal(f, clan, league) {
+  const season = f.profiles.data.competition.season;
+  const endedAt = Math.max(f.now(), season.start + 1);
+  const medal = require("../../public/shared/clan-competition-rules").LEAGUES[league].id;
+  clan.competition.medals[medal] = (clan.competition.medals[medal] || 0) + 1;
+  require("../../src/server/clans/clan-season-trophies").track(clan, season, { league, endedAt, prizePlace: true });
+}
+module.exports = { setup, setupWithBattle, recordBattle, recordMedal };

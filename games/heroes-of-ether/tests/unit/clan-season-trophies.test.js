@@ -2,7 +2,7 @@
 const test = require("node:test"),
   assert = require("node:assert/strict"),
   { randomUUID } = require("node:crypto");
-const { setup: createFixture } = require("../fixtures/season-trophies"),
+const { setup: createFixture, recordMedal } = require("../fixtures/season-trophies"),
   rules = require("../../public/shared/clan-competition-rules"),
   trophies = require("../../src/server/clans/clan-season-trophies"),
   { BOOSTERS } = require("../../src/server/boosters/booster-catalog");
@@ -17,11 +17,22 @@ test('Кубки не выдаются клану без битвы; бой пр
   f.time('2026-12-31T21:00:00Z');f.profiles.refreshCompetition();
   assert.deepEqual(f.c(head).competition.trophies,[]);assert.equal(f.p(head).wallet.bucks,before.bucks);
   assert.equal(f.p(head).activity.values.cup_keeper,0);
-  const g=setup(),h=g.heads[0];g.time('2026-12-31T21:00:00Z');g.profiles.refreshCompetition();
+  const g=setup(),h=g.heads[0];recordMedal(g,g.c(h),0);g.time('2026-12-31T21:00:00Z');g.profiles.refreshCompetition();
   assert.equal(g.c(h).competition.trophies.length,1);
   const wallet={...g.p(h).wallet};g.time('2027-06-30T21:00:00Z');g.profiles.refreshCompetition();
   assert.equal(g.c(h).competition.trophies.length,1);assert.equal(g.p(h).wallet.bucks,wallet.bucks);
   assert.equal(g.p(h).activity.values.cup_keeper,1);
+});
+test("Участие в битве и переход в лигу без медали не дают кубок и скидку", () => {
+  const f = setup(), head = f.heads[0];
+  f.c(head).competition.league = 2;
+  const wallet = { ...f.p(head).wallet };
+  f.time(f.profiles.data.competition.season.end);
+  f.profiles.refreshCompetition();
+  assert.deepEqual(f.c(head).competition.trophies, []);
+  assert.deepEqual(f.p(head).seasonTrophies, []);
+  assert.deepEqual(f.p(head).wallet, wallet);
+  assert.equal(f.profiles.view(f.p(head)).seasonBenefits.discount, 0);
 });
 test("Кубки: все шесть наград, каждый участник, сохранённый максимум после понижения, повтор не платит", () => {
   const f = setup({ count: 6 });
@@ -30,6 +41,7 @@ test("Кубки: все шесть наград, каждый участник,
     const idle = f.user();
     f.act(idle, "apply", { clanId: f.c(head).id });
     f.c(head).competition.league = rank;
+    recordMedal(f, f.c(head), rank);
     f.profiles.save(f.profiles.data);
     f.c(head).competition.league = 0;
     f.profiles.save(f.profiles.data);
@@ -49,7 +61,7 @@ test("Кубки: все шесть наград, каждый участник,
     for (const currency of ["coins", "crystals", "bucks"])
       assert.equal(p.wallet[currency], wallet[currency] + reward[currency]);
     assert.equal(c.competition.league, 0);
-    assert.deepEqual(c.competition.seasonPeak, { seasonId: "2027-1", league: 0 });
+    assert.deepEqual(c.competition.seasonPeak, { seasonId: "2027-1", league: 0, medalLeague: null });
     assert.deepEqual(c.competition.trophies, [
       { seasonId: "2026-2", number: 2, league: rank, year: 2027, awardedAt: f.now() },
     ]);
@@ -69,7 +81,7 @@ test("Кубки: все шесть наград, каждый участник,
   for (const { u, rank, wallet } of wallets)
     assert.equal(f.p(u).wallet.bucks, wallet.bucks + rules.SEASON_PRIZES[rank].reward.bucks);
 });
-test("Кубки: повышение на последней неделе засчитывается до сезонного сброса", () => {
+test("Кубки: последняя серебряная медаль даёт серебряный кубок даже при повышении до золота", () => {
   const f = setup({ count: 10, start: "2026-12-27T20:59:00Z" }),
     head = f.heads[0];
   for (const c of Object.values(f.profiles.data.clans)) c.competition.league = 1;
@@ -80,7 +92,7 @@ test("Кубки: повышение на последней неделе зас
   w.scores[c.id] = { kills: 10000, members: {} };
   f.time("2026-12-31T21:00:00Z");
   f.profiles.refreshCompetition();
-  assert.equal(f.c(head).competition.trophies[0].league, 2);
+  assert.equal(f.c(head).competition.trophies[0].league, 1);
   assert.equal(f.c(head).competition.seasonPeak.league, 0);
   assert.equal(f.c(head).competition.league, 0);
 });
@@ -95,6 +107,17 @@ test("Кубки: миграция учитывает датированное �
   c.appearance.grants = { gold: season.start + 30 * 86400000, platinum: season.start - 1 };
   trophies.track(c, season, { league: 3, result: "demote", endedAt: season.start + 86400000 });
   assert.equal(c.competition.seasonPeak.league, 3);
+  assert.equal(c.competition.seasonPeak.medalLeague, null);
+  trophies.track(c, season, { league: 4, prizePlace: true, endedAt: season.start });
+  assert.equal(c.competition.seasonPeak.medalLeague, null);
+  c.competition.medals.silver = 1;
+  c.appearance.grants.silver = season.start + 31 * 86400000;
+  delete c.competition.seasonPeak.medalLeague;
+  trophies.track(c, season);
+  assert.equal(c.competition.seasonPeak.medalLeague, 1);
+  trophies.track(c, season, { league: 2, result: "stay", prizePlace: true, endedAt: season.end });
+  trophies.track(c, season, { league: 5, prizePlace: true, endedAt: season.end + 1 });
+  assert.equal(c.competition.seasonPeak.medalLeague, 2);
   assert.deepEqual(c.competition.trophies, []);
   assert.doesNotThrow(() => trophies.validate(c));
   c.competition.trophies = [
@@ -107,6 +130,7 @@ test("Кубки: перерыв в работе не создаёт награ�
     head = f.heads[0],
     before = f.p(head).wallet.bucks;
   f.c(head).competition.league = 4;
+  recordMedal(f, f.c(head), 4);
   f.profiles.save(f.profiles.data);
   f.time("2028-08-10T08:00:00Z");
   f.profiles.refreshCompetition();
@@ -124,6 +148,7 @@ test("Скидка: лучший кубок, серверная цена, пов
     c = f.c(head);
   f.act(member, "apply", { clanId: c.id });
   f.c(head).competition.league = 5;
+  recordMedal(f, f.c(head), 5);
   f.c(head).treasury = 1000000;
   f.profiles.save(f.profiles.data);
   f.time("2026-12-31T21:00:00Z");
@@ -150,6 +175,7 @@ test("Скидка: лучший кубок, серверная цена, пов
   assert.equal(f.p(member).wallet.bucks, wallet.bucks);
   f.time('2027-01-02T12:00:00Z');
   played(f);
+  recordMedal(f, f.c(head), 0);
   f.time("2027-06-30T21:00:00Z");
   f.profiles.refreshCompetition();
   assert.equal(f.c(head).competition.trophies.length, 2);
@@ -165,6 +191,7 @@ test("Кубки: переполнение одного кошелька отм�
     head = f.heads[0],
     member = f.user();
   f.act(member, "apply", { clanId: f.c(head).id });
+  recordMedal(f, f.c(head), 0);
   f.p(member).wallet.bucks = Number.MAX_SAFE_INTEGER;
   const before = structuredClone(f.profiles.data);
   f.time("2026-12-31T21:00:00Z");

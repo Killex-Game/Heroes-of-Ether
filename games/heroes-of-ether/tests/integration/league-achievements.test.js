@@ -3,7 +3,7 @@ const test = require("node:test"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   path = require("node:path");
-const { setupWithBattle: setup } = require("../fixtures/season-trophies"),
+const { setupWithBattle: setup, recordMedal } = require("../fixtures/season-trophies"),
   { temporary } = require("../temp"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { createGameServer } = require("../../src/server/game-server");
@@ -14,6 +14,7 @@ test("Достижения кубков: отказ записи, потеря H
     offline = f.user();
   f.act(offline, "apply", { clanId: f.c(u).id });
   f.c(u).competition.league = 5;
+  recordMedal(f, f.c(u), 5);
   f.profiles.save(f.profiles.data);
   const before = structuredClone(f.profiles.data),
     disk = fs.readFileSync(filePath, "utf8");
@@ -79,6 +80,7 @@ test("Достижения лиг: переполнение величия от�
     idle = f.user();
   f.act(idle, "apply", { clanId: f.c(u).id });
   f.c(u).competition.league = 5;
+  recordMedal(f, f.c(u), 5);
   f.profiles.save(f.profiles.data);
   f.p(idle).greatness = Number.MAX_SAFE_INTEGER;
   const before = structuredClone(f.profiles.data);
