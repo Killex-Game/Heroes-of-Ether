@@ -89,7 +89,7 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
       }
       if(url.pathname==='/admin.htm'){res.writeHead(302,{Location:'/admin.html'});return res.end();}
       if(url.pathname.startsWith('/news-media/'))return await media.serve(req,res,url.pathname);
-      if(url.pathname==='/admin.html'||/^\/(ui\/admin|styles|shared|assets)\//.test(url.pathname))return await serveStatic(req,res,fs.realpathSync(publicDir));
+      if(url.pathname==='/admin.html'||url.pathname==='/vendor/vk-bridge/browser.min.js'||/^\/(ui\/admin|styles|shared|assets)\//.test(url.pathname))return await serveStatic(req,res,fs.realpathSync(publicDir));
       if(!url.pathname.startsWith('/api/admin/'))return require('./control-proxy').relay(req,res,gameUrl,{publicDir,dataDir:path.dirname(mediaDirectory)});
       if(url.pathname.startsWith('/api/admin/control/'))return json(res,404,{error:'Операция недоступна.'});
       access.guardTransport(req);

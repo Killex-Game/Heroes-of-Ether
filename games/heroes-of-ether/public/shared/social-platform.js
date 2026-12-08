@@ -31,9 +31,12 @@
       document.head.appendChild(script);
     });
   }
+  var maintenancePage = document.documentElement.dataset.maintenance === 'true';
   var ready = sdk().then(function (bridge) {
     if (!bridge || !bridge.send) throw Error('Открой игру заново из социальной сети.');
     return bounded(bridge.send('VKWebAppInit', {}),15000).then(function () {
+      // Release the host splash even while profile creation and login are closed.
+      if (maintenancePage) return null;
       if (params.has('social_launch') && !params.has('sign')) {
         var saved; try {saved=JSON.parse(sessionStorage.getItem(storageKey));} catch (_) {}
         if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || saved.expiresAt<=Date.now())
@@ -57,6 +60,7 @@
     });
   });
   ready.catch(function () {});
+  if (maintenancePage) return;
   window.KillexPlatformSession = Object.freeze({ ready:ready,
     network:function () {return platform;},
     socketProtocols:function () { return ticket ? ['killex-session.' + ticket] : []; }

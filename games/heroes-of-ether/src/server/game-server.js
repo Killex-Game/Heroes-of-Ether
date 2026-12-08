@@ -556,9 +556,14 @@ function createGameServer({
       return res.end(JSON.stringify({ code: "MAINTENANCE", ...maintenance.status(closing) }));
     }
     if ((maintenance.active || closing) && ["/", "/index.html"].includes(pathname)) {
+      const originalUrl = req.url;
       req.url = "/maintenance.html";
-      res.statusCode = 503;
-      res.setHeader("Retry-After", "3");
+      // An embedded game shell must load successfully for the host to dismiss its preview.
+      // Game API and WebSocket access are still gated independently.
+      const launch = new URL(originalUrl, "http://localhost").searchParams;
+      const platformLaunch = launch.has("vk_app_id") || launch.get("vk_client") === "ok" || launch.has("social_launch");
+      res.statusCode = platformLaunch ? 200 : 503;
+      if (!platformLaunch) res.setHeader("Retry-After", "3");
       return serveStatic(req, res, root);
     }
     if (closing) {
