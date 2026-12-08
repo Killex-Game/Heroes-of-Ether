@@ -24,7 +24,7 @@ test('realistic alchemy alternates all sixteen brews and matching equipment whil
 test('alchemy assessment requires successful potion use separately from all configured ordinary boosters and lobby crafting',()=>{
  const actions=Object.fromEntries([...plan.required(true),'profile','rankings','social-view','loadout','purchase','account-bonus'].map(k=>[k,1]));
  const core=Object.fromEntries(requiredRoomBoosters().map(id=>[id,1]));
- const row={phase:'combined',elapsed:60000,connections:30,updatesPerClient:20,tickGaps:{p95:50},clientGapP99Max:60,
+ const row={phase:'combined',elapsed:60000,connections:30,updatesPerClient:20,rooms:[{minimumHz:20}],tickGaps:{p95:50},clientGapP99Max:60,
   inputs:{accepted:{split:10,feed:10}},actionRequests:100,actionPending:0,actionLatencyP95Max:50,successfulActionLatencyP95Max:50,oldestPendingActionMs:0,
   persistence:{pausedSamples:0,end:{paused:false}},usedByType:{...core,...Object.fromEntries(rules.potions.map(p=>[p.boosterId,1]))},
   lobby:{clients:5,success:100,errors:{},latencyMs:{p95:50},actions}};

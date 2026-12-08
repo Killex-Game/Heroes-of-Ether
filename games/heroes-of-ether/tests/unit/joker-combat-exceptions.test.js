@@ -78,12 +78,15 @@ test("one minute of gathering is separate from five minutes of combat and a time
   b.step(360999);assert(!b.end);b.step(361001);assert.equal(b.end,361000);assert(b.timedOut&&b.hp>0);
   const profile={id:"a",greatness:0};
   b.runId="event";b.runStartsAt=1000;b.tokens=new Map([["a","token"]]);b.players[0].damage=300;
+  b.players[0].fieldGems=1;
   const service=new JokerEvent({transactWorld(token,id,sig,apply){apply(null,null,[profile]);}},
     {active:()=>({id:b.runId,manifest:{contentPack:"joker-v1"}})},()=>b.end);
   t.after(()=>service.close());
   service.settle(b);
   assert.equal(profile.joker.runs.event.wins,0);
-  assert.equal(profile.joker.runs.event.gems,8);
+  assert.equal(profile.joker.lastResult.base,8);
+  assert.equal(profile.joker.lastResult.fieldGems,1);
+  assert.equal(profile.joker.runs.event.gems,9);
   assert.equal(profile.joker.runs.event.packs,1);
   assert.equal(profile.joker.runs.event.achievements.joker_podium,0);
   assert(profile.joker.lastResult.timedOut);assert(!profile.joker.lastWin);

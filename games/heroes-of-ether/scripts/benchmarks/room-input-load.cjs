@@ -590,7 +590,9 @@ if (process.env.LOAD_CLIENT === "1") {
         for (const id of p.quickSlots) p.inventory[id] = stock;
         users.push({ id: p.id, token: auth.token, address: direct ? "198.19." + Math.floor(i / 250) + "." + (i % 250 + 1) : null });
       }
-      const options = { url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR };
+      const options = { url, kind: process.env.LOAD_EVENT, users, ackDir: process.env.LOAD_ACK_DIR,
+        repeatFinishedBattles: process.env.LOAD_REPEAT_BOSS === "1",
+        connectInterval: Number(process.env.LOAD_EVENT_CONNECT_INTERVAL || 0) };
       eventProcess = fork(path.join(__dirname, "event-arena-clients.cjs"), [], { execArgv: [] });
       await ask({ type: "setup", options }, eventProcess);
       eventDriver = {

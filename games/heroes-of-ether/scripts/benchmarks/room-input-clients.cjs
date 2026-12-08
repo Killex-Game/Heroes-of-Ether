@@ -217,6 +217,7 @@ process.on("message", async (m) => {
         rooms: [...roomPeers].map(([roomId, peers]) => {
           return {
             roomId,
+            minimumHz: Math.min(...peers.map(client => client.packets)) * 1000 / elapsed,
             connections: peers.filter((c) => c.ws.readyState === 1).length,
             ...(arenaChat ? { social: {
               chatAccepted: peers.reduce((n, c) => n + c.chatAccepted, 0),

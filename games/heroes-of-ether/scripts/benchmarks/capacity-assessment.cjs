@@ -81,6 +81,17 @@ function assessCapacity(rows, summary) {
       if (row.connections !== summary.players) issues.push("connections");
       if (!Number.isFinite(row.updatesPerClient) || row.updatesPerClient < TARGETS.updatesHz)
         issues.push("state-frequency");
+      if (window) {
+        if (!Array.isArray(row.rooms) || !row.rooms.length ||
+            row.rooms.some(room => !Number.isFinite(room?.minimumHz) || room.minimumHz < TARGETS.updatesHz))
+          issues.push("slowest-ordinary-client");
+        if (summary.eventArena) {
+          const eventHz = row.eventArena?.minimumHz;
+          if (!Number.isFinite(eventHz) || eventHz < TARGETS.updatesHz) issues.push("slowest-event-client");
+          max(row.eventArena?.frameGapP99Ms, TARGETS.stateGapP99Ms, "event-state-delay");
+          if (row.eventArena?.rejoinErrors > 0) issues.push("event-reentry");
+        }
+      }
       if (Number.isInteger(summary.rooms) && summary.rooms > 1) {
         const rooms = row.rooms;
         if (!Array.isArray(rooms) || rooms.length !== summary.rooms ||

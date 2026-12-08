@@ -108,8 +108,23 @@ test("long runs use daily rewards after the driver exhausts account bonuses", ()
 function mixedRun() {
   const { rows, summary } = make();
   return { summary: { ...summary, mixedMinutes: 2, phaseSeconds: 60 },
-    rows: [structuredClone(rows[4]), structuredClone(rows[4])].map(row => ({ ...row, elapsed: 60020 })) };
+    rows: [structuredClone(rows[4]), structuredClone(rows[4])].map(row => ({ ...row, elapsed: 60020, rooms: [{ minimumHz: 20 }] })) };
 }
+test("a healthy average cannot hide a stalled ordinary or boss client in a mixed minute", () => {
+  const { rows, summary } = mixedRun();
+  summary.eventArena = { kind: "winter-bustle", clients: 15 };
+  for (const row of rows) row.eventArena = { ...summary.eventArena, connected: 15, frames: 18000,
+    frameRecipients: 15, minimumHz: 19.8, frameGapP99Ms: 90, decodeErrors: 0,
+    casts: 1, chat: 1, emotes: 1, accepted: { split: 2, feed: 1 } };
+  assert.equal(assessCapacity(rows, summary).shortRunMeetsTargets, true);
+  rows[0].rooms[0].minimumHz = 18.87;
+  delete rows[1].eventArena.minimumHz;
+  rows[1].eventArena.frameGapP99Ms = 180;
+  rows[1].eventArena.rejoinErrors = 1;
+  assert.deepEqual(assessCapacity(rows, summary).phases.map(row => row.issues),
+    [["slowest-ordinary-client"], ["slowest-event-client", "event-state-delay", "event-reentry"]]);
+});
+
 test("mixed minutes are assessed individually and cannot hide one slow or failed minute", () => {
   const { rows, summary } = mixedRun();
   const good = assessCapacity(rows, summary);

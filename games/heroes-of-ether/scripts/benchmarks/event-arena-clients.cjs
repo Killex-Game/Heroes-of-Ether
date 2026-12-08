@@ -9,15 +9,17 @@ const WebSocket = require("ws");
 const wire = require("../../public/shared/joker-wire");
 const { sessionCookie } = require("../../public/shared/platform-contract");
 
-async function createEventArenaClients({ url, kind, users, ackDir }) {
+async function createEventArenaClients({ url, kind, users, ackDir, repeatFinishedBattles = false, connectInterval = 0 }) {
   assert.match(url, /^ws:\/\/127\.0\.0\.1:[0-9]+$/);
   assert(["winter-bustle", "joker-and-magician"].includes(kind));
   const endpoint = kind === "winter-bustle" ? kind : "joker";
   const clients = [];
-  let timer, beat = 0, closed = 0, decodeErrors = 0;
+  let timer, beat = 0, stopped = false, decodeErrors = 0;
+  let completedVisits = 0, rejoins = 0, rejoinErrors = 0;
+  let windowStart;
   let frames = 0, bytes = 0, casts = 0, chat = 0, emotes = 0, gaps = [], acknowledgements = [];
   const send = (client, value) => {
-    if (client.ws.readyState === WebSocket.OPEN) client.ws.send(JSON.stringify(value));
+    if (client.ws?.readyState === WebSocket.OPEN) client.ws.send(JSON.stringify(value));
   };
   function flush() {
     if (!ackDir || !acknowledgements.length) return;
@@ -25,70 +27,81 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
     acknowledgements = [];
   }
   function stop() {
+    stopped = true;
     clearInterval(timer);
-    for (const client of clients) client.ws.terminate();
+    for (const client of clients) client.ws?.terminate();
     flush();
+  }
+  async function join(client, user) {
+    let finished = false;
+    const headers = { Cookie: sessionCookie + "=" + user.token, "Content-Type": "application/json", ...(user.address ? { "X-Real-IP": user.address } : {}) };
+    const response = await fetch(url.replace(/^ws:/, "http:") + "/api/" + endpoint, {
+      method: "POST", headers, body: JSON.stringify({ action: "join" }), signal: AbortSignal.timeout(8000),
+    });
+    const entry = await response.json();
+    assert.equal(response.status, 200, "Event arena admission failed");
+    assert.ok(entry.room, "No event arena assigned");
+    if (stopped) return;
+    const ws = new WebSocket(url + "/ws/" + endpoint, ["joker-frame-v4", wire.foodOrderProtocol, wire.etherMapProtocol, require("../../public/shared/arena-emotes").BATCH_PROTOCOL], { headers, handshakeTimeout: 8000 });
+    Object.assign(client, { ws, room: entry.room, sequence: 0, actor: null, forming: true,
+      roster: null, hud: null, wireState: null, requests: new Map() });
+    ws.on("error", () => {});
+    ws.on("close", code => {
+      if (!stopped && repeatFinishedBattles && finished && code === 1000) {
+        join(client, user).then(() => { if (!stopped) rejoins++; }, () => { if (!stopped) rejoinErrors++; });
+      }
+    });
+    ws.on("message", raw => {
+      try {
+        bytes += raw.length;
+        const message = JSON.parse(raw);
+        if (message.finished && !finished) { finished = true; completedVisits++; }
+        if (message.roster) {
+          client.roster = message.roster;
+          if (!message.keepWireState) client.wireState = null;
+        }
+        if (message.hud) client.hud = message.hud;
+        if (message.type === "emote") emotes++;
+        if (message.type === "emoteBatch") emotes += message.emotes.length;
+        if (message.type === "chatResult" && message.ok) {
+          chat++;
+          acknowledgements.push(JSON.stringify({ id: message.requestId, key: client.key, type: "event-chat" }));
+        }
+        if (message.used) {
+          const item = client.requests.get(message.used);
+          client.requests.delete(message.used);
+          if (item && !message.error) {
+            casts++;
+            acknowledgements.push(JSON.stringify({ id: message.used, key: client.key, type: "event-booster:" + item }));
+          }
+        }
+        let battle;
+        if (message.battleUpdate) {
+          client.wireState = wire.readUpdate(message.battleUpdate, client.wireState);
+          if (!client.wireState) { decodeErrors++; return; }
+          battle = wire.expand(client.wireState.frame, client.roster);
+        } else if (message.battleFrame) battle = wire.expand(message.battleFrame, client.roster);
+        if (!battle) return;
+        const actor = battle.players.find(player => player.id === client.id);
+        client.actor = actor;
+        client.forming = battle.forming;
+        client.battle = battle;
+        client.serverAt = message.now;
+        frames++;
+        client.receivedFrames++;
+        const at = performance.now();
+        if (client.last !== undefined && gaps.length < 65536) gaps.push(at - client.last);
+        client.last = at;
+      } catch { decodeErrors++; }
+    });
+    await once(ws, "open");
   }
   try {
     for (const [index, user] of users.entries()) {
-      const headers = { Cookie: sessionCookie + "=" + user.token, "Content-Type": "application/json", ...(user.address ? { "X-Real-IP": user.address } : {}) };
-      const response = await fetch(url.replace(/^ws:/, "http:") + "/api/" + endpoint, {
-        method: "POST", headers, body: JSON.stringify({ action: "join" }), signal: AbortSignal.timeout(8000),
-      });
-      const entry = await response.json();
-      assert.equal(response.status, 200, "Event arena admission failed");
-      assert.ok(entry.room, "No event arena assigned");
-      const ws = new WebSocket(url + "/ws/" + endpoint, ["joker-frame-v4", wire.foodOrderProtocol, wire.etherMapProtocol, require("../../public/shared/arena-emotes").BATCH_PROTOCOL], { headers, handshakeTimeout: 8000 });
-      const client = {
-        ws, id: user.id, index, room: entry.room, sequence: 0, receivedFrames: 0, requests: new Map(),
-        key: createHash("sha256").update(user.token).digest("hex"),
-      };
+      if (connectInterval > 0) await new Promise(resolve => setTimeout(resolve, connectInterval));
+      const client = { id: user.id, index, receivedFrames: 0, key: createHash("sha256").update(user.token).digest("hex") };
       clients.push(client);
-      ws.on("error", () => {});
-      ws.on("close", () => { closed++; });
-      ws.on("message", raw => {
-        try {
-          bytes += raw.length;
-          const message = JSON.parse(raw);
-          if (message.roster) {
-            client.roster = message.roster;
-            if (!message.keepWireState) client.wireState = null;
-          }
-          if (message.hud) client.hud = message.hud;
-          if (message.type === "emote") emotes++;
-          if (message.type === "emoteBatch") emotes += message.emotes.length;
-          if (message.type === "chatResult" && message.ok) {
-            chat++;
-            acknowledgements.push(JSON.stringify({ id: message.requestId, key: client.key, type: "event-chat" }));
-          }
-          if (message.used) {
-            const item = client.requests.get(message.used);
-            client.requests.delete(message.used);
-            if (item && !message.error) {
-              casts++;
-              acknowledgements.push(JSON.stringify({ id: message.used, key: client.key, type: "event-booster:" + item }));
-            }
-          }
-          let battle;
-          if (message.battleUpdate) {
-            client.wireState = wire.readUpdate(message.battleUpdate, client.wireState);
-            if (!client.wireState) { decodeErrors++; return; }
-            battle = wire.expand(client.wireState.frame, client.roster);
-          } else if (message.battleFrame) battle = wire.expand(message.battleFrame, client.roster);
-          if (!battle) return;
-          const actor = battle.players.find(player => player.id === client.id);
-          client.actor = actor;
-          client.forming = battle.forming;
-          client.battle = battle;
-          client.serverAt = message.now;
-          frames++;
-          client.receivedFrames++;
-          const at = performance.now();
-          if (client.last !== undefined && gaps.length < 65536) gaps.push(at - client.last);
-          client.last = at;
-        } catch { decodeErrors++; }
-      });
-      await once(ws, "open");
+      await join(client, user);
     }
   } catch (error) {
     stop();
@@ -124,6 +137,7 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
     }, 100);
   }
   function reset() {
+    windowStart = performance.now();
     frames = bytes = casts = chat = emotes = 0;
     gaps = [];
     for (const client of clients) {
@@ -133,8 +147,13 @@ async function createEventArenaClients({ url, kind, users, ackDir }) {
   }
   function stats() {
     flush();
+    const elapsed = performance.now() - windowStart;
+    const leastFrames = clients.reduce((min, client) => Math.min(min, client.receivedFrames), Infinity);
+    const minimumHz = clients.length && elapsed > 0 ? leastFrames * 1000 / elapsed : null;
     const sorted = gaps.slice().sort((a, b) => a - b);
-    return { kind, clients: clients.length, connected: clients.length - closed, frames, bytes, casts, chat, emotes, decodeErrors,
+    return { kind, clients: clients.length, connected: clients.filter(c => c.ws?.readyState === WebSocket.OPEN).length,
+      completedVisits, rejoins, rejoinErrors, frames, bytes, casts, chat, emotes, decodeErrors,
+      leastFrames: clients.length ? leastFrames : null, minimumHz,
       frameRecipients: clients.filter(client => client.receivedFrames > 0).length,
       frameGapP99Ms: sorted.length ? sorted[Math.floor(sorted.length * 0.99)] : null };
   }
