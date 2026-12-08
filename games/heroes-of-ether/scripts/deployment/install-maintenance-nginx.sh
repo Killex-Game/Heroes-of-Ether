@@ -2,6 +2,7 @@ set -euo pipefail
 # Usage: bash install-maintenance-nginx.sh [release-or-staging-root]
 source_root=${1:-/opt/sferorumia/current}
 install -d -m 755 /var/www/sferorumia-maintenance
+install -m 644 "$source_root/public/assets/service/heroes-of-ether-logo.webp" /var/www/sferorumia-maintenance/heroes-of-ether-logo.webp
 install -m 644 "$source_root/public/maintenance.html" /var/www/sferorumia-maintenance/maintenance.html
 install -m 644 "$source_root/public/styles/components/maintenance.css" /var/www/sferorumia-maintenance/maintenance.css
 install -m 644 "$source_root/public/ui/layout/maintenance.js" /var/www/sferorumia-maintenance/maintenance.js

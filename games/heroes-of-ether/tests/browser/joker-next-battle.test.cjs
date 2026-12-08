@@ -76,6 +76,20 @@ async function checkInterruptedChat(browser, url, sockets, session, battle, wint
     const showBattle = ws => ws.send(JSON.stringify({ battle, now: Date.now() }));
     showBattle(first);
     await frame.locator("#arena").waitFor({state:"visible"});
+    await frame.locator("#leave").click();
+    const confirmLeave = frame.getByRole("dialog", {name:"Покинуть бой?"});
+    const stay = confirmLeave.getByRole("button", {name:"Остаться"});
+    const exit = confirmLeave.getByRole("button", {name:"Выйти"});
+    const iframe = page.locator("iframe");
+    for (const width of ["390px", "1100px"]) {
+      await iframe.evaluate((el, width) => { el.style.width = width; }, width);
+      const [left, right, dialog] = await Promise.all([stay.boundingBox(), exit.boundingBox(), confirmLeave.boundingBox()]);
+      assert.equal(left.width, right.width, "Boss exit actions have equal widths");
+      assert(Math.abs((left.x + right.x + right.width) / 2 - (dialog.x + dialog.width / 2)) < 1);
+      assert(left.x >= dialog.x && right.x + right.width <= dialog.x + dialog.width);
+    }
+    await stay.click();
+    assert(await confirmLeave.isHidden());
     const splits = [];
     first.on("message", raw => {const packet = JSON.parse(raw); if (packet.key === "Space") splits.push(packet);});
     await require("../helpers/game-space")(page, frame);

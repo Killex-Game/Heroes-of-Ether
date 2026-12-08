@@ -120,8 +120,8 @@
   window.addEventListener("pageshow", resumeMusic);
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");
   $("noticeClose").onclick=()=>$("notice").close();
-  function message(title,copy,buttons,resourceOptions){
-    const dlg=$("notice");$("noticeTitle").textContent=title;
+  function message(title,copy,buttons,resourceOptions,kind=""){
+    const dlg=$("notice");dlg.dataset.kind=kind;$("noticeTitle").textContent=title;
     window.KillexResourceText.render($("noticeText"),copy,resourceOptions);
     $("actions").replaceChildren();
     for(const [label,action] of buttons||[["Хорошо",null]]){
@@ -510,7 +510,7 @@
   }
   function exitArena(){$("bossDirection").hidden=true;clearTimeout(warningTimer);$("arenaWarning").hidden=true;combatStyle(false);stopSteering();emotes.clear();chat.disconnect();chat.expand(false);cancelAnimationFrame(animation);animation=0;motion.reset();foodRenderer.sync([]);projectileRenderer.clear();lastPointer=null;feeding=false;setSettings(false);battle=null;target=null;hud=[];$("arena").hidden=true;$("omen").hidden=true;$("lobby").hidden=false;music("lobby");}
   $("leave").onclick=()=>message("Покинуть бой?","Если выйти до конца боя, ты потеряешь награду за бой.",
-    [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]]);
+    [["Остаться",null],["Выйти",async()=>{if(await command("leave"))exitArena()}]],undefined,"leave");
   const canvas=$("field"),ctx=canvas.getContext("2d"),art={},portraits=new KillexArenaPortraits.Portraits(KillexIdentity);
   const terrain=winter?"winter-snow":"joker-wheat";
   let ground;
