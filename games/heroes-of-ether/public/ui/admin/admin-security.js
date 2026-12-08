@@ -5,6 +5,10 @@
   class AdminSecurityPanel {
     constructor({api,fail,onAuth,onChallenge,onBack}) {
       Object.assign(this,{api,fail,onAuth,onChallenge,onBack}); this.loaded=false;
+      if (!["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+        $("ownerFactorAction").querySelector('option[value="recover-profile"]').remove();
+        $("privateRecovery").hidden = false;
+      }
       $("twoFactorForm").onsubmit=e=>this.run(e,async()=>{
         const body={code:$("loginOtp").value.trim(),newPassword:$("loginNewPassword").value};
         $("loginOtp").value=""; $("loginNewPassword").value="";
@@ -15,7 +19,9 @@
         const action=$("ownerFactorAction").value,body=this.proof("factor");
         if(action==="recover-profile"){
           if(!window.confirm("Восстановить игровой профиль владельца в этом браузере? Прогресс сохранится, прежний игровой вход в других браузерах будет заменён."))return;
-          await api("recover-profile",body);location.replace("/");return;
+          await api("recover-profile",body);
+          location.replace("/admin.html?profile_restored=1");
+          return;
         }
         const result=await api("security/"+action,body);
         if(result.recoveryCodes){this.showCodes(result.recoveryCodes);await this.load();}

@@ -8,12 +8,13 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  let at=Date.UTC(2026,10,15,12),app;
  const now=()=>at,dir=fs.mkdtempSync(path.join(os.tmpdir(),'admin-control-')),file=path.join(dir,'profiles.json'),key=randomBytes(32);
  let profiles=new ProfileStore({filePath:file,now});const owner=profiles.open(),player=profiles.open();
- const access=new OwnerAccess({ownerId:owner.profile.id,now});
+ const publicOrigin="https://heroesether.ru";
+ const access=new OwnerAccess({ownerId:owner.profile.id,now,publicOrigin});
  const reserve=http.createServer();reserve.listen(0,'127.0.0.1');await once(reserve,'listening');const gamePort=reserve.address().port;await new Promise(r=>reserve.close(r));
  const gameUrl='http://127.0.0.1:'+gamePort,control=createControlServer({access,key,gameUrl,directory:path.join(dir,'control'),publicDir:path.resolve(__dirname,'../../public'),mediaDirectory:path.join(dir,'news-media'),now});
  control.server.listen(0,'127.0.0.1');await once(control.server,'listening');const base='http://127.0.0.1:'+control.server.address().port;
  t.after(async()=>{await control.close();if(app)await app.close();fs.rmSync(dir,{recursive:true,force:true});});
- const start=async()=>{app=createGameServer({profiles,maintenance:new(require('../../src/server/runtime/maintenance').Maintenance)({now}),wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
+ const start=async()=>{app=createGameServer({profiles,maintenance:new(require('../../src/server/runtime/maintenance').Maintenance)({now}),wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,publicOrigin,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
  const password='Independent control test password',setupReq={method:'POST',headers:{host:new URL(base).host,origin:base,'content-type':'application/json'},socket:{remoteAddress:'127.0.0.1'}};
  await access.login({password,setupCode:access.bootstrapCode},setupReq,{setHeader(){}},{id:owner.profile.id},true);access.session=null;
  const jar=new Map();let csrf='';
@@ -100,6 +101,15 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
    if(route==='/api/admin/recover-profile')recoveryBodies.push(Object.keys(options.body));
    return send(url,route,options);
  });
+ const publicStatus = (host, path = '/api/admin/auth/status') => new Promise((resolve, reject) => {
+   http.get(base + path, {headers:{host, 'x-forwarded-proto':'https'}}, response => {
+     response.resume();
+     resolve(response.statusCode);
+   }).on('error', reject);
+ });
+ assert.equal(await publicStatus('heroesether.ru'),200);
+ assert.equal(await publicStatus('195.208.123.221'),403);
+ assert.equal(await publicStatus('heroesether.ru', '/api/admin/recover-profile'),403);
  const oldToken=owner.token,recovered=await call('recover-profile',{password,code:otp.code(enrollment.data.secret,Math.floor(at/30000))});
  assert.equal(recovered.status,200,JSON.stringify(recovered));assert.equal(profiles.find(oldToken),undefined);
  assert.equal((await call('recover-profile',{password,code:otp.code(enrollment.data.secret,Math.floor(at/30000))})).status,403,'recovery OTP cannot be replayed');

@@ -578,7 +578,7 @@
     try {
       if (recovery) {
         await api("recover-profile", { password });
-        location.replace("/");
+        location.replace("/admin.html?profile_restored=1");
         return;
       }
       await enter(
@@ -730,7 +730,10 @@
       if (status.authenticated) await enter(status);
       else {
         $("loginPanel").hidden = false;
-        notice("Вход владельца или модератора");
+        if (new URLSearchParams(location.search).get("profile_restored") === "1") {
+          history.replaceState(null, "", location.pathname);
+          notice("Игровой профиль восстановлен в этом браузере. Войди в панель и нажми «В игру»");
+        } else notice("Вход владельца или модератора");
       }
     })
     .catch(async (error) => {
