@@ -4,6 +4,26 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const { ProfileStore } = require('../../src/server/profiles/profile-store');
 const { recover } = require('../../src/server/profiles/profile-journal');
 const { RoomProgressSink } = require('../../scripts/benchmarks/resident-room-processes/progress-sink.cjs');
+const { RoomFixture } = require('../../scripts/benchmarks/resident-room-processes/room-fixture.cjs');
+test('a missing progress receipt replays only the gap and releases later confirmed lives in order', () => {
+  const sent = [];
+  const room = new RoomFixture('arena-1', [], 0, batch => sent.push(batch.sequence), 'first-owner');
+  room.players = [{lifeId:'current'}];
+  for (const sequence of [1,2,3]) room.outbox.push({sequence, progress:sequence === 2
+    ? [{type:'lifeStarted',lifeId:'current'}] : []});
+  room.resend(performance.now());
+  const ack = (sequence, epoch = room.epoch) => room.ack({roomId:room.id, epoch, sequence});
+  ack(2, 'retired-owner'); ack(4);
+  assert.deepEqual(sent, [1,2,3]);
+  ack(2); ack(2); ack(3);
+  assert.deepEqual(sent, [1,2,3,1]);
+  assert.equal(room.readyLives.has('current'), false);
+  ack(1); ack(1);
+  assert.equal(room.readyLives.has('current'), true);
+  assert.equal(room.outbox.length, 0);
+  assert.equal(room.inFlight.size, 0);
+  assert.equal(room.confirmedProgress.size, 0);
+});
 function fixture(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-progress-'));
   const filePath = path.join(dir, 'profiles.json'), store = new ProfileStore({ filePath, journal: true });

@@ -16,6 +16,11 @@ const {summary}=require('./room-fixture.cjs');
 const count=Number(process.argv[2]||3),workers=Number(process.argv[3]||3),seconds=Number(process.argv[4]||30);
 const remote = process.env.ROOM_BENCH_REMOTE;
 const ticketEntry = process.env.ROOM_BENCH_ENTRY_TICKETS === '1';
+const resumeOnAck = process.env.ROOM_BENCH_RESUME_CLOCK === undefined
+  ? ticketEntry : process.env.ROOM_BENCH_RESUME_CLOCK === '1';
+const loseOneAck = process.env.ROOM_BENCH_LOSE_REMOTE_ACK === '1';
+if (loseOneAck && (!remote || !ticketEntry || !process.env.ROOM_BENCH_DATABASE_ROOT))
+  throw Error('Lost acknowledgement check needs remote room admission and a test database');
 const remoteGame = process.env.ROOM_BENCH_GAME_ORIGIN;
 if(remoteGame && (!remote || !ticketEntry || new URL(remoteGame).protocol!=='wss:'))
   throw Error('Remote game clients require ticket admission and verified TLS');
@@ -134,6 +139,7 @@ async function run(){
   const configs=Array.from({length:count},(_,i)=>({id:ticketEntry?'arena-'+(i+1):'room-'+i,epoch:randomUUID(),profiles:all.slice(i*playersPerRoom,(i+1)*playersPerRoom)}));
   for(const c of configs)sink.claim(c.id,c.epoch,c.profiles.map(p=>p.id));
   let ipcBytes=0,acks=0,errors=0;const delays=[];
+  let lostAck = null;
   const shards=[];
   for(let i=0;i<workers;i++){
     const child=await spawn('child.cjs',i),subset=configs.filter((_,n)=>n%workers===i);
@@ -146,10 +152,20 @@ async function run(){
       if(admission && ['claimRoom','leaveRoom','roomHeartbeat'].includes(m.type))return admission.receive(child,m);
       if(m.type!=='progress'){casts?.receive(child,m);return;}
       const at=performance.now();ipcBytes+=Buffer.byteLength(JSON.stringify(m));
-      sink.commitFrom(child,m.batch).then(ack=>{acks++;delays.push(performance.now()-at);if(child.connected)child.send({type:'ack',...ack});},error=>{if(errors++<3)console.error(error.stack);});
+      sink.commitFrom(child,m.batch).then(ack=>{
+        acks++;delays.push(performance.now()-at);
+        if (loseOneAck && i === 1) {
+          if (!lostAck) {
+            lostAck = {roomId:ack.roomId, epoch:ack.epoch, sequence:ack.sequence, confirmedAgain:false};
+            return;
+          }
+          if (ack.epoch === lostAck.epoch && ack.sequence === lostAck.sequence) lostAck.confirmedAgain = true;
+        }
+        if(child.connected)child.send({type:'ack',...ack});
+      },error=>{if(errors++<3)console.error(error.stack);});
     });
     const ready=wait(child,'ready');child.send({type:'init',rooms:subset,key:ticketEntry?undefined:key,durableCasts,ticketEntry,
-      resumeOnAck:process.env.ROOM_BENCH_RESUME_CLOCK==='1'});
+      resumeOnAck});
     shards.push({child,subset,...await ready});
   }
   const urlsByShard=shards.map(s=>s.subset.flatMap(c=>Array.from({length:playersPerRoom},(_,i)=>
@@ -208,6 +224,8 @@ async function run(){
       (serviceResults.database?' + PostgreSQL verified':'')+(admission?'; ordinary HTTP reservations and delegated owner redemption on isolated profiles':'; no production arena admission in this run'),
     admission:admission?{admitted:admission.admitted,denied:admission.denied,automatic:automaticEntry}:null,
     peerLocation:remoteGame?'primary including cross-host room connections':remote?'beside each room':'local',
+    resumeOnAck,
+    lostAcknowledgement:lostAck,
     rooms:count,players:count*playersPerRoom,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
     scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
@@ -225,7 +243,7 @@ async function run(){
   console.log(JSON.stringify({done:true,aborted,pending:report.pending,errors,boosters:report.allBoosters.length,
     minHz:Math.min(...reports.flatMap(r=>(r.measuredRooms||r.rooms).map(room=>room.ticks/(r.elapsed/1000)))),
     pauses:rooms.reduce((s,r)=>s+r.pauses,0),writerP95:report.writer.delayMs.p95,minFreeMiB:report.minFreeMiB}));
-  if(aborted||report.pending||errors||admission && (admission.admitted!==report.players || admission.denied ||
+  if(aborted||report.pending||errors||loseOneAck && !lostAck?.confirmedAgain||admission && (admission.admitted!==report.players || admission.denied ||
       peerReports.some(peer=>peer.connectedAtEnd!==peer.clients || peer.failures) || report.pendingCommandReplies))
     process.exitCode=1;
 }
