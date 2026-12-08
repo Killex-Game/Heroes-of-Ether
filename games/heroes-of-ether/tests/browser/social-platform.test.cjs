@@ -80,3 +80,41 @@ test('VK opens the actual lobby and the owned boss iframe uses the same profile'
   assert.equal(eventProfile.id, profile.id);
   assert.equal(Object.keys(app.profiles.data.profiles).length,1);
 });
+
+test('VK and OK maintenance in a cross-origin frame dismisses the host preview before any login', async t => {
+  const app = createGameServer({socialConfig:config, autoTick:false});
+  t.after(() => app.close());
+  app.httpServer.listen(0,'127.0.0.1');
+  await once(app.httpServer,'listening');
+  const base = 'http://127.0.0.1:' + app.httpServer.address().port;
+  const browser = await playwright.chromium.launch({headless:true,channel:'chrome'});
+  t.after(() => browser.close());
+  for (const site of ['vk','ok']) {
+    app.maintenance.set(true);
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    let logins = 0;
+    page.on('request', req => { if(new URL(req.url()).pathname === '/api/platform/session') logins++; });
+    const parentServer = require('node:http').createServer((req,res) => {
+      res.writeHead(200,{'Content-Type':'text/html'});
+      res.end(
+      '<script>window.initCount=0;addEventListener("message",e=>{if(e.origin==='+JSON.stringify(base)+' && e.data.handler==="VKWebAppInit")window.initCount++})</script><iframe src="'+base+'/?'+signed(site)+'"></iframe>');
+    });
+    parentServer.listen(0,'127.0.0.1');
+    await once(parentServer,'listening');
+    t.after(()=>parentServer.close());
+    await page.goto('http://127.0.0.1:'+parentServer.address().port+'/platform-host');
+    await page.waitForFunction(() => window.initCount === 1);
+    const frame = page.frames().find(f => f.url().startsWith(base));
+    await frame.getByRole('heading',{name:'Техническое обновление'}).waitFor();
+    assert.equal(logins,0);
+    assert.equal((await frame.evaluate(async () => (await fetch('/api/profile')).status)),503);
+    const launch = frame.url();
+    app.maintenance.set(false);
+    await frame.getByRole('button',{name:'Вернуться в игру'}).click();
+    await frame.waitForFunction(() => document.documentElement.dataset.maintenance !== 'true');
+    assert.equal(frame.url(),launch);
+    await context.close();
+  }
+  assert.equal(Object.keys(app.profiles.data.profiles).length,0);
+});
