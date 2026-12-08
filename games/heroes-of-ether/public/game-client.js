@@ -777,6 +777,7 @@
         window.KillexArenaWire.MOTION_PROTOCOL,
         window.KillexPlatform.stateProtocol(1),
         ...(window.KillexEmotes?.BATCH_PROTOCOL ? [window.KillexEmotes.BATCH_PROTOCOL] : []),
+        ...(window.KillexPlatformSession?.socketProtocols() || []),
         `ticket.${reservation.ticket}`,
       ]);
     } catch (_) {

@@ -37,7 +37,7 @@ const loadout = require("../../public/shared/quick-slot-rules"),
   accounts = require("./accounts/account-benefits");
 
 const { sessionCookie } = require("../../public/shared/platform-contract");
-function sessionToken(req) {
+function cookieToken(req) {
   return (req.headers.cookie || "")
     .split(";")
     .map((s) => s.trim())
@@ -101,9 +101,12 @@ function createGameServer({
   maintenance = new Maintenance(),
   arenaTesting = new ArenaTestingGate(),
   monitorDirectory = null,
+  socialConfig = null,
   databaseMonitor = () => null,
   databaseMetrics = () => {},
 } = {}) {
+  const social = new (require("./platform/sessions").PlatformSessions)(socialConfig, { now: wallNow });
+  const sessionToken = req => social.token(req, cookieToken);
   // Construct the first grouped room at its actual size before food is spawned.
   // Explicit Arena instances remain a fixture/embedding override.
   arena ||= new Arena({ world: arenaPolicy && arenaPolicy.levelGroups !== false
@@ -518,6 +521,7 @@ function createGameServer({
     });
     if (ownerAccess.relay && (req.url.startsWith('/api/admin/') || req.url === '/admin.html' || req.url === '/admin.htm') && !req.headers['x-killex-control'])
       return ownerAccess.relay(req, res);
+    res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Cache-Control", "no-store"); // обновления прототипа не застревают в кэше
     let pathname;
@@ -573,6 +577,16 @@ function createGameServer({
           throw new BoosterError("Запрос разрешён только со страницы игры.", 403);
         limitRequest(req, "api");
         if (req.method === "POST") limitRequest(req, "mutation");
+        if (pathname === "/api/platform/session" && req.method === "POST") {
+          limitRequest(req, "registration");
+          if (!social.config) throw new BoosterError("Вход через площадку пока недоступен", 503);
+          if ((req.headers["content-type"] || "").split(";")[0].trim() !== "application/json")
+            throw new BoosterError("Нужен JSON-запрос", 415);
+          const body = await playableBody(req, 12288);
+          const identity = social.authenticate(body?.launch);
+          const opened = social.issue(identity, profiles, profile => requirePlayable(profile, wallNow()));
+          return reply(200, { ticket: opened.ticket, expiresAt: opened.expiresAt, network: opened.network });
+        }
         const visitor = profiles.find(sessionToken(req));
         if (pathname === "/api/profile/account" || pathname.startsWith("/api/mock-payments/"))
           return reply(410, { error: "Покупки временно недоступны" });
@@ -1088,6 +1102,8 @@ function createGameServer({
             arenas: arenaRooms.list(),
           });
         if (req.url === "/api/profile" && req.method === "GET") {
+          if (!visitor && (social.config?.requirePlatform || social.requested(req)))
+            throw new BoosterError("Открой игру заново из VK или Одноклассников", 401);
           if (!visitor && req.headers["x-killex-profile"])
             throw new BoosterError("Не удалось восстановить сеанс. Разреши cookie для игры и обнови страницу.", 401);
           if (!profiles.find(sessionToken(req))) limitRequest(req, "registration");
@@ -1504,6 +1520,13 @@ function createGameServer({
       return;
     }
     if (socket.destroyed) return;
+    // Authenticate and strip the credential before ws negotiates its public protocol.
+    if (social.requested(req) || social.config?.requirePlatform) {
+      if (!social.acceptUpgrade(req, cookieToken)) {
+        socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+        return;
+      }
+    }
     if (req.url === "/ws/joker" || req.url === "/ws/winter-bustle") {
       const profile=profiles.find(sessionToken(req));
       const view=(req.headers["sec-websocket-protocol"] || "").split(",").map(s=>s.trim()).find(s=>s.startsWith("view."))?.slice(5);
@@ -2818,6 +2841,7 @@ async function startServer() {
   let app;
   try {
     app = createGameServer({
+      socialConfig: require("./platform/config").read(dataDir),
       testRegistrationCleanup: process.env.HEROETHER_TEST_REGISTRATION_CLEANUP === "1",
       monitorDirectory:path.join(dataDir,'monitoring'),
       databaseMonitor:()=>database?.monitoring()||null,

@@ -11,7 +11,7 @@
     leaving = true;
     channel?.close();
     // Unloading the game runs the existing arena disconnect and event lease cleanup.
-    location.replace("/game-paused.html");
+    location.replace(window.KillexPlatformSession ? "/game-paused.html?social_launch=1" : "/game-paused.html");
   }
 
   function currentOwner() {

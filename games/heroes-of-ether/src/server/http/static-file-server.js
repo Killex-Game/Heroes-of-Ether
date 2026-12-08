@@ -75,7 +75,7 @@ async function serveStatic(req, res, root) {
     let range;
     if (extension === ".html" && (real === path.join(root, "index.html") || real === path.join(root, "joker.html"))) {
       headers["Content-Security-Policy"] = "script-src 'self'; object-src 'none'; base-uri 'none'";
-      headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+      headers["Referrer-Policy"] = "no-referrer";
     }
     // MP3 в Safari/WebKit запрашивается частями, в том числе при повторе трека.
     if (extension === ".mp3") {

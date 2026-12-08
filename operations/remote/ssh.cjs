@@ -15,7 +15,7 @@ client.on('error', e => { console.error(redact(e.message)); process.exitCode = 1
 client.on('ready', () => {
   const [mode, local, remote] = process.argv.slice(2);
   if (mode === 'exec') {
-    const script = fs.readFileSync(local, 'utf8').replace(/\r\n/g, '\n');
+    const script = fs.readFileSync(local === '-' ? 0 : local, 'utf8').replace(/\r\n/g, '\n');
     client.exec('bash -se', (error, stream) => {
       if (error) { console.error(redact(error.message)); process.exitCode = 1; client.end(); return; }
       stream.on('data', b => process.stdout.write(redact(b)));

@@ -15,7 +15,7 @@ for file in api/profile ws/arena-1 ws/joker ws/winter-bustle plain; do echo ok >
 # Use one slot in each fixture bucket so two ordinary requests exercise dry run.
 sed -e 's@/var/log/nginx/heroether-ingress.log@ingress.log@' \
     -e 's/rate=[0-9]*r\/s;/rate=1r\/m;/' "$src/ingress-http.conf" >"$tmp/http.inc"
-sed -E 's/ burst=[0-9]+ nodelay;/;/' "$src/ingress-location.conf" >"$tmp/location.inc"
+sed -E -e 's/ burst=[0-9]+ nodelay;/;/' -e 's@/var/log/nginx/access.log@game.log@' -e 's@/var/log/nginx/heroether-ingress.log@ingress.log@' "$src/ingress-location.conf" >"$tmp/location.inc"
 cat >"$tmp/nginx.conf" <<EOF
 worker_processes 1;
 pid $tmp/nginx.pid;
@@ -39,7 +39,7 @@ read_url() {
 }
 base="http://127.0.0.1:$port"
 read_url "$base/api/profile"
-read_url "$base/api/profile?fixture=redacted"
+read_url -e "$base/?sign=test-only-referrer" "$base/api/profile?fixture=redacted"
 read_url -H 'Upgrade: websocket' "$base/ws/arena-1"
 read_url -H 'Upgrade: websocket' "$base/ws/joker"
 read_url -H 'Upgrade: websocket' "$base/ws/winter-bustle"
@@ -48,11 +48,12 @@ read_url "$base/plain"
 nginx -p "$tmp" -c "$tmp/nginx.conf" -s quit
 for i in $(seq 1 30); do test -f "$tmp/nginx.pid" || break; sleep 0.1; done
 test ! -f "$tmp/nginx.pid"
-test "$(wc -l <"$tmp/default.log")" -eq 7
+test "$(wc -l <"$tmp/game.log")" -eq 7
+if grep -Eq "fixture=redacted|test-only-referrer" "$tmp/game.log" "$tmp/ingress.log"; then exit 1; fi
 awk '
  NF!=5 || $1!~/^[0-9]+[.][0-9]+$/ || $4!=200 || $5!~/^[0-9]+[.][0-9]+$/ {bad++}
  {seen[$2,$3]++}
  END {exit !(NR==5 && !bad && seen["entry","PASSED"]==1 && seen["socket","PASSED"]==1 &&
              seen["entry","REJECTED_DRY_RUN"]==1 && seen["socket","REJECTED_DRY_RUN"]==2)}
 ' "$tmp/ingress.log"
-echo 'PASS: seven normal responses, two independent dry-run buckets, scoped anonymous log, original access log preserved'
+echo 'PASS: seven normal responses, two independent dry-run buckets, scoped anonymous log, game access log excludes query and referrer'

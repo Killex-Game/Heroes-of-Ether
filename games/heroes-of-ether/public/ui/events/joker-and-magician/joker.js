@@ -422,6 +422,7 @@
     if(JokerWire.finishReceiptProtocol)protocols.push(JokerWire.finishReceiptProtocol);
     if(JokerWire.rosterEditProtocol)protocols.push(JokerWire.rosterEditProtocol);
     if(window.KillexEmotes?.BATCH_PROTOCOL)protocols.push(window.KillexEmotes.BATCH_PROTOCOL);
+    if (window.KillexPlatformSession) protocols.push(...window.KillexPlatformSession.socketProtocols());
     const socket=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws/"+eventKey,protocols);ws=socket;
     browserSample=window.KillexArenaSample?.start(socket,!!battle);
     const connectedProfile=state.id;
