@@ -9,6 +9,7 @@ let driverCpu;
 const { STATE_PROTOCOL } = require("../../src/server/arena/state-stream");
 const wire = require("../../public/shared/arena-wire");
 const gapContext = require("./state-gap-context.cjs");
+const { summarize: frameFreshness, noteClose } = require("./frame-freshness.cjs");
 const clients = [];
 const roomPeers = new Map(), grouped = process.env.LOAD_DIRECT_3000 === "1";
 const realistic = process.env.LOAD_REALISTIC === "1";
@@ -79,6 +80,7 @@ process.on("message", async (m) => {
         },
       );
       c.ws.on("error", () => {});
+      c.ws.on("close", code => noteClose(c, code, performance.now()));
       const welcome = new Promise((resolve) =>
         c.ws.on("message", (raw) => {
           const v = JSON.parse(raw),
@@ -207,16 +209,18 @@ process.on("message", async (m) => {
         fs.mkdirSync(process.env.LOAD_CAPTURE_WIRE, {recursive:true});
         fs.writeFileSync(path.join(process.env.LOAD_CAPTURE_WIRE, process.pid + "-" + phase + ".ndjson"), wireSamples.join("\n") + "\n");
       }
-      const elapsed = performance.now() - start;
+      const observedAt = performance.now(), elapsed = observedAt - start;
       const cpu = process.cpuUsage(driverCpu);
       result = {
         driver: { protocol: clients[0]?.ws.protocol, extensions: clients[0]?.ws.extensions,
           clients: clients.length, cpuPercent: (cpu.user + cpu.system) / elapsed / 10,
           loopP99Ms: driverDelay.percentile(99) / 1e6, loopMaxMs: driverDelay.max / 1e6 },
         connections: clients.filter((c) => c.ws.readyState === 1).length,
+        frameFreshness: frameFreshness(clients, observedAt, start),
         rooms: [...roomPeers].map(([roomId, peers]) => {
           return {
             roomId,
+            frameFreshness: frameFreshness(peers, observedAt, start),
             connections: peers.filter((c) => c.ws.readyState === 1).length,
             ...(arenaChat ? { social: {
               chatAccepted: peers.reduce((n, c) => n + c.chatAccepted, 0),

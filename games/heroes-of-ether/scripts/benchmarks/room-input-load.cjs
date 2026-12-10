@@ -709,6 +709,7 @@ if (process.env.LOAD_CLIENT === "1") {
       const network = samples.length === 1 ? samples[0] : {
         connections: samples.reduce((sum, sample) => sum + sample.connections, 0),
         drivers: samples.map(sample => sample.driver),
+        frameFreshness: require("./frame-freshness.cjs").combine(samples.map(sample => sample.frameFreshness)),
         updatesPerClient: samples.reduce((sum, sample) => sum + sample.updatesPerClient, 0) / samples.length,
         clientGapP99Max: Math.max(...samples.map(sample => sample.clientGaps.p99)),
         clientGapMax: Math.max(...samples.map(sample => sample.clientGaps.max)),
