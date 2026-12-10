@@ -132,3 +132,19 @@ test("frozen launch metadata can be reused, but frozen accessors and nested muta
   x++;
   assert.notEqual(encoder.encode([{ ...base, birth: getter }])[0].meta, previous);
 });
+
+test("frozen local particles only reuse scalar data, not changing getters", () => {
+  const c = client(wire.ROOM_HEADER_PROTOCOL);
+  let x = 25;
+  const dynamic = Object.freeze({id:"dynamic", get x() { return x; }, y:30, value:3, radius:7});
+  const fixed = Object.freeze({id:"food", x:40, y:50, value:5, radius:7, color:"gold"});
+  const moved = Object.freeze({...fixed, x:45});
+  for (const [tick, a, coordinate] of [[1, fixed, 25], [2, fixed, 31], [3, moved, 32]]) {
+    x = coordinate;
+    c.stream.publish(frame(tick, [a, dynamic]));
+    c.stream.acknowledge(c.stream.sequence);
+    assert.equal(c.decoder.food.get("dynamic").x, coordinate);
+    assert.equal(c.decoder.food.get("food").x, a.x);
+  }
+  assert.equal(fixed.x, 40);
+});

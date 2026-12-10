@@ -52,3 +52,28 @@ test('full-field reservation preserves natural-first priority and cannot remove 
   assert.equal(arena.reserveFeedSpace(3,1000,true),1);assert.equal(arena.ether.length,arena.etherLimit-1);
   assert.ok(!arena.ether.some(o=>o.id===500));
 });
+
+test('single-slot reservation picks natural first or the oldest eligible launch without reordering', () => {
+  const arena = new Arena({ etherCount: 0 });
+  const drops = Array.from({ length: arena.etherLimit }, (_, id) => ({
+    id, ejected: true, sourcePickupAt: id === 4 || id === 8 ? 1000 : 1001,
+  }));
+  const withNatural = drops.slice();
+  withNatural[withNatural.length - 1] = { id: 'natural' };
+  arena.ether = withNatural;
+  assert.equal(arena.reserveFeedSpace(1, 1000), 1);
+  assert.strictEqual(arena.ether, withNatural);
+  assert.deepEqual(arena.ether, drops.slice(0, -1));
+  arena.ether = drops.slice();
+  assert.equal(arena.reserveFeedSpace(1, 1000), 1);
+  const expected = drops.filter(drop => drop.id !== 4);
+  assert.deepEqual(arena.ether, expected);
+  for (let i = 0; i < expected.length; i++) assert.strictEqual(arena.ether[i], expected[i]);
+
+  arena.ether = drops.filter((_, i) => i !== 4 && i !== 8);
+  const protectedDrops = arena.ether.slice();
+  assert.equal(arena.reserveFeedSpace(3, 1000), 0);
+  assert.deepEqual(arena.ether, protectedDrops);
+  assert.equal(arena.reserveFeedSpace(3, 1000, true), 2);
+  assert.deepEqual(arena.ether, protectedDrops);
+});
