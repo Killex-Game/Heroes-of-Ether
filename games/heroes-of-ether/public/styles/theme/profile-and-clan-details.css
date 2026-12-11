@@ -99,17 +99,6 @@
   position:absolute; inset:auto 6% 9% auto; width:clamp(26px,25%,94px); height:42%; object-fit:contain;
   filter:drop-shadow(0 2px 3px #23153499); pointer-events:none;
 }
-#lobby .promo-products .promo-reward-display {
-  position: absolute; inset: auto 3% 12% auto; width: 40%; display: flex;
-  align-items: end; justify-content: center; gap: 2%; pointer-events: none;
-}
-.promo-reward-display span { display: grid; justify-items: center; min-width: 0; }
-.promo-reward-display img { width: 100%; max-width: 64px; aspect-ratio: 1; object-fit: contain; }
-.promo-reward-display small { color: #fff9e5; background: #49372e; border-radius: 8px; padding: 0 4px; font-weight: bold; }
-@media (max-height: 500px) and (orientation: landscape) {
-  #lobby .promo-products .promo-reward-display { inset: auto 3% 7% auto; width: 30%; }
-  .promo-reward-display small { display: none; }
-}
 /* Anchor the merchandise to the stand in the 840 x 520 illustration,
    using the same cover scale and crop as the background. */
 #lobby .promo-merchant .promo-merchant-scene {
@@ -128,17 +117,13 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
-#lobby .promo-products .promo-merchant .promo-product-emblem,
-#lobby .promo-products .promo-merchant .promo-reward-display {
+#lobby .promo-products .promo-merchant .promo-product-emblem {
   inset: auto auto 37% 72%;
   transform: translateX(-50%);
   width: 27%;
-}
-#lobby .promo-products .promo-merchant .promo-product-emblem {
   height: 33%;
   object-position: center bottom;
 }
-.promo-merchant .promo-reward-display img { max-height: 24cqh; }
 #lobby .promo-slide::before {
   content: "";
   position: absolute;

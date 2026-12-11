@@ -329,6 +329,7 @@
     products,
     eventBannerProducts,
     votesLabel, priceQuote,
+    promotionIcon: offer => (offer.weekendId && weekend.get(offer.weekendId)?.icon) || offer.icon,
     get: (id, profile) => profile?.promotionProducts?.[id] || products.find((product) => product.id === id) || centuryOffer(id) || weekend.get(id),
   });
 });

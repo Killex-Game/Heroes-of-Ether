@@ -110,12 +110,12 @@
       const renderKey = JSON.stringify([offers, this.selected, offer && window.KillexVirtualProducts.priceQuote(offer, profile), profile?.promotionEndsAt, this.preview, offers.map(p => profile?.promotions?.includes(p.id) && profile?.promotionEndsAt?.[p.id] > Date.now() + this.clockOffset)]);
       if (renderKey === this.renderKey) { this.updateCountdown(); return; }
       this.renderKey = renderKey;
-      const tabKey = JSON.stringify(offers.map(item => [item.id, item.name, isClanBundle(item) ? clanBundleIcon : item.icon]));
+      const tabKey = JSON.stringify(offers.map(item => [item.id, item.name, window.KillexVirtualProducts.promotionIcon(item)]));
       if (tabKey !== this.tabKey) {
         this.tabKey = tabKey;
         this.tabs.replaceChildren(...offers.map(item => {
           const tab = el("button", "promotion-tab");
-          const icon = el("img"); icon.src = window.KillexArtRevision.url(isClanBundle(item) ? clanBundleIcon : item.icon); icon.alt = ""; icon.width = icon.height = 40;
+          const icon = el("img"); icon.src = window.KillexArtRevision.url(window.KillexVirtualProducts.promotionIcon(item)); icon.alt = ""; icon.width = icon.height = 40;
           tab.append(icon,el("span","",item.name));
           tab.type = "button";
           tab.dataset.productId = item.id;

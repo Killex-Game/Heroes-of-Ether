@@ -17,7 +17,7 @@
     {id:"vip", name:"VIP", image:"assets/accounts/vip-banner.png", caption:"Золотое сияние и больше наград"},
     {id:"premium", name:"Premium", image:"assets/accounts/premium-banner.webp", caption:"Аметистовое сияние и особые привилегии"},
   ];
-  function makeSlide({id, name, image, caption, icon, rewards}) {
+  function makeSlide({id, name, image, caption, icon}) {
     const slide = document.createElement("div"),
       copy = document.createElement("div");
     slide.className = "promo-slide";
@@ -28,24 +28,11 @@
     label(copy, "Игровые продукты", name, caption);
     const pedestal = document.createElement("div");
     pedestal.className = "promo-pedestal";
-    if (rewards?.length) {
-      const display = document.createElement("div");
-      display.className = "promo-reward-display";
-      slide.classList.add("promo-event-product");
-      for (const reward of rewards.slice(0, 3)) {
-        const item = document.createElement("span"), image = new Image(), count = document.createElement("small");
-        image.src = reward.icon;
-        image.alt = reward.name;
-        count.textContent = "×" + reward.amount.toLocaleString("ru-RU");
-        item.append(image, count);
-        display.append(item);
-      }
-      pedestal.append(display);
-    } else if (icon) {
+    if (icon) {
       const emblem = new Image();
       emblem.className = "promo-product-emblem";
       emblem.alt = "";
-      emblem.src = icon;
+      emblem.src = window.KillexArtRevision.url(icon);
       slide.classList.add("promo-event-product");
       pedestal.append(emblem);
     }
@@ -66,14 +53,14 @@
     const at = now(), offers = window.KillexVirtualProducts.eventBannerProducts(profile, at);
     const promos = (profile?.promotions || []).filter(id => profile.promotionEndsAt?.[id] > at)
       .map(id => window.KillexVirtualProducts.get(id, profile)).filter(p => p?.type === "promotion");
-    const newKey = JSON.stringify([profile?.firstStatusDays, offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,window.KillexVirtualProducts.priceQuote(p,profile).label,p.icon,p.rewards])]);
+    const newKey = JSON.stringify([profile?.firstStatusDays, offers.map(({product}) => product.id), promos.map(p => [p.id,p.name,window.KillexVirtualProducts.priceQuote(p,profile).label,window.KillexVirtualProducts.promotionIcon(p)])]);
     const newDeadline = Math.min(...offers.map(offer => offer.endsAt), ...promos.map(p => profile.promotionEndsAt[p.id]));
     const changed = key !== newKey;
     if (changed) {
       key = newKey; started = at;
       period = offers.length || promos.length ? 12000 : 120000;
       entries = promos.map(p => ({id:p.id, name:p.name, promo:true, caption:"Акция за " + window.KillexVirtualProducts.priceQuote(p,profile).label,
-        image:"assets/shop/promotions/merchant-banner.webp", icon:p.icon, rewards:p.rewards})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent.map(item => {
+        image:"assets/shop/promotions/merchant-banner.webp", icon:window.KillexVirtualProducts.promotionIcon(p)})).concat(offers.map(({product: p}) => ({...p.eventBanner, id:p.id, name:p.name, icon:p.icon})), permanent.map(item => {
         const days = profile?.firstStatusDays?.[item.id];
         return days ? {...item, caption:"Первая активация на " + days + " дня бесплатно"} : item;
       }));

@@ -31,6 +31,11 @@ async function capture(page,file){await page.waitForFunction(()=>[...document.qu
   await close(page);await page.bringToFront();await page.setViewportSize({width:1366,height:900});await page.locator('#promotionsButton').click();
   await page.locator('.promotion-card[data-product-id="'+id+'"]').waitFor();
   assert.equal(await page.locator('#promotionsTitle').innerText(),catalog.products[i].name);
+  const tabIcon=page.locator('.promotion-tab[data-product-id="'+id+'"] img');
+  const pedestal=page.locator('.promo-slide[data-tier="'+id+'"] .promo-pedestal');
+  assert.equal(await pedestal.locator('img').count(),1);
+  assert.equal(await pedestal.locator('small').count(),0);
+  assert.equal(await pedestal.locator('img').getAttribute('src'),await tabIcon.getAttribute('src'));
   const expected=catalog.products[i].rewards.map(r=>[r.id,r.amount]);
   if(i===22){assert.equal(expected.length,7);assert(expected.every(([,amount])=>amount===200));assert.equal(await page.locator('.promotion-rewards li').count(),1);assert.equal(await page.locator('.promotion-reward-name').innerText(),'Клановые бустеры*');assert.equal(await page.locator('.promotion-bundle-note').innerText(),'*По 200 штук каждого кланового бустера');assert.equal(await page.locator('.promotion-buy').innerText(),'Покупка временно недоступна');}
   else{const actual=await page.locator('.promotion-rewards li').evaluateAll(nodes=>nodes.map(n=>[n.dataset.rewardId,Number(n.querySelector('.promotion-amount').textContent.replace(/\s/g,''))]));assert.deepEqual(actual,expected);}
