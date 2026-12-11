@@ -445,10 +445,11 @@ async function main() {
       await checkResultRewards(browser, url, session, winter);
       console.log("Passed reward hover for", winter ? "squirrel" : "joker");
     }
-    await checkBossMusic(browser, url, sockets, session, battle, null, "/assets/events/joker/battle.wav");
+    await checkBossMusic(browser, url, sockets, session, battle, null, null);
+    await checkBossMusic(browser, url, sockets, session, battle, "joker", null, true);
     await checkBossMusic(browser, url, sockets, session, battle, "winter", "/assets/events/winter-bustle/neon-blizzard.mp3", true);
     await checkBossMusic(browser, url, sockets, session, battle, "unscored", null);
-    console.log("Passed shared countdown, individual boss tracks, direct entry and unscored boss");
+    console.log("Passed lobby music, shared countdown, silent Joker combat, squirrel music and direct entry");
     for (const scenario of ["already-closed", "late-close", "lost-connection"]) {
       await runScenario(browser, url, sockets, session, scenario);
       console.log("Passed", scenario);

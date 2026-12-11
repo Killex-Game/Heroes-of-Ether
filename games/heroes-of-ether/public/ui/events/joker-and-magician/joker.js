@@ -6,14 +6,10 @@
   const sleep=ms=>new Promise(r=>setTimeout(r,ms)), reduced=()=>motionPreference.matches;
   const bossEvent = new URLSearchParams(location.search).get("event") ?? "joker";
   const winter = bossEvent === "winter";
-  const combatTrack = new Map([
-    ["joker", "assets/events/joker/battle.wav"],
-    ["winter", "assets/events/winter-bustle/neon-blizzard.mp3"],
-  ]).get(bossEvent);
   const musicTracks = {
     lobby: bossEvent === "joker" ? "assets/events/joker/toccata-electropulse.mp3" : null,
     waiting: "assets/events/before-the-blizzard-ticks.mp3",
-    battle: combatTrack,
+    battle: winter ? "assets/events/winter-bustle/neon-blizzard.mp3" : null,
   };
   const eventKey=winter?"winter-bustle":"joker", bossName=winter?"Злая белка":"Джокер";
   let firstState, lastPoll;
