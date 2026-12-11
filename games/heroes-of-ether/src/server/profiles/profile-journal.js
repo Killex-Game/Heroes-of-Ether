@@ -2,7 +2,7 @@
 "use strict";
 const fs = require("node:fs");
 const path = require("node:path");
-const { createHash } = require("node:crypto");
+const { createHash, randomUUID } = require("node:crypto");
 const { Worker } = require("node:worker_threads");
 const receiptDeltas = require("./immutable-receipt-delta");
 const tableDeltas = require("./immutable-table-delta");
@@ -10,6 +10,18 @@ const REVISION = "_journalRevision";
 const digest = (text) => createHash("sha256").update(text).digest("hex");
 const walPath = (file) => file + ".wal";
 const openJournal = (file) => fs.openSync(file, fs.existsSync(file) ? "r+" : "w+", 0o600);
+function cleanOrphanBoosterStages(file) {
+  const parent = path.dirname(file), legacy = path.basename(file) + ".booster-pending";
+  if (!fs.existsSync(parent)) return;
+  for (const entry of fs.readdirSync(parent, { withFileTypes: true })) {
+    const generation = entry.name.startsWith(legacy + "-") && entry.name.slice(legacy.length + 1);
+    if (!entry.isFile() || (entry.name !== legacy &&
+        !(generation && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(generation)))) continue;
+    // Unpublished temp files are never part of recovery. A stale/locked file
+    // must not prevent startup; leave any failed cleanup for a later boot.
+    try { fs.unlinkSync(path.join(parent, entry.name)); } catch (_) {}
+  }
+}
 function segments(file) {
   const dir = path.dirname(file),
     prefix = path.basename(file) + ".wal-";
@@ -295,7 +307,14 @@ function difference(next, previous) {
   return change;
 }
 class ProfileJournal {
-  constructor(file, { intervalMs = 30000, maxPendingBytes = 64 * 1024 * 1024, checkpointIdleMs = 60000, readWindow = {} } = {}) {
+  constructor(file, { intervalMs = 30000, maxPendingBytes = 64 * 1024 * 1024, checkpointIdleMs = 60000,
+    readWindow = {}, boosterStageTimeoutMs = 5000,
+    boosterWorkerFactory = temporary => new Worker(path.join(__dirname, "profile-booster-worker.js"), { workerData: temporary }),
+  } = {}) {
+    if (!Number.isSafeInteger(boosterStageTimeoutMs) || boosterStageTimeoutMs < 1)
+      throw new RangeError("Invalid booster staging deadline");
+    Object.assign(this, { boosterStageTimeoutMs, boosterWorkerFactory });
+    this.boosterStageTimeouts = 0;
     if (!Number.isFinite(checkpointIdleMs) || checkpointIdleMs < 1)
       throw new RangeError("Invalid checkpoint idle interval");
     this.checkpointIdleMs = checkpointIdleMs;
@@ -305,6 +324,7 @@ class ProfileJournal {
     // The store has exclusive writer ownership before opening its journal.
     // Remove only flat read-link directories left by a previous process crash.
     require("./profile-read-snapshot").cleanup(file);
+    cleanOrphanBoosterStages(file);
     this.readWindow = readWindow === false ? null : new (require("./profile-read-window").ProfileReadWindow)(file, readWindow);
     this.revision = restored.revision;
     this.maxPendingBytes = maxPendingBytes;
@@ -347,45 +367,90 @@ class ProfileJournal {
   }
   // Only a numeric, sealed segment is recoverable. The temporary file can be
   // discarded after any intervening wallet change, death or invalid target.
+  retireBoosterWorker(worker, temporary) {
+    if (this.boosterWorker === worker) {
+      this.boosterWorker = this.boosterTemporary = null;
+      this.stagedEntry = null;
+    }
+    worker.unref();
+    const retirement = Promise.resolve().then(() => worker.terminate());
+    this.boosterRetirement = retirement;
+    const cleanup = () => {
+      if (this.boosterRetirement === retirement) this.boosterRetirement = null;
+      fs.promises.rm(temporary, { force: true }).catch(() => {});
+    };
+    retirement.then(cleanup, () => {
+      // A failure to request termination is not proof of worker exit.
+      // Keep the fence and allow a fresh generation only on real exit.
+      worker.once("exit", cleanup);
+    });
+    return retirement;
+  }
   async stage(next) {
+    if (this.stageFailed) throw Error("Concurrent booster journal preparation");
+    if (this.boosterRetirement) throw Error("Booster journal worker is recovering");
     const buffer = this.encode(next);
     const revision = this.revision;
-    const temporary = this.file + ".booster-pending";
+    this.stagedEntry = null;
     if (!this.boosterWorker) {
-      const worker = new Worker(path.join(__dirname, "profile-booster-worker.js"), {
-        workerData: temporary,
-      });
+      // A late fsync from a retired worker can only touch its own unpublished
+      // file. The durable journal only recovers numeric sealed segments.
+      const temporary = this.file + ".booster-pending-" + randomUUID();
+      const worker = this.boosterWorkerFactory(temporary);
       this.boosterWorker = worker;
-      worker.on("error", (error) => {
-        if (this.boosterWorker === worker) this.boosterWorker = null;
+      this.boosterTemporary = temporary;
+      worker.on("error", error => {
+        if (this.boosterWorker !== worker) return;
         this.stageFailed?.(error);
+        this.retireBoosterWorker(worker, temporary);
       });
       worker.on("exit", () => {
         if (this.boosterWorker !== worker) return;
-        this.boosterWorker = null;
+        this.boosterWorker = this.boosterTemporary = null;
+        this.stagedEntry = null;
         this.stageFailed?.(Error("Booster journal worker stopped"));
+        fs.promises.rm(temporary, { force: true }).catch(() => {});
       });
     }
-    if (this.stageFailed) throw Error("Concurrent booster journal preparation");
-    const worker = this.boosterWorker;
+    const worker = this.boosterWorker, temporary = this.boosterTemporary;
     worker.ref();
     try {
       await new Promise((resolve, reject) => {
-        this.stageFailed = reject;
-        worker.once("message", (error) =>
-          error ? reject(Error("Booster journal: " + error)) : resolve(),
-        );
-        worker.postMessage(buffer);
+        const finish = error => {
+          if (this.stageFailed !== finish) return;
+          this.stageFailed = null;
+          clearTimeout(timer);
+          worker.off("message", message);
+          if (error) reject(error);
+          else resolve();
+        };
+        const deadline = performance.now() + this.boosterStageTimeoutMs;
+        const timedOut = () => {
+          if (this.stageFailed !== finish) return;
+          this.boosterStageTimeouts++;
+          this.retireBoosterWorker(worker, temporary);
+          finish(Error("Booster journal staging deadline exceeded"));
+        };
+        const message = error => {
+          // A congested event loop can dispatch the reply before an overdue
+          // timer; the actual elapsed deadline, not callback order, wins.
+          if (performance.now() >= deadline) timedOut();
+          else finish(error ? Error("Booster journal: " + error) : null);
+        };
+        const timer = setTimeout(timedOut, this.boosterStageTimeoutMs);
+        this.stageFailed = finish;
+        worker.once("message", message);
+        try { worker.postMessage(buffer); }
+        catch (error) { finish(error); }
       });
-    } finally {
-      this.stageFailed = null;
-      worker.unref();
-    }
-    return { revision, bytes: buffer.length, temporary };
+      if (this.boosterWorker !== worker) throw Error("Booster journal generation changed");
+      return (this.stagedEntry = { revision, bytes: buffer.length, temporary });
+    } finally { worker.unref(); }
   }
   publishStaged(entry, next) {
     if (this.closed || this.fault) throw Error("Profile journal unavailable");
-    if (entry.revision !== this.revision || this.arenaFlush) return false;
+    if (entry !== this.stagedEntry || entry.revision !== this.revision || this.arenaFlush) return false;
+    this.stagedEntry = null;
     // The checkpoint reader must see all older records before the staged one.
     this.sealActive();
     const sealed = walPath(this.file) + "-" + (this.revision + 1);
@@ -653,7 +718,17 @@ class ProfileJournal {
       this.readWindow?.reset();
       await this.readWindow?.drainCleanup();
       await Promise.all(this.retiringWorkers);
-      if (this.boosterWorker) await this.boosterWorker.terminate();
+      if (this.boosterWorker) {
+        const worker = this.boosterWorker, temporary = this.boosterTemporary;
+        if (this.stageFailed) {
+          this.stageFailed(Error("Booster journal closing"));
+          this.retireBoosterWorker(worker, temporary);
+        } else {
+          await this.retireBoosterWorker(worker, temporary);
+        }
+      }
+      // A timed-out worker owns only a private unpublished file. In
+      // particular, it cannot keep the application waiting for a receipt.
       fs.rmSync(this.file + ".booster-pending", { force: true });
     }
   }

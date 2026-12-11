@@ -1,0 +1,25 @@
+{
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test --test-isolation=none tests/unit/arena-input-budget.test.js"
+  },
+  "coverageAnalysis": "off",
+  "mutate": ["src/server/arena/input-budget.js:23-35"],
+  "ignorePatterns": [
+    "**/.tmp*",
+    "**/.tmp*/**",
+    "public/**",
+    "design/**",
+    "docs/**",
+    "operations/**",
+    "deployment/**",
+    "scripts/**",
+    "tests/browser/**",
+    "tests/integration/**",
+    "**/reports/**"
+  ],
+  "concurrency": 1,
+  "timeoutMS": 3000,
+  "reporters": ["clear-text", "json"],
+  "cleanTempDir": "always"
+}

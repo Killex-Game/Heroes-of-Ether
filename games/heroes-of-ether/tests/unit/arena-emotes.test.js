@@ -110,3 +110,46 @@ test("opt-in sockets receive ordered batches, legacy sockets remain immediate an
   assert.equal(modern.received.length, 1);
   assert.equal(late.received[0].index, 3);
 });
+
+test("negotiation is exact and a timed batch never sends an extra wire packet", t => {
+  const { supportsEmoteBatch } = require("../../src/server/arena/emotes");
+  const opt = rules.BATCH_PROTOCOL;
+  for (const [header, expected] of [[undefined, false], [opt, true], ["first, " + opt + " ,last", true], [opt + "-other", false]]) {
+    assert.equal(supportsEmoteBatch({ headers: { "sec-websocket-protocol": header } }), expected);
+  }
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const stream = new ArenaEmotes(), room = {}, peer = { readyState: 1, bufferedAmount: 0 };
+  const emit = i => stream.send(room, { id: String(i), profileId: String(i), mass: 100, spawnSerial: 1 },
+    { index: i % 9 + 1, spawnSerial: 1 }, 0, send);
+  const packets = [];
+  const send = (_, packet) => packets.push(JSON.parse(packet));
+  stream.join(room, peer, true);
+  for (let i = 0; i < 31; i++) assert(emit(i));
+  assert.deepEqual(packets, []);
+  assert(emit(31));
+  assert.equal(packets[0].emotes.length, 32);
+  t.mock.timers.tick(40);
+  assert.equal(packets.length, 1);
+  assert(emit(32));
+  t.mock.timers.tick(39);
+  assert.equal(packets.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(packets.length, 2);
+  assert.equal(packets[1].type, "emote");
+  assert.equal(packets[1].playerId, "32");
+  assert.equal(stream.stats.deliveredEmotes, 33);
+});
+
+test("closed sockets and failed writes are not counted as deliveries", () => {
+  const stream = new ArenaEmotes(), room = {}, actor = { id: "p", profileId: "a", mass: 100, spawnSerial: 1 };
+  const closed = { readyState: 3, bufferedAmount: 0 }, refused = { readyState: 1, bufferedAmount: 0 };
+  stream.join(room, closed);
+  stream.join(room, refused);
+  stream.flush({});
+  assert(stream.send(room, actor, { index: 1, spawnSerial: 1 }, 0, socket => {
+    assert.equal(socket, refused);
+    return false;
+  }));
+  assert.deepEqual(stream.stats, { accepted: 1, singleFrames: 0, batchFrames: 0, deliveredEmotes: 0 });
+  assert.equal(stream.send({}, { ...actor, mass: 0 }, { index: 1, spawnSerial: 1 }, 0, () => {}), false);
+});
