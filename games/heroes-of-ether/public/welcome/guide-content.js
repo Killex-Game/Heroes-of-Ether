@@ -40,7 +40,7 @@
     const content = make("div", "effi-primer-content");
     const finds = make("div", "effi-finds");
     for (const [asset, name, text] of [
-      ["currencies/ether/arena-drop.webp", "Природный эфир", "Собирай маленькие золотые капли. От них шар растёт, а запас пополняется для генератора."],
+      ["currencies/ether/arena-drop.webp", "Природный эфир", "Собирай маленькие золотые капли. От них шар растёт, а запас для генератора пополняется."],
       ["arena/thorn-v2.webp", "Колючка", "Маленький шар пройдёт мимо. Достаточно крупный поглотит колючку, получит её массу и разделится, если есть место для новых частей."],
     ]) {
       const row = make("div", "effi-find"), art = make("img"), copy = make("div");
