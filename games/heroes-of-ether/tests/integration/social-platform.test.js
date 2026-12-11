@@ -75,6 +75,46 @@ test('platform-only server refuses anonymous registration',async t=>{
  const s=store(t),app=createGameServer({profiles:s,socialConfig:{...config,requirePlatform:true},autoTick:false,arena:new Arena({etherCount:0})});
  t.after(()=>app.close());app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');const r=await fetch('http://127.0.0.1:'+app.httpServer.address().port+'/api/profile');assert.equal(r.status,401);assert.equal(Object.keys(s.data.profiles).length,0);
 });
+test('only a VK session can request the linked identities of the two people in an open mini-profile', async t => {
+  const profiles = store(t);
+  const app = createGameServer({profiles, socialConfig:config, wallNow:()=>NOW, autoTick:false, arena:new Arena({etherCount:0})});
+  t.after(() => app.close());
+  app.httpServer.listen(0, '127.0.0.1');
+  await once(app.httpServer, 'listening');
+  const base = 'http://127.0.0.1:' + app.httpServer.address().port;
+  const enter = async fields => {
+    const response = await fetch(base + '/api/platform/session', {method:'POST',
+      headers:{'Content-Type':'application/json', Origin:base}, body:JSON.stringify({launch:signed(fields)})});
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+  const viewer = await enter({vk_user_id:'111'}), player = await enter({vk_user_id:'222'}),
+    partner = await enter({vk_user_id:'333'}), okViewer = await enter(ok), guest = profiles.open();
+  const account = async session => {
+    const response = await fetch(base + '/api/profile', {headers:{Authorization:'Bearer ' + session.ticket}});
+    assert.equal(response.status, 200);
+    return profiles.byId((await response.json()).profile.id);
+  };
+  const actor = await account(player), spouse = await account(partner);
+  actor.social = {marriage:{partnerId:spouse.id, at:NOW}, gifts:[], invitations:[], inviteReadyAt:0};
+  spouse.social = {marriage:{partnerId:actor.id, at:NOW}, gifts:[], invitations:[], inviteReadyAt:0};
+  profiles.find(guest.token).personal.vkUrl = 'https://vk.com/id444';
+  const read = async (id, headers, query='?vkPhotos=1') => {
+    const response = await fetch(base + '/api/players/' + id + query, {headers});
+    assert.equal(response.status, 200);
+    return (await response.json()).player;
+  };
+  const vk = {Authorization:'Bearer ' + viewer.ticket};
+  const observed = await read(actor.id, vk);
+  assert.deepEqual(observed.vkPhotoUsers, {[actor.id]:'222', [spouse.id]:'333'});
+  assert.equal(observed.platformIdentity, undefined);
+  assert.equal(observed.social.marriage.partner.platformIdentity, undefined);
+  assert.equal((await read(actor.id, vk, '')).vkPhotoUsers, undefined);
+  assert.equal((await read(guest.profile.id, vk)).vkPhotoUsers, undefined);
+  assert.equal((await read(actor.id, {Authorization:'Bearer ' + okViewer.ticket})).vkPhotoUsers, undefined);
+  assert.equal((await read(actor.id, {Cookie:'sferorumiya_session=' + guest.token})).vkPhotoUsers, undefined);
+  assert.equal(profiles.view(actor).vkPhotoUsers, undefined);
+});
 test('real PostgreSQL retains social identity and progress atomically',{skip:!process.env.HEROETHER_PG_TEST_CONFIG},async t=>{
  const {PostgreSQLState}=require('../../src/server/persistence/postgresql-state'),{pack}=require('../../src/server/persistence/state-snapshot');
  const cfg={...JSON.parse(fs.readFileSync(process.env.HEROETHER_PG_TEST_CONFIG,'utf8')),schema:'heroether_test_'+randomUUID().replaceAll('-','')};

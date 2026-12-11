@@ -39,6 +39,8 @@ for (const [key,name,unit,description,thresholds,image] of [
   ["nuts","Ореховый запас","орехов","Получать Орехи за победы над Злой белкой.",[100,300,600,1200,2500],"boss-ready"],
   ["snowballs","Время снежков","снежков","Получать Снежки за победы над Злой белкой.",[100,300,600,1200,2500],"snowball"],
   ["mittens","Тёплые ладони","варежек","Приобретать варежки в событии.",[1,1,1,1,1],"mitten"],
+  ["spouse_gifts","Подарки друг для друга","обмен","Во время «Новогодней суеты» подарите друг другу по подарку, состоя в браке.",[1],"toy-3"],
+  ["spouse_levels","Вдвоём на вершину","заход","Во время «Новогодней суеты» заработайте по уровню с супругом или супругой за один совместный заход в комнату обычной арены.",[1],"toy-7"],
 ]) add(key,name,unit,description,thresholds,catalog.asset(image));
 const byKey = new Map(entries.map(def => [def.key,def]));
 // Only pre-update runs need a baseline. Raw counters still represent actual actions.

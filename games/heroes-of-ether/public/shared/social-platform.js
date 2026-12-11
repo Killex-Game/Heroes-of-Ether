@@ -63,6 +63,19 @@
   if (maintenancePage) return;
   window.KillexPlatformSession = Object.freeze({ ready:ready,
     network:function () {return platform;},
+    async portrait(userId) {
+      const id = Number(userId);
+      if (platform !== "vk" || !Number.isSafeInteger(id) || id <= 0 || String(id) !== userId) return;
+      try {
+        const info = await bounded(window.vkBridge.send("VKWebAppGetUserInfo", { user_id: id }), 5000);
+        if (info?.id !== id || info.deactivated || (info.is_closed && !info.can_access_closed)) return;
+        const url = new URL(info.photo_200 || info.photo_100);
+        if (url.protocol !== "https:" || url.port || url.username || url.password ||
+            !/(^|\.)(userapi\.com|vkuserphoto\.(ru|net)|vkusercdn\.(ru|net)|vk\.ru|vk\.com)$/.test(url.hostname) ||
+            /\/(camera|deactivated)([_-]\d+)?\.[a-z]+$/i.test(url.pathname)) return;
+        return url.href;
+      } catch { /* An unavailable VK photo leaves the equipped portrait in place. */ }
+    },
     socketProtocols:function () { return ticket ? ['killex-session.' + ticket] : []; }
   });
   window.fetch = function (input, options) {

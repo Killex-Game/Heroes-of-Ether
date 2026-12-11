@@ -26,7 +26,7 @@ function fixture(filePath) {
   const apply = req=>winter.mutate(store,token,req,run,at);
   return {events,run,store,token,p,input,apply};
 }
-test("the winter profile and installed event pack expose 23 achievements and 99 paid degrees",()=>{
+test("the winter profile and installed event pack expose 25 achievements and 101 paid degrees",()=>{
   const f=fixture();
   const thresholds={
     make_ball:[5,10,15,30,50], make_snowman:[5,10,15,30,50],
@@ -38,15 +38,16 @@ test("the winter profile and installed event pack expose 23 achievements and 99 
     battles:[1,3,6,10,20], wins:[1,3,6,10,20], podium:[1,2,4,8,15],
     tokens:[100,300,600,1200,2500], picks:[3,10,30,50,100],
     nuts:[100,300,600,1200,2500], snowballs:[100,300,600,1200,2500], mittens:[1,1,1,1,1],
+    spouse_gifts:[1], spouse_levels:[1],
   };
   const catalogue=require("../../src/server/events/event-packs").packs["winter-bustle-v1"].achievements;
   const profileRows=f.store.view(f.p()).progress.achievements.filter(row=>row.id.startsWith("winter_"));
   assert.deepEqual(catalogue.filter(row => row.id.startsWith("lucky_")), require("../../src/server/events/lucky-week/lucky-week").achievements);
   for (const rows of [profileRows,catalogue.filter(row => row.id.startsWith("winter_"))]) {
     assert.deepEqual(Object.fromEntries(rows.map(row=>[row.key,row.thresholds])),thresholds);
-    assert.equal(rows.reduce((sum,row)=>sum+row.thresholds.length,0),99);
+    assert.equal(rows.reduce((sum,row)=>sum+row.thresholds.length,0),101);
     for (const row of rows)
-      assert.deepEqual(row.rewards,row.key.startsWith("stage_")?[250]:[25,50,75,150,300]);
+      assert.deepEqual(row.rewards,row.key.startsWith("stage_")?[250]:[25,50,75,150,300].slice(0,row.thresholds.length));
   }
   assert(profileRows.every(row=>row.claimed===0 && row.value===0 && row.eventRunId===f.run.id));
 });
@@ -175,7 +176,7 @@ test("recipes debit shared generator, exchange inventory, coins and tokens exact
   f.apply(f.input("craft",{toy:"star"}));
   assert.equal(f.p().greatness,old-5+25);
   assert.deepEqual(w().toys,Object.fromEntries(rules.recipes.map(t=>[t.id,1])));
-  assert.equal(achievements.view(f.p(),f.run).length,23);
+  assert.equal(achievements.view(f.p(),f.run).length,25);
   assert(achievements.view(f.p(),{id:"next"}).every(d=>d.claimed===0 && d.value===0));
 });
 test("candy cane uses only the chosen wallet, and a retry belongs to that payment choice",()=>{

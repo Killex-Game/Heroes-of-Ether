@@ -5,7 +5,88 @@ const test=require('node:test'),assert=require('node:assert/strict'),{once}=requ
 const playwright=require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const {createGameServer}=require('../../src/server/game-server'),{Arena}=require('../../src/server/arena/arena-simulation');
 const config={enabled:true,requirePlatform:false,vkAppId:'123',okAppId:'789',appSecret:'browser-test-secret',sessionSecret:'c'.repeat(64)};
-function signed(site){const f={vk_app_id:'123',vk_user_id:'456',vk_ts:String(Math.floor(Date.now()/1000)),...(site==='ok'?{vk_client:'ok',vk_ok_app_id:'789',vk_ok_user_id:'9007199254740993'}:{})};const q=Object.keys(f).sort().map(k=>k+'='+encodeURIComponent(f[k])).join('&');return q+'&sign='+createHmac('sha256',config.appSecret).update(q).digest('base64url');}
+for (const engine of ['chromium','firefox','webkit']) test(engine + ': VK portraits in the mini-profile only, with independent fallbacks', async t => {
+  const app = createGameServer({socialConfig:config, autoTick:false, arena:new Arena({etherCount:0}), testBots:{enabled:false}});
+  t.after(() => app.close());
+  app.httpServer.listen(0, '127.0.0.1');
+  await once(app.httpServer, 'listening');
+  const base = 'http://127.0.0.1:' + app.httpServer.address().port;
+  const linked = userId => {
+    const identity = require('../../src/server/platform/launch').verify(signed('vk', userId), config);
+    const opened = app.profiles.openPlatform(identity, config.sessionSecret);
+    return app.profiles.find(opened.token);
+  };
+  const player = linked('456'), spouse = linked('789'), guest = app.profiles.open().profile;
+  const at = Date.now();
+  for (const [subject, partner] of [[player,spouse],[spouse,player]]) {
+    subject.personal.nameSet = true;
+    subject.personal.introPending = false;
+    subject.personal.guidePending = false;
+    subject.social = {marriage:{partnerId:partner.id,at}, invitations:[], gifts:[], inviteReadyAt:0};
+  }
+  const browser = await playwright[engine].launch({headless:true, ...(engine==='chromium'?{channel:'chrome'}:{})});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.route('**/vendor/vk-bridge/browser.min.js', route => route.fulfill({contentType:'application/javascript', body:`
+    window.vkCalls = [];
+    window.vkBridge = {async send(method, params) {
+      window.vkCalls.push([method, params]);
+      if (method === 'VKWebAppInit') return {result:true};
+      const id = params.user_id;
+      if (window.photoMode === 'denied') throw Error('denied');
+      if (window.photoMode === 'late') await new Promise(resolve => (window.pendingPhotos ||= []).push(resolve));
+      const photo = 'https://sun9-12.userapi.com/' + (window.photoMode === 'broken' ? 'missing' : id) + '.png';
+      if (id === 789 && window.photoMode === 'missing') return {id};
+      if (window.photoMode === 'placeholder') return {id, photo_200:'https://vk.ru/images/camera_200.png'};
+      if (window.photoMode === 'outside') return {id, photo_200:'https://photo.example.invalid/avatar.png'};
+      if (window.photoMode === 'closed') return {id, is_closed:true, can_access_closed:false, photo_200:photo};
+      return {id:window.photoMode === 'mismatch' ? 77 : id, photo_200:photo};
+    }};
+  `}));
+  const external = [];
+  await page.route('https://sun9-12.userapi.com/**', async route => {
+    const headers = await route.request().allHeaders();
+    external.push({referer:headers.referer, authorization:headers.authorization});
+    if (route.request().url().endsWith('/missing.png')) return route.fulfill({status:404});
+    return route.fulfill({contentType:'image/png', body:Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9WlGXzAAAAAASUVORK5CYII=', 'base64')});
+  });
+  await page.goto(base + '/?' + signed('vk'));
+  await page.waitForFunction(() => window.KillexPlatformSession?.network() === 'vk' && window.KillexPlayerProfile);
+  const open = id => page.evaluate(id => window.KillexPlayerProfile.open(id).then(() => null), id);
+  const mode = value => page.evaluate(v => { window.photoMode = v; window.vkCalls.length = 0; }, value);
+  const photos = page.locator('#playerProfileDialog img.vk-profile-photo');
+  const ids = () => page.evaluate(() => window.vkCalls.filter(([key]) => key === 'VKWebAppGetUserInfo').map(([,p])=>p.user_id).sort());
+  assert.deepEqual(await ids(), []);
+  await open(player.id);
+  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 4);
+  assert.deepEqual(await ids(), [456,789]);
+  assert.equal(await page.locator('.public-spouse-button img.vk-profile-photo').getAttribute('src'), 'https://sun9-12.userapi.com/789.png');
+  assert.equal(await page.locator('#lobby img.vk-profile-photo').count(), 0);
+  assert(external.length && external.every(headers => !headers.referer && !headers.authorization));
+  await page.locator('.public-spouse-button').click();
+  await page.waitForFunction(() => document.querySelector('.public-player-avatar img.vk-profile-photo')?.src.endsWith('/789.png'));
+  await mode('missing');
+  await open(player.id);
+  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 3);
+  assert.equal(await page.locator('.public-spouse-button img.vk-profile-photo').count(), 0);
+  for (const failure of ['mismatch','denied','closed','placeholder','outside','broken']) {
+    await mode(failure);
+    const failedPhoto = failure === 'broken' ? page.waitForResponse('**/missing.png') : null;
+    await open(player.id);
+    if (failedPhoto) assert.equal((await failedPhoto).status(), 404);
+    assert.deepEqual(await ids(), [456,789]);
+    assert.equal(await photos.count(), 0);
+    assert.equal(await page.locator('.public-spouse-button .avatar-disc img').count(), 1);
+  }
+  await mode('late');
+  await open(player.id);
+  await open(guest.id);
+  await page.evaluate(() => window.pendingPhotos.forEach(done => done()));
+  assert.equal(await photos.count(), 0);
+  assert.deepEqual(await ids(), [456,789]);
+});
+function signed(site,userId='456'){const f={vk_app_id:'123',vk_user_id:userId,vk_ts:String(Math.floor(Date.now()/1000)),...(site==='ok'?{vk_client:'ok',vk_ok_app_id:'789',vk_ok_user_id:'9007199254740993'}:{})};const q=Object.keys(f).sort().map(k=>k+'='+encodeURIComponent(f[k])).join('&');return q+'&sign='+createHmac('sha256',config.appSecret).update(q).digest('base64url');}
 for(const engine of ['chromium','firefox','webkit'])test(engine+': iframe session transport and reload for VK/OK; ordinary page has zero SDK requests',async t=>{
  const app=createGameServer({socialConfig:config,autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});t.after(()=>app.close());
  app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');const base='http://127.0.0.1:'+app.httpServer.address().port;

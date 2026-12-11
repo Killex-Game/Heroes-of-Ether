@@ -375,6 +375,11 @@ body #settingsMenu #closeSettings {
   max-width: none;
   object-fit: cover;
 }
+.player-avatar .avatar-disc img.vk-profile-photo {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
 .player-account-badge {
   position: absolute;
   z-index: 2;

@@ -744,9 +744,12 @@
       close.className = "booster-close";
       close.setAttribute("aria-label", "Закрыть итоги");
       heading.append(title, close);
-      const stage = el("div", "clan-result-stage"), badge = art(
-        result.positive ? "assets/clans/results-v1/512/clan-victory.webp" : window.KillexProgressionArt.leagueMedal("silver",256),
-        "clan-result-art");
+      let badgePath = "assets/clans/results-v1/clan-quests.webp";
+      const questResult = result.kind === "quests" || (result.kind === "season" && result.sourceId?.startsWith("quest-season:"));
+      if (!questResult) {
+        badgePath = result.positive ? "assets/clans/results-v1/512/clan-victory.webp" : window.KillexProgressionArt.leagueMedal("silver",256);
+      }
+      const stage = el("div", "clan-result-stage"), badge = art(badgePath, "clan-result-art");
       stage.append(badge, el("small","clan-result-clan",result.clanName),
         el("h3","clan-result-headline",result.headline),
         el("p","clan-result-detail",result.detail),

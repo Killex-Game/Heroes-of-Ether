@@ -305,22 +305,33 @@ test("Брак: точный ник, согласие адресата, повт
     /уже состоит/,
   );
 });
-for (const gender of ["male", "female", "unspecified"]) {
-  test("Marriage accepts consenting partners regardless of gender: " + gender, () => {
-    const f = fixture();
-    f.store.find(f.a.token).personal.gender = gender;
-    f.store.find(f.b.token).personal.gender = gender;
-    const invitation = f.invite();
-    const before = f.store.find(f.a.token).wallet.coins;
-    f.store.find(f.b.token).personal.gender = "unspecified";
-    const command = { action: "accept", invitationId: invitation.id, requestId: randomUUID() };
-    f.action(f.b, command);
-    assert.equal(f.action(f.b, command).replay, true);
-    assert.equal(f.store.find(f.a.token).wallet.coins, before);
-    assert.equal(f.store.find(f.a.token).social.marriage.partnerId, f.b.profile.id);
-    assert.equal(f.store.find(f.b.token).social.marriage.partnerId, f.a.profile.id);
-  });
-}
+test("Marriage requires opposite configured genders on proposal and on acceptance", () => {
+  const f = fixture(), a = () => f.store.find(f.a.token), b = () => f.store.find(f.b.token);
+  const balance = a().wallet.coins;
+  for (const [first, second] of [["male","male"], ["female","female"], ["unspecified","female"], ["male","unspecified"]]) {
+    a().personal.gender = first;
+    b().personal.gender = second;
+    assert.throws(f.invite, /пол/);
+    assert.equal(a().wallet.coins, balance);
+    assert.equal(b().social?.invitations.length || 0, 0);
+  }
+  a().personal.gender = "female";
+  b().personal.gender = "male";
+  const command = {action:"accept", invitationId:f.invite().id, requestId:randomUUID()};
+  for (const changed of ["female","unspecified"]) {
+    b().personal.gender = changed;
+    assert.throws(() => f.action(f.b, command), /пол/);
+    assert.equal(b().social.invitations.length, 1);
+    assert.equal(b().social.marriage, null);
+    assert.equal(a().wallet.coins, balance - 1000);
+  }
+  b().personal.gender = "male";
+  f.action(f.b, command);
+  b().personal.gender = "female";
+  assert.equal(f.action(f.b, command).replay, true);
+  assert.equal(f.store.publicPlayer(a().id).social.marriage.partner.id, b().id);
+  assert.equal(f.store.publicPlayer(b().id).social.marriage.partner.id, a().id);
+});
 test("Отказ, истечение и повторное приглашение", () => {
   const f = fixture(),
     i = f.invite();

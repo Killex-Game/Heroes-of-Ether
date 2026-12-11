@@ -17,6 +17,12 @@ const fail = (message) => {
   throw new BoosterError(message, 409);
 };
 const data = (p) => (p.social ||= { marriage: null, invitations: [], gifts: [], inviteReadyAt: 0 });
+function requireMarriageGenders(a, b) {
+  const first = a.personal?.gender, second = b.personal?.gender;
+  if (!["male", "female"].includes(first) || !["male", "female"].includes(second))
+    fail("Для свадьбы каждому игроку нужно указать пол своего персонажа в личных данных.");
+  if (first === second) fail("Для свадьбы выберите персонажей разного пола.");
+}
 function validate(p, world) {
   if (!p.social) return;
   const s = p.social,
@@ -66,7 +72,8 @@ function validate(p, world) {
     (s.marriage &&
       (typeof s.marriage.partnerId !== "string" ||
         s.marriage.partnerId === p.id ||
-        !integer(s.marriage.at)))
+        !integer(s.marriage.at) ||
+        !require("../events/winter-bustle/spouse-achievements").validMarriage(s.marriage)))
   )
     throw Error("Повреждены браки или подарки. Сохранение не перезаписано.");
 }
@@ -223,6 +230,7 @@ function mutate(store, token, input, batch) {
         fail("Введи точный ник выбранного игрока.");
       const recipient = data(target);
       if (state.marriage || recipient.marriage) fail("Один из игроков уже состоит в браке.");
+      requireMarriageGenders(sender, target);
       recipient.invitations = recipient.invitations.filter((i) => i.until > at);
       if (recipient.invitations.some((i) => i.fromId === sender.id))
         fail("Приглашение уже отправлено.");
@@ -246,6 +254,7 @@ function mutate(store, token, input, batch) {
         const partner = byId(invite.fromId);
         if (!partner || state.marriage || data(partner).marriage)
           fail("Один из игроков уже состоит в браке.");
+        requireMarriageGenders(sender, partner);
         for (const person of [sender, partner])
           require("../progression/marriage-progress").reset(person, store.events, at);
         state.marriage = { partnerId: partner.id, at };
@@ -323,6 +332,7 @@ function mutate(store, token, input, batch) {
       if (state.marriage?.partnerId === target.id) {
         sender.activity.values.loving++;
         if (VALUABLE_GIFTS.has(gift.id)) sender.activity.values.valuable++;
+        require("../events/winter-bustle/spouse-achievements").gift(sender, target, store.events, at);
       }
     }
     for (const p of profiles) validate(p,world);

@@ -1233,9 +1233,18 @@ function createGameServer({
         }
         if (apiUrl.pathname.startsWith("/api/players/") && req.method === "GET") {
           const viewer = requireLobby(sessionToken(req), { allowArena: true });
-          return reply(200, {
-            player: profiles.publicPlayer(apiUrl.pathname.slice("/api/players/".length),viewer.id),
-          });
+          const player = profiles.publicPlayer(apiUrl.pathname.slice("/api/players/".length), viewer.id);
+          if (apiUrl.searchParams.get("vkPhotos") === "1" && req.headers.authorization &&
+              !ownerEntry.requestTokens.has(req) && viewer.platformIdentity?.network === "vk" &&
+              viewer.platformIdentity.appId === social.config?.vkAppId) {
+            // Only the two subjects of this card can be passed to the VK viewer's Bridge.
+            for (const id of [player.id, player.social?.marriage?.partner.id].filter(Boolean)) {
+              const identity = profiles.byId(id)?.platformIdentity;
+              if (identity?.network === "vk" && identity.appId === social.config.vkAppId)
+                (player.vkPhotoUsers ||= {})[id] = identity.userId;
+            }
+          }
+          return reply(200, { player });
         }
         if (apiUrl.pathname === "/api/clans/view" && req.method === "GET") {
           const token = sessionToken(req);

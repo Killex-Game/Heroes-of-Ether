@@ -28,33 +28,61 @@ function prepareRoomStep(room, at, wallAt, profiles) {
   arena.alchemyField.setRun(require("../events/ether-alchemy/ether-alchemy").runAt(profiles.events, wallAt), at);
   winterField.setRun(arena, winterWorkshop.runAt(profiles.events, wallAt), at);
 }
-function finishRoomStep(room, at, profiles, events) {
-  const { arena } = room;
-  let activeProfiles, spouses;
-  const spouseOnArena = id => {
+const levelEvents = new Set(["massAccrual", "massBonus", "survivalMinute", "absorbed"]);
+function roomSpouses(room, profiles, at) {
+  let spouses, present;
+  const playing = p => p && !p.isRemnant && (!p.dead || p.endedAt === at);
+  function partner(id) {
     if (!id) return null;
     spouses ||= new Map();
     if (!spouses.has(id)) {
       const mate = profiles.byId(id)?.social?.marriage?.partnerId;
-      if (mate && !activeProfiles) {
-        activeProfiles = new Set();
-        for (const player of arena.players.values())
-          if (!player.dead && !player.isRemnant) activeProfiles.add(player.profileId);
+      if (mate && !present) {
+        present = new Map();
+        for (const player of room.arena.players.values())
+          if (playing(player)) present.set(player.profileId, player);
       }
-      spouses.set(id, mate && activeProfiles.has(mate) ? mate : null);
+      spouses.set(id, mate && present.get(mate));
     }
     return spouses.get(id);
+  }
+  return {
+    active(id) {
+      const mate = partner(id);
+      return mate && !mate.dead ? mate.profileId : null;
+    },
+    winter(event, actor) {
+      if (!room.arena.winterGiftField || !levelEvents.has(event.type) || !playing(actor)) return;
+      const mate = partner(actor.profileId);
+      if (!mate || actor.isTestBot || mate.isTestBot) return;
+      const runId = room.arena.winterGiftField.runId;
+      const profile = profiles.byId(actor.profileId);
+      if (profile.winterBustle?.runs?.[runId]?.stats?.spouse_levels &&
+          profiles.byId(mate.profileId)?.winterBustle?.runs?.[runId]?.stats?.spouse_levels) return;
+      // Socket player IDs persist through «Продолжить» and change on re-entry,
+      // even when a player returns to the same named room.
+      event.winterLevelVisit = { runId, roomId: room.id, marriageAt: profile.social.marriage.at,
+        visitId: actor.id, partnerVisitId: mate.id };
+      event.winterPartnerId = mate.profileId;
+    },
   };
+}
+function finishRoomStep(room, at, profiles, events) {
+  const { arena } = room;
+  const spouses = roomSpouses(room, profiles, at);
   const inputActions = require("./quest-actions").takePending(arena);
   // Actions emitted inside this tick also occur in progressEvents. Preserve
   // their order and include between-tick inputs exactly once in the same WAL batch.
   const progress = [];
   function appendEvent(event) {
-    const profileId = arena.players.get(event.playerId || event.eaterId)?.profileId;
+    const actor = arena.players.get(event.playerId || event.eaterId);
+    const profileId = actor?.profileId;
     const victim = arena.players.get(event.victimId);
-    progress.push({ ...event, profileId,
+    const action = { ...event, profileId,
       victimProfileId: victim?.profileId || victim?.departedProfileId,
-      spouseOnArena: spouseOnArena(profileId) });
+      spouseOnArena: spouses.active(profileId) };
+    spouses.winter(action, actor);
+    progress.push(action);
   }
   if (inputActions.length) {
     const current = new Set(arena.progressEvents);
@@ -97,7 +125,7 @@ function finishRoomStep(room, at, profiles, events) {
         profileId: p.profileId,
         lifeId: p.lifeId,
         durationSeconds,
-        spouseOnArena: spouseOnArena(p.profileId),
+        spouseOnArena: spouses.active(p.profileId),
       });
       p.lifeTimeSample = { lifeId: p.lifeId, seconds: durationSeconds };
     }

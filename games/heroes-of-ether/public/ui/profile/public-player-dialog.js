@@ -12,6 +12,10 @@
   document.addEventListener("killex:profile", (event) => {
     ownProfile = event.detail;
   });
+  function miniProfileUrl(id) {
+    const vk = window.KillexPlatformSession?.network() === "vk" && window.KillexPlatformSession.portrait;
+    return "/api/players/" + encodeURIComponent(id) + (vk ? "?vkPhotos=1" : "");
+  }
   function avatar(p, className = "", { showPresence = true, imageSize } = {}) {
     const box = el("span", "player-avatar " + className),
       disc = el("span", "avatar-disc"),
@@ -55,8 +59,12 @@
       this.dialog.addEventListener("close", () => {
         if (this.dialog.open) return; // Событие закрытия может прийти после быстрого повторного открытия.
         this.abort?.abort();
+        this.photoAbort?.abort();
+        this.photos?.clear();
         clearTimeout(this.giftExpiryTimer);
         this.awards?.destroy();
+        this.player = null;
+        this.body?.replaceChildren();
         this.request++;
       });
       this.request = 0;
@@ -83,15 +91,20 @@
           )
         )
           return;
+        const partnerChanged = this.player.social?.marriage?.partner.id !== event.detail.social?.marriage?.partner.id;
         this.render({
           ...this.player,
           ...Object.fromEntries(fields.map((key) => [key, event.detail[key]])),
         });
+        if (partnerChanged && window.KillexPlatformSession?.network() === "vk") this.refresh(event.detail.id);
       });
     }
     async open(id) {
       clearTimeout(this.giftExpiryTimer);
       this.player = null;
+      this.photoAbort?.abort();
+      this.photoAbort = new AbortController();
+      this.photos = new Map();
       this.abort?.abort();
       this.abort = new AbortController();
       const request = ++this.request;
@@ -107,7 +120,7 @@
       this.dialog.replaceChildren(header, this.body);
       window.KillexWindows.open(this.dialog);
       try {
-        const response = await fetch("/api/players/" + encodeURIComponent(id), {
+        const response = await fetch(miniProfileUrl(id), {
           signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(8000)]),
         });
         const data = await response.json();
@@ -127,7 +140,7 @@
       this.abort = new AbortController();
       const request = ++this.request;
       try {
-        const response = await fetch("/api/players/" + encodeURIComponent(id), {
+        const response = await fetch(miniProfileUrl(id), {
           signal: AbortSignal.any([this.abort.signal, AbortSignal.timeout(8000)]),
         });
         const data = await response.json();
@@ -139,6 +152,25 @@
         // The gift is already committed. A failed read must neither report
         // a failed gift nor reopen a closed/different player's profile.
       }
+    }
+    cardAvatar(person, className, options) {
+      const box = avatar(person, className, options);
+      const userId = this.player.vkPhotoUsers?.[person.id];
+      if (!userId) return box;
+      const signal = this.photoAbort.signal;
+      if (!this.photos.has(userId)) this.photos.set(userId, window.KillexPlatformSession.portrait(userId));
+      this.photos.get(userId).then(url => {
+        if (!url || signal.aborted || !box.isConnected) return;
+        const image = new Image();
+        image.className = "vk-profile-photo";
+        image.alt = "";
+        image.referrerPolicy = "no-referrer";
+        image.onload = () => {
+          if (!signal.aborted && box.isConnected) box.querySelector(".avatar-disc > img").replaceWith(image);
+        };
+        image.src = url;
+      });
+      return box;
     }
     render(p) {
       const previousPlayer = this.player, previousAwards = this.awards,
@@ -176,7 +208,7 @@
         for (let i=0;i<7;i++) { const mote=el("i"); mote.style.cssText="--x:"+(12+i*13)+"%;--delay:"+(-i*1.7)+"s;--duration:11s"; glow.append(mote); }
         hero.append(glow);
       }
-      const portrait = avatar(p, "public-player-avatar", { showPresence: false });
+      const portrait = this.cardAvatar(p, "public-player-avatar", { showPresence: false });
       hero.append(portrait);
       if (p.ban && (p.ban.until === null || p.ban.until > now))
         portrait.append(el("span", "public-player-ban", "Заблокирован"));
@@ -225,8 +257,8 @@
       const shelf = this.awards.element;
       const details = el("div", "public-player-details"),
         social = el("section", "public-player-social");
-      social.append(avatar(p), el("strong", "public-player-name", p.name));
-      window.KillexSocial?.profileControls(social, p, avatar);
+      social.append(this.cardAvatar(p), el("strong", "public-player-name", p.name));
+      window.KillexSocial?.profileControls(social, p, person => this.cardAvatar(person));
       const clan = el("section", "public-player-clan");
       if (p.clanId) {
         const crest = el("img", "clan-crest");

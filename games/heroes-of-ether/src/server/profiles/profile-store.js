@@ -1257,7 +1257,10 @@ class ProfileStore {
   // still sees its own timestamp and the exact result of the preceding tick.
   applyArenaGroup(batches, budgetMs = 8) {
     this.refreshCompetition(batches[0].at);
-    if (this.arenaPreparer && !this.arenaPreparer.failed)
+    // A winter level can award both spouses, even when they belong to different
+    // profile/clan calculation shards. Use the complete world for that tick.
+    if (this.arenaPreparer && !this.arenaPreparer.failed &&
+        !batches.some(batch => batch.progress.some(event => event.winterLevelVisit)))
       return this.prepareArenaInWorker(batches, budgetMs);
     const { snapshot, changes } = this.prepareArenaBatches(batches, budgetMs);
     return snapshot === this.data ? changes : this.flushArenaSnapshot(snapshot, changes);
@@ -1306,14 +1309,13 @@ class ProfileStore {
       // their balance and life counters. Ingredient collections can also award
       // titles and chests, so they require the usual private draft.
       if ((event.type === "alchemyGather" && !event.runId) || event.type === "winterGiftGather") continue;
+      if (event.winterLevelVisit) draftModes.set(event.winterPartnerId, "full");
       if (!passiveActivityEvents.has(event.type)) draftModes.set(event.profileId, "full");
       else if (!draftModes.has(event.profileId)) draftModes.set(event.profileId, "passive");
     }
-    for (const event of events) {
-      const key = keys.get(event.profileId);
-      if (!key) continue;
+    function draftFor(key) {
       if (!drafts.has(key)) {
-        const current = previous.profiles[key], mode = draftModes.get(event.profileId);
+        const current = previous.profiles[key], mode = draftModes.get(current.id);
         if (mode === undefined) {
           const session = current.progress.session;
           drafts.set(key, { ...current, progress: { ...current.progress, session: session && { ...session } } });
@@ -1323,7 +1325,12 @@ class ProfileStore {
           drafts.set(key, draft);
         }
       }
-      const p = this.bindAccessoryOutfit(drafts.get(key),previous);
+      return drafts.get(key);
+    }
+    for (const event of events) {
+      const key = keys.get(event.profileId);
+      if (!key) continue;
+      const p = this.bindAccessoryOutfit(draftFor(key),previous);
       // Gathering only updates its cumulative counters. Arena food, XP and
       // achievements are already accounted by their existing simulation events.
       if (event.type === "alchemyGather") { alchemy.progress(p, this.events, event, at); continue; }
@@ -1355,6 +1362,13 @@ class ProfileStore {
           if (p.progress[field] === previous.profiles[key].progress[field])
             p.progress[field] = copyArenaData(p.progress[field]);
       const awardsCurrent = applyEvent(p, event, at) === true;
+      if (event.winterLevelVisit && p.progress.session && p.progress.session.id === (event.eaterLifeId || event.lifeId) &&
+          before < p.progress.arenaXpTarget && p.progress.xp + p.progress.session.xp >= p.progress.arenaXpTarget &&
+          p.social?.marriage?.partnerId === event.winterPartnerId) {
+        const partnerKey = keys.get(event.winterPartnerId);
+        if (partnerKey) require("../events/winter-bustle/spouse-achievements").level(
+          p, this.bindAccessoryOutfit(draftFor(partnerKey), previous), event.winterLevelVisit, this.events, at);
+      }
       const settledGreatness = p.greatness, settledHonors = p.honors;
       luckyWeek.arena(p, this.events, { ...event, luckyLevel }, before, previousLevel, at);
       blackFriday.arena(p, this.events, { ...event, fridayLevel }, before, previousLevel, at);

@@ -5,9 +5,10 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 .exchange-body { flex:1; min-height:0; overflow:clip; display:grid; grid-template-rows:minmax(0,1fr); grid-template-columns:clamp(165px,22%,245px) minmax(0,1fr); gap:14px; margin-block:12px; align-items:start; }
 .exchange-offers, .exchange-detail { display:grid; gap:7px; min-width:0; }
 .exchange-offer { display:grid; grid-template-columns:38px 1fr; align-items:center; gap:1px 9px; padding:6px 8px; min-height:48px; text-align:left; }
-.exchange-offer img { grid-row:span 2; width:36px; height:36px; object-fit:contain; }
+.exchange-item-art img { width:36px; height:36px; object-fit:contain; }
 .exchange-offer[aria-pressed="true"] { outline:2px solid #ae8128; outline-offset:-2px; }
 .exchange-offer small,.exchange-help { font-size:12px; }
+.exchange-offer small img.game-resource-icon { width:1.15em; height:1.15em; vertical-align:-.18em; }
 .exchange-detail { min-height:0; height:100%; box-sizing:border-box; display:flex; flex-direction:column; align-items:stretch; border:1px solid #b79964; border-radius:12px; padding:15px; background:#fff7df; color:#3b342e; }
 .exchange-detail p,.exchange-status { margin:2px 0; }
 .exchange-cost { font-weight:700; }
@@ -36,7 +37,7 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
 .arena-rotate-dialog h2 { font-size:20px; }
 @media(max-width:580px) {
   .exchange-body { grid-template-columns:1fr; gap:8px; } .exchange-offers { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .exchange-offer { grid-template-columns:24px 1fr; gap:1px 4px; font-size:12px; } .exchange-offer img { width:24px;height:24px; }
+  .exchange-offer { grid-template-columns:24px 1fr; gap:1px 4px; font-size:12px; } .exchange-item-art img { width:24px;height:24px; }
 }
 
 .exchange-countdown { display:flex; align-items:center; justify-content:flex-end; gap:6px; margin:8px 2px 0; font-variant-numeric:tabular-nums; font-size:13px; }
