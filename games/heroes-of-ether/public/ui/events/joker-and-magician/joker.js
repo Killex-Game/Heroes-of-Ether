@@ -100,7 +100,7 @@
     }
     const volume = Math.max(0, Math.min(100, Number(prefs.musicVolume ?? 100))) / 100;
     player.volume = (mode === "waiting" || winter ? 0.38 : 0.6) * volume;
-    if (document.hidden || prefs.music === false || !player.volume) {
+    if (KillexAudio.audioHidden(document) || prefs.music === false || !player.volume) {
       player.pause();
       return;
     }
@@ -111,7 +111,7 @@
     if (player.paused) player.play().catch(() => {});
   }
   const resumeMusic = () => music(musicMode || "lobby");
-  for (const event of ["pointerdown", "click", "keydown", "visibilitychange"])
+  for (const event of ["pointerdown", "click", "keydown", "visibilitychange", "killex:platform-visibility"])
     document.addEventListener(event, resumeMusic, {capture: true});
   window.addEventListener("pageshow", resumeMusic);
   const clock=s=>String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");

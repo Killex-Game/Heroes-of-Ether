@@ -199,3 +199,67 @@ test('VK and OK maintenance in a cross-origin frame dismisses the host preview b
   }
   assert.equal(Object.keys(app.profiles.data.profiles).length,0);
 });
+
+for (const [engine, device] of [['chromium','Pixel 7'], ['webkit','iPhone 13']]) {
+  test(engine + ': mobile VK hide and restore reach lobby and boss frame while the document remains visible', async t => {
+    const browser = await playwright[engine].launch(engine === 'chromium' ? {channel:'chrome'} : {});
+    t.after(() => browser.close());
+    const context = await browser.newContext(playwright.devices[device]);
+    const root = require('node:path').resolve(__dirname, '../../public');
+    const page = await context.newPage();
+    const bridge = `window.vkBridge={subscribe(fn){window.hostEvent=type=>fn({detail:{type}})},send:async()=>({result:true})}`;
+    const scripts = '<meta charset="utf-8"><script src="/shared/social-platform.js"></script><script src="/arena/game-audio.js"></script>';
+    await page.route('https://vk-audio.test/**', async route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === '/vendor/vk-bridge/browser.min.js') return route.fulfill({contentType:'text/javascript',body:bridge});
+      if (url.pathname === '/api/platform/session') return route.fulfill({json:{ticket:'a'.repeat(64),network:'vk',expiresAt:Date.now()+60000}});
+      if (url.pathname.endsWith('.js')) return route.fulfill({path:require('node:path').join(root,url.pathname)});
+      if (url.pathname === '/joker.html') return route.fulfill({contentType:'text/html',body:scripts+'<button>Играть</button>'});
+      return route.fulfill({contentType:'text/html',body:'<script>window.JokerTransition={ownsFrame:w=>document.querySelector("iframe")?.contentWindow===w}</script>'+scripts+'<button>Играть</button><iframe src="/joker.html"></iframe>'});
+    });
+    await page.goto('https://vk-audio.test/?vk_app_id=123');
+    await page.evaluate(()=>KillexPlatformSession.ready);
+    const frames = page.frames();
+    assert.equal(frames.length,2);
+    for(const frame of frames){
+      await frame.evaluate(()=>{
+        class MediaProbe extends EventTarget {
+          constructor(){super();this.paused=true;this.volume=1;this.currentTime=0;}
+          play(){this.paused=false;return Promise.resolve();}
+          pause(){this.paused=true;}
+        }
+        window.music=new KillexAudio.LobbyMusic({Audio:MediaProbe,volume:.5});
+        window.effects=new KillexAudio.Player({Audio:MediaProbe,volume:.4});
+        music.setActive(true);effects.unlock();
+      });
+      await frame.getByRole('button',{name:'Играть'}).click();
+      assert.equal(await frame.evaluate(()=>!document.hidden && !music.audio.paused && effects.play('shop')),true);
+    }
+    const emit=type=>page.evaluate(type=>hostEvent(type),type);
+    await emit('VKWebAppViewHide');await emit('VKWebAppViewHide');
+    for(const frame of frames){
+      assert.deepEqual(await frame.evaluate(()=>[document.hidden,KillexPlatformSession.viewHidden(),music.audio.paused,
+        effects.voices.get('shop')[0].audio.paused,effects.play('title')]),[false,true,true,true,false]);
+      await frame.getByRole('button',{name:'Играть'}).click();
+      assert.equal(await frame.evaluate(()=>music.audio.paused),true);
+    }
+    await frames[1].evaluate(()=>music.setEnabled(false));
+    await emit('VKWebAppViewRestore');await emit('VKWebAppViewRestore');
+    for(const [index,frame] of frames.entries()){
+      assert.deepEqual(await frame.evaluate(()=>[music.audio.paused,music.volume,effects.volume,effects.voices.get('shop')[0].audio.paused]),
+        [index===1,.5,.4,true]);
+    }
+    await emit('VKWebAppViewHide');
+    await page.evaluate(()=>Object.defineProperty(document,'hidden',{value:true,configurable:true}));
+    await emit('VKWebAppViewRestore');
+    assert.equal(await page.evaluate(()=>music.audio.paused),true);
+    await page.evaluate(()=>{delete document.hidden;document.dispatchEvent(new Event('visibilitychange'));});
+    assert.equal(await page.evaluate(()=>music.audio.paused),false);
+    for(const value of [null,{ticket:'a'.repeat(64),expiresAt:Date.now()-1,network:'vk'},{ticket:'a'.repeat(64),network:'vk'}]){
+      await page.evaluate(value=>sessionStorage.setItem('heroether.social-session.v1',JSON.stringify(value)),value);
+      await page.goto('https://vk-audio.test/?social_launch=1');
+      const error=await page.evaluate(()=>KillexPlatformSession.ready.then(()=>'',e=>e.message));
+      assert.match(error,/Открой игру заново/);assert.doesNotMatch(error,/Одноклассник|\bOK\b/i);
+    }
+  });
+}

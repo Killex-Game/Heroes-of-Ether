@@ -247,6 +247,7 @@
     frame = document.createElement("iframe");
     frame.setAttribute("aria-label",title()); frame.allow = "autoplay; fullscreen";
     const target = new URL("joker.html",location.href);
+    target.searchParams.set("embedded","1");
     target.searchParams.set("v","20261208-mobile-return");
     if (winter) {
       target.searchParams.set("event","winter");

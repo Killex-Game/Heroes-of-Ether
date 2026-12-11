@@ -31,16 +31,30 @@
       document.head.appendChild(script);
     });
   }
+  var viewHidden = false;
+  function onViewEvent(event) {
+    var type = event.detail?.type;
+    if (type !== 'VKWebAppViewHide' && type !== 'VKWebAppViewRestore') return;
+    var hidden = type === 'VKWebAppViewHide';
+    if (viewHidden === hidden) return;
+    viewHidden = hidden;
+    document.dispatchEvent(new Event('killex:platform-visibility'));
+    for (var frame of document.querySelectorAll('iframe')) {
+      if (window.JokerTransition?.ownsFrame(frame.contentWindow))
+        frame.contentDocument?.dispatchEvent(new Event('killex:platform-visibility'));
+    }
+  }
   var maintenancePage = document.documentElement.dataset.maintenance === 'true';
   var ready = sdk().then(function (bridge) {
     if (!bridge || !bridge.send) throw Error('Открой игру заново из социальной сети.');
+    if (!maintenancePage) bridge.subscribe?.(onViewEvent);
     return bounded(bridge.send('VKWebAppInit', {}),15000).then(function () {
       // Release the host splash even while profile creation and login are closed.
       if (maintenancePage) return null;
       if (params.has('social_launch') && !params.has('sign')) {
         var saved; try {saved=JSON.parse(sessionStorage.getItem(storageKey));} catch (_) {}
-        if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || saved.expiresAt<=Date.now())
-          throw Error('Открой игру заново из VK или Одноклассников.');
+        if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || !Number.isFinite(saved.expiresAt) || saved.expiresAt<=Date.now())
+          throw Error('Открой игру заново из приложения, в котором ты её запустил.');
         ticket=saved.ticket;platform=saved.network;launch=null;
         return null;
       }
@@ -62,6 +76,7 @@
   ready.catch(function () {});
   if (maintenancePage) return;
   window.KillexPlatformSession = Object.freeze({ ready:ready,
+    viewHidden:function () {return viewHidden;},
     network:function () {return platform;},
     async portrait(userId) {
       const id = Number(userId);

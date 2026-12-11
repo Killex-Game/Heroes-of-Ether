@@ -6,6 +6,7 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, () => {
   "use strict";
   const volumeLevel = value => Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+  const audioHidden = doc => Boolean(doc.hidden || doc.defaultView?.KillexPlatformSession?.viewHidden?.());
   const TRACKS = Object.freeze({
     defeat: { file: "world/arenas/audio/defeat-v1.wav", volume: 0.65, cooldown: 800, voices: 1 },
     merge: { file: "world/arenas/audio/merge-v1.wav", volume: 0.48, cooldown: 160, voices: 2 },
@@ -40,11 +41,12 @@
         if (event.target?.closest?.("#rouletteButton, #rouletteDialog")) this.prepareTrack("roulette");
       };
       this.onVisibility = () => {
-        if (document.hidden) this.stop();
+        if (audioHidden(document)) this.stop();
       };
       document.addEventListener("pointerdown", this.onGesture, { capture: true });
       document.addEventListener("keydown", this.onGesture, { capture: true });
       document.addEventListener("visibilitychange", this.onVisibility);
+      document.addEventListener("killex:platform-visibility", this.onVisibility);
     }
     unlock() {
       if (this.unlocked || !this.enabled || !this.volume || !this.Audio) return;
@@ -56,7 +58,7 @@
     }
     prepareTrack(id, warm = true) {
       const track = TRACKS[id];
-      if (!track || !this.unlocked || !this.enabled || !this.volume || this.voices.has(id)) return;
+      if (!track || audioHidden(this.document) || !this.unlocked || !this.enabled || !this.volume || this.voices.has(id)) return;
       const voices = Array.from({ length: track.voices }, (_, index) => {
         const audio = new this.Audio("/assets/" + track.file);
         // Overlapping effects need a second voice only while the first is playing.
@@ -93,7 +95,7 @@
         !this.enabled ||
         !this.volume ||
         !this.unlocked ||
-        this.document.hidden ||
+        audioHidden(this.document) ||
         !Number.isFinite(gain) ||
         gain <= 0 ||
         !Number.isFinite(rate) || rate < .5 || rate > 4 ||
@@ -129,7 +131,7 @@
             if (
               generation !== this.generation ||
               !this.enabled ||
-              this.document.hidden ||
+              audioHidden(this.document) ||
               this.now() - now > 700
             ) {
               audio.pause();
@@ -179,6 +181,7 @@
       this.document.removeEventListener("pointerdown", this.onGesture, { capture: true });
       this.document.removeEventListener("keydown", this.onGesture, { capture: true });
       this.document.removeEventListener("visibilitychange", this.onVisibility);
+      this.document.removeEventListener("killex:platform-visibility", this.onVisibility);
       for (const voices of this.voices.values())
         for (const { audio } of voices) {
           audio.removeAttribute("src");
@@ -234,9 +237,10 @@
       document.addEventListener("click", this.onGesture, { capture: true });
       document.addEventListener("keydown", this.onGesture, { capture: true });
       document.addEventListener("visibilitychange", this.onVisibility);
+      document.addEventListener("killex:platform-visibility", this.onVisibility);
     }
     shouldPlay() {
-      return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.scene !== "lobby") && !this.document.hidden;
+      return this.active && this.enabled && this.volume > 0 && (this.unlocked || this.scene !== "lobby") && !audioHidden(this.document);
     }
     useLocalMusic() {
       if (!this.musicMirror) return;
@@ -311,6 +315,7 @@
       this.document.removeEventListener("click", this.onGesture, { capture: true });
       this.document.removeEventListener("keydown", this.onGesture, { capture: true });
       this.document.removeEventListener("visibilitychange", this.onVisibility);
+      this.document.removeEventListener("killex:platform-visibility", this.onVisibility);
       if (this.audio) {
         this.cancelMirrorTimeout();
         this.audio.removeEventListener("error", this.onMirrorError);
@@ -404,7 +409,7 @@
       if (stopped || animation.playState !== "running") return;
       const progress = animation.effect.getComputedTiming().progress;
       const sector = Math.floor(((progress || 0) * degrees * sectors) / 360 + 0.5);
-      if (sector > previous && !document.hidden) play("roulette");
+      if (sector > previous && !audioHidden(document)) play("roulette");
       previous = sector;
       frame = request(sample);
     }
@@ -414,5 +419,5 @@
       cancel(frame);
     };
   }
-  return { Player, LobbyMusic, ArenaEvents, TRACKS, followRoulette };
+  return { audioHidden, Player, LobbyMusic, ArenaEvents, TRACKS, followRoulette };
 });

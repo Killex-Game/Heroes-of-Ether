@@ -51,3 +51,21 @@ test('failed rollback fences already queued submissions until restart',async t=>
  const results=await Promise.allSettled([store.submit(player,{text:'Первый',requestId:randomUUID()}),store.submit({id:'second',name:'Второй'},{text:'Второй',requestId:randomUUID()})]);
  assert(results.every(r=>r.status==='rejected'&&r.reason.status===503));assert.equal(store.rows.size,0);assert.equal(store.failed,true);await store.close();
 });
+
+test('legacy gift complaints keep their original clock and only close after successful moderation',async t=>{
+  const file=path.join(temporary(t,'feedback-legacy'),'feedback.wal'),createdAt=Date.UTC(2026,11,8);
+  const gift={id:'clover',ordinal:1,recipientId:player.id,senderId:'sender'};
+  const record={op:'create',requestId:randomUUID(),ticket:{number:1,playerId:player.id,playerName:player.name,
+    text:'Ранее поданная жалоба',gift,createdAt,dueAt:createdAt+72*3600000,status:'new',version:1,handledAt:null,handledBy:null}};
+  const hash=require('node:crypto').createHash('sha256').update(JSON.stringify(record)).digest('hex');
+  fs.writeFileSync(file,JSON.stringify({record,hash})+'\n');
+  let store=new FeedbackStore({file,now:()=>createdAt+49*3600000});
+  assert.equal(store.detail(1).dueAt,createdAt+48*3600000);
+  const decision={number:1,version:1,status:'processed',resolution:'removed',requestId:randomUUID()};
+  await assert.rejects(store.update(actor,decision,()=>{},async()=>{throw Error('offline');}),/offline/);
+  assert.equal(store.detail(1).status,'new');
+  await store.update(actor,decision,()=>{},async target=>assert.deepEqual(target,gift));await store.close();
+  store=new FeedbackStore({file});assert.equal(store.detail(1).resolution,'removed');
+  assert.equal((await store.update(actor,decision)).version,2);
+  assert.equal(store.list({status:'complaints'}).total,0);await store.close();
+});

@@ -15,7 +15,13 @@ function validate(value) {
 function read(directory) {
   const file = path.join(directory, 'social-platforms.local.json');
   if (!fs.existsSync(file)) return null;
-  try { return validate(JSON.parse(fs.readFileSync(file, 'utf8'))); }
+  try {
+    const settings = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const policy = require('../../../config/social-entry.json');
+    // Public entry settings travel with the release. Credentials stay in the local file.
+    if (settings.vkAppId === policy.vkAppId) Object.assign(settings, policy);
+    return validate(settings);
+  }
   catch (_) { throw Object.assign(Error('Некорректны настройки входа через социальные сети.'), {code:'SERVER_CONFIG'}); }
 }
 module.exports = { read, validate };

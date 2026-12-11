@@ -12,7 +12,7 @@ class PlatformSessions {
   }
   authenticate(search) {
     const identity = launch.verify(search, this.config, this.now());
-    if (!identity) throw new BoosterError('Открой игру заново из VK или Одноклассников.', 401);
+    if (!identity) throw new BoosterError('Открой игру заново из приложения, в котором ты её запустил.', 401);
     return identity;
   }
   issue(identity, profiles, checkProfile) {

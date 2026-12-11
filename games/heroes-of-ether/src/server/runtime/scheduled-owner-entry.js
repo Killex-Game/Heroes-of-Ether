@@ -1,11 +1,10 @@
 "use strict";
 const passCookie = require("../admin/owner-game-pass");
 
-// The game still authenticates the normal profile. This grant only controls
-// admission during the current scheduled maintenance window.
+// Bind a validated control-panel pass to the existing owner profile.
 class ScheduledOwnerEntry {
-  constructor(maintenance, access, profiles, now) {
-    Object.assign(this, {maintenance, access, profiles, now});
+  constructor(maintenance, access, profiles, now, platformOnly = false) {
+    Object.assign(this, {maintenance, access, profiles, now, platformOnly});
     this.requestTokens = new WeakMap();
     this.window = null;
     this.grant = null;
@@ -13,7 +12,8 @@ class ScheduledOwnerEntry {
   reset() { this.window = null; this.grant = null; }
   eligible() {
     if (this.maintenance.manual || this.maintenance.held || this.maintenance.automatic?.length) return false;
-    return this.maintenance.desired()?.mode === "maintenance";
+    const window = this.maintenance.desired();
+    return window ? window.mode === "maintenance" : this.platformOnly;
   }
   valid() { return !!this.grant && this.now() < this.grant.until && this.eligible(); }
   permitsToken(token) { return !!token && this.grant?.token === token && this.valid(); }

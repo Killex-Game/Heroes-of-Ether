@@ -361,6 +361,19 @@ async function checkBossMusic(browser, url, sockets, session, battle, boss, trac
       snapshot({forming:true});
       await frame.locator("#field").click();
       await playing(waiting);
+      const volume = await frame.locator("#music").evaluate(audio => audio.volume);
+      await frame.evaluate(() => {
+        window.KillexPlatformSession = {viewHidden:()=>true};
+        document.dispatchEvent(new Event("killex:platform-visibility"));
+      });
+      await frame.locator("#field").click();
+      assert(await frame.locator("#music").evaluate(audio=>audio.paused));
+      await frame.evaluate(() => {
+        delete window.KillexPlatformSession;
+        document.dispatchEvent(new Event("killex:platform-visibility"));
+      });
+      await playing(waiting);
+      assert.equal(await frame.locator("#music").evaluate(audio=>audio.volume),volume);
       if (track) assert(!downloads.includes(track));
     }
     const me = battle.players[0];

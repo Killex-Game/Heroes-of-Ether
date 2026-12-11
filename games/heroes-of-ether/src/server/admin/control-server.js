@@ -127,7 +127,13 @@ function createControlServer({access,gameUrl,directory,key,publicDir,mediaDirect
         if(req.method==='POST'){
           const value=await transport.body(req);actor(req);
           const account=access.security.account(who.id);
-          const result=await feedback.update({...who,name:account?.name||who.login},value,()=>actor(req));actor(req);return json(res,200,result);
+          const removeGiftText = async gift => {
+            const response = await game(req, who, {gift}, {feedbackRemoval:true});
+            if (response.status !== 200 || JSON.parse(response.body).removed !== true)
+              throw new BoosterError("Удаление не подтверждено. Жалоба остаётся открытой.",503);
+          };
+          const result=await feedback.update({...who,name:account?.name||who.login},value,()=>actor(req),removeGiftText);
+          actor(req);return json(res,200,result);
         }
         return json(res,405,{error:'Метод недоступен.'});
       }

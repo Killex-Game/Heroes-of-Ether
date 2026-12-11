@@ -10,7 +10,12 @@
   const LIMIT=1000;
   text.id='playerFeedbackText';text.rows=8;text.maxLength=LIMIT*2;text.required=true;text.placeholder='Расскажи, что произошло, или поделись предложением';
   label.htmlFor=text.id;count.id='playerFeedbackCount';text.setAttribute('aria-describedby',count.id);message.setAttribute('role','status');send.type='submit';
-  form.append(label,text,count,message,send);dialog.append(header,form);document.body.append(dialog);
+  const kindLabel=node('label','','Вид обращения'),kind=node('select');
+  for(const [value,title] of [['feedback','Отзыв или предложение'],['content','Жалоба на контент']]){
+    const option=node('option','',title);option.value=value;kind.append(option);
+  }
+  kindLabel.append(kind);
+  form.append(kindLabel,label,text,count,message,send);dialog.append(header,form);document.body.append(dialog);
   const giftBox=node('section','gift-report-details');
   giftBox.hidden=true;form.prepend(giftBox);
   let pending=null,busy=false,selectedGift=null;
@@ -39,7 +44,7 @@
     if(busy)return;
     const ref=received ? {recipientId:player.id,id:info.id,ordinal:received.reportOrdinal} : null;
     if(JSON.stringify(ref)!==JSON.stringify(selectedGift)){pending=null;text.value='';message.textContent='';}
-    selectedGift=ref;
+    selectedGift=ref;kindLabel.hidden=!!ref;
     title.textContent=ref?'Жалоба на подарок':'Написать отзыв';
     label.textContent=ref?'Причина жалобы':'Твой отзыв';
     text.placeholder=ref?'Опиши, какое правило нарушено':'Расскажи, что произошло, или поделись предложением';
@@ -53,21 +58,27 @@
         node('blockquote','',received.message||'Без сообщения'));
       giftBox.append(img,details);
     }
+    if (!ref) kind.onchange();
     refresh();window.KillexWindows.open(dialog);if(dialog.open)text.focus();
   }
+  kind.onchange=()=>{
+    label.textContent=kind.value==='content'?'На какой материал ты жалуешься?':'Твой отзыв';
+    text.placeholder=kind.value==='content'?'Укажи, где опубликован материал и какое правило нарушено':'Расскажи, что произошло, или поделись предложением';
+  };
   window.KillexGiftReport={open};
   trigger?.addEventListener('click',()=>{document.getElementById('closeSettings')?.click();open();});
   form.addEventListener('submit',async event=>{
     event.preventDefault();refresh();if(busy||send.disabled)return;
     const value=text.value.replace(/\r\n?/g,'\n').trim();
-    if(!pending||pending.text!==value)pending={text:value,requestId:window.KillexRequestIds.create(),...(selectedGift && {gift:selectedGift})};
-    busy=true;refresh();text.readOnly=true;message.textContent='';
+    const content=!!selectedGift||kind.value==='content';
+    if(!pending||pending.text!==value||!!(pending.kind||pending.gift)!==content)pending={text:value,...(content&&!selectedGift&&{kind:'content'}),requestId:window.KillexRequestIds.create(),...(selectedGift && {gift:selectedGift})};
+    busy=true;kind.disabled=true;refresh();text.readOnly=true;message.textContent='';
     const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
     try{
       const response=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(pending),signal:controller.signal});
       const result=await response.json();if(!response.ok)throw Error(result.error||'Не удалось отправить отзыв.');
-      pending=null;text.value='';message.textContent=selectedGift?'Жалоба № '+result.number+' принята. Срок обработки - 72 часа.':'Спасибо! Отзыв № '+result.number+' отправлен. Срок обработки - 72 часа.';
+      pending=null;text.value='';message.textContent=content?'Жалоба № '+result.number+' принята. Проверим материал и при нарушении удалим его в течение 48 часов с момента жалобы.':'Спасибо! Отзыв № '+result.number+' отправлен. Срок обработки - 72 часа.';
     }catch(error){message.textContent=error.name==='AbortError'?'Ответ задержался. Повтори отправку - дубликат не появится.':error.message;}
-    finally{clearTimeout(timeout);busy=false;text.readOnly=false;refresh();}
+    finally{clearTimeout(timeout);busy=false;kind.disabled=false;text.readOnly=false;refresh();}
   });
 })();

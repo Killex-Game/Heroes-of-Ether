@@ -1466,6 +1466,29 @@ class ProfileStore {
       label: "Достижение «Общительный»",
     });
   }
+  removeReportedGiftText(gift) {
+    const world = this.data, index = profileKeys(world.profiles), key = index.get(gift.recipientId);
+    const current = world.profiles[key];
+    if (!current?.social) return;
+    const {ordinal} = require("./gift-history");
+    for (const field of ["gifts", "studioGifts"]) {
+      const groups = current.social[field] || [], group = groups.find(item => item.id === gift.id);
+      if (!group) continue;
+      const row = group.history.find((item, i) => ordinal(group, item, i) === gift.ordinal);
+      if (!row?.message) return;
+      if (row.at !== gift.at || row.fromId !== gift.senderId || (gift.receiptId && row.id !== gift.receiptId))
+        throw new BoosterError("Не удалось сверить подарок с жалобой.", 409);
+      const clean = {...row};
+      delete clean.message;
+      const history = group.history.map(item => item === row ? clean : item);
+      const social = {...current.social, [field]:groups.map(item => item === group ? {...group,history} : item)};
+      const profiles = {...world.profiles, [key]:{...current,social,revision:current.revision+1}};
+      tableDeltas.remember(profiles, world.profiles, [key], true);
+      profileIndexes.remember(profiles, index);
+      this.save({...world,profiles});
+      return;
+    }
+  }
   socialAction(token, input, batch) {
     return social.mutate(this, token, input, batch);
   }

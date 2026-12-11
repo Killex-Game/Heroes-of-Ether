@@ -42,6 +42,23 @@ test('player feedback reaches independent admin, moderator handles it offline, a
    assert.equal(ticket.gift.recipientId,player.profile.id);assert.equal(ticket.gift.originalMessage,grant.message);
    assert.equal(ticket.gift.anonymous,true);assert.equal(ticket.gift.price,15);assert.equal(ticket.text,complaint.text);
  }
+ const giftTicket=(await modApi('feedback?number=2')).data;
+ assert.equal(giftTicket.dueAt-giftTicket.createdAt,48*3600000);
+ const decision={number:2,version:1,status:'processed',requestId:randomUUID()};
+ assert.equal((await modApi('feedback',decision)).status,400);
+ decision.resolution='removed';
+ const removed=await modApi('feedback',decision);assert.equal(removed.status,200,JSON.stringify(removed));
+ assert.equal(removed.data.resolution,'removed');assert.equal((await modApi('feedback',decision)).data.version,2);
+ for(const viewer of [player.profile.id,sender.profile.id]){
+   const gift=profiles.publicPlayer(player.profile.id,viewer).social.gifts[0];
+   assert.equal(gift.count,1);assert.equal(gift.history[0].message,undefined);
+ }
+ assert.equal((await modApi('feedback?number=2')).data.gift.originalMessage,grant.message);
+ at+=60001;
+ const report=await send({kind:'content',text:'Проверьте материал в профиле',requestId:randomUUID()});
+ assert.equal(report.status,200);
+ const open=(await modApi('feedback?status=complaints')).data.items;
+ assert.deepEqual(open.map(t=>t.number),[report.data.number]);assert.equal(open[0].dueAt-open[0].createdAt,48*3600000);
  await app.close();app=null;assert.equal((await modApi('feedback?number=1')).status,200);
  const change={number:1,version:1,status:'processed',requestId:randomUUID()};assert.equal((await modApi('feedback',change,{'x-owner-csrf':'bad'})).status,403);
  assert.equal((await modApi('feedback',change)).data.status,'processed');assert.equal((await modApi('feedback',change)).data.version,2);

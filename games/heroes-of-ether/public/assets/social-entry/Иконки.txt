@@ -1,0 +1,2 @@
+Знаки VK и ОК из официального виджета выбора VK ID.
+https://github.com/VKCOM/vkid-web-sdk/blob/8ff76cfe59ea72e370c4c6c3b40712ecfd43aadd/src/widgets/oauthList/template.ts

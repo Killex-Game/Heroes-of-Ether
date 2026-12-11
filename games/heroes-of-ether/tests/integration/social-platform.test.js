@@ -23,6 +23,14 @@ test('signed site and stable OK LongID; original VK ID does not move an OK profi
  assert.equal(launch.verify(signed(ok).replace('vk_client=ok','vk_client=vk'),config,NOW),null);
  assert.equal(launch.verify(signed()+'&client=ok',config,NOW).network,'vk');
 });
+test('released entry policy matches the official application and preserves private settings',t=>{
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'heroether-entry-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));
+ const file=path.join(dir,'social-platforms.local.json'),load=()=>require('../../src/server/platform/config').read(dir);
+ const input={...config,vkAppId:'54922331',okAppId:null};fs.writeFileSync(file,JSON.stringify(input));
+ assert.deepEqual(load(),{...input,okAppId:'512005071599',requirePlatform:true});
+ assert.deepEqual(JSON.parse(fs.readFileSync(file,'utf8')),input);
+ fs.writeFileSync(file,JSON.stringify(config));assert.deepEqual(load(),config);
+});
 test('invalid configuration fails closed; disabled integration needs no credentials',()=>{
  assert.equal(validate(null),null);assert.equal(validate({enabled:false}),null);
  for(const bad of [{...config,vkAppId:123},{...config,sessionSecret:''},{...config,okAppId:789},{...config,requirePlatform:undefined}])assert.throws(()=>validate(bad),/CONFIG_INVALID/);
@@ -74,6 +82,31 @@ test('real HTTP launch without cookies, strict origin, no guest fallback, preser
 test('platform-only server refuses anonymous registration',async t=>{
  const s=store(t),app=createGameServer({profiles:s,socialConfig:{...config,requirePlatform:true},autoTick:false,arena:new Arena({etherCount:0})});
  t.after(()=>app.close());app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');const r=await fetch('http://127.0.0.1:'+app.httpServer.address().port+'/api/profile');assert.equal(r.status,401);assert.equal(Object.keys(s.data.profiles).length,0);
+});
+test('direct site displays the inactive provider choice, signed VK and OK open the current account',async t=>{
+ const profiles=store(t),legacy=profiles.open();
+ const app=createGameServer({profiles,socialConfig:{...config,requirePlatform:true},wallNow:()=>NOW,autoTick:false});
+ t.after(()=>app.close());app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');
+ const base='http://127.0.0.1:'+app.httpServer.address().port;
+ const guest={Cookie:'sferorumiya_session='+legacy.token};
+ for(const path of ['/','/?ref=share','/index.html','/joker.html']){
+   const response=await fetch(base+path,{headers:guest}),html=await response.text();
+   assert.equal(response.status,200);assert.equal(html.match(/<button[^>]+disabled/g)?.length,2);
+   assert.match(html,/Войти через VK/);assert.match(html,/Войти через ОК/);assert.doesNotMatch(html,/<script/);
+ }
+ assert.equal((await fetch(base+'/api/profile',{headers:guest})).status,401);
+ const ids=[];
+ for(const extra of [{},ok,{},ok]){
+   const launch=signed(extra),shell=await fetch(base+'/?'+launch);
+   assert.match(await shell.text(),/gameLoading/);
+   const login=await fetch(base+'/api/platform/session',{method:'POST',headers:{'Content-Type':'application/json',Origin:base},body:JSON.stringify({launch})});
+   assert.equal(login.status,200);const {ticket}=await login.json();
+   const {profile}=await(await fetch(base+'/api/profile',{headers:{...guest,Authorization:'Bearer '+ticket}})).json();
+   assert.equal(profile.platform,extra===ok?'ok':'vk');ids.push(profile.id);
+ }
+ assert.notEqual(ids[0],ids[1]);assert.deepEqual(ids.slice(0,2),ids.slice(2));assert.equal(Object.keys(profiles.data.profiles).length,3);
+ app.maintenance.set(true);
+ const offline=await fetch(base+'/');assert.equal(offline.status,503);assert.match(await offline.text(),/maintenance/);
 });
 test('only a VK session can request the linked identities of the two people in an open mini-profile', async t => {
   const profiles = store(t);

@@ -14,7 +14,7 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  const gameUrl='http://127.0.0.1:'+gamePort,control=createControlServer({access,key,gameUrl,directory:path.join(dir,'control'),publicDir:path.resolve(__dirname,'../../public'),mediaDirectory:path.join(dir,'news-media'),now});
  control.server.listen(0,'127.0.0.1');await once(control.server,'listening');const base='http://127.0.0.1:'+control.server.address().port;
  t.after(async()=>{await control.close();if(app)await app.close();fs.rmSync(dir,{recursive:true,force:true});});
- const start=async()=>{app=createGameServer({profiles,maintenance:new(require('../../src/server/runtime/maintenance').Maintenance)({now}),wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,publicOrigin,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
+ const start=async()=>{app=createGameServer({profiles,socialConfig:{enabled:true,requirePlatform:true,vkAppId:'123',appSecret:'admin-test-secret',sessionSecret:'a'.repeat(64)},maintenance:new(require('../../src/server/runtime/maintenance').Maintenance)({now}),wallNow:now,ownerAccess:new ControlAccess({ownerId:owner.profile.id,publicOrigin,key,url:base,directory:path.join(dir,'control'),now}),autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});app.httpServer.listen(gamePort,'127.0.0.1');await once(app.httpServer,'listening');};
  const password='Independent control test password',setupReq={method:'POST',headers:{host:new URL(base).host,origin:base,'content-type':'application/json'},socket:{remoteAddress:'127.0.0.1'}};
  await access.login({password,setupCode:access.bootstrapCode},setupReq,{setHeader(){}},{id:owner.profile.id},true);access.session=null;
  const jar=new Map();let csrf='';
@@ -57,6 +57,8 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  profiles.save({...profiles.data,serviceAvailability:availability.empty()});
  app.maintenance.refreshState();
  while(app.maintenance.held) await new Promise(r=>setTimeout(r,10));
+ assert.match(await (await during('/')).text(),/gameLoading/);
+ assert.equal((await (await during('/api/profile')).json()).profile.id,owner.profile.id);
  assert.equal(profiles.find(owner.token).wallet.coins,coins-10);
  assert.equal(Object.keys(profiles.data.profiles).length,2);
 

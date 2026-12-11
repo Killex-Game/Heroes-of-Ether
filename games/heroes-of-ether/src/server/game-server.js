@@ -375,12 +375,12 @@ function createGameServer({
     if(database?.enabled&&!['ok','starting'].includes(database.health?.state))faults.push('DATABASE_'+(database.health?.state==='stale'?'STALE':'FAILED'));
     return {database,faults,windows:profiles.data.serviceAvailability?.windows||[],deployment:maintenance.manual};
   }
-  const ownerEntry = new (require("./runtime/scheduled-owner-entry").ScheduledOwnerEntry)(maintenance, ownerAccess, profiles, wallNow);
+  const ownerEntry = new (require("./runtime/scheduled-owner-entry").ScheduledOwnerEntry)(maintenance, ownerAccess, profiles, wallNow, social.config?.requirePlatform);
   const blockedFor = req => maintenance.active && !ownerEntry.permits(req);
   const ownerEntryTimer = setInterval(async () => {
     if (!ownerEntry.grant) return;
     await ownerEntry.refresh();
-    if (!maintenance.active || ownerEntry.valid()) return;
+    if (ownerEntry.valid() || (!maintenance.active && !social.config?.requirePlatform)) return;
     const peer = profileConnections.get(ownerAccess.ownerId);
     peer?.close(1012, "Maintenance");
     for (const event of bossEvents) if (event.occupied(ownerAccess.ownerId)) event.leave(ownerAccess.ownerId);
@@ -554,7 +554,7 @@ function createGameServer({
       res.writeHead(400);
       return res.end("Bad request");
     }
-    if (!closing && maintenance.active && (pathname === "/" || pathname === "/index.html" ||
+    if (!closing && (maintenance.active || social.config?.requirePlatform) && (pathname === "/" || pathname === "/index.html" || pathname === "/joker.html" ||
         (pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")))) await ownerEntry.admit(req);
     if (pathname === "/api/service-status" && req.method === "GET") {
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
@@ -572,7 +572,7 @@ function createGameServer({
       res.writeHead(503, { "Content-Type": "application/json; charset=utf-8", "Retry-After": "3" });
       return res.end(JSON.stringify({ code: "MAINTENANCE", ...maintenance.status(closing) }));
     }
-    if ((blockedFor(req) || closing) && ["/", "/index.html"].includes(pathname)) {
+    if ((blockedFor(req) || closing) && ["/", "/index.html", "/joker.html"].includes(pathname)) {
       // An embedded game shell must load successfully for the host to dismiss its preview.
       // Game API and WebSocket access are still gated independently.
       const launch = new URL(req.url, "http://localhost").searchParams;
@@ -585,6 +585,16 @@ function createGameServer({
     if (closing) {
       res.writeHead(503, { Connection: "close" });
       return res.end("Server restarting");
+    }
+    if (social.config?.requirePlatform && ["/", "/index.html", "/joker.html"].includes(pathname) && !ownerEntry.permits(req)) {
+      const params = new URL(req.url, "http://localhost").searchParams;
+      const platformPage = (params.has("sign") && params.has("vk_app_id")) || params.get("social_launch") === "1";
+      // The event frame inherits its lobby ticket. Game requests still require a verified session.
+      const eventFrame = pathname === "/joker.html" && params.get("embedded") === "1";
+      if (!platformPage && !eventFrame) {
+        req.url = "/social-entry.html";
+        return serveStatic(req, res, root);
+      }
     }
     if ((req.url || "").startsWith("/api/")) {
       const reply = (status, value) => {
@@ -923,9 +933,14 @@ function createGameServer({
             ownerAccess.logout(res, secure, req);
             return reply(200, { ok: true });
           }
+          if (adminUrl.pathname === '/api/admin/feedback' && req.method === 'POST' && ownerAccess.proof?.(req)?.feedbackRemoval === true) {
+            const body = await adminBody(req,16000);
+            profiles.removeReportedGiftText(body.gift);
+            return reply(200,{removed:true});
+          }
           if (adminUrl.pathname === '/api/admin/feedback' && feedback) {
             if(req.method==='GET')return reply(200,adminUrl.searchParams.has('number')?feedback.detail(adminUrl.searchParams.get('number')):feedback.list(Object.fromEntries(adminUrl.searchParams)));
-            if(req.method==='POST'){const body=await adminBody(req);return reply(200,await feedback.update(ownerAccess.principal(req),body,()=>ownerAccess.authorize(req)));}
+            if(req.method==='POST'){const body=await adminBody(req);return reply(200,await feedback.update(ownerAccess.principal(req),body,()=>ownerAccess.authorize(req),gift=>profiles.removeReportedGiftText(gift)));}
           }
           if (adminUrl.pathname === "/api/admin/kill-settings") {
             if (req.method === "GET") return reply(200, killSettings.read(profiles));
@@ -952,6 +967,8 @@ function createGameServer({
           }
           return reply(404, { error: "Такой операции владельца нет." });
         }
+        if (social.config?.requirePlatform && !visitor)
+          throw new BoosterError("Открой игру заново из приложения, в котором ты её запустил.", 401);
         if (req.url === "/api/access" && req.method === "GET") {
           const ban = publicBan(visitor, profiles.data, ownerAccess.ownerId, wallNow());
           return reply(200, {
@@ -1129,7 +1146,7 @@ function createGameServer({
           });
         if (req.url === "/api/profile" && req.method === "GET") {
           if (!visitor && (social.config?.requirePlatform || social.requested(req)))
-            throw new BoosterError("Открой игру заново из VK или Одноклассников", 401);
+            throw new BoosterError("Открой игру заново из приложения, в котором ты её запустил.", 401);
           if (!visitor && req.headers["x-killex-profile"])
             throw new BoosterError("Не удалось восстановить сеанс. Разреши cookie для игры и обнови страницу.", 401);
           if (!profiles.find(sessionToken(req))) limitRequest(req, "registration");
@@ -1530,7 +1547,7 @@ function createGameServer({
     perMessageDeflate: false,
   });
   httpServer.on("upgrade", async (req, socket, head) => {
-    if (!closing && maintenance.active) await ownerEntry.admit(req);
+    if (!closing && (maintenance.active || social.config?.requirePlatform)) await ownerEntry.admit(req);
     if (closing || blockedFor(req) || arenaTesting.active) {
       socket.end("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\n\r\n");
       return;
@@ -1557,7 +1574,7 @@ function createGameServer({
     }
     if (socket.destroyed) return;
     // Authenticate and strip the credential before ws negotiates its public protocol.
-    if (social.requested(req) || social.config?.requirePlatform) {
+    if (social.requested(req) || (social.config?.requirePlatform && !ownerEntry.permits(req))) {
       if (!social.acceptUpgrade(req, cookieToken)) {
         socket.end("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
         return;
