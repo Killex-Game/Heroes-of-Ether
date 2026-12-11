@@ -17,6 +17,7 @@ for (const engine of ['chromium','firefox','webkit']) test(engine + ': VK portra
     return app.profiles.find(opened.token);
   };
   const player = linked('456'), spouse = linked('789'), guest = app.profiles.open().profile;
+  spouse.skinId = 'crystal-guardian';
   const at = Date.now();
   for (const [subject, partner] of [[player,spouse],[spouse,player]]) {
     subject.personal.nameSet = true;
@@ -56,19 +57,23 @@ for (const engine of ['chromium','firefox','webkit']) test(engine + ': VK portra
   const open = id => page.evaluate(id => window.KillexPlayerProfile.open(id).then(() => null), id);
   const mode = value => page.evaluate(v => { window.photoMode = v; window.vkCalls.length = 0; }, value);
   const photos = page.locator('#playerProfileDialog img.vk-profile-photo');
+  const hero = page.locator('#playerProfileDialog .public-player-avatar .avatar-disc > img');
   const ids = () => page.evaluate(() => window.vkCalls.filter(([key]) => key === 'VKWebAppGetUserInfo').map(([,p])=>p.user_id).sort());
   assert.deepEqual(await ids(), []);
   await open(player.id);
-  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 4);
+  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 3);
   assert.deepEqual(await ids(), [456,789]);
   assert.equal(await page.locator('.public-spouse-button img.vk-profile-photo').getAttribute('src'), 'https://sun9-12.userapi.com/789.png');
   assert.equal(await page.locator('#lobby img.vk-profile-photo').count(), 0);
   assert(external.length && external.every(headers => !headers.referer && !headers.authorization));
+  assert.equal(await hero.getAttribute('data-skin-id'), player.skinId);
+  assert.equal(await page.locator('.public-player-social > .player-avatar img.vk-profile-photo').getAttribute('src'), 'https://sun9-12.userapi.com/456.png');
   await page.locator('.public-spouse-button').click();
-  await page.waitForFunction(() => document.querySelector('.public-player-avatar img.vk-profile-photo')?.src.endsWith('/789.png'));
+  await page.waitForFunction(() => document.querySelector('.public-player-social > .player-avatar img.vk-profile-photo')?.src.endsWith('/789.png'));
+  assert.equal(await hero.getAttribute('data-skin-id'), spouse.skinId);
   await mode('missing');
   await open(player.id);
-  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 3);
+  await page.waitForFunction(() => document.querySelectorAll('#playerProfileDialog img.vk-profile-photo').length === 2);
   assert.equal(await page.locator('.public-spouse-button img.vk-profile-photo').count(), 0);
   for (const failure of ['mismatch','denied','closed','placeholder','outside','broken']) {
     await mode(failure);

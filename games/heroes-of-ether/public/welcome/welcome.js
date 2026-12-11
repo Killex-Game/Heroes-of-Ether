@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-  const greeting = "О, друг, ты очнулся, ты держишь путь в мир Эфира, я твой проводник, давай определимся с тем как будут звать нашего будущего героя!";
+  const greeting = "О, друг, ты очнулся, твой путь лежит в мир Эфира, я твой проводник, давай определимся с тем как будут звать нашего будущего героя!";
   const element = (tag, className, text) => {
     const node = document.createElement(tag);
     node.className = className;
