@@ -9,7 +9,6 @@ const { ProfileStore } = require("../../src/server/profiles/profile-store");
 const { OwnerAccess } = require("../../src/server/admin/owner-access");
 const { OwnerService } = require("../../src/server/admin/owner-service");
 const { activeBan } = require("../../src/server/admin/moderation");
-const { reservedName } = require("../../src/server/admin/reserved-name");
 function fixture(t) {
   let time = Date.now();
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "owner-admin-"));
@@ -202,7 +201,7 @@ test("A disk failure cannot grant currency or append an audit receipt", (t) => {
   f.service.apply(f.owner, cmd);
   assert.equal(f.profiles.data.administration.audit.length, 1);
 });
-test("Owner-only, bounds, reserved names, inventory and statuses", (t) => {
+test("Owner permissions, balances, available nicknames, inventory and statuses", (t) => {
   const f = fixture(t);
   assert.throws(() => f.service.apply(f.target, f.command({})), /Нет права/);
   assert.throws(() => f.service.apply(f.owner, f.command({ amount: -999999 })), /отрицательным/);
@@ -225,31 +224,14 @@ test("Owner-only, bounds, reserved names, inventory and statuses", (t) => {
   assert.equal(f.profiles.byId(f.target.id).account.premiumUntil, until + 7 * 86400000);
   f.service.apply(f.owner, f.command({ action: "account", kind: "premium", days: 0 }));
   assert.equal(f.profiles.byId(f.target.id).account.premiumUntil, 0);
-  for (const name of [
-    "Killex",
-    "XXkIlLeXyy",
-    "Ｋｉｌｌｅｘ",
-    "K i l l e x",
-    "Кіllех",
-    "Ki\u200blléx",
-  ]) {
-    assert.equal(reservedName(name), true, name);
-    assert.throws(
-      () => f.service.apply(f.owner, f.command({ action: "rename", name })),
-      { message: "Данный ник зарезервирован" },
-    );
-    assert.throws(
-      () =>
-        f.profiles.setPersonal(f.b.token, {
-          name,
-          gender: "male",
-          expectedName: f.target.name,
-          confirmed: true,
-          requestId: randomUUID(),
-        }),
-      { message: "Данный ник зарезервирован" },
-    );
-  }
+  f.profiles.setPersonal(f.b.token, {
+    name: "Killex", gender: "male", expectedName: f.target.name, confirmed: true, requestId: randomUUID(),
+  });
+  assert.equal(f.profiles.byId(f.target.id).name, "Killex");
+  assert.equal(f.access.isOwner(f.profiles.byId(f.target.id)), false);
+  assert.throws(() => f.profiles.setPersonal(f.a.token, {
+    name: "kILLEX", gender: "male", expectedName: f.owner.name, confirmed: true, requestId: randomUUID(),
+  }), /уже занят/);
   f.service.apply(f.owner, f.command({ action: "rename", name: "Игрок" }));
   assert.equal(f.profiles.byId(f.target.id).name, "Игрок");
   f.profiles.setPersonal(f.a.token, {

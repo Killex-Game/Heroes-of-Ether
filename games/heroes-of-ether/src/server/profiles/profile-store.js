@@ -860,8 +860,14 @@ class ProfileStore {
     if (this.journal) await this.journal.close();
   }
   ownerGameToken() {
-    const key = profileKeys(this.data.profiles).get(this.ownerId);
-    if (!key) throw new BoosterError("Профиль владельца не найден", 409);
+    if (!this.ownerId) throw new BoosterError("Вход владельца не настроен", 403);
+    let key = profileKeys(this.data.profiles).get(this.ownerId);
+    if (!key) {
+      // Only a verified control-panel pass reaches this method. The stable owner
+      // principal gets a fresh storage key and the same starting state as any new player.
+      const fresh = this.#createProfile(this.ownerId);
+      key = tokenHash(fresh.token);
+    }
     if (this.ownerGameAlias?.key !== key) this.ownerGameAlias = {token:randomBytes(32).toString("hex"), key};
     return this.ownerGameAlias.token;
   }
@@ -944,9 +950,12 @@ class ProfileStore {
       }
       return { token, profile: this.view(this.find(token)), created: false };
     }
+    return this.#createProfile(randomUUID(), platformIdentity, token);
+  }
+  #createProfile(id, platformIdentity = null, token = null) {
     const freshToken = platformIdentity ? token : randomBytes(32).toString("hex");
     const profile = {
-      id: randomUUID(),
+      id,
       ...(platformIdentity ? { platformIdentity } : {}),
       wallet: { coins: 100, crystals: 10, bucks: 0 },
       inventory: {},
@@ -1017,7 +1026,7 @@ class ProfileStore {
       roulette: roulette.view(profile, this.rouletteConfig, this.now(), this.events),
       event: this.events?.publicView(this.now()) || null,
       scheduledEvent: this.events?.publicScheduled?.(this.now()) || null,
-      clanCalendar: [0,1].reduce((list) => { list.push(require('../../../public/shared/clan-season-calendar').season(list.length ? list[0].end : this.now(), this.data.clanQuests?.calendarSchedule)); return list; }, []),
+      clanCalendar: [0,1].reduce((list) => { list.push(require('../../../public/shared/clan-season-calendar').forWorld(list.length ? list[0].end : this.now(), this.data.clanQuests)); return list; }, []),
       newsRevision: this.data.gameNews?.revision || 0,
       easter: easter.view(profile, this.events, this.now(), this.rouletteConfig, easterPictures),
       eventAlbum: eventAlbum.view(profile, easterPictures, winterRun),
@@ -1503,7 +1512,6 @@ class ProfileStore {
   setPersonal(token, input) {
     const details = personalDetails.normalize(input);
     return this.transactProfile(token, input.requestId, JSON.stringify(["personal", details]), (p) => {
-      require("../admin/reserved-name").requireAllowedName(p.id, details.name, this.ownerId);
       if (details.name !== p.name)
         nicknames.requireAvailable(Object.values(this.data.profiles), details.name, p.id);
       personalDetails.update(p, details, this.now());

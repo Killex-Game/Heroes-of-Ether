@@ -33,6 +33,20 @@
       end,
     };
   }
+  // Count each mode independently from the first season of this live world.
+  function forWorld(at, control) {
+    const schedule = control?.calendarSchedule;
+    const current = season(at, schedule);
+    const start = control?.numberingStartsAt;
+    if (start === undefined || at < start) return current;
+    let number = 1;
+    for (let cursor = start; cursor < current.start;) {
+      const earlier = season(cursor, schedule);
+      if (earlier.mode === current.mode) number++;
+      cursor = earlier.end;
+    }
+    return { ...current, number };
+  }
   function validateSchedule(schedule) {
     if (!Array.isArray(schedule) || schedule.length > 1200) throw Error('Invalid clan calendar schedule');
     let previous = -Infinity;
@@ -80,5 +94,5 @@
     return (days ? `${days} д ` : "") + [Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60]
       .map(n => String(n).padStart(2, "0")).join(":");
   };
-  return {season, validateSchedule, daily, QUEST_PRIZES, questPrize, localTime, localDate, localRange, seasonRange, countdown};
+  return {season, forWorld, validateSchedule, daily, QUEST_PRIZES, questPrize, localTime, localDate, localRange, seasonRange, countdown};
 });

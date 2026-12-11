@@ -12,7 +12,7 @@ const optionKeys=['petEvents','baseRouletteConfig','promotionConfig','unlockLeag
 const schedules=new WeakMap();
 function progressSchedule(control){
   let schedule=schedules.get(control);
-  if(!schedule){schedule={calendarVersion:control.calendarVersion,calendarSchedule:control.calendarSchedule,arenaSettlementVersion:control.arenaSettlementVersion,seasons:control.seasons||[]};schedules.set(control,schedule);}
+  if(!schedule){schedule={calendarVersion:control.calendarVersion,numberingStartsAt:control.numberingStartsAt,calendarSchedule:control.calendarSchedule,arenaSettlementVersion:control.arenaSettlementVersion,seasons:control.seasons||[]};schedules.set(control,schedule);}
   return schedule;
 }
 class ClanArenaProgressShards extends ArenaProgressShards {

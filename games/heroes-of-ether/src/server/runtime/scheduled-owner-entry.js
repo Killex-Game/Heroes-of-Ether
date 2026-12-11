@@ -1,7 +1,7 @@
 "use strict";
 const passCookie = require("../admin/owner-game-pass");
 
-// Bind a validated control-panel pass to the existing owner profile.
+// Bind a validated control-panel pass to the owner profile.
 class ScheduledOwnerEntry {
   constructor(maintenance, access, profiles, now, platformOnly = false) {
     Object.assign(this, {maintenance, access, profiles, now, platformOnly});
@@ -31,7 +31,6 @@ class ScheduledOwnerEntry {
     const window = this.window ||= {};
     const allowed = await this.check(pass);
     if (!allowed || this.window !== window || !this.eligible()) return false;
-    if (!this.profiles.byId(this.access.ownerId)) return false;
     const token = this.profiles.ownerGameToken();
     this.requestTokens.set(req, token);
     this.grant = {pass, token, until:this.now() + 4000};

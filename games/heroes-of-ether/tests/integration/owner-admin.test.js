@@ -162,7 +162,7 @@ test("Kill switch defaults off, requires owner and CSRF, and takes effect on an 
   assert.equal(f.profiles.data.administration.audit.filter(e => e.action === "killSettings").length, 3);
   ws.close(); await once(ws, "close");
 });
-test("HTTP owner boundary, setup, CSRF, immutable ID and reserved nickname", async (t) => {
+test("HTTP owner boundary, setup, CSRF, immutable owner ID and available Killex nickname", async (t) => {
   const f = await setup(t);
   assert.equal(
     (await f.request("/api/admin/status", null, { cookie: f.targetCookie })).status,
@@ -199,16 +199,17 @@ test("HTTP owner boundary, setup, CSRF, immutable ID and reserved nickname", asy
     (
       await f.request(
         "/api/profile/personal",
-        { name: "SuperKILLEX", gender: "male", expectedName: "Путник", requestId: randomUUID() },
+        { name: "SuperKILLEX", gender: "male", expectedName: f.profiles.byId(f.b.profile.id).name, requestId: randomUUID() },
         { cookie: f.targetCookie },
       )
     ).status,
-    403,
+    200,
   );
   assert.equal(
     (await f.request("/api/admin/action", f.command({ action: "rename", name: "Killex" }))).status,
-    403,
+    200,
   );
+  assert.equal((await f.request("/api/admin/players", null, { cookie: f.targetCookie })).status, 403);
   f.profiles.byId(f.a.profile.id).name = "Переименованный";
   assert.equal((await f.request("/api/admin/players")).status, 200);
 });

@@ -12,7 +12,6 @@
 | [src/server/admin/moderation.js](../src/server/admin/moderation.js) | moderation.js |
 | [src/server/admin/owner-access.js](../src/server/admin/owner-access.js) | owner-access.js |
 | [src/server/admin/owner-service.js](../src/server/admin/owner-service.js) | owner-service.js |
-| [src/server/admin/reserved-name.js](../src/server/admin/reserved-name.js) | reserved-name.js |
 | [src/server/arena/accessory-abilities.js](../src/server/arena/accessory-abilities.js) | accessory-abilities.js |
 | [src/server/arena/accessory-passives.js](../src/server/arena/accessory-passives.js) | accessory-passives.js |
 | [src/server/arena/arena-directory.js](../src/server/arena/arena-directory.js) | Распределение мест между изолированными игровыми комнатами.  * Один экземпляр принадлежит одному координатору. Межпроцессных блокировок здесь нет.  * Комнаты starting необходимо создать в worker и подтвердить через markReady().  * Модуль не запускает серверы, не арендует машины и не читает рабочие профили. |

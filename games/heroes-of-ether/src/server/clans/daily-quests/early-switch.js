@@ -7,7 +7,7 @@ const ranking = require('./season-ranking');
 // Build one immutable draft. ProfileStore.save commits settlement, rewards,
 // the next calendar segment and the administration receipt in the same WAL entry.
 function prepare(data, at, mode) {
-  const current = calendar.season(at, data.clanQuests.calendarSchedule);
+  const current = calendar.forWorld(at, data.clanQuests);
   if (!['quests', 'battle'].includes(mode) || mode === current.mode || at <= current.start)
     throw Error('Выбери другой тип сезона.');
   const base = calendar.season(at), entries = new Map((data.clanQuests.calendarSchedule || []).map(s => [s.start, s]));

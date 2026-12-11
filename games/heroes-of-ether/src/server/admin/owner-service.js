@@ -326,7 +326,6 @@ class OwnerService {
         p.moderation = { ban: after, version: (p.moderation?.version || 0) + 1 };
         break;
       case "rename":
-        require("./reserved-name").requireAllowedName(p.id, command.name, this.access.ownerId);
         require("../profiles/nickname-rules").requireAvailable(
           Object.values(next.profiles),
           command.name,

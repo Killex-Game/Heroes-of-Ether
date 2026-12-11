@@ -5,8 +5,8 @@ const seasons=require('./seasons'), service=require('./service');
 const calendar=require('../../../../public/shared/clan-season-calendar');
 const fail=(message,status=400)=>{throw new BoosterError(message,status);};
 function view(store){
-  const s=store.data.clanQuests,now=store.now(),schedule=s?.calendarSchedule||[],current=calendar.season(now,schedule),upcoming=[];
-  for(let at=current.end;upcoming.length<12;){const season=calendar.season(at,schedule);upcoming.push(season);at=season.end;}
+  const s=store.data.clanQuests,now=store.now(),schedule=s?.calendarSchedule||[],current=calendar.forWorld(now,s),upcoming=[];
+  for(let at=current.end;upcoming.length<12;){const season=calendar.forWorld(at,s);upcoming.push(season);at=season.end;}
   const minimum=require('../../../../public/shared/clan-competition-rules').BATTLE_MIN_MEMBERS;
   return {revision:s?.revision||0,seasons:structuredClone(s?.seasons||[]),serverNow:now,automatic:s?.calendarVersion===1,current,upcoming,
     readiness:{clans:Object.keys(store.data.clans).length,eligibleClans:Object.values(store.data.clans).filter(c=>c.members.length>=minimum).length,minimumMembers:minimum}};
@@ -22,7 +22,7 @@ function apply(store,access,actor,input){
   if(input.revision!==before.revision)fail('Расписание изменилось. Обнови список.',409);
   let next, schedule;
   if(input.action==='switch'){
-    const current=calendar.season(at,before.calendarSchedule);
+    const current=calendar.forWorld(at, before);
     if(before.calendarVersion!==1 || input.seasonId!==current.id)fail('Текущий сезон изменился. Обнови список.',409);
     try { data=require('./early-switch').prepare(data,at,input.mode); }
     catch(error) { fail(error.message,409); }

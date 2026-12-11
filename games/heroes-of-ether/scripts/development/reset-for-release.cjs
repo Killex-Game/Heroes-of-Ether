@@ -1,186 +1,116 @@
 "use strict";
-// Explicit, offline owner operation. Never imported by the game server.
+// Offline operator tool. The expected digests are computed from a restored backup.
+const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const assert = require("node:assert/strict");
-const { ProfileStore } = require("../../src/server/profiles/profile-store");
-const journal = require("../../src/server/profiles/profile-journal");
-const nicknames = require("../../src/server/profiles/nickname-rules");
-const OWNER_ID = "c39fe041-62a0-4047-87d1-2be4e8ee6562";
 
-function preservedOwner(profile) {
-  const copy = structuredClone(profile);
-  copy.clanId = null;
-  // Both parties must agree on marriage; the other profile is now fresh.
-  if (copy.social) {
-    copy.social.marriage = null;
-    copy.social.invitations = [];
+function resetWorld(source, at, calendar) {
+  const {
+    version, _journalRevision, serviceAvailability, administration, gameNews, promoCodes,
+    clanQuests, dailyPrizes, eventRankingStartedAt, eventDailyRankingStartedAt,
+    luckyRankingStartedAt, luckyDailyRankingStartedAt, winterDailyRankingStartedAt,
+  } = source;
+  const cleared = new Set(["profiles", "clans", "competition", "clanQuestRewards", "gameGrants",
+    "eventRankingResults", "eventDailyRankingResults", "winterDailyRankingResults",
+    "luckyRankingResults", "luckyDailyRankingResults", "progressReceipt", "testGrants"]);
+  const kept = { version, serviceAvailability, administration, gameNews, dailyPrizes,
+    eventRankingStartedAt, eventDailyRankingStartedAt, luckyRankingStartedAt,
+    luckyDailyRankingStartedAt, winterDailyRankingStartedAt };
+  for (const key of Object.keys(source)) {
+    assert(Object.hasOwn(kept, key) || cleared.has(key) || ["clanQuests","promoCodes","_journalRevision"].includes(key),
+      "Review world field before resetting: " + key);
   }
-  copy.revision++;
-  return copy;
+  const world = Object.fromEntries(Object.entries(kept).filter(([, value]) => value !== undefined));
+  world._journalRevision = (_journalRevision || 0) + 1;
+  // Do not settle leaderboards for periods belonging to the archived world.
+  for (const key of ["eventRankingStartedAt", "eventDailyRankingStartedAt", "luckyRankingStartedAt",
+    "luckyDailyRankingStartedAt", "winterDailyRankingStartedAt"]) {
+    if (Object.hasOwn(world, key)) world[key] = at;
+  }
+  world.profiles = {};
+  world.clans = {};
+  if (promoCodes) world.promoCodes = { ...promoCodes, items: promoCodes.items.map(item => ({ ...item, redeemed: 0 })) };
+  if (clanQuests) {
+    const { questSeason, questSeasonHistory, ...settings } = clanQuests;
+    world.clanQuests = { ...settings, nextAt: 0, seasons: settings.seasons.filter(s => !s.cancelled && s.endsAt > at) };
+  } else {
+    world.clanQuests = { version: 1, revision: 0, seasons: [], enabledAt: at, nextAt: 0 };
+  }
+  world.clanQuests.numberingStartsAt = calendar.season(at, world.clanQuests.calendarSchedule).start;
+  return world;
 }
 
-function resetWorld(source, at) {
-  const entries = Object.entries(source.profiles);
-  const owners = entries.filter(([, p]) => p.id === OWNER_ID);
-  assert.equal(owners.length, 1, "Exactly one Killex profile is required");
-  assert.ok(!owners[0][1].progress.session, "Finish Killex's life before reset");
-  const [ownerKey, originalOwner] = owners[0];
-  const profiles = { [ownerKey]: preservedOwner(originalOwner) };
-  const templateStore = new ProfileStore({ now: () => at });
-  const auth = templateStore.open();
-  const template = templateStore.find(auth.token);
-  assert.deepEqual(template.wallet, { coins: 100, crystals: 10, bucks: 0 });
-  let reset = 0,
-    removedBots = 0;
-  for (const [key, previous] of entries) {
-    if (key === ownerKey) continue;
-    if (previous.testBot) {
-      removedBots++;
-      continue;
-    }
-    const fresh = structuredClone(template);
-    fresh.id = previous.id;
-    fresh.name = nicknames.available(Object.values(profiles));
-    fresh.revision = previous.revision + 1;
-    // Account IDs and authentication hashes stay usable. Security restrictions
-    // are not game progress and must not be bypassed by this reset.
-    if (previous.moderation) fresh.moderation = structuredClone(previous.moderation);
-    profiles[key] = fresh;
-    reset++;
-  }
-  const next = {
-    version: source.version,
-    profiles,
-    clans: {},
-    _journalRevision: (source._journalRevision || 0) + 1,
+function candidate(source, at, calendar, pack) {
+  assert(Number.isSafeInteger(at) && at > 0);
+  const world = resetWorld(source.world, at, calendar);
+  const auxiliary = { ...source.auxiliary };
+  const chat = auxiliary["clan-chat.json"];
+  if (chat) auxiliary["clan-chat.json"] = {
+    version: chat.version, _journalRevision: (chat._journalRevision || 0) + 1,
+    clans: {}, achievementCounts: {}, messageReceipts: {},
   };
-  // Retain settlement watermarks and only the owner's historical prizes to
-  // prevent paying old event results again after reset.
-  for (const key of [
-    "dailyPrizes",
-    "eventRankingStartedAt",
-    "eventDailyRankingStartedAt",
-    "luckyRankingStartedAt",
-    "luckyDailyRankingStartedAt",
-    "testGrants",
-  ])
-    if (source[key] !== undefined) next[key] = structuredClone(source[key]);
-  for (const key of ["eventRankingResults", "eventDailyRankingResults"]) {
-    if (!source[key]) continue;
-    next[key] = Object.fromEntries(
-      Object.entries(source[key]).map(([id, result]) => [
-        id,
-        { ...structuredClone(result), entries: result.entries.filter((p) => p.id === OWNER_ID) },
-      ]),
-    );
-  }
-  assert.deepEqual(next.profiles[ownerKey], preservedOwner(originalOwner));
-  return {
-    data: next,
-    report: {
-      resetProfiles: reset,
-      removedBots,
-      dissolvedClans: Object.keys(source.clans).length,
-      retainedProfiles: Object.keys(profiles).length,
-      startingWallet: template.wallet,
-      killexPersonalProgressPreserved: true,
-    },
-  };
+  return { world, auxiliary, snapshot: pack(world, auxiliary) };
 }
-
-function offline(gameRoot) {
-  const lock = path.join(gameRoot, "data/server.lock");
-  if (!fs.existsSync(lock)) return;
-  const pid = Number(fs.readFileSync(lock, "utf8"));
-  assert.ok(Number.isInteger(pid) && pid > 0, "Invalid server lock");
+function plan(source, at, calendar, snapshots) {
+  const next = candidate(source, at, calendar, snapshots.pack);
+  return { at, source: source.snapshot.digest, target: next.snapshot.digest,
+    world: source.snapshot.worldHash, chat: snapshots.hash(source.auxiliary["clan-chat.json"] || null),
+    profiles: Object.keys(source.world.profiles).length, clans: Object.keys(source.world.clans).length };
+}
+async function apply(root, ticket, codeRoot = root) {
+  const load = name => require(path.join(codeRoot, name));
+  const snaps = load("src/server/persistence/state-snapshot");
+  const journal = load("src/server/profiles/profile-journal");
+  const calendar = load("public/shared/clan-season-calendar");
+  const config = load("src/server/persistence/postgresql-config").loadConfig(root);
+  assert(config, "Configured PostgreSQL required");
+  const dir = fs.realpathSync(path.join(root, "data"));
+  const unlock = load("src/server/runtime/process-lock").acquireServerLock(path.join(dir, "server.lock"));
+  const db = new (load("src/server/persistence/postgresql-state").PostgreSQLState)(config);
   try {
-    process.kill(pid, 0);
-  } catch (error) {
-    if (error.code === "ESRCH") return;
-    throw error;
-  }
-  throw Error("Server is still running; offline reset refused");
-}
-
-function run({ gameRoot, backupRoot, apply = false, at = Date.now() }) {
-  if (apply) offline(gameRoot);
-  const sourceFile = path.join(gameRoot, "data/profiles.json");
-  const recovered = journal.recover(sourceFile);
-  const result = resetWorld(recovered.data, at);
-  if (!apply) return result.report;
-  assert.ok(backupRoot && fs.existsSync(backupRoot), "A verified backup directory is required");
-  const backup = journal.recover(path.join(backupRoot, "data/profiles.json"));
-  assert.deepEqual(backup.data, recovered.data, "Backup must match the complete recovered save");
-  const marker = path.join(backupRoot, "reset-applied.json");
-  assert.ok(!fs.existsSync(marker), "This reset was already applied");
-  const stageFile = path.join(backupRoot, "candidate-profiles.json");
-  journal.atomicSnapshot(stageFile, result.data);
-  const verified = new ProfileStore({ filePath: stageFile, now: () => at });
-  assert.equal(Object.keys(verified.data.clans).length, 0);
-  for (const p of Object.values(verified.data.profiles)) {
-    if (p.id === OWNER_ID) continue;
-    assert.equal(p.level, 1);
-    assert.equal(p.greatness, 0);
-    assert.deepEqual(p.wallet, { coins: 100, crystals: 10, bucks: 0 });
-    assert.deepEqual(p.inventory, {});
-    assert.equal(p.personal.nameSet, false);
-  }
-  const checkedOwner = Object.values(verified.data.profiles).find((p) => p.id === OWNER_ID);
-  const owner = Object.values(result.data.profiles).find((p) => p.id === OWNER_ID);
-  // Loading is allowed to normalize eligibility, but must not change property
-  // ownership, reward history, levels, wallet, experience or subscriptions.
-  for (const key of [
-    "wallet",
-    "inventory",
-    "name",
-    "level",
-    "greatness",
-    "progress",
-    "honors",
-    "pets",
-    "account",
-    "roulette",
-    "regalia",
-    "seasonTrophies",
-    "blackFriday",
-    "purchasedAccessories",
-  ])
-    assert.deepEqual(checkedOwner[key], owner[key], "Owner changed on recovery: " + key);
-  offline(gameRoot);
-  assert.deepEqual(
-    journal.recover(sourceFile).data,
-    recovered.data,
-    "Save changed during preparation",
-  );
-  // Disable automatic test seeding before publishing the clean save.
-  for (const [name, patch] of [
-    ["promotions.json", { preview: false }],
-  ]) {
-    const file = path.join(gameRoot, "config", name);
-    journal.atomicSnapshot(file, { ...JSON.parse(fs.readFileSync(file, "utf8")), ...patch });
-  }
-  journal.atomicSnapshot(sourceFile, result.data);
-  // Old WAL records have lower revisions, so recovery cannot resurrect them.
-  assert.deepEqual(journal.recover(sourceFile).data, result.data);
-  fs.writeFileSync(sourceFile + ".wal", "", { mode: 0o600 });
-  const chat = { version: 1, clans: {}, achievementCounts: {}, messageReceipts: {} };
-  journal.atomicSnapshot(path.join(gameRoot, "data/clan-chat.json"), chat);
-  fs.writeFileSync(marker, JSON.stringify({ at, ...result.report }, null, 2));
-  return result.report;
+    const local = snaps.readLocal(dir, true);
+    let cloud = await db.read();
+    let next;
+    if (cloud.snapshot.digest === ticket.source) {
+      assert.equal(local.snapshot.digest, ticket.source, "Files differ from restored backup");
+      assert.deepEqual(plan(local, ticket.at, calendar, snaps), ticket);
+      next = candidate(local, ticket.at, calendar, snaps.pack);
+      cloud = null;
+      await db.acquire(local.snapshot);
+      await db.sync(next.snapshot);
+    } else {
+      assert.equal(cloud.snapshot.digest, ticket.target, "Unexpected PostgreSQL state");
+      next = cloud;
+    }
+    // A restart between the cloud commit and either file rename resumes here.
+    assert.equal(next.snapshot.digest, ticket.target);
+    assert([ticket.world, next.snapshot.worldHash].includes(local.snapshot.worldHash));
+    assert([ticket.chat, snaps.hash(next.auxiliary["clan-chat.json"] || null)].includes(snaps.hash(local.auxiliary["clan-chat.json"] || null)));
+    assert.deepEqual(local.auxiliary["game-events.json"], next.auxiliary["game-events.json"]);
+    const checkpoints = [["profiles.json", next.world]];
+    if (next.auxiliary["clan-chat.json"]) checkpoints.push(["clan-chat.json", next.auxiliary["clan-chat.json"]]);
+    for (const [name, value] of checkpoints) {
+      const file = path.join(dir, name);
+      journal.atomicSnapshot(file, value);
+      assert.deepEqual(journal.recover(file).data, value);
+      for (const wal of [...journal.segments(file), file + ".wal"]) {
+        if (!fs.existsSync(wal)) continue;
+        assert.equal(fs.realpathSync(wal), wal);
+        assert(fs.lstatSync(wal).isFile());
+        fs.unlinkSync(wal);
+      }
+    }
+    assert.equal(snaps.readLocal(dir, true).snapshot.digest, ticket.target);
+    assert.equal((await db.read()).snapshot.digest, ticket.target);
+    return { previousProfiles: ticket.profiles, previousClans: ticket.clans, profiles: 0, clans: 0,
+      revision: next.snapshot.revision, season: calendar.forWorld(ticket.at, next.world.clanQuests).number };
+  } finally { try { await db.close(); } finally { unlock(); } }
 }
 if (require.main === module) {
-  const gameRoot = path.resolve(__dirname, "../..");
-  console.log(
-    JSON.stringify(
-      run({
-        gameRoot,
-        apply: process.argv.includes("--apply"),
-        backupRoot: process.argv[process.argv.indexOf("--backup") + 1],
-      }),
-      null,
-      2,
-    ),
-  );
+  const [command, root, filename] = process.argv.slice(2);
+  assert(command === "apply" && path.isAbsolute(root) && path.isAbsolute(filename), "Expected apply ROOT VERIFIED_PLAN");
+  apply(root, JSON.parse(fs.readFileSync(filename, "utf8")))
+    .then(result => console.log(JSON.stringify(result)))
+    .catch(error => { console.error(error.code || error.message); process.exitCode = 1; });
 }
-module.exports = { resetWorld, preservedOwner, run, OWNER_ID };
+module.exports = { resetWorld, candidate, plan, apply };

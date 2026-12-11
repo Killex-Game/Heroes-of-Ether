@@ -2300,11 +2300,6 @@ function createGameServer({
       if (message?.type === "rename") {
         if (typeof message.name !== "string") return;
         try {
-          require("./admin/reserved-name").requireAllowedName(
-            profile?.id,
-            message.name,
-            ownerAccess.ownerId,
-          );
           require("./profiles/nickname-rules").requireAvailable(
             Object.values(profiles.data.profiles),
             cleanName(message.name),
