@@ -71,7 +71,7 @@
       if (this.loading) return;
       const from = new Date($("paymentsFrom").value + "T00:00:00"), through = new Date($("paymentsTo").value + "T00:00:00");
       through.setDate(through.getDate()+1);
-      const params = new URLSearchParams({ from: +from, to: +through, mode: $("paymentsMode").value,
+      const params = new URLSearchParams({ from: +from, to: +through,
         category: $("paymentsCategory").value, page: this.page, offset: -from.getTimezoneOffset() });
       const generation = ++this.generation; this.loading = true;
       for (const id of ["paymentsRefresh","paymentsPrev","paymentsNext"]) window.KillexControls.state($(id), true, false);
@@ -91,27 +91,25 @@
       }
     }
     render(r) {
-      const test = r.filters.mode === "test";
       $("paymentsHint").replaceChildren(...r.limitations.map(text => node("p", text)));
-      const metrics = [[test ? "Тестовый оборот, Голоса" : "Выручка, Голоса",fmt(r.summary.votes)], ["Покупок",fmt(r.summary.purchases)], ["Покупателей",fmt(r.summary.buyers)], ["Средний чек, Голоса",fmt(r.summary.averageVotes)], ["Чистая прибыль", "Не рассчитана"]];
+      const metrics = [["Выручка, Голоса",fmt(r.summary.votes)], ["Покупок",fmt(r.summary.purchases)], ["Покупателей",fmt(r.summary.buyers)], ["Средний чек, Голоса",fmt(r.summary.averageVotes)], ["Чистая прибыль", "Не рассчитана"]];
       $("paymentsSummary").replaceChildren(...metrics.map(([label,value]) => { const box=node("div",undefined,"stat"); box.append(node("span",label),node("strong",value));return box; }));
-      $("paymentsReportTitle").textContent = test ? "Тестовые покупки по дням" : "Выручка по дням";
       renderChart(r.series);
       const top = Math.max(1,...r.categories.map(c=>c.votes));
       $("paymentsCategories").replaceChildren(...r.categories.map(c=>{const row=node("div",undefined,"payment-category");const heading=node("div");heading.append(node("span",c.name),node("strong",fmt(c.votes)+" - покупок: "+fmt(c.count)));const bar=node("div",undefined,"payment-category-track"),fill=node("span");fill.style.width=c.votes/top*100+"%";bar.append(fill);row.append(heading,bar);return row;}));
       $("paymentsJournal").replaceChildren(...r.entries.map(entry=>{
         const row=node("article",undefined,"payment-entry"),title=node("div",undefined,"section-title"),player=node("button",entry.playerName,"payment-player");player.type="button";player.onclick=()=>this.selectPlayer(entry.playerId);
         title.append(player,node("strong",fmt(entry.votes)+" Голосов"));
-        row.append(title,node("p",entry.product),node("span","Тестовая - подтверждена","payment-state"),node("small",new Date(entry.at).toLocaleString("ru-RU")),node("small","Продукт: "+entry.productId,"identifier"),node("small","Операция: "+entry.id,"identifier"));return row;
+        row.append(title,node("p",entry.product),node("span","Оплата подтверждена","payment-state"),node("small",new Date(entry.at).toLocaleString("ru-RU")),node("small","Продукт: "+entry.productId,"identifier"),node("small","Операция: "+entry.id,"identifier"));return row;
       }));
-      if (!r.entries.length) $("paymentsJournal").append(node("p",test ? "За выбранный период покупок не найдено." : "Реальных оплат пока нет. Тестовые покупки доступны в фильтре «Тестовые».","muted"));
+      if (!r.entries.length) $("paymentsJournal").append(node("p","За выбранный период оплат нет.","muted"));
       $("paymentsPage").textContent = r.page+" / "+r.pages+" - всего "+fmt(r.total);
       $("paymentsCaptured").textContent="Снимок: "+new Date(r.capturedAt).toLocaleString("ru-RU")+". Даты периода — в часовом поясе браузера; верхняя дата включена.";
       window.KillexControls.state($("paymentsExport"),false);
     }
     export() {
       if (!this.report) return;
-      const r=this.report,rows=[["Режим",r.filters.mode === "test" ? "Тестовые покупки — не выручка" : "Реальные оплаты"],["Начало периода",new Date(r.filters.from).toISOString()],["Конец периода (исключительно)",new Date(r.filters.to).toISOString()],["Категория",r.filters.category],["Поиск",r.filters.q],["Голоса",r.summary.votes],["Покупки",r.summary.purchases],["Чистая прибыль","Не рассчитана"],[],["Дата","Голоса"],...r.series.map(d=>[d.day,d.votes]),[],["Категория","Голоса","Покупки"],...r.categories.map(c=>[c.name,c.votes,c.count])];
+      const r=this.report,rows=[["Режим","Покупки за голоса"],["Начало периода",new Date(r.filters.from).toISOString()],["Конец периода (исключительно)",new Date(r.filters.to).toISOString()],["Категория",r.filters.category],["Поиск",r.filters.q],["Голоса",r.summary.votes],["Покупки",r.summary.purchases],["Чистая прибыль","Не рассчитана"],[],["Дата","Голоса"],...r.series.map(d=>[d.day,d.votes]),[],["Категория","Голоса","Покупки"],...r.categories.map(c=>[c.name,c.votes,c.count])];
       const cell=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"';
       const url=URL.createObjectURL(new Blob(['\uFEFF'+rows.map(row=>row.map(cell).join(';')).join('\r\n')],{type:"text/csv;charset=utf-8"}));
       const link=node("a");link.href=url;link.download="killex-payments-"+dateInput(new Date(r.capturedAt))+".csv";link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

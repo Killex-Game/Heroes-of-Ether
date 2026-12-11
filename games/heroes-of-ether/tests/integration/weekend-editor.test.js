@@ -69,7 +69,7 @@ test('HTTP requires owner and CSRF; edited price reaches profile and rejects sta
  const body={action:'offer',offer:offer(),revision:0,reason:'HTTP editor check',requestId:randomUUID()};
  assert.equal((await call('/api/admin/weekend-promotions',body,{'X-Owner-CSRF':'wrong'})).status,403);
  assert.equal((await call('/api/admin/weekend-promotions',body)).status,200);
- assert.equal((await call('/api/mock-payments/confirm',purchase({promotionRevision:1}))).status,410);
+ assert.equal((await call('/api/mock-payments/confirm',purchase({promotionRevision:1}))).status,404);
 });
 test('Russian vote prices use grammatical singular, paucal and plural',()=>{
  const {votesLabel}=require('../../public/shared/virtual-product-catalog');

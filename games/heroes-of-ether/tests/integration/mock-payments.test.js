@@ -251,7 +251,7 @@ test("Disabled test commerce leaves the wallet, status and receipts unchanged", 
     const res = await fetch(base + route, {method:"POST", headers:{
       Origin:base, Cookie:"sferorumiya_session="+token, "Content-Type":"application/json"
     }, body:JSON.stringify(input)});
-    assert.equal(res.status, 410);
+    assert.equal(res.status, route === "/api/profile/account" ? 410 : 404);
   }
   assert.deepEqual(profiles.find(token), before);
 });

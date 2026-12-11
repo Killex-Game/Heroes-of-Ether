@@ -47,7 +47,6 @@ test('one new profile across login, device, restart and app-secret rotation; gue
  const next=restored.openPlatform(launch.verify(signed(ok,rotated.appSecret),rotated,NOW),config.sessionSecret);
  assert.equal(next.profile.id,first.profile.id);assert.equal(next.profile.inventory.freeze,3);
  assert.throws(()=>restored.openPlatform(identity,'b'.repeat(64)),/восстановить профиль/);assert.equal(Object.keys(restored.data.profiles).length,2);
- assert.equal(require('../../src/server/profiles/empty-registration').isEmptyRegistration(s.find(first.token)),false);
 });
 test('failed save issues neither session nor profile; WAL restores the binding',async t=>{
  const s=store(t,true),sessions=new PlatformSessions(config,{now:()=>NOW}),identity=sessions.authenticate(signed());

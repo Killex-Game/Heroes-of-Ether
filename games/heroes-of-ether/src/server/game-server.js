@@ -80,7 +80,6 @@ function createGameServer({
   wallNow = () => Date.now(),
   rateNow = now,
   autoTick = true,
-  testRegistrationCleanup = false,
   maxPlayers = 32,
   profiles = new ProfileStore(),
   httpLimits = HTTP_LIMITS,
@@ -619,7 +618,7 @@ function createGameServer({
           return reply(200, { ticket: opened.ticket, expiresAt: opened.expiresAt, network: opened.network });
         }
         const visitor = profiles.find(sessionToken(req));
-        if (pathname === "/api/profile/account" || pathname.startsWith("/api/mock-payments/"))
+        if (pathname === "/api/profile/account")
           return reply(410, { error: "Покупки временно недоступны" });
         const adminUrl = new URL(req.url, "http://localhost");
         if (adminUrl.pathname.startsWith("/api/admin/")) {
@@ -1046,7 +1045,6 @@ function createGameServer({
           const current=profiles.find(token);
           if (!event.occupied(current.id)) {
             presence.touch(current.id,event.rules.key+"-lobby");
-            registrationCleanup.touch(current.id);
           }
           const view = event.state(current);
           if (presentPrize) view.presentPrize = presentPrize;
@@ -1075,7 +1073,6 @@ function createGameServer({
         if (visitor) {
           arenaRooms.enterLobby(visitor.id);
           if (!eventViews.current(visitor.id)) presence.touch(visitor.id);
-          registrationCleanup.touch(visitor.id);
         }
         if (req.url === "/api/arenas" && req.method === "GET") {
           if (!visitor) throw new BoosterError("Сначала открой лобби.", 401);
@@ -1153,7 +1150,6 @@ function createGameServer({
           const opened = profiles.open(sessionToken(req));
           arenaRooms.enterLobby(opened.profile.id);
           if (!eventViews.current(opened.profile.id)) presence.touch(opened.profile.id);
-          registrationCleanup.touch(opened.profile.id);
           opened.profile.online = true;
           if (opened.created)
             res.setHeader(
@@ -2689,20 +2685,6 @@ function createGameServer({
   const stopTicks = autoTick
     ? require("./arena/tick-clock").startTickClock(tick, RULES.TICK_MS)
     : null;
-  const registrationCleanup = new (require("./runtime/registration-cleanup").RegistrationCleanup)({
-    profiles, now: wallNow,
-    protectedPlayer: id => id === ownerAccess.ownerId || inPlayerArena(id) ||
-      profiles.residentRecoveryProfiles?.has(id) || !!ownerAccess.security?.account?.(id) ||
-      [...gameGrants.previews.values()].some(p => p.expiresAt > wallNow() && p.targets.includes(id)),
-    paused: () => !testRegistrationCleanup || closing || maintenance.active,
-    busy: () => !!pendingProgress || !!arenaBatches.length ||
-      !!arenaWrite || !!boosterQueue.pending || !!profiles.journal?.arenaFlush,
-  });
-  const registrationTimer = setInterval(() => {
-    try { registrationCleanup.run(); }
-    catch (error) { console.error("Очистка пустых регистраций: " + error.message); }
-  }, 5000);
-  registrationTimer.unref();
   const competitionTimer = setInterval(() => {
     if (closing) return;
     const occupiedChatRooms = new Set();
@@ -2820,7 +2802,6 @@ function createGameServer({
     clearInterval(heartbeat);
     clearInterval(ownerEntryTimer);
     clearInterval(competitionTimer);
-    clearInterval(registrationTimer);
     closePromise = (async () => {
       await feedback?.close();
       // Rendering is finished; stop workers/watchdogs before draining durable
@@ -2901,7 +2882,6 @@ async function startServer() {
   try {
     app = createGameServer({
       socialConfig: require("./platform/config").read(dataDir),
-      testRegistrationCleanup: process.env.HEROETHER_TEST_REGISTRATION_CLEANUP === "1",
       monitorDirectory:path.join(dataDir,'monitoring'),
       databaseMonitor:()=>database?.monitoring()||null,
       databaseMetrics:enabled=>database?.setMetrics(enabled),

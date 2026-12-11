@@ -106,14 +106,6 @@
             if (e.gift.message) entry.append(node("blockquote", e.gift.message));
           }
           if (e.detail) entry.append(node("p", e.detail, "muted identifier"));
-          if (e.payment)
-            entry.append(
-              node(
-                "p",
-                `Тестовая оплата: ${fmt(e.payment.votes)} голосов. Подтверждена в симуляции, реальные средства не списывались.`,
-                "transaction-payment",
-              ),
-            );
           const changes = node("div", "", "transaction-changes");
           for (const [key, label] of Object.entries(words)) {
             const before = e.before[key],

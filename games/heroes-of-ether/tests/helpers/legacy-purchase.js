@@ -13,6 +13,11 @@ function purchase(store, token, input) {
   const product = store.virtualProduct(input.productId);
   if (!product) throw new BoosterError("Этот игровой продукт не найден.");
   if (input.confirmed !== true) throw new BoosterError("Сначала подтверди тестовую покупку.");
+  const history = {
+    requestId: input.requestId, actorId: store.find(token)?.id, kind: "payment",
+    label: product.name, detail: product.description,
+    payment: { provider: "mock", simulated: true, status: "confirmed", productId: product.id, votes: product.votes },
+  };
   const quota = require("./legacy-purchase-limit");
   const current = store.find(token);
   // Reject exhausted accounts before copying their inventories and histories.
@@ -29,6 +34,7 @@ function purchase(store, token, input) {
         : ["mock-purchase", product.id],
     ),
     (p) => {
+      const beforePurchase = transactions.snapshot(p);
       quota.assertAvailable(p, store.now());
       if (product.type === "manya-coupon") {
         blackFriday.activateCoupon(p, store.events, input.eventId, store.now(), input.destination, store.rouletteConfig);
@@ -80,11 +86,7 @@ function purchase(store, token, input) {
         p.activity.values[achievement] = purchased;
         const fridayTokens = blackFriday.rewardCurrencyPack(p, promo, product.votes, at);
         transactions.record(p, before, at, {
-          ...transactions.operation(
-            JSON.stringify(["mock-purchase", product.id]),
-            input.requestId,
-            p.id,
-          ),
+          ...history,
           reward: { [product.currency]: amount, ...(fridayTokens ? { fridayTokens } : {}) },
         });
       } else {
@@ -102,6 +104,7 @@ function purchase(store, token, input) {
         p.account[key] = until;
         p.activity.values[product.kind] = weeks;
       }
+      if (product.type !== "currency") transactions.record(p, beforePurchase, store.now(), history);
     },
   );
   return {

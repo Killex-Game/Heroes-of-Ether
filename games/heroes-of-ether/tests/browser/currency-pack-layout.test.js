@@ -250,7 +250,7 @@ const app = createGameServer({
             headers: { Origin: url },
             data: { productId: "promotion:starter", requestId: randomUUID(), confirmed: true },
           });
-          assert.equal(denied.status(), 410);
+          assert.equal(denied.status(), 404);
           assert.deepEqual(profiles.find(auth.token).wallet, expiredWallet);
         } finally {
           profiles.view = originalView;

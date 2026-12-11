@@ -70,8 +70,9 @@ test("Lite: цена 50 голосов, 50 билетов единожды, со
   assert.equal(response.profile.roulette.lite.active, true);
   assert.deepEqual(f.p().wallet, before.wallet);
   assert.deepEqual(f.p().account, before.account);
-  assert.equal(journal.page(f.p(), 1, "payment").entries[0].payment.productId, "account:lite");
-  assert.equal(journal.page(f.p(), 1, "account").total, 1);
+  assert.equal(f.p().transactions.entries.find(e => e.requestId === request.requestId).payment.productId, "account:lite");
+  assert.equal(journal.page(f.p(), 1, "payment").total, 0);
+  assert.equal(journal.page(f.p(), 1, "account").total, 0);
   journal.validate(f.p());
   const saved = structuredClone(f.p());
   assert.equal(f.purchase(request).replay, true);

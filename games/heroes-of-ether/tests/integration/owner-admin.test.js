@@ -383,7 +383,7 @@ test("payment reports require owner authorization, exclude simulations from reve
  legacyPurchase.purchase(f.profiles, f.b.token,{productId:"coins:handful",confirmed:true,requestId:randomUUID()});
  const before=JSON.stringify(f.profiles.data),real=await f.request(route),simulation=await f.request(route+"?mode=test");
  assert.equal(real.status,200);assert.equal(real.data.summary.votes,0);assert.equal(real.data.summary.netProfit,null);
- assert.equal(simulation.status,200);assert.equal(simulation.data.summary.votes,1);assert.equal(simulation.data.entries[0].playerId,f.b.profile.id);
+ assert.equal(simulation.status,400);assert.deepEqual(real.data.entries,[]);
  assert.equal(JSON.stringify(f.profiles.data),before);assert.ok(!JSON.stringify(simulation.data).includes(f.b.token));
  assert.equal((await f.request(route+"?mode=all")).status,400);
  await f.request("/api/admin/logout",{});assert.equal((await f.request(route)).status,401);

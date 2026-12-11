@@ -1878,7 +1878,7 @@ class ProfileStore {
     transactions.record(draft, balance, at);
     change(draft);
     require("../progression/treasury-capacity").fill(draft, at);
-    transactions.capture(draft, at, transactions.operation(signature, requestId, current.id, id=>this.virtualProduct(id)));
+    transactions.capture(draft, at, transactions.operation(signature, requestId, current.id));
     const rewardBalance = transactions.snapshot(draft);
     activity.awardExtra(draft, at);
     awardTitles(draft, at);

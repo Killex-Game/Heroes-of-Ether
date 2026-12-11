@@ -14,7 +14,6 @@ function action(path, body) {
   if (path === '/api/profile/account') return 'account-activation';
   if (path === '/api/roulette/action' && body?.action === 'tickets') return 'roulette-tickets';
   if (path === '/api/shop/buy') return 'booster-purchase';
-  if (path === '/api/mock-payments/confirm') return 'currency-purchase';
   if (path === '/api/exchange') return 'barter';
   if (path === '/api/alchemy/action' && body?.action === 'brew') return 'potion-brew';
   if (path === 'currency-purchase-attempt') return 'currency-purchase-attempt';
@@ -106,7 +105,7 @@ class KillLobbyDetector {
     // A sub-second network batch is not regular human input telemetry. Drop an
     // overflowing window rather than retain unbounded per-request histories.
     if (w.intervals.length > 512) { s.window = fresh(at); s.samples = []; return; }
-    const rapid = s.trigger.kind === 'rapid-commands' && ['roulette','roulette-tickets','account-activation','currency-purchase','currency-purchase-attempt','booster-purchase','barter'].includes(kind);
+    const rapid = s.trigger.kind === 'rapid-commands' && ['roulette','roulette-tickets','account-activation','currency-purchase-attempt','booster-purchase','barter'].includes(kind);
     if (at - w.start < (rapid ? 6000 : WINDOW)) return;
     const sample = summarize(w), m = this.models[kind];
     s.window = fresh(at);

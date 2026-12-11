@@ -3,7 +3,6 @@
 const { copyRecord } = require("./copy-record");
 const tableDeltas = require("./immutable-table-delta");
 const { randomUUID } = require("node:crypto");
-const products = require("../../../public/shared/virtual-product-catalog");
 const fields = ["coins", "crystals", "bucks", "vipUntil", "premiumUntil"];
 const snapshot = (p) => ({
   coins: p.wallet.coins,
@@ -133,7 +132,7 @@ function capture(p, at, context) {
     context,
   );
 }
-function operation(signature, requestId, actorId, resolveProduct = products.get) {
+function operation(signature, requestId, actorId) {
   let parts = [];
   try {
     parts = JSON.parse(signature);
@@ -184,26 +183,8 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
       label: action === "claim" ? "Сундук за личное задание" : "Смена личного задания",
       detail: parts[2],
     };
-  if (kind === "mock-purchase") {
-    const product = resolveProduct(action);
-    return {
-      ...base,
-      kind: "payment",
-      label: "Тестовая покупка: " + product.name,
-      detail: product.description,
-      payment: {
-        provider: "mock",
-        simulated: true,
-        status: "confirmed",
-        productId: product.id,
-        votes: product.votes,
-      },
-    };
-  }
   if (kind === "first-status")
     return { ...base, kind: "account", label: "Первая активация " + (action === "vip" ? "VIP" : "Premium"), detail: "3 дня бесплатно" };
-  if (kind === "account-test-week")
-    return { ...base, kind: "account", label: "Тестовая активация " + action.toUpperCase() };
   if (kind === "account-currency-bonus")
     return { ...base, kind: "reward", label: "Ежедневный бонус " + action.toUpperCase() };
   if (kind === "personal") return { ...base, kind: "purchase", label: "Смена ника" };
@@ -253,6 +234,8 @@ function operation(signature, requestId, actorId, resolveProduct = products.get)
   return { ...base, ...system };
 }
 function matches(e, filter) {
+  // Archived adjustments stay in the balance chain but are not payments to display.
+  if (e.payment?.simulated || e.kind === "payment" || (e.kind === "account" && e.label.startsWith("Тестовая активация "))) return false;
   return filter === "all" || (filter === "gift" && (!!e.gift || e.label.startsWith("Подарок: "))) || (fields.includes(filter) && e.before[filter] !== e.after[filter]) ||
     (filter === "account" && (["vipUntil", "premiumUntil"].some(key => e.before[key] !== e.after[key]) ||
       e.payment?.productId === "account:lite")) || (filter === "payment" && !!e.payment);

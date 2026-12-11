@@ -22,7 +22,7 @@
     <script src="/shared/news-layout.js?v=20261201-event-view" defer></script>
     <script src="/shared/control-state.js?v=20261123-interface-art" defer></script>
     <script src="/shared/request-identifiers.js?v=20261123-interface-art" defer></script>
-    <script src="/ui/admin/transaction-journal.js?v=20261128-treasury-gifts" defer></script>
+    <script src="/ui/admin/transaction-journal.js?v=20261211-payments" defer></script>
     <script src="/ui/admin/event-manager.js?v=20261201-event-view" defer></script>
     <script src="/ui/admin/content-manager.js?v=20261201-event-view" defer></script>
     <script src="/ui/admin/news-editor.js?v=20261123-interface-art" defer></script>
@@ -36,7 +36,7 @@
     <script src="/ui/admin/studio-recipes.js?v=20261203-studio" defer></script>
     <script src="/ui/admin/studio-players.js?v=20261203-studio" defer></script>
     <script src="/ui/admin/owner-studio.js?v=20261203-arena" defer></script>
-    <script src="/ui/admin/payment-reports.js?v=20261123-interface-art" defer></script>
+    <script src="/ui/admin/payment-reports.js?v=20261211-payments" defer></script>
     <script src="/ui/admin/server-health.js?v=20261123-interface-art" defer></script>
     <script src="/ui/admin/maintenance-panel.js?v=20261201-event-view" defer></script>
     <script src="/ui/admin/owner-monitoring.js?v=20261123-interface-art" defer></script>
@@ -318,7 +318,6 @@
             <p class="muted">Покупки всех игроков за выбранный период. Выбор игрока в персональном блоке не меняет этот отчёт.</p>
             <form id="paymentFilters" class="payment-filters">
               <label>С даты<input id="paymentsFrom" type="date" required /></label><label>По дату<input id="paymentsTo" type="date" required /></label>
-              <label>Оплаты<select id="paymentsMode"><option value="real">Реальные</option><option value="test">Тестовые</option></select></label>
               <label>Категория<select id="paymentsCategory"><option value="all">Все категории</option><option value="promotions">Акции</option><option value="coins">Монеты</option><option value="crystals">Кристаллы</option><option value="bucks">Эфир</option><option value="statuses">Статусы</option><option value="eventSubscriptions">Событийные подписки</option><option value="coupons">Купоны</option><option value="other">Прочее</option></select></label>
               <button id="paymentsRefresh" class="primary" type="submit">Показать</button>
             </form>

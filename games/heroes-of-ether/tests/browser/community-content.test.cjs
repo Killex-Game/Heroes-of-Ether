@@ -78,16 +78,13 @@ async function socialLoad(page) { await page.evaluate(async () => { await window
   const secondPayer=store.open();store.find(secondPayer.token).name='Второй покупатель';legacyPurchase.purchase(store, secondPayer.token,{productId:'crystals:moon',confirmed:true,requestId:randomUUID()});
   await admin.locator('#ownerNavigation [data-admin-target="economy"]').click();
   await admin.locator('#paymentsSummary .stat').first().waitFor();
-  assert.match(await admin.locator('#paymentsJournal').innerText(),/Реальных оплат пока нет/);
-  await admin.locator('#paymentsMode').selectOption('test');await admin.locator('#paymentsRefresh').click();
-  await admin.locator('#paymentsJournal .payment-entry').first().waitFor();
-  assert.equal(await admin.locator('#paymentsJournal .payment-entry').count(),3);
-  assert.equal(await admin.locator('#paymentsSummary .stat').first().locator('strong').innerText(),'26');
-  assert.equal(await admin.locator('#paymentsSummary .stat').nth(2).locator('strong').innerText(),'2');
+  assert.match(await admin.locator('#paymentsJournal').innerText(),/За выбранный период оплат нет/);
+  assert.equal(await admin.locator('#paymentsMode').count(),0);
+  assert.equal(await admin.locator('#paymentsSummary .stat').first().locator('strong').innerText(),'0');
   for(const size of [{width:1366,height:900},{width:390,height:844}]){await admin.setViewportSize(size);assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);await admin.screenshot({path:path.join(output,'admin-finance-'+size.width+'.png'),fullPage:true});}
-  const downloading=admin.waitForEvent('download');await admin.locator('#paymentsExport').click();const download=await downloading;await download.saveAs(path.join(output,'finance.csv'));const csv=fs.readFileSync(path.join(output,'finance.csv'),'utf8');assert.match(csv,/Тестовые покупки — не выручка/);assert.match(csv,/"Голоса";"26"/);
-  await admin.locator('#paymentsCategory').selectOption('statuses');await admin.locator('#paymentsRefresh').click();await admin.waitForFunction(()=>document.querySelectorAll('#paymentsJournal .payment-entry').length===1);assert.equal(await admin.locator('#paymentsSummary .stat').first().locator('strong').innerText(),'20');
-  report.checks.push({label:'finance: real zero, simulated revenue separated, category filters, responsive charts and CSV'});
+  const downloading=admin.waitForEvent('download');await admin.locator('#paymentsExport').click();const download=await downloading;await download.saveAs(path.join(output,'finance.csv'));const csv=fs.readFileSync(path.join(output,'finance.csv'),'utf8');assert.match(csv,/Покупки за голоса/);assert.match(csv,/"Голоса";"0"/);
+  await admin.locator('#paymentsCategory').selectOption('statuses');await admin.locator('#paymentsRefresh').click();await admin.waitForFunction(()=>document.querySelectorAll('#paymentsJournal .payment-entry').length===0);assert.equal(await admin.locator('#paymentsSummary .stat').first().locator('strong').innerText(),'0');
+  report.checks.push({label:'finance: real zero, archived transactions excluded, category filters, responsive charts and CSV'});
   const health={capturedAt:Date.now(),windowMs:60000,ticks:1200,targetTickMs:50,updatesHz:14,tickWorkMs:{p95:60},tickIntervalMs:{p95:110},eventLoop:{samples:100,p95Ms:120},arena:{activePlayers:3,rooms:1},persistence:{arenaBatches:10,queuedActions:150,paused:true,pendingWalBytes:900,maxWalBytes:1000},memoryMiB:{resident:950,limit:1000}};
   await admin.route('**/api/admin/performance',route=>route.fulfill({json:health}));
   await admin.locator('#ownerNavigation [data-admin-target="overview"]').click();await admin.locator('#performancePanel').evaluate(d=>d.open=true);
@@ -102,8 +99,8 @@ async function socialLoad(page) { await page.evaluate(async () => { await window
     assert.equal(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
     for(const key of ['players','economy','events','promos','news','trash','audit','overview']) {
       await admin.locator('#ownerNavigation [data-admin-target="'+key+'"]').click();
-      assert.equal(await admin.locator('[data-admin-view="'+key+'"]').isVisible(),true);
-      assert.equal(await admin.locator('[data-admin-view]:visible').count(),1);
+      assert.ok(await admin.locator('[data-admin-view="'+key+'"]:visible').count() > 0);
+      assert.deepEqual(await admin.locator('[data-admin-view]:visible').evaluateAll(nodes => [...new Set(nodes.map(node => node.dataset.adminView))]),[key]);
     }
     report.checks.push({label:'admin-navigation-'+size.width});
   }
@@ -116,7 +113,7 @@ async function socialLoad(page) { await page.evaluate(async () => { await window
   await admin.locator('#economyWallet').click();
   assert.equal(await admin.locator('#action').inputValue(),'wallet');
   report.checks.push({label:'admin-player-economy-link'});
-  assert.equal(await admin.locator('.topbar .eyebrow').innerText(),'Экосистема KILLEX · ГЕРОИ ЭФИРА');
+  assert.equal(await admin.locator('.topbar .eyebrow').innerText(),'Экосистема KILLEX - ГЕРОИ ЭФИРА');
   if(process.env.KILLEX_ADMIN_ONLY==='1'){assert.deepEqual(report.errors,[]);assert.deepEqual(report.missing,[]);console.log(JSON.stringify({engine,adminChecks:report.checks.length,errors:report.errors}));return;}
   await admin.locator('#ownerNavigation [data-admin-target="promos"]').click();
   await admin.locator("#promoCodesPanel .content-list").getByText("Записей пока нет.").waitFor();

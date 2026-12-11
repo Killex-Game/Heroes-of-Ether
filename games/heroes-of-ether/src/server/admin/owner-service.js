@@ -35,7 +35,7 @@ const labels = {
 class OwnerService {
   constructor({ profiles, access, inArena = () => false, now = Date.now }) {
     Object.assign(this, { profiles, access, inArena, now });
-    this.paymentReports = new (require("./payment-report").PaymentReport)(profiles, now);
+    this.paymentReports = new (require("./payment-report").PaymentReport)(now);
     this.globalTransactions = new (require("./global-transactions").GlobalTransactions)(profiles);
   }
   summary(p) {

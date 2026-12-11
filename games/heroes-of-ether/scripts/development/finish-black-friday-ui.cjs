@@ -60,12 +60,4 @@ edit('public/ui/shop/currency-purchase-dialog.js',s=>{
  s=rep(s,'if (!this.grid) return;','if (!this.grid) return;\n      if (this.promo !== this.promotion()) { this.render(this.currency); return; }');
  return s;
 });
-edit('public/ui/shop/mock-payment-dialog.js',s=>{
- s=rep(s,'this.profileId = profile.id;','this.profileId = profile.id;\n      const promotion = profile.blackFriday;\n      this.currencyPromoRunId = product.type === "currency" && promotion?.active && promotion.endsAt > (window.KillexAppearance?.now?.() ?? Date.now()) ? promotion.runId : null;');
- s=rep(s,'if (this.eventId) this.storageKey += "." + this.eventId;','if (this.eventId) this.storageKey += "." + this.eventId;\n      if (product.type === "currency") this.storageKey += "." + (this.currencyPromoRunId || "regular");');
- s=rep(s,'this.description.textContent = product.description;','this.description.textContent = product.type === "currency" ? `${(product.amount * (this.currencyPromoRunId ? 2 : 1)).toLocaleString("ru-RU")} ${window.KillexVirtualProducts.currencies[product.currency].label}` : product.description;');
- s=rep(s,'...(this.eventId ? { eventId: this.eventId } : {}),','...(this.eventId ? { eventId: this.eventId } : {}),\n            ...(this.product.type === "currency" ? {currencyPromoRunId: this.currencyPromoRunId} : {}),');
- s=rep(s,'`${this.product.description} зачислено на баланс.`','`${this.description.textContent} зачислено на баланс.`');
- return s;
-});
 edit('src/server/events/black-friday/black-friday.js',s=>rep(s,'description: "Выполнено 50 заказов Лавки Мани во время Чёрной пятницы.",','description: `Выполнено ${s.finalTarget || 15} заказов Лавки Мани во время Чёрной пятницы.`,').replace('const freshDay = () => ({ food: 0, mass: 0, life: 0, claimed: [], exchanges: {} });\n',''));

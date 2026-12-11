@@ -61,13 +61,12 @@ test("Журнал переводит старые суммы в эфир, со�
     },
     before = structuredClone(p),
     rows = history.page(p).entries;
-  assert.equal(rows[2].label, "Награда: 5 эфира");
-  assert.equal(rows[1].detail, "20 эфира");
+  assert.equal(rows[1].label, "Награда: 5 эфира");
   assert.equal(rows[0].detail, "Клан: Баксы");
   assert.deepEqual(
     rows.map((r) => r.after.bucks),
-    [34, 35, 15],
+    [34, 15],
   );
-  assert.equal(rows[1].payment.productId, "bucks:change");
+  assert.ok(rows.every(row => !row.payment));
   assert.deepEqual(p, before);
 });

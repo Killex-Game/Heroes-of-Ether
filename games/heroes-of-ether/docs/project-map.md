@@ -178,7 +178,7 @@
 | [public/shared/request-identifiers.js](../public/shared/request-identifiers.js) | Идентификаторы операций: работают и на localhost/HTTPS, и по HTTP в локальной сети. |
 | [public/shared/roulette-rules.js](../public/shared/roulette-rules.js) | Общие описания призов. Результат вращения определяет только сервер. |
 | [public/shared/skin-collection-preview.js](../public/shared/skin-collection-preview.js) | Shared permanent avatar collections and authoritative base prices. |
-| [public/shared/virtual-product-catalog.js](../public/shared/virtual-product-catalog.js) | Единый каталог тестовых покупок за голоса: цены и выдаваемые продукты. |
+| [public/shared/virtual-product-catalog.js](../public/shared/virtual-product-catalog.js) | Единый каталог продуктов за голоса: цены и выдаваемые продукты. |
 | [public/styles/base/fonts.css](../public/styles/base/fonts.css) | Шрифт Inter и одинаковая ширина цифр. |
 | [public/styles/base/page-and-arena.css](../public/styles/base/page-and-arena.css) | Базовые стили страницы, арены, HUD и стартовой разметки. |
 | [public/styles/components/account-dialog.css](../public/styles/components/account-dialog.css) | Карточки аккаунтов и блок статусов профиля. |
@@ -210,7 +210,6 @@
 | [public/styles/components/maintenance.css](../public/styles/components/maintenance.css) | maintenance.css |
 | [public/styles/components/menu-icons.css](../public/styles/components/menu-icons.css) | Размеры иконок меню и валют. |
 | [public/styles/components/menu-notifications.css](../public/styles/components/menu-notifications.css) | menu-notifications.css |
-| [public/styles/components/mock-payment-dialog.css](../public/styles/components/mock-payment-dialog.css) | Компактная платёжная симуляция поверх витрины. |
 | [public/styles/components/pets.css](../public/styles/components/pets.css) | Full-screen pet sanctuary, isolated from compact game dialogs. |
 | [public/styles/components/player-chat.css](../public/styles/components/player-chat.css) | Постоянная читаемая палитра чата и золотая окантовка. |
 | [public/styles/components/promotions.css](../public/styles/components/promotions.css) | promotions.css |
@@ -298,7 +297,6 @@
 | [public/ui/rankings/leaderboard-dialog.js](../public/ui/rankings/leaderboard-dialog.js) | Окно рейтингов игроков и кланов. |
 | [public/ui/roulette/roulette-dialog.js](../public/ui/roulette/roulette-dialog.js) | roulette-dialog.js |
 | [public/ui/shop/currency-purchase-dialog.js](../public/ui/shop/currency-purchase-dialog.js) | Окно пополнения игровых валют и предложения магазина. |
-| [public/ui/shop/mock-payment-dialog.js](../public/ui/shop/mock-payment-dialog.js) | Подтверждение тестовой покупки. Реальных платёжных запросов здесь нет. |
 | [public/ui/shop/promotion-dialog.js](../public/ui/shop/promotion-dialog.js) | promotion-dialog.js |
 
 ## Служебные команды
@@ -677,7 +675,6 @@
 | [tests/integration/lucky-leaderboard.test.js](../tests/integration/lucky-leaderboard.test.js) | lucky-leaderboard.test.js |
 | [tests/integration/lucky-week-arena.test.js](../tests/integration/lucky-week-arena.test.js) | lucky-week-arena.test.js |
 | [tests/integration/maintenance.test.js](../tests/integration/maintenance.test.js) | maintenance.test.js |
-| [tests/integration/mock-payments.test.js](../tests/integration/mock-payments.test.js) | Тестовые покупки: выдача по каталогу, повтор запроса, запись и запреты HTTP. |
 | [tests/integration/mongodb-atlas.test.js](../tests/integration/mongodb-atlas.test.js) | Opt-in network test. Only its uniquely created empty database is removed. |
 | [tests/integration/mongodb-signup-sandbox.test.js](../tests/integration/mongodb-signup-sandbox.test.js) | mongodb-signup-sandbox.test.js |
 | [tests/integration/owner-admin.test.js](../tests/integration/owner-admin.test.js) | owner-admin.test.js |
@@ -788,7 +785,6 @@
 | [tests/browser/menu-notifications.test.js](../tests/browser/menu-notifications.test.js) | menu-notifications.test.js |
 | [tests/browser/mobile-connection.test.cjs](../tests/browser/mobile-connection.test.cjs) | Real browser, server and TCP streams. Delay only one peer's traffic; no mocked WebSocket. |
 | [tests/browser/mobile-hud-layout.test.cjs](../tests/browser/mobile-hud-layout.test.cjs) | mobile-hud-layout.test.cjs |
-| [tests/browser/mock-payments.test.js](../tests/browser/mock-payments.test.js) | Покупки через LAN HTTP: отмена, начисление, потеря ответа, продление и узкий экран. |
 | [tests/browser/personal-cups-arenas.test.js](../tests/browser/personal-cups-arenas.test.js) | personal-cups-arenas.test.js |
 | [tests/browser/personal-quests-and-fast-roulette.test.js](../tests/browser/personal-quests-and-fast-roulette.test.js) | personal-quests-and-fast-roulette.test.js |
 | [tests/browser/pet-access-clan-reward.test.js](../tests/browser/pet-access-clan-reward.test.js) | pet-access-clan-reward.test.js |
