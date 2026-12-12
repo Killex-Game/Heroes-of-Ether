@@ -66,6 +66,10 @@
           ></button>
         </div>
         <div class="setting-row settings-feedback-row"><button id="writeFeedback" type="button" class="sf-button sf-tertiary">Техническая поддержка</button></div>
+        <nav class="settings-documents" aria-label="Правовые документы">
+          <a data-document="privacy" role="link" aria-disabled="true">Политика конфиденциальности<small>Готовится</small></a>
+          <a data-document="agreement" role="link" aria-disabled="true">Пользовательское соглашение<small>Готовится</small></a>
+        </nav>
         <p class="future-chat">Чат арены можно свернуть кнопкой над сообщениями.</p>
         <p id="settingsFeedback" role="status" aria-live="polite"></p>
       </section>
@@ -79,6 +83,20 @@
         ⚙
       </button>
     </div>`;
+  if (window.KillexDocuments?.openDocument) {
+    for (const link of panel.content.querySelectorAll(".settings-documents a")) {
+      const key = link.dataset.document;
+      link.href = key === "privacy" ? "/policy" : "/terms";
+      link.removeAttribute("aria-disabled");
+      link.querySelector("small").remove();
+      link.setAttribute("aria-haspopup", "dialog");
+      link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        window.KillexDocuments.openDocument(key);
+      });
+    }
+  }
   document.currentScript.replaceWith(panel.content);
   function renderLeaders(container, list, myId, score) {
     if (!list.length) {

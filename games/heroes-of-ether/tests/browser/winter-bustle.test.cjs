@@ -490,7 +490,9 @@ async function visit(app, browser, url, run, width, height, advanceClock) {
     assert(stripBox.y + stripBox.height <= bossBox.y + 1);
     const bow = preview.getByRole("button",{name:"Снежный узор",exact:true});
     const bowBox = await bow.locator("img").boundingBox();
-    assert(bowBox.width <= 36 && bowBox.height <= 36);
+    const medalBox = await preview.getByRole("button",{name:"Главная ёлка"}).locator("img").boundingBox();
+    assert(bowBox.width > medalBox.width && (compact || bowBox.width > 36));
+    assert(medalBox.height < (await preview.locator(".winter-prize-icon > img").first().boundingBox()).height);
     if (compact) await bow.tap(); else await bow.hover();
     const tip = frame.locator("#boosterTooltip");
     await tip.waitFor(); assert(await tip.locator('img[data-resource="iceShield"]').isVisible());

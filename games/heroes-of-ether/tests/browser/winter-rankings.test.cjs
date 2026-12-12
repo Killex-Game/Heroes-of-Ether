@@ -99,6 +99,32 @@ async function visit(browser, url, token, width, height, timezoneId, endsAt) {
     const arena = ranks.getByRole("tab",{name:"Топ арены"});
     await ranks.getByText("Твоё место: 12. Создано игрушек: 1",{exact:true}).waitFor();
     assert.deepEqual(boardReads,["craft"]);
+    if (width === 1440) {
+      const panel = ranks.getByRole("tabpanel");
+      for (const [w,h] of [[1870,854],[1366,668],[1024,720],[375,667],[320,568],[568,320],[780,360]]) {
+        await page.setViewportSize({width:w,height:h});
+        await panel.getByText(h < 520 || w < 540 && h < 720 ? "1 / 3" : "1 / 2",{exact:true}).waitFor();
+        const fits = await frame.locator("#lobby").evaluate(async lobby => {
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          const doc = document.scrollingElement, list = lobby.querySelector(".winter-ranking-body:not([hidden]) ol");
+          return doc.scrollHeight <= innerHeight && doc.scrollWidth <= innerWidth && list.scrollHeight <= list.clientHeight &&
+            [".winter-craft",".winter-boss",".winter-tree-actions",".winter-ranking-body:not([hidden]) .winter-ranking-pager"]
+              .every(selector => {
+                const rect = lobby.querySelector(selector).getBoundingClientRect();
+                return rect.height > 0 && rect.top >= 0 && rect.bottom <= innerHeight;
+              });
+        });
+        assert(fits,"Winter lobby needs scrolling at " + w + "×" + h);
+      }
+      for (const [direction,first,last] of [["Следующая",6,10],["Следующая",11,12],["Предыдущая",6,10]]) {
+        await panel.getByRole("button",{name:new RegExp(direction)}).click();
+        await panel.getByText(Math.ceil(first/5) + " / 3",{exact:true}).waitFor();
+        const places = await panel.locator("li:visible .clan-rank").allInnerTexts();
+        assert.deepEqual(places,Array.from({length:last-first+1},(_,i)=>String(first+i)));
+      }
+      await page.setViewportSize({width,height});
+      await panel.getByText("1 / 2",{exact:true}).waitFor();
+    }
     const fixed = await bounds(), tree = await frame.locator(".winter-tree").boundingBox();
     assert.equal(fixed.length,1);
     assert(fixed[0][0] >= tree.x + tree.width - 1);

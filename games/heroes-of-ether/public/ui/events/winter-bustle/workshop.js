@@ -129,7 +129,7 @@
       add(gift.icon,gift.name,"После улучшения ёлки можно дарить «" + gift.name +
         "». Каждая отправка стоит " + gift.price + " кристаллов.",standings.value(gift.currency,gift.price));
       add(standings.icons.greatness[1],"Главная ёлка","За достижение «Главная ёлка» начисляется " +
-        rules.stageAchievementGreatness + " величия.",node("small","","+" + number(rules.stageAchievementGreatness)));
+        rules.stageAchievementGreatness + " величия.",node("small","","+" + number(rules.stageAchievementGreatness))).dataset.reward = "greatness";
     }
     return grid;
   }
@@ -158,6 +158,8 @@
     tabs.setAttribute("role","tablist"); tabs.setAttribute("aria-label","Суточные топы");
     card.append(tabs); aside.append(card);
     let active = 0, visible = true;
+    // The server sends ten places at a time. Short screens show each block in two steps.
+    const shortBoard = matchMedia("(max-height:519px), (max-width:539px) and (max-height:719px)");
     const boards = [["craft","Топ мастеров","Создано игрушек"],["arena","Топ арены","Получено жетонов"]].map(([id,title,metric], index) => {
       const body = node("div","winter-ranking-body");
       const tab = button(title, () => select(index));
@@ -174,8 +176,8 @@
       });
       const date = node("small"), list = node("ol","standings-table"), own = node("p","clan-my-rank");
       const pager = node("div","winter-ranking-pager"), label = node("span");
-      let page = 1, pages = 1, nextRead = 0, flight, last = "";
-      const prev = button("‹", () => load(page-1)), next = button("›", () => load(page+1));
+      let page = 1, pages = 1, total = 0, offset = 0, nextRead = 0, flight, last = "";
+      const prev = button("‹", () => turn(-1)), next = button("›", () => turn(1));
       prev.setAttribute("aria-label","Предыдущая страница — " + title);
       next.setAttribute("aria-label","Следующая страница — " + title);
       list.setAttribute("aria-label",metric);
@@ -188,7 +190,28 @@
       tabs.append(tab);
       body.append(date,list,own,pager); card.append(body);
 
-      async function load(wanted) {
+      function paginate() {
+        const size = shortBoard.matches ? 5 : 10;
+        if (offset >= list.children.length || size === 10) offset = 0;
+        const current = 1 + ((page-1)*10 + offset) / size;
+        const count = Math.max(1, Math.ceil(Math.min(total, pages*10) / size));
+        body.style.setProperty("--rank-count", size);
+        Array.from(list.children).forEach((row, i) => { row.hidden = i < offset || i >= offset + size; });
+        setText(label, current + " / " + count);
+        prev.disabled = Boolean(flight) || current <= 1;
+        next.disabled = Boolean(flight) || current >= count;
+      }
+      shortBoard.addEventListener("change", paginate);
+      paginate();
+      function turn(direction) {
+        if (shortBoard.matches && (direction > 0 ? !offset && list.children.length > 5 : offset)) {
+          offset = direction > 0 ? 5 : 0;
+          paginate();
+        } else {
+          void load(page + direction, direction < 0 && shortBoard.matches ? 5 : 0);
+        }
+      }
+      async function load(wanted, start = offset) {
         if (flight || document.hidden || !visible || active !== index) return;
         flight = new AbortController();
         const signal = flight.signal;
@@ -209,24 +232,22 @@
             if (!board.rows.length) list.append(node("li","winter-rank-empty","Пока нет участников"));
             setText(own, board.mine ? "Твоё место: " + number(board.mine.rank) + ". " + metric + ": " + number(board.mine.score) : metric + ": 0");
             window.KillexEventStandings.placePrizes(prizeRows,board.prizes);
-            page = board.page; pages = board.pages;
-            setText(label,page + " / " + board.pages);
+            page = board.page; pages = board.pages; total = board.total;
             last = signature;
           }
-          prev.disabled = page <= 1; next.disabled = page >= board.pages;
+          offset = start;
           nextRead = performance.now() + 30000;
         } catch {
           if (!signal.aborted) {
             if (!last) setText(own,"Не удалось загрузить топ.");
             nextRead = performance.now() + 15000;
-            prev.disabled = page <= 1; next.disabled = page >= pages;
           }
-        } finally { if (flight?.signal === signal) flight = null; }
+        } finally { if (flight?.signal === signal) { flight = null; paginate(); } }
       }
       return {tab,body,refresh() { if (performance.now() >= nextRead) void load(page); },
         cancel() {
           flight?.abort(); flight = null;
-          prev.disabled = page <= 1; next.disabled = page >= pages;
+          paginate();
         },
         stop() { this.cancel(); nextRead = 0; }};
     });
@@ -333,7 +354,7 @@
     const trade = dialog("winterTrade", "Обмен игрушек");
     let refreshTrade;
     trade.root.addEventListener("close", () => { if (!trade.root.open) refreshTrade = null; });
-    const compact = matchMedia("(max-width:575px), (max-width:950px) and (max-height:500px)");
+    const compact = matchMedia("(max-width:759px), (max-height:719px), (max-width:950px) and (max-height:929px)");
     const craftPane = scene.querySelector(".winter-craft"),
       bossPane = scene.querySelector(".winter-boss");
     const craftBody = craftPane.querySelector(".winter-card-body"),
