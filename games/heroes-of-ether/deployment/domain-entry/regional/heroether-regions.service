@@ -1,0 +1,12 @@
+[Unit]
+Description=Validate and update game routing prefixes
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I /usr/local/lib/heroether-regions/ranges.py
+PrivateTmp=yes
+ProtectHome=yes
+NoNewPrivileges=yes
+TimeoutStartSec=90
