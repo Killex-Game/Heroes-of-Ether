@@ -30,11 +30,16 @@
         <g mask="url(#generatorOrbMask)"><g transform="translate(478 234) scale(.91 1)">
           <g class="generator-moving-orb"><image href="${R.asset("generator-orb-v2")}" x="-192" y="-192" width="384" height="384"/></g>
         </g></g>`; };
-      const gauge = el("section", "alchemy-gauge"); this.amount = el("strong", "alchemy-natural"); this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
+      const gauge = el("section", "alchemy-gauge");
+      const balance = el("strong", "alchemy-natural");
+      this.amount = document.createTextNode("");
+      balance.append(this.amount);
+      window.KillexResourceText.append(balance, "Природный эфир");
+      this.bar = el("progress"); this.bar.max = R.NATURAL_PER_EXCHANGE; this.bar.setAttribute("aria-label", "Природный эфир");
       this.exchange = button("", () => this.convert()); this.exchange.id = "alchemyExchange";
       this.exchangeLabel = document.createTextNode(""); this.exchange.append(this.exchangeLabel);
       const currency = el("img", "ether-generator-currency"); currency.src = "assets/currencies/ether/icon-128.webp"; currency.alt = "эфира"; currency.width = currency.height = 24; this.exchange.append(currency);
-      gauge.append(window.KillexResourceText.render(el("span"), "Природный эфир"), this.amount, this.bar, this.exchange); main.append(art, gauge);
+      gauge.append(balance, this.bar, this.exchange); main.append(art, gauge);
       this.dialog.append(head, main); document.body.append(this.dialog);
       this.dialog.addEventListener("close", () => { this.visit++; this.trigger.focus({preventScroll:true}); });
       document.addEventListener("killex:profile", () => this.sync());

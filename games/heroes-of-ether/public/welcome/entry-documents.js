@@ -23,21 +23,25 @@
     const content = element("article");
     content.tabIndex = 0;
     content.autofocus = true;
-    const edition = [doc.date, "Редакция " + versions[key]].filter(Boolean).join(" · ");
-    const contents = element("details");
-    contents.append(element("summary", "Содержание"));
-    content.append(element("small", edition), contents);
+    const contents = versions[key] ? element("details") : null;
+    if (contents) {
+      const edition = [doc.date, "Редакция " + versions[key]].filter(Boolean).join(" · ");
+      contents.append(element("summary", "Содержание"));
+      content.append(element("small", edition), contents);
+    }
     for (const [title, text] of doc.sections) {
       const section = element("h3", title);
-      section.tabIndex = -1;
-      const jump = element("button", title);
-      jump.type = "button";
-      jump.onclick = () => {
-        contents.open = false;
-        section.focus({ preventScroll: true });
-        content.scrollTop += section.getBoundingClientRect().top - content.getBoundingClientRect().top - 12;
-      };
-      contents.append(jump);
+      if (contents) {
+        section.tabIndex = -1;
+        const jump = element("button", title);
+        jump.type = "button";
+        jump.onclick = () => {
+          contents.open = false;
+          section.focus({ preventScroll: true });
+          content.scrollTop += section.getBoundingClientRect().top - content.getBoundingClientRect().top - 12;
+        };
+        contents.append(jump);
+      }
       content.append(section);
       for (const clause of text.split("\n\n")) content.append(element("p", clause));
     }

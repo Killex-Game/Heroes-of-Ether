@@ -37,7 +37,7 @@
       }
     } catch {
       if (pending === request) {
-        online.textContent = "—";
+        online.textContent = "-";
         online.parentElement.removeAttribute("data-ready");
       }
       delay = 60000;

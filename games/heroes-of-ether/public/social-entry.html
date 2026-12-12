@@ -34,7 +34,6 @@ button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
 .site-footer a{padding:8px 0;color:#ffdc91;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffdc9180;font-size:14px;line-height:1.35;text-align:center}
 .site-footer a:is(:hover,:focus-visible){color:#fff2cf;text-decoration-color:currentColor}
 .site-footer a:focus-visible{outline:2px solid #ffdc80;outline-offset:1px}
-.site-footer span{padding:8px 0;color:#ffdc91;font-size:14px;line-height:1.35}
 @media(max-width:550px){.site-footer nav{flex-direction:column}.site-footer a{padding:6px 0}.actions{margin-top:15px;gap:9px}.actions button{min-height:45px}#status{margin-top:12px}.online{font-size:13px}}
 @media(max-height:560px) and (min-width:560px) and (orientation:landscape){
   body{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
@@ -47,9 +46,9 @@ button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
 }
 </style>
 <link rel="stylesheet" href="/welcome/entry-documents.css?v=20261212-legal2">
-<script defer src="/shared/entry-documents.js?v=20261212-legal2"></script>
-<script defer src="/welcome/entry-documents.js?v=20261212-legal2"></script>
-<script defer src="/welcome/social-entry.js?v=20261212-card"></script>
+<script defer src="/shared/entry-documents.js?v=20261212-about"></script>
+<script defer src="/welcome/entry-documents.js?v=20261212-about"></script>
+<script defer src="/welcome/social-entry.js?v=20261212-about"></script>
 </head>
 <body>
 <main>
@@ -60,7 +59,7 @@ button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
 <section aria-labelledby="login">
 <div class="heading">
 <h1 id="login">Вход в игру</h1>
-<p class="online">Онлайн <strong id="online">—</strong></p>
+<p class="online">Онлайн <strong id="online">-</strong></p>
 </div>
 <p>Через какую социальную сеть ты хочешь войти?</p>
 <div class="actions">
@@ -73,7 +72,7 @@ button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
 <nav aria-label="Информация об игре">
 <a href="#policy" data-document="privacy">Политика конфиденциальности</a>
 <a href="#terms" data-document="agreement">Пользовательское соглашение</a>
-<span aria-disabled="true">О нас</span>
+<a href="#about" data-document="about">О нас</a>
 <noscript><a href="/terms">Соглашение без JavaScript</a><a href="/policy">Политика без JavaScript</a></noscript>
 </nav>
 </footer>

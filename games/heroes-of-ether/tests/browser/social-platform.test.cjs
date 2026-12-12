@@ -311,7 +311,7 @@ for (const engine of ['chromium', 'firefox', 'webkit']) test(engine + ': public 
     assert.equal(await page.locator('.actions button:disabled').count(), 2);
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator('main .art .age').textContent(),'16+');
-    assert.equal(await page.locator('main .site-footer a[data-document]').count(),2);
+    assert.equal(await page.locator('main .site-footer a[data-document]').count(),3);
     assert.ok(await page.evaluate(() => {
       const box = selector => document.querySelector(selector).getBoundingClientRect();
       const [art, age, card, footer, heading, online] = ['.cover','.age','main','.site-footer','h1','.online'].map(box);
@@ -321,7 +321,18 @@ for (const engine of ['chromium', 'firefox', 'webkit']) test(engine + ': public 
         document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight;
     }));
     await capture('site');
-    assert.equal(await page.locator('.site-footer a[href="#about"]').count(),0);
+    await page.locator('.site-footer a[href="#about"]').click();
+    assert.equal(await viewer.locator('h2').textContent(),'О нас');
+    assert.match(await viewer.locator('article').textContent(),/Герои Эфира/);
+    assert.equal(await viewer.locator('input, small, details').count(),0);
+    await capture('about');
+    await viewer.locator('header button').click();
+    await page.waitForFunction(() => !location.hash);
+    await page.goto(base + '/#about');
+    await page.reload();
+    assert.equal(await viewer.locator('h2').textContent(),'О нас');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !location.hash);
     for (const [hash,title] of [['terms','Пользовательское соглашение']]) {
       await page.locator('a[href="#'+hash+'"]').click();
       assert.equal(await viewer.locator('h2').textContent(),title);
@@ -342,6 +353,8 @@ for (const engine of ['chromium', 'firefox', 'webkit']) test(engine + ': public 
     await page.goto(base + '/?' + signed('ok'));
     const input = page.locator('#profileNickname');
     const rows = page.locator('.entry-checklist button');
+    await rows.first().waitFor();
+    assert.equal(await rows.count(),2);
     const save = page.locator('.personal-form [type=submit]');
     await input.fill('Арден');
     await capture('effi');

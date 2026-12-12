@@ -21,6 +21,9 @@ const results=[];
    await page.addLocatorHandler(page.locator('#achievementNotice[open]'), async notice => {
      await notice.getByRole('button',{name:'Отлично'}).click();
    }, {noWaitAfter:true});
+   await page.addLocatorHandler(page.locator('#titleEarnedDialog[open]'), async title => {
+     await title.getByRole('button',{name:'Отлично'}).click();
+   });
    await page.addLocatorHandler(page.locator('#releaseNotesDialog[open]'), async paper => {
      await paper.getByRole('button',{name:'Закрыть новости'}).click();
    });
