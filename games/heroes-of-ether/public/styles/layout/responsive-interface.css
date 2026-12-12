@@ -726,7 +726,7 @@ body[data-screen="lobby"] #settingsMenu {
   }
 }
 
-/* Фиксированные карточки в четырёх рядах; низкое окно прокручивается по вертикали. */
+/* Achievement card and title sizing. */
 #achievementsDialog .interface-header > .clan-heading {
   margin: 0;
 }
@@ -871,7 +871,7 @@ body[data-screen="lobby"] #settingsMenu {
     gap: 12px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 780px), (max-height: 599px) {
   #achievementsDialog .achievements-layout {
     display: block;
   }
@@ -974,7 +974,7 @@ body[data-screen="lobby"] #settingsMenu {
   }
 }
 /* На низких экранах сжимаем иллюстрацию и отступы, сохраняя вертикальную композицию. */
-@media (max-height: 650px) {
+@media (max-height: 769px) {
   #achievementsDialog .honor-sidebar {
     padding: 8px;
   }
@@ -1541,5 +1541,167 @@ body[data-screen="lobby"] #settingsMenu {
   #topsDialog .ranking-board .player-avatar {
     width: 30px;
     height: 30px;
+  }
+}
+
+/* Keep the controls and milestones stationary while paging through the collection. */
+#achievementsDialog .interface-page {
+  height: 100%;
+}
+#achievementsDialog .achievements-layout {
+  display: grid;
+  height: 100%;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+}
+#achievementsDialog .achievement-showcase {
+  display: grid;
+  min-height: 0;
+  height: 100%;
+  grid-template: 36px minmax(0, 1fr) 178px / minmax(0, 1fr) auto;
+  gap: 5px 8px;
+}
+#achievementsDialog .achievement-toolbar {
+  grid-area: 1 / 1;
+  padding-block: 2px;
+}
+#achievementsDialog .achievement-showcase > .achievement-pages {
+  grid-area: 1 / 2;
+  margin: 0;
+}
+#achievementsDialog .achievement-grid {
+  grid-area: 2 / 1 / 3 / -1;
+  min-height: 0;
+  --achievement-card-height: 126px;
+  margin: 0;
+  padding-block: 4px;
+  align-content: space-evenly;
+}
+#achievementsDialog .achievement-detail {
+  grid-area: 3 / 1 / 4 / -1;
+}
+#achievementsDialog .achievement-milestones {
+  grid-template-columns: repeat(var(--achievement-degree-columns), minmax(0, 1fr));
+}
+#achievementsDialog .honor-chest-preview {
+  position: relative;
+}
+#achievementsDialog .honor-chest-contents {
+  position: absolute;
+  bottom: 100%;
+  z-index: 1;
+  inset-inline: -4px;
+  padding: 8px;
+  background: var(--ui-c-fff5d1, #fff5d1);
+  border: 1px solid #c8a266;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px #50310830;
+}
+#achievementsDialog .honor-rewards p {
+  margin-block: 5px;
+  font-size: 12px;
+  line-height: 1.3;
+}
+@media (max-width: 780px), (max-height: 599px) {
+  #achievementsDialog .achievements-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 4px;
+  }
+  #achievementsDialog .achievement-panel-tabs {
+    margin: 0;
+  }
+  #achievementsDialog .achievement-showcase {
+    grid-template-rows: 34px minmax(0, 1fr);
+  }
+  #achievementsDialog [data-panel="detail"] .achievement-showcase {
+    display: block;
+  }
+  #achievementsDialog .achievement-detail {
+    margin: 0;
+  }
+}
+@media (max-width: 460px) {
+  #achievementsDialog .achievement-showcase {
+    grid-template: 34px minmax(0, 1fr) 32px / minmax(0, 1fr);
+  }
+  #achievementsDialog .achievement-showcase > .achievement-pages {
+    grid-area: 3 / 1;
+  }
+  #achievementsDialog .achievement-milestones {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-height: 599px) and (min-width: 461px) {
+  #achievementsDialog .achievement-grid {
+    --achievement-card-height: 118px;
+  }
+  #achievementsDialog .honor-sidebar {
+    width: 650px;
+    display: grid;
+    grid-template-columns: 2fr 3fr;
+    column-gap: 12px;
+    align-items: center;
+  }
+  #achievementsDialog .honor-rewards {
+    grid-area: 1 / 2 / 3 / 3;
+    padding: 0;
+    margin: 0;
+    border: 0;
+  }
+}
+@media (max-height: 400px) {
+  #achievementsDialog .honor-chest-contents {
+    padding-block: 3px;
+  }
+  #achievementsDialog .honor-chest-contents :is(.honor-currencies, p) {
+    margin-block: 2px;
+  }
+  #achievementsDialog .achievement-detail-heading,
+  #achievementsDialog .achievement-detail-progress {
+    margin-bottom: 2px;
+  }
+  #achievementsDialog .achievement-detail .honor-track {
+    height: 7px;
+  }
+  #achievementsDialog .achievement-milestones {
+    margin-top: 3px;
+  }
+  #achievementsDialog .achievement-panel-tabs button {
+    min-height: 30px;
+    padding-block: 2px;
+  }
+  #achievementsDialog .achievement-milestones {
+    gap: 3px;
+  }
+  #achievementsDialog .achievement-milestones li {
+    padding: 2px;
+    font-size: 10px;
+  }
+  #achievementsDialog .honor-hero {
+    flex-direction: row;
+    align-items: center;
+  }
+  #achievementsDialog .honor-copy {
+    width: auto;
+    flex: 1;
+  }
+  #achievementsDialog .honor-trophy {
+    width: 44px;
+    height: 44px;
+  }
+  #achievementsDialog .honor-rewards p {
+    font-size: 11px;
+    margin-block: 2px;
+  }
+  #achievementsDialog .honor-rewards h4,
+  #achievementsDialog .honor-reward-title {
+    display: inline;
+    margin-right: 4px;
+  }
+  #achievementsDialog .honor-gift .chest-art {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
   }
 }

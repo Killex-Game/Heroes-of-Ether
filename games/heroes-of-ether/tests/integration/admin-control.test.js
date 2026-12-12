@@ -117,3 +117,44 @@ test('independent admin keeps 2FA, news, trash and queued bulk edits across a co
  assert.equal((await call('recover-profile',{password,code:otp.code(enrollment.data.secret,Math.floor(at/30000))})).status,403,'recovery OTP cannot be replayed');
  assert.deepEqual(recoveryBodies,[[]],'the game only receives the signed recovery decision once');
 });
+
+test('a verified panel can publish and retire news before the owner first plays', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'admin-no-character-'));
+  const profiles = new ProfileStore({filePath:path.join(dir,'profiles.json')});
+  const ownerId = randomUUID(), key = randomBytes(32);
+  const publicOrigin = 'https://heroesether.ru';
+  const access = new OwnerAccess({ownerId,publicOrigin});
+  const directory = path.join(dir,'control');
+  const app = createGameServer({profiles,autoTick:false,arena:new Arena({etherCount:0}),
+    ownerAccess:new ControlAccess({ownerId,publicOrigin,key,url:publicOrigin,directory})});
+  app.httpServer.listen(0,'127.0.0.1');
+  await once(app.httpServer,'listening');
+  const gameUrl = 'http://127.0.0.1:'+app.httpServer.address().port;
+  const control = createControlServer({access,key,gameUrl,directory,
+    publicDir:path.resolve(__dirname,'../../public'),mediaDirectory:path.join(dir,'news-media')});
+  t.after(async()=>{await control.close();await app.close();fs.rmSync(dir,{recursive:true,force:true});});
+  control.server.listen(0,'127.0.0.1');
+  await once(control.server,'listening');
+  control.outbox.refresh(require('../../src/server/admin/control-content').snapshot(profiles,
+    require('../../src/server/admin/news-sources').sources(null,Date.now())));
+  const actor = {id:ownerId,role:'owner'};
+  const pending = control.outbox;
+  const release = pending.view('news').sources[0];
+  pending.accept(actor,'news',{title:'Обновление',body:'Текст новости',date:'2026-12-12',
+    visible:true,category:'news',revision:0,reason:'Публикация',requestId:randomUUID()});
+  await control.flush();
+  assert.equal(pending.status().pending,0);
+  const news = require('../../src/server/profiles/game-news');
+  const published = news.view(profiles);
+  assert.equal(published.items.length,1);
+  pending.accept(actor,'news',{action:'delete-many',ids:[published.items[0].id,release.id],
+    revision:published.revision,reason:'Удаление новостей',confirmed:true,requestId:randomUUID()});
+  await control.flush();
+  await control.flush();
+  assert.equal(pending.status().pending,0);
+  assert.deepEqual(news.view(profiles).items,[]);
+  assert.deepEqual(news.view(profiles).hiddenSources,[release.id]);
+  assert.equal(pending.view('trash',{}).total,2);
+  assert.equal(profiles.byId(ownerId),undefined);
+  assert.equal(Object.keys(profiles.data.profiles).length,0);
+});

@@ -331,7 +331,7 @@
           this.stage.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
         height =
           this.stage.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom),
-        ringWidth = Math.min(250, Math.floor((width - 72) / 3)),
+        ringWidth = Math.min(250, Math.floor((width - 60) / 4.5)),
         ringHeight = Math.min(218, Math.floor((height - 32) / 3.5)),
         fullRing = ringWidth >= 190 && ringHeight >= 158,
         pageSize = fullRing ? 6 : 2,
@@ -366,8 +366,9 @@
       };
       // The season is an additional central card, alongside Lucky Week.
       const centerY = fullRing ? cy : cardHeight / 2;
-      place(this.cards[0], fullRing ? cx : cardWidth * 1.5 + gap, centerY);
-      place(this.cards[4], fullRing ? cx - cardWidth - gap : cardWidth / 2, centerY);
+      const offset = (cardWidth + gap) / 2;
+      place(this.cards[0], cx + offset, centerY);
+      place(this.cards[4], cx - offset, centerY);
       const outer = [];
       const ringCards=this.cards.slice(1).filter(card=>card!==this.cards[4]);
       if(!fullRing){
@@ -379,7 +380,7 @@
         card.hidden = local < 0 || local >= pageSize;
         if (card.hidden) return;
         if (fullRing) {
-          const angle = -Math.PI + ((index + 1) * Math.PI * 2) / 7;
+          const angle = -Math.PI + ((index + 0.5) * Math.PI * 2) / ringCards.length;
           place(card, cx + rx * Math.cos(angle), cy + ry * Math.sin(angle));
         } else {
           place(card, cardWidth / 2 + local * (cardWidth + gap), cardHeight * 1.5 + gap);

@@ -4,7 +4,7 @@ const https = require("node:https");
 const fs = require("node:fs");
 const path = require("node:path");
 const { isIP } = require("node:net");
-const { verify } = require("../../../src/server/platform/launch.js");
+const { verifyRequest } = require("../../../src/server/platform/launch.js");
 const origin = "https://heroesether.ru";
 const limit = 12288;
 const pool = new https.Agent({ keepAlive: true, maxSockets: 64, maxFreeSockets: 8, timeout: 15000 });
@@ -60,7 +60,7 @@ function createGateway(config, issue = openSession) {
       body = Buffer.concat(chunks);
       input = JSON.parse(body);
     } catch { return fail(400, "JSON"); }
-    if (!verify(input?.launch, config)) return fail(401, "LAUNCH_REJECTED");
+    if (!verifyRequest(input?.launch, config)) return fail(401, "LAUNCH_REJECTED");
     try {
       const result = await issue(body, address, AbortSignal.timeout(10500));
       if (result.retry && /^\d{1,5}$/.test(result.retry)) res.setHeader("Retry-After", result.retry);

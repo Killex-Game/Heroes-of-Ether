@@ -914,7 +914,7 @@ class ProfileStore {
       ? this.bindAccessoryOutfit(world.profiles[this.storageKey(token)],world)
       : undefined;
   }
-  openPlatform(identity, secret) {
+  openPlatform(identity, secret, registration) {
     const auth = require('../platform/launch');
     const token = auth.profileToken(identity, secret), key = this.storageKey(token);
     const subject = auth.identityKey(identity);
@@ -923,17 +923,22 @@ class ProfileStore {
       .filter(([,p])=>p.platformIdentity).map(([k,p])=>[auth.identityKey(p.platformIdentity),k]));
     if (this.socialBindings.has(subject) && this.socialBindings.get(subject) !== key)
       throw new BoosterError('Не удалось восстановить профиль. Обратись в поддержку.',503);
-    const opened = this.open(token, identity);
+    const opened = this.open(token, identity, registration);
     this.socialBindings.set(subject, key);
     return opened;
   }
-  open(token, platformIdentity = null) {
+  open(token, platformIdentity = null, registration = null) {
     if (platformIdentity) require('../platform/launch').requireVerified(platformIdentity);
     this.refreshCompetition();
     const existing = this.find(token);
     if (platformIdentity && existing && require('../platform/launch').identityKey(existing.platformIdentity) !== require('../platform/launch').identityKey(platformIdentity))
       throw new BoosterError('Не удалось восстановить профиль. Обратись в поддержку.',503);
     if (existing) {
+      if (platformIdentity && existing.personal?.introPending) {
+        this.setPersonal(token, { requestId: randomUUID(), expectedName: existing.name, gender: "unspecified",
+          name: registration?.name, acceptedDocuments: registration?.acceptedDocuments });
+        return { token, profile: this.view(this.find(token)), created: false };
+      }
       const draft = lobbyDraft(existing),
         at = this.now();
       activity.refreshCalendar(draft, at, true);
@@ -950,9 +955,9 @@ class ProfileStore {
       }
       return { token, profile: this.view(this.find(token)), created: false };
     }
-    return this.#createProfile(randomUUID(), platformIdentity, token);
+    return this.#createProfile(randomUUID(), platformIdentity, token, registration);
   }
-  #createProfile(id, platformIdentity = null, token = null) {
+  #createProfile(id, platformIdentity = null, token = null, registration = null) {
     const freshToken = platformIdentity ? token : randomBytes(32).toString("hex");
     const profile = {
       id,
@@ -978,6 +983,13 @@ class ProfileStore {
       activity: activity.freshActivity(this.now()),
       clanQuestAchievements: require('../progression/clan-quest-achievements').fresh(),
     };
+    if (platformIdentity) {
+      // Validate both acknowledgements and reserve the name in the same save as the binding.
+      const details = personalDetails.normalize({ name: registration?.name, expectedName: profile.name,
+        gender: "unspecified", acceptedDocuments: registration?.acceptedDocuments });
+      nicknames.requireAvailable(Object.values(this.data.profiles), details.name, profile.id);
+      personalDetails.update(profile, details, this.now());
+    }
     activity.refreshCalendar(profile, this.now(), true);
     quests.ensure(profile, this.now(), physicsRules.forWorld(this.data));
     const next = {

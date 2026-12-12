@@ -5,7 +5,7 @@ const config=require('../../config/promotions.json'),catalog=require('../../publ
 const START=Date.parse('2026-11-20T12:00:00+03:00'),WEEK=7*86400000;
 let at=START-10*86400000;
 const store=new ProfileStore({now:()=>at,promotionConfig:config}),auth=store.open();
-store.setPersonal(auth.token,{name:'Участник ярмарки',expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});
+store.setPersonal(auth.token,{name:'Участник ярмарки',acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});
 const p=()=>store.find(auth.token);p().personal.introPending=false;p().personal.guidePending=false;p().skinId=require('../../public/shared/player-identity').skins[0].id;
 const app=createGameServer({profiles:store,wallNow:()=>at,autoTick:false,testBots:{enabled:false}}),engine=process.argv[2]||'chromium';
 const out=path.resolve(process.env.PROMOTIONS_OUTPUT_ROOT || path.resolve(__dirname,'../../../../artifacts/weekend-promotions-20261114'),(process.env.PROMOTIONS_AUTO_ONLY?'auto-':'browser-')+engine);fs.mkdirSync(out,{recursive:true});

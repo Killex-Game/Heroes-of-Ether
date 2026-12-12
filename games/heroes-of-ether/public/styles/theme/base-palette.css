@@ -16,10 +16,12 @@
   --ui-c-701c88: #20465f;
 }
 html[data-ui-theme="default"] body:not(.account-premium)[data-screen="lobby"] #lobby:not(.has-league-background):not([data-event-background]) {
-  background: radial-gradient(ellipse at 70% 0%, #396b85, transparent 65%), #193549;
+  background: url("../../assets/lobby/ether-pattern.svg") center top / 424px 336px repeat,
+    radial-gradient(ellipse at 70% 0%, #396b85, transparent 65%), #193549;
 }
 html[data-ui-theme="default"] body.account-premium[data-screen="lobby"] #lobby:not(.has-league-background):not([data-event-background]) {
-  background: radial-gradient(ellipse at 50% 38%, #f5ddff, #d1a2ed 70%, #a45ad0);
+  background: url("../../assets/lobby/premium-pattern.svg") center top / 424px 336px repeat,
+    radial-gradient(ellipse at 50% 38%, #f5ddff, #d1a2ed 70%, #a45ad0);
 }
 /* Each embedded clan/event scope retains its own text and status colours. */
 html[data-ui-theme="default"] :is(.booster-dialog, .appearance-dialog, .cosmetics-dialog, .personal-dialog, .profile-copy, .progress-summary, .progress-greatness, .progress-experience, .booster-card, .currency-package, .honor-card, .quest-card, .achievement-card, .booster-note, .profile-title):not([data-ui-theme]:not([data-ui-theme="default"]) *):not([data-ui-theme]:not([data-ui-theme="default"])) {
@@ -36,4 +38,8 @@ html[data-ui-theme="default"] body:not(.account-premium) #lobby:not(.has-league-
 }
 html[data-ui-theme="default"] body:not(.account-premium) #lobby:not(.has-league-background):not([data-event-background]) #lobbyStatus[data-kind="error"] {
   color: #ffc6bc;
+}
+html[data-ui-theme="default"] body.account-premium #lobby:not(.has-league-background):not([data-event-background]) :is(.skin-note, .loadout-heading, .loadout-summary, #lobbyStatus:not([data-kind="error"])) {
+  color: #46265e;
+  text-shadow: none;
 }

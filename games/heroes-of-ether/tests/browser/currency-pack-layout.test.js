@@ -43,7 +43,7 @@ const app = createGameServer({
         const auth = profiles.open();
         profiles.setPersonal(auth.token, {
           name: "Новый " + engine,
-          expectedName: auth.profile.name,
+          acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: auth.profile.name,
           gender: "unspecified",
           requestId: randomUUID(),
         });
@@ -68,7 +68,6 @@ const app = createGameServer({
           await page.waitForFunction(() =>
             [...document.querySelectorAll("#donationDialog .donation-card")].every(
               (c) =>
-                c.dataset.pageReady &&
                 c.querySelector("img").complete &&
                 c.querySelector("img").naturalWidth,
             ),
@@ -94,92 +93,88 @@ const app = createGameServer({
             await page.locator(`#donationTab-${currency}`).click();
             await settle();
             const found = new Set();
-            for (let index = 0; index < 8; index++) {
-              await settle();
-              const layout = await dialog.evaluate((d) => {
-                const rect = (e) => {
-                  const r = e.getBoundingClientRect();
-                  return {
-                    x: r.x,
-                    y: r.y,
-                    width: r.width,
-                    height: r.height,
-                    right: r.right,
-                    bottom: r.bottom,
-                  };
-                };
-                const cards = [
-                  ...d.querySelectorAll(".donation-card:not(.collection-page-hidden)"),
-                ];
-                const nav = d.querySelector(".collection-pages");
-                const content = d.querySelector(".interface-content");
+            const layout = await dialog.evaluate((d) => {
+              const rect = (e) => {
+                const r = e.getBoundingClientRect();
                 return {
-                  dialog: rect(d),
-                  overflowX: d.scrollWidth - d.clientWidth,
-                  overflowY: d.scrollHeight - d.clientHeight,
-                  contentOverflow: content.scrollHeight - content.clientHeight,
-                  bottomGap:
-                    rect(d).bottom -
-                    Math.max(
-                      ...cards.map((c) => rect(c).bottom),
-                      nav && !nav.hidden ? rect(nav).bottom : 0,
-                    ),
-                  close: rect(d.querySelector(".booster-close")),
-                  cards: cards.map((c) => ({
-                    id: c.dataset.packageId || c.dataset.accountKind,
-                    rect: rect(c),
-                    image: rect(c.querySelector("img")),
-                    title: rect(c.querySelector("h3")),
-                    src: new URL(c.querySelector("img").src).pathname,
-                    overflow: c.scrollHeight - c.clientHeight,
-                    action: rect(c.querySelector("button")),
-                  })),
+                  x: r.x,
+                  y: r.y,
+                  width: r.width,
+                  height: r.height,
+                  right: r.right,
+                  bottom: r.bottom,
                 };
+              };
+              const cards = [
+                ...d.querySelectorAll(".donation-card:not(.collection-page-hidden)"),
+              ];
+              const nav = d.querySelector(".collection-pages");
+              const content = d.querySelector(".interface-content");
+              return {
+                dialog: rect(d),
+                overflowX: d.scrollWidth - d.clientWidth,
+                overflowY: d.scrollHeight - d.clientHeight,
+                contentOverflow: content.scrollHeight - content.clientHeight,
+                bottomGap:
+                  rect(d).bottom -
+                  Math.max(
+                    ...cards.map((c) => rect(c).bottom),
+                    nav && !nav.hidden ? rect(nav).bottom : 0,
+                  ),
+                close: rect(d.querySelector(".booster-close")),
+                cards: cards.map((c) => ({
+                  id: c.dataset.packageId || c.dataset.accountKind,
+                  rect: rect(c),
+                  image: rect(c.querySelector("img")),
+                  title: rect(c.querySelector("h3")),
+                  src: new URL(c.querySelector("img").src).pathname,
+                  overflow: c.scrollHeight - c.clientHeight,
+                  action: rect(c.querySelector("button")),
+                })),
+              };
+            });
+            if (currency === "bucks")
+              await page.screenshot({
+                path: path.join(output, `${engine}-${width}-${currency === "bucks" ? "ether" : currency}.png`),
               });
-              if (index === 0 || (currency === "bucks" && width === 390))
-                await page.screenshot({
-                  path: path.join(output, `${engine}-${width}-${currency === "bucks" ? "ether" : currency}-${index}.png`),
-                });
-              const d = layout.dialog;
+            const d = layout.dialog;
+            assert.ok(
+              d.x >= 0 && d.y >= 0 && d.right <= width + 1 && d.bottom <= height + 1,
+              JSON.stringify({ engine, width, height, currency, layout }),
+            );
+            assert.ok(
+              layout.overflowX <= 2 &&
+                layout.overflowY <= 2 &&
+                layout.contentOverflow <= 2 &&
+                layout.bottomGap <= 28,
+              JSON.stringify({ engine, width, currency, layout }),
+            );
+            assert.equal(layout.close.width, height <= 560 ? 30 : 34);
+            assert.equal(layout.cards.length, 8);
+            assert.equal(await dialog.locator(".collection-pages").count(), 0);
+            for (const c of layout.cards) {
+              found.add(c.id);
               assert.ok(
-                d.x >= 0 && d.y >= 0 && d.right <= width + 1 && d.bottom <= height + 1,
-                JSON.stringify({ engine, width, height, currency, index, layout }),
+                c.image.x >= c.rect.x && c.image.right <= c.rect.right + 1 &&
+                  (c.title.y >= c.image.bottom - 1 || c.title.x >= c.image.right - 1),
+                JSON.stringify(c),
               );
               assert.ok(
-                layout.overflowX <= 2 &&
-                  layout.overflowY <= 2 &&
-                  layout.contentOverflow <= 2 &&
-                  layout.bottomGap <= 28,
-                JSON.stringify({ engine, width, currency, index, layout }),
+                c.overflow <= 2 && c.action.bottom <= c.rect.bottom - 2,
+                JSON.stringify(c),
               );
-              assert.equal(layout.close.width, height <= 560 ? 30 : 34);
-              for (const c of layout.cards) {
-                found.add(c.id);
-                assert.ok(
-                  Math.abs(c.image.x + c.image.width / 2 - c.rect.x - c.rect.width / 2) < 2 &&
-                    c.title.y >= c.image.bottom - 1,
-                  JSON.stringify(c),
+              if (c.id === "vip" || c.id === "premium")
+                assert.equal(c.src, `/assets/accounts/${c.id}.png`);
+              else
+                assert.equal(
+                  c.src,
+                  currency === "bucks"
+                    ? `/assets/currencies/ether/packs/${c.id}.png`
+                    : `/assets/currencies/${currency}/packs/${c.id}.webp`,
                 );
-                assert.ok(
-                  c.overflow <= 2 && c.action.bottom <= c.rect.bottom - 2,
-                  JSON.stringify(c),
-                );
-                if (c.id === "vip" || c.id === "premium")
-                  assert.equal(c.src, `/assets/accounts/${c.id}.png`);
-                else
-                  assert.equal(
-                    c.src,
-                    currency === "bucks"
-                      ? `/assets/currencies/ether/packs/${c.id}.png`
-                      : `/assets/currencies/${currency}/packs/${c.id}.webp`,
-                  );
-              }
-              assert.equal(await dialog.locator("#donationNotice,.donation-notice").count(), 0);
-              report.push({ engine, width, height, currency, index, layout });
-              const next = dialog.getByRole("button", { name: "Следующая страница", exact: true });
-              if (!(await next.isVisible()) || (await next.isDisabled())) break;
-              await next.click();
             }
+            assert.equal(await dialog.locator("#donationNotice,.donation-notice").count(), 0);
+            report.push({ engine, width, height, currency, layout });
             assert.equal(found.size, 8, `${engine} ${width} ${currency}: all offers accessible`);
           }
           await dialog.locator(".booster-close").click();

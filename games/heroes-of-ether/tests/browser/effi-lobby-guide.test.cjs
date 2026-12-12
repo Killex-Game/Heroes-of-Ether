@@ -72,6 +72,13 @@ test("Эффи ведёт по настоящему лобби, сохраняе
       .every(src => new URL(src).pathname === "/assets/world/lobby/music/ether-rebirth-title-v1.mp3"),
       "Only the introductory title track should play during naming");
     assert.deepEqual(await open(), ["personalDialog"]);
+    const checklist = page.locator('.entry-checklist button');
+    const viewer = page.locator('dialog.entry-document[open]');
+    for(const index of [0,1]) {
+      await checklist.nth(index).click();
+      await viewer.getByRole('checkbox').check();
+      await viewer.getByRole('button',{name:'Готово'}).click();
+    }
     await page.locator("#personalDialog [type=submit]").click();
     const layer = page.locator(".effi-tour-layer:popover-open");
     const next = layer.getByRole("button",{name:"Дальше",exact:true});

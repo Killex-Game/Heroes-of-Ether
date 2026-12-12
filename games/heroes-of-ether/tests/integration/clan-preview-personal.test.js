@@ -47,7 +47,7 @@ test("Первый вход: явное сохранение даже прежн
   const p = new ProfileStore({ filePath }), u = p.open();
   assert.equal(u.profile.personal.introPending, true);
   const raw = p.find(u.token), wallet = { ...raw.wallet };
-  p.setPersonal(u.token, { name: raw.name, expectedName: raw.name, gender: "unspecified", vkUrl: "", requestId: randomUUID() });
+  p.setPersonal(u.token, { name: raw.name, acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: raw.name, gender: "unspecified", vkUrl: "", requestId: randomUUID() });
   const restored = new ProfileStore({ filePath });
   assert.equal(restored.open(u.token).profile.personal.introPending, false);
   assert.equal(restored.open(u.token).profile.personal.renameCost, 10);

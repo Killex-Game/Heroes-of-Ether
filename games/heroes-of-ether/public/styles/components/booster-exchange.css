@@ -73,7 +73,15 @@ body #boosterExchangeDialog[open] { display:flex; flex-direction:column; overflo
   #lobby .lobby-header, #lobby .lobby-wallet-tools { align-items:start; }
   #lobby .lobby-header .profile-card, #lobby .lobby-wallet-tools { align-self:start; margin-block-start:0; }
   #lobby .lobby-sections .side-nav { position:relative; }
+}
+@media (min-width:1536px) and (height > 850px) and (pointer:fine) {
   #lobby .side-nav #boosterExchangeButton { position:absolute; inset-inline:0; bottom:calc(100% + 10px); height:48px; }
+}
+@media (min-width:961px) {
+  #lobby .lobby-wallet-tools :is(#accountButton, #winterShortcut) {
+    line-height: 1.08;
+    padding-block: 2px;
+  }
 }
 body:has(#boosterExchangeDialog[open]) { overflow:hidden; overscroll-behavior:none; }
 #boosterExchangeDialog { overscroll-behavior:none; }

@@ -199,7 +199,7 @@ test("HTTP owner boundary, setup, CSRF, immutable owner ID and available Killex 
     (
       await f.request(
         "/api/profile/personal",
-        { name: "SuperKILLEX", gender: "male", expectedName: f.profiles.byId(f.b.profile.id).name, requestId: randomUUID() },
+        { name: "SuperKILLEX", gender: "male", acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.profiles.byId(f.b.profile.id).name, requestId: randomUUID() },
         { cookie: f.targetCookie },
       )
     ).status,

@@ -77,7 +77,19 @@
         this.tabs.set(currency, tab);
         tabs.append(tab);
       }
-      this.dialog.append(heading, tabs, this.grid);
+      const shelf = el("div", "donation-shelf");
+      shelf.append(this.grid);
+      this.dialog.append(heading, tabs, shelf);
+      // Measure unscaled boxes. A longer price, timer or seasonal badge can
+      // increase a row's height. Scale both rows together without reflowing them.
+      const fit = new ResizeObserver(() => {
+        if (!shelf.clientWidth || !this.grid.offsetHeight) return;
+        const scale = Math.min(1, shelf.clientWidth / this.grid.offsetWidth,
+          shelf.clientHeight / this.grid.offsetHeight);
+        this.grid.style.setProperty("--pack-scale", String(scale));
+      });
+      fit.observe(shelf);
+      fit.observe(this.grid);
       this.bonusStatus = el("p", "donation-bonus-status");
       this.bonusStatus.setAttribute("role", "status");
       this.dialog.append(this.bonusStatus);
@@ -117,7 +129,6 @@
       this.currency = currency;
       this.tariffKey = this.currentTariffKey();
       this.dialog.dataset.currency = currency;
-      this.grid.dataset.collectionKey = currency;
       this.title.textContent = `Покупка ${catalog.label}`;
       this.closeButton.setAttribute("aria-label", `Закрыть покупку ${catalog.label}`);
       for (const [id, tab] of this.tabs) {
@@ -168,7 +179,10 @@
         heading.append(icon, name);
         card.append(heading, bonus, amount);
         if (!this.promo) {
-          card.append(el("p", "donation-base", `Базовое количество: ${number(item.base)}`));
+          const base = el("p", "donation-base");
+          base.append(el("span", "donation-base-label", "Базовое количество"),
+            el("span", "donation-base-short", "База"), `: ${number(item.base)}`);
+          card.append(base);
         }
         card.append(prices, action);
         this.grid.append(card);

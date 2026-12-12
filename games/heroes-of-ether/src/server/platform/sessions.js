@@ -11,11 +11,17 @@ class PlatformSessions {
     this.now = now; this.maxSessions = maxSessions; this.sessions = new Map();
   }
   authenticate(search) {
-    const identity = launch.verify(search, this.config, this.now());
+    const identity = launch.verifyRequest(search, this.config, this.now());
     if (!identity) throw new BoosterError('Открой игру заново из приложения, в котором ты её запустил.', 401);
     return identity;
   }
-  issue(identity, profiles, checkProfile) {
+  needsRegistration(search, profiles) {
+    const identity = launch.verify(search, this.config, this.now());
+    if (!identity) return false;
+    const profile = profiles.find(launch.profileToken(identity, this.config.sessionSecret));
+    return !profile || profile.personal?.introPending === true;
+  }
+  issue(identity, profiles, checkProfile, registration) {
     const at = this.now();
     // This work happens on login, never on an arena tick or an API read.
     for (const [key, session] of this.sessions) {
@@ -23,7 +29,7 @@ class PlatformSessions {
       this.sessions.delete(key);
     }
     if (this.sessions.size >= this.maxSessions) throw new BoosterError('Попробуй войти немного позже.',503);
-    const opened = profiles.openPlatform(identity, this.config.sessionSecret);
+    const opened = profiles.openPlatform(identity, this.config.sessionSecret, registration);
     if (checkProfile) checkProfile(profiles.byId(opened.profile.id));
     const ticket = randomBytes(32).toString('hex'), expiresAt = at + 12 * 3600000;
     this.sessions.set(hash(ticket), { token:opened.token, expiresAt });

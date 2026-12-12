@@ -2,6 +2,7 @@
 "use strict";
 const { BoosterError } = require("../boosters/booster-catalog");
 const { cleanName } = require("../arena/arena-simulation");
+const { versions } = require("../../../public/shared/entry-documents");
 const RENAME_COST = 10;
 const GENDERS = Object.freeze(["unspecified", "male", "female"]);
 function vkLink(value) {
@@ -72,6 +73,8 @@ function normalize(input) {
     gender: input.gender,
     ...(input.vkUrl !== undefined ? { vkUrl: vkLink(input.vkUrl) } : {}),
     expectedName: input.expectedName,
+    ...(input.acceptedDocuments?.privacy === versions.privacy &&
+      input.acceptedDocuments?.agreement === versions.agreement ? { acceptedDocuments: versions } : {}),
     confirmed: input.confirmed === true,
   };
 }
@@ -80,6 +83,11 @@ function update(profile, input, at) {
     throw new BoosterError("Ник уже изменён в другой вкладке. Обнови профиль.", 409);
   const personal = view(profile),
     changed = profile.name !== input.name;
+  if (personal.introPending && !input.acceptedDocuments)
+    throw new BoosterError("Открой оба документа и подтверди согласие с их условиями. Если документы изменились, обнови страницу.", 409);
+  const acceptedDocuments = personal.introPending
+    ? { ...input.acceptedDocuments, acceptedAt: at }
+    : profile.personal?.acceptedDocuments;
   if (changed && personal.renameCost) {
     if (!input.confirmed) throw new BoosterError("Подтверди смену ника за 10 кристаллов.", 409);
     if (profile.wallet.crystals < RENAME_COST)
@@ -94,6 +102,7 @@ function update(profile, input, at) {
     nameSet: true,
     vkUrl: input.vkUrl ?? personal.vkUrl,
     introPending: false,
+    ...(acceptedDocuments ? { acceptedDocuments } : {}),
     guidePending: personal.introPending || personal.guidePending === true,
     ...(firstNameSetAt === undefined ? {} : { firstNameSetAt }),
   };

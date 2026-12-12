@@ -45,7 +45,9 @@
       try {
         const data = await this.api(p.route);
         if (!this.active || generation !== this.generation) return;
-        p.data = data; p.status.textContent = ""; this.renderList(p);
+        p.data = data;
+        p.status.textContent = data.editor?.pending ? "В списке есть правки, которые ещё не видны игрокам. Они ожидают подтверждения игры." : "";
+        this.renderList(p);
       } catch (error) { if (this.active) p.status.textContent = error.message; }
     }
     renderList(p) {
@@ -105,7 +107,7 @@
         const payload={action:'delete-many',ids:selected,revision,reason:reason.value,confirmed:true},signature=JSON.stringify(payload);
         if(p.pending?.signature!==signature)p.pending={signature,requestId:window.KillexRequestIds.create()};
         const generation=this.generation;this.busy=true;submit.disabled=true;this.selectionState(p);
-        try{const result=await this.api('news',{...payload,requestId:p.pending.requestId});if(!this.active||generation!==this.generation)return;p.data=result;p.pending=null;for(const id of selected)p.selected.delete(id);p.form.hidden=true;p.status.textContent=(result.queued?'Сохранено в редакции; ожидает применения. Выбрано: ':'Перемещено в корзину: ')+result.deleted;this.renderList(p);}
+        try{const result=await this.api('news',{...payload,requestId:p.pending.requestId});if(!this.active||generation!==this.generation)return;p.data=result;p.pending=null;for(const id of selected)p.selected.delete(id);p.form.hidden=true;p.status.textContent=(result.queued?'Игроки пока видят публикации. В очереди на удаление — ':'Перемещено в корзину: ')+result.deleted;this.renderList(p);}
         catch(error){if(this.active)p.status.textContent=error.message+' При потере ответа можно повторить удаление.';}
         finally{this.busy=false;submit.disabled=false;this.selectionState(p);}
       };
@@ -137,7 +139,7 @@
           const result = await this.api(p.route, { ...payload, requestId: p.pending.requestId });
           if (!this.active || generation !== this.generation) return;
           p.data = result; p.pending = null; p.form.hidden = true;
-          p.status.textContent = result.queued ? "Удаление сохранено в редакции и ожидает запуска игры." : promo ? "Промокод удалён. Выданные награды сохранены." : "Новость удалена. Запись в журнале сохранена."; this.renderList(p);
+          p.status.textContent = result.queued ? "Запись пока видна в игре. Удаление ожидает подтверждения сервера." : promo ? "Промокод удалён. Выданные награды сохранены." : "Новость удалена. Запись в журнале сохранена."; this.renderList(p);
         } catch (error) { if (this.active) p.status.textContent = error.message + " При потере ответа можно повторить удаление."; }
         finally { this.busy = false; window.KillexControls.state(submit, false); }
       };
@@ -215,7 +217,7 @@
         try {
           const result = await this.api(p.route, { ...payload, requestId: p.pending.requestId });
           if (!this.active || generation !== this.generation) return;
-          p.data = result; p.pending = null; p.form.hidden = true; p.status.textContent = result.queued ? "Сохранено в редакции. Публикация после запуска игры." : "Сохранено."; this.renderList(p);
+          p.data = result; p.pending = null; p.form.hidden = true; p.status.textContent = result.queued ? "Правка в очереди. Игроки увидят её после подтверждения сервера." : "Сохранено."; this.renderList(p);
         } catch (error) { if (this.active) p.status.textContent = error.message + " При потере ответа можно повторить сохранение."; }
         finally { this.busy = false; window.KillexControls.state(save, false); }
       };

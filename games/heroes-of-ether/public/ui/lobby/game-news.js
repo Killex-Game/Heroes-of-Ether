@@ -53,7 +53,11 @@
   newsDot.setAttribute('role','img');newsDot.setAttribute('aria-label','Есть непрочитанные новости');
   document.getElementById('newsSection').append(newsDot);
   for (const tab of tabs.children) { const dot=el('span','menu-notification-dot');dot.hidden=true;tab.append(dot); }
-  function articles() { return layout.merge(layout.sources([release,...(window.KillexReleaseArchive||[])],profile?.event,profile?.scheduledEvent).filter(n=>!hiddenSources.includes(n.sourceId)),remote); }
+  function articles() {
+    // Built-in releases and event announcements can also have been removed by the editor.
+    if (loadedRevision === null) return [];
+    return layout.merge(layout.sources([release,...(window.KillexReleaseArchive||[])],profile?.event,profile?.scheduledEvent).filter(n=>!hiddenSources.includes(n.sourceId)),remote);
+  }
   function indicators() { const unread=articles().filter(n=>read[n.sourceId||n.id]!==readStamp(n));newsDot.hidden=!unread.length;
     for(const tab of tabs.children)tab.querySelector('.menu-notification-dot').hidden=!unread.some(n=>n.category===tab.dataset.category);
   }
@@ -82,7 +86,7 @@
       if ((item.sourceId || item.id) === release.id && dialog.open) displayedFor = profile?.id;
       if (item.runId && !item.future && item.runId === profile?.event?.runId && dialog.open && !document.hidden && document.body.dataset.screen === 'lobby')
         document.dispatchEvent(new CustomEvent("killex:news-event-visible", { detail: { runId: item.runId } }));
-    } else article.append(el("p", "news-empty", "В этом разделе пока нет публикаций."));
+    } else if (loadedRevision !== null) article.append(el("p", "news-empty", "В этом разделе пока нет публикаций."));
     article.dataset.articleId = item?.id || "";
     if (previousId) article.scrollTop = scrollTop;
     counter.textContent = `${pages.length ? page + 1 : 0} / ${pages.length}`;
@@ -96,6 +100,7 @@
     if(controller && !controller.signal.aborted)return;
     controller=new AbortController();
     const request=controller, id=++loadId, playerId=profile.id, timeout=setTimeout(()=>request.abort(),8000);
+    if (loadedRevision === null) status.textContent = "Загружаем новости…";
     let received=false;
     try {
       const response = await fetch("/api/news", { cache: "no-store", signal: request.signal });
@@ -107,7 +112,7 @@
       document.dispatchEvent(new CustomEvent('killex:news-ready'));
       if(dialog.open)render(pages[page]?.id);
       schedule();
-    } catch (_) { if(id===loadId&&!request.signal.aborted)status.textContent="Свежие новости не загрузились. Открой газету ещё раз, чтобы повторить."; }
+    } catch (_) { if(id===loadId)status.textContent="Свежие новости не загрузились. Открой газету ещё раз, чтобы повторить."; }
     finally{clearTimeout(timeout);if(controller===request){controller=null;if(received&&needsLoad())queueMicrotask(load);}}
   }
   function acknowledgeRelease() {

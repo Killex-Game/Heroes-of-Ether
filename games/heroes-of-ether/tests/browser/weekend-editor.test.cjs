@@ -5,7 +5,7 @@ const {ProfileStore}=require('../../src/server/profiles/profile-store'),{createG
 const {ControlAccess}=require('../../src/server/admin/control-access'),{createControlServer}=require('../../src/server/admin/control-server');
 const engine=process.argv[2]||'chromium',out=path.resolve(process.env.FRIDAY_OUTPUT||'artifacts/friday-editor',engine);fs.mkdirSync(out,{recursive:true});
 let at=Date.parse('2026-11-20T12:00:00+03:00');const now=()=>at,config=require('../../config/promotions.json'),profiles=new ProfileStore({now,promotionConfig:config}),auth=profiles.open();
-profiles.setPersonal(auth.token,{name:'Проверка пятницы',expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});profiles.find(auth.token).personal.introPending=false;
+profiles.setPersonal(auth.token,{name:'Проверка пятницы',acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:auth.profile.name,gender:'unspecified',requestId:randomUUID()});profiles.find(auth.token).personal.introPending=false;
 const key=randomBytes(32),access=new OwnerAccess({ownerId:auth.profile.id,now}),report={engine,checks:[],errors:[],missing:[]};let app,control,browser;
 const closeDialogs=page=>page.evaluate(()=>document.querySelectorAll('dialog[open]').forEach(d=>d.close()));
 (async()=>{try{

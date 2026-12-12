@@ -82,7 +82,7 @@ test("Все 24 продукта: полная выдача пакета с пр
     if (product.type === "promotion")
       store.setPersonal(token, {
         name: "Новичок",
-        expectedName: store.find(token).name,
+        acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: store.find(token).name,
         gender: "unspecified",
         requestId: randomUUID(),
       });

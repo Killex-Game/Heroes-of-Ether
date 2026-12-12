@@ -179,6 +179,7 @@ function createGameServer({
     now: wallNow,
   });
   const inPlayerArena = id => profileConnections.has(id) || !!occupiedBoss(id);
+  let publicOnline;
   const onlineCounts = () => presence.counts(
     profileConnections,
     id => { const player = profiles.byId(id); return !!player && !player.testBot; },
@@ -553,6 +554,11 @@ function createGameServer({
       res.writeHead(400);
       return res.end("Bad request");
     }
+    if ((req.method === "GET" || req.method === "HEAD") && (pathname === "/terms" || pathname === "/policy")) {
+      const page = require("./platform/entry-documents")(pathname);
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": Buffer.byteLength(page) });
+      return res.end(req.method === "HEAD" ? undefined : page);
+    }
     if (!closing && (maintenance.active || social.config?.requirePlatform) && (pathname === "/" || pathname === "/index.html" || pathname === "/joker.html" ||
         (pathname.startsWith("/api/") && !pathname.startsWith("/api/admin/")))) await ownerEntry.admit(req);
     if (pathname === "/api/service-status" && req.method === "GET") {
@@ -585,6 +591,17 @@ function createGameServer({
       res.writeHead(503, { Connection: "close" });
       return res.end("Server restarting");
     }
+    // A signed launch is already part of the platform request. Only look up its binding;
+    // do not start a session, load the game client or write a profile for a new player.
+    if (social.config && ["/", "/index.html", "/joker.html"].includes(pathname) && !ownerEntry.permits(req)) {
+      const launch = new URL(req.url, "http://localhost").search;
+      if (launch && social.needsRegistration(launch, profiles)) {
+        res.setHeader("Referrer-Policy", "no-referrer");
+        res.setHeader("Cache-Control", "private, no-store");
+        req.url = "/register.html";
+        return serveStatic(req, res, root);
+      }
+    }
     if (social.config?.requirePlatform && ["/", "/index.html", "/joker.html"].includes(pathname) && !ownerEntry.permits(req)) {
       const params = new URL(req.url, "http://localhost").searchParams;
       const platformPage = (params.has("sign") && params.has("vk_app_id")) || params.get("social_launch") === "1";
@@ -606,6 +623,13 @@ function createGameServer({
         if (!sameOrigin(req, trustLoopbackProxy || (pathname.startsWith("/api/admin/") && !!ownerAccess.publicOrigin)))
           throw new BoosterError("Запрос разрешён только со страницы игры.", 403);
         limitRequest(req, "api");
+        if (pathname === "/api/online" && req.method === "GET") {
+          const now = wallNow();
+          if (!publicOnline || now < publicOnline.at || now - publicOnline.at >= 5000)
+            publicOnline = { at: now, total: onlineCounts().total };
+          res.setHeader("Cache-Control", "no-store");
+          return reply(200, { total: publicOnline.total });
+        }
         if (req.method === "POST") limitRequest(req, "mutation");
         if (pathname === "/api/platform/session" && req.method === "POST") {
           limitRequest(req, "registration");
@@ -614,7 +638,7 @@ function createGameServer({
             throw new BoosterError("Нужен JSON-запрос", 415);
           const body = await playableBody(req, 12288);
           const identity = social.authenticate(body?.launch);
-          const opened = social.issue(identity, profiles, profile => requirePlayable(profile, wallNow()));
+          const opened = social.issue(identity, profiles, profile => requirePlayable(profile, wallNow()), body.registration);
           return reply(200, { ticket: opened.ticket, expiresAt: opened.expiresAt, network: opened.network });
         }
         const visitor = profiles.find(sessionToken(req));
@@ -689,13 +713,17 @@ function createGameServer({
           }
           ownerAccess.authorize(req);
           ownerAccess.allowRoute(req, adminUrl.pathname);
-          const actorProfile = () => { ownerAccess.authorize(req); const actor = ownerAccess.allowRoute(req, adminUrl.pathname); return actor.role === 'owner' ? profiles.byId(ownerAccess.ownerId) : actor; };
+          // A verified panel identity exists independently of the optional game character.
+          const adminActor = () => {
+            ownerAccess.authorize(req);
+            return ownerAccess.allowRoute(req, adminUrl.pathname);
+          };
           const adminBody = async (request, limit) => {
             const body = await jsonBody(request, limit);
             ownerAccess.verifyBody?.(request, body);
             if (arenaBatches.length && !(await waitForArenaWrites())) throw new BoosterError('Прогресс ещё сохраняется.', 503);
             await ownerAccess.refresh?.(request);
-            requireRunning(); actorProfile(); return body;
+            requireRunning(); adminActor(); return body;
           };
           if (adminUrl.pathname === "/api/admin/game-entry" && req.method === "POST") {
             if (!require("./admin/owner-game-pass").issue(ownerAccess, req, res))
@@ -703,34 +731,34 @@ function createGameServer({
             return reply(200, {ok:true});
           }
           if (adminUrl.pathname.startsWith('/api/admin/control/')) {
-            if (!ownerAccess.proof?.(req)?.editor || !ownerAccess.isOwner(actorProfile())) throw new BoosterError('Закрытый канал редакции.',403);
+            if (!ownerAccess.proof?.(req)?.editor || !ownerAccess.isOwner(adminActor())) throw new BoosterError('Закрытый канал редакции.',403);
             const content = require('./admin/control-content'), sources = require('./admin/news-sources').sources(events,wallNow());
             if (adminUrl.pathname === '/api/admin/control/snapshot' && req.method === 'GET') return reply(200,content.snapshot(profiles,sources));
             if (adminUrl.pathname === '/api/admin/control/apply' && req.method === 'POST') {
               const body = await jsonBody(req,4*1024*1024); ownerAccess.verifyBody(req,body);
               requireRunning();
               if (!commitProgress()) throw new BoosterError('Прогресс ещё сохраняется.',503);
-              return reply(200,content.applyBundle(profiles,ownerAccess,actorProfile(),body,sources));
+              return reply(200,content.applyBundle(profiles,ownerAccess,adminActor(),body,sources));
             }
             return reply(404,{error:'Нет такого канала редакции.'});
           }
           if (adminUrl.pathname === '/api/admin/security' && req.method === 'GET') return reply(200, security.view(req));
           if (adminUrl.pathname.startsWith('/api/admin/security/') && req.method === 'POST') {
-            const body = await jsonBody(req); requireRunning(); actorProfile();
+            const body = await jsonBody(req); requireRunning(); adminActor();
             if (adminUrl.pathname === '/api/admin/security/profile') return reply(200, await security.editSelf(body, req, res));
             return reply(200, await security.ownerOperation(adminUrl.pathname.slice('/api/admin/security/'.length), body, req, res));
           }
           if (adminUrl.pathname === '/api/admin/moderators') {
             if (req.method === 'GET') return reply(200, { moderators: security.list() });
-            if (req.method === 'POST') { const body = await jsonBody(req); requireRunning(); actorProfile(); return reply(200, await security.manage(body, req)); }
+            if (req.method === 'POST') { const body = await jsonBody(req); requireRunning(); adminActor(); return reply(200, await security.manage(body, req)); }
             return reply(405, { error: 'Метод недоступен.' });
           }
           if (adminUrl.pathname === "/api/admin/studio-player") {
             if (req.method !== "GET") return reply(405, { error: "Метод недоступен." });
-            return reply(200, owner.studioPlayer(actorProfile(), adminUrl.searchParams.get("id")));
+            return reply(200, owner.studioPlayer(adminActor(), adminUrl.searchParams.get("id")));
           }
           if (["/api/admin/studio-catalog", "/api/admin/studio-accessories", "/api/admin/studio-mechanics", "/api/admin/studio-recipes", "/api/admin/studio-rooms"].includes(adminUrl.pathname)) {
-            if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Конструктор доступен только владельцу.", 403);
+            if (!ownerAccess.isOwner(adminActor())) throw new BoosterError("Конструктор доступен только владельцу.", 403);
             const editRooms = adminUrl.pathname.endsWith("/studio-rooms");
             const service = editRooms ? roomSettings
               : adminUrl.pathname.endsWith("/studio-accessories") ? require("./admin/studio-accessories")
@@ -740,7 +768,7 @@ function createGameServer({
             if (req.method !== "POST") return reply(405, { error: "Метод недоступен." });
             const body = await adminBody(req, 16000);
             if (!commitProgress()) throw new BoosterError("Прогресс арены сохраняется. Повтори позже.", 503);
-            const actor = actorProfile();
+            const actor = adminActor();
             const editMechanics = adminUrl.pathname === "/api/admin/studio-mechanics";
             const previousBoosters = editMechanics && catalogFor(mechanicsRules.values(profiles.data));
             const result = editRooms ? roomSettings.apply(ownerAccess, actor, body) : await service.apply(profiles, ownerAccess, actor, body);
@@ -759,12 +787,12 @@ function createGameServer({
           }
           if (adminUrl.pathname === "/api/admin/avatar-packs") {
             const packs = require("./shop/event-avatar-packs");
-            if (!ownerAccess.isOwner(actorProfile())) throw new BoosterError("Доступно владельцу.",403);
+            if (!ownerAccess.isOwner(adminActor())) throw new BoosterError("Доступно владельцу.",403);
             if (req.method === "GET") return reply(200,packs.adminView(profiles.data));
             if (req.method === "POST") {
               const body = await adminBody(req,16000);
               if (!commitProgress()) throw new BoosterError("Прогресс ещё сохраняется.",503);
-              return reply(200,await packs.apply(profiles,ownerAccess,actorProfile(),body,newsMedia));
+              return reply(200,await packs.apply(profiles,ownerAccess,adminActor(),body,newsMedia));
             }
             return reply(405,{error:"Метод недоступен."});
           }
@@ -774,7 +802,7 @@ function createGameServer({
             if(req.method==='POST'){
               const body=await adminBody(req,16000);
               if(!commitProgress())throw new BoosterError('Прогресс ещё сохраняется.',503);
-              return reply(200,service.apply(profiles,ownerAccess,actorProfile(),body));
+              return reply(200,service.apply(profiles,ownerAccess,adminActor(),body));
             }
             return reply(405,{error:'Метод недоступен.'});
           }
@@ -784,7 +812,7 @@ function createGameServer({
             if(req.method==='POST'){
               const body=await adminBody(req);
               if(!commitProgress())throw new BoosterError('Прогресс ещё сохраняется.',503);
-              return reply(200,service.apply(profiles,ownerAccess,actorProfile(),body));
+              return reply(200,service.apply(profiles,ownerAccess,adminActor(),body));
             }
             return reply(405,{error:'Метод недоступен.'});
           }
@@ -795,7 +823,7 @@ function createGameServer({
               const body=await adminBody(req);
               ownerAccess.authorize(req);
               if(!commitProgress())throw new BoosterError('Прогресс ещё сохраняется. Повтори позже.',503);
-              const result=service.apply(profiles,ownerAccess,actorProfile(),body);
+              const result=service.apply(profiles,ownerAccess,adminActor(),body);
               maintenance.refreshState();
               serviceObserver?.observe();
               return reply(200,{...result,...service.view(profiles,maintenance)});
@@ -814,7 +842,7 @@ function createGameServer({
               const body = await adminBody(req);
               ownerAccess.authorize(req);
               if (!commitProgress()) throw new BoosterError("Прогресс арены ещё сохраняется. Повтори позже.",503);
-              const result = trash.restore(profiles,ownerAccess,actorProfile(),body);
+              const result = trash.restore(profiles,ownerAccess,adminActor(),body);
               return reply(200,{...result,...trash.view(profiles)});
             }
           }
@@ -830,14 +858,14 @@ function createGameServer({
               ownerAccess.authorize(req);
               if (!commitProgress()) throw new BoosterError("Прогресс арены ещё сохраняется. Повтори позже.", 503);
               if (contentDomain === 'gameNews' && body.action === 'delete-many') {
-                const result = require('./admin/news-bulk-delete').remove(profiles, ownerAccess, actorProfile(), body,
+                const result = require('./admin/news-bulk-delete').remove(profiles, ownerAccess, adminActor(), body,
                   require('./admin/news-sources').sources(events, wallNow()));
                 return reply(200, { ...result, ...contentView() });
               }
               const source = contentDomain === 'gameNews' && body.action === 'delete'
                 ? require('./admin/news-sources').sources(events,wallNow()).find(n=>n.id===body.id) : null;
               const result = require("./admin/content-actions").apply(profiles, ownerAccess,
-                actorProfile(), contentDomain, body, service.normalize, null, source);
+                adminActor(), contentDomain, body, service.normalize, null, source);
               return reply(200, { ...result, ...contentView() });
             }
           }
@@ -876,21 +904,21 @@ function createGameServer({
               await ownerAccess.confirmPassword(
                 body.password,
                 req,
-                actorProfile(),
+                adminActor(),
               );
               delete body.password;
               requireRunning();
               ownerAccess.authorize(req);
             }
-            return reply(200, events.apply(actorProfile().id, action, body));
+            return reply(200, events.apply(adminActor().id, action, body));
           }
           if (adminUrl.pathname === '/api/admin/game-grants' && req.method === 'GET')
-            return reply(200, gameGrants.view(actorProfile(), adminUrl.searchParams.get('page')));
+            return reply(200, gameGrants.view(adminActor(), adminUrl.searchParams.get('page')));
           if (['/api/admin/game-grants/preview', '/api/admin/game-grants/send', '/api/admin/game-grants/retry'].includes(adminUrl.pathname) && req.method === 'POST') {
             const body = await adminBody(req, 16000);
             ownerAccess.authorize(req);
             if (!commitProgress()) throw new BoosterError('Прогресс арены ещё сохраняется. Повтори позже.', 503);
-            return reply(200, adminUrl.pathname.endsWith('/preview') ? gameGrants.preview(actorProfile(), body) : adminUrl.pathname.endsWith('/retry') ? gameGrants.retry(actorProfile(), body) : gameGrants.create(actorProfile(), body));
+            return reply(200, adminUrl.pathname.endsWith('/preview') ? gameGrants.preview(adminActor(), body) : adminUrl.pathname.endsWith('/retry') ? gameGrants.retry(adminActor(), body) : gameGrants.create(adminActor(), body));
           }
           if (req.method === "GET") {
             if (adminUrl.pathname === "/api/admin/payments") {
@@ -946,7 +974,7 @@ function createGameServer({
             if (req.method === "POST") {
               const body = await adminBody(req);
               if (!commitProgress()) throw new BoosterError("Прогресс арены сохраняется. Повтори позже.", 503);
-              const state = killSettings.apply(profiles, ownerAccess, actorProfile(), body);
+              const state = killSettings.apply(profiles, ownerAccess, adminActor(), body);
               syncKill();
               return reply(200, state);
             }
@@ -959,7 +987,7 @@ function createGameServer({
                 "Сначала необходимо сохранить прогресс арены. Повтори позже.",
                 503,
               );
-            const result = owner.apply(actorProfile(), body);
+            const result = owner.apply(adminActor(), body);
             if (kill && body.action === 'killReview' && !result.duplicate) { kill.retrain(); lobbyKill.retrain(); }
             disconnectBanned(result.player.id);
             return reply(200, result);

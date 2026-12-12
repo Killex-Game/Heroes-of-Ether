@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="424" height="336" viewBox="0 0 424 336" fill="none" stroke="#642a89" stroke-linejoin="round" stroke-linecap="round" stroke-width="2">
+  <defs>
+    <g id="crown">
+      <path d="M-16 9-22-12-10-3 0-18 10-3 22-12 16 9Z" fill="#ffe59d" fill-opacity=".8"/>
+      <path d="M-16 9H16L15 14H-15ZM-11 0-9 5M11 0 9 5M0-7 4-1 0 5-4-1Z"/>
+      <circle cx="-22" cy="-14" r="2"/><circle cx="22" cy="-14" r="2"/><circle cy="-20" r="2"/>
+    </g>
+    <g id="gem">
+      <path d="M-20-4-11-14H11L20-4 0 17Z" fill="#fff1d2" fill-opacity=".65"/>
+      <path d="M-20-4H20M-11-14-7-4 0 17 7-4 11-14M-7-4 0-14 7-4" stroke-width="1.4"/>
+    </g>
+    <g id="crest">
+      <path d="M0-18 11 0 0 18-11 0ZM0-9 5 0 0 9-5 0Z"/>
+      <path d="M-12 13Q-21 4-16-9M-18 4Q-24 0-24-5M-15 10Q-21 10-24 6M12 13Q21 4 16-9M18 4Q24 0 24-5M15 10Q21 10 24 6"/>
+      <circle cy="-24" r="1.5"/>
+    </g>
+    <path id="spark" fill="#fff7d9" stroke="none" d="M0-10Q1-1 8 0 1 1 0 10-1 1-8 0-1-1 0-10Z"/>
+  </defs>
+  <g opacity=".15">
+    <use href="#crown" transform="translate(49 47) rotate(-18)"/>
+    <use href="#gem" transform="translate(261 47) rotate(16) scale(.9)"/>
+    <use href="#crest" x="155" y="131"/>
+    <use href="#crest" x="367" y="131"/>
+    <use href="#gem" transform="translate(49 215) rotate(-16) scale(.9)"/>
+    <use href="#crown" transform="translate(261 215) rotate(18)"/>
+    <use href="#crest" x="155" y="299"/>
+    <use href="#crest" x="367" y="299"/>
+  </g>
+  <g opacity=".54">
+    <use href="#spark" x="155" y="47"/><use href="#spark" x="367" y="47"/>
+    <use href="#spark" x="49" y="131"/><use href="#spark" x="261" y="131"/>
+    <use href="#spark" x="155" y="215"/><use href="#spark" x="367" y="215"/>
+    <use href="#spark" x="49" y="299"/><use href="#spark" x="261" y="299"/>
+  </g>
+</svg>

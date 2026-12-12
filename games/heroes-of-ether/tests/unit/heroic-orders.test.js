@@ -70,7 +70,7 @@ test('purchases and gifted buffs count atomically, including anonymous/self gift
 test('promotional packs and clan purchases count purchased items only for their buyer',()=>{
  const config=require('../../config/promotions.json');
  const f=fixture({promotionConfig:config});
- f.store.setPersonal(f.user.token,{name:'Покупатель',expectedName:f.p().name,gender:'unspecified',requestId:randomUUID()});
+ f.store.setPersonal(f.user.token,{name:'Покупатель',acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:f.p().name,gender:'unspecified',requestId:randomUUID()});
  const promoValue=select(f,'purchasedBoosters','secret');
  const input={productId:config.productIds[0],confirmed:true,requestId:randomUUID()};
  legacyPurchase.purchase(f.store, f.user.token,input);assert.equal(promoValue(),300);

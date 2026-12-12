@@ -4,7 +4,7 @@ const pw=require("playwright");
 const artifacts=process.env.KILLEX_TEST_ARTIFACTS||path.join(__dirname,"../artifacts/game-smoke");fs.mkdirSync(artifacts,{recursive:true});
 const fixture=req('./tests/helpers/black-friday-fixture')();fixture.command('stop',{runId:fixture.run.id});
 const {randomUUID}=require('node:crypto');
-fixture.store.setPersonal(fixture.user.token,{name:'Арден',expectedName:fixture.user.profile.name,gender:'male',requestId:randomUUID()});
+fixture.store.setPersonal(fixture.user.token,{name:'Арден',acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:fixture.user.profile.name,gender:'male',requestId:randomUUID()});
 fixture.store.finishLobbyGuide(fixture.user.token,randomUUID());
 const p=fixture.store.find(fixture.user.token);p.greatness=2000000;p.level=30;p.progress.xp=req('./src/server/progression/experience-progression').xpForLevel(30);p.wallet.crystals=10000;
 req('./src/server/progression/title-chest-rewards').awardTitles(p,fixture.now());p.honors.notified=p.honors.claimed;p.loginReward={date:req('./src/server/accounts/account-benefits').loginRewardDay(fixture.now()),day:1};

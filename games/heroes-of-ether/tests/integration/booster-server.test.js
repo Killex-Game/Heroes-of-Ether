@@ -713,7 +713,7 @@ test("Сервер передаёт скин всем, не принимает �
     (
       await post(url, a.cookie, "/api/profile/personal", {
         name: "Страж",
-        expectedName: "Путник",
+        acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: "Путник",
         gender: "unspecified",
       })
     ).status,

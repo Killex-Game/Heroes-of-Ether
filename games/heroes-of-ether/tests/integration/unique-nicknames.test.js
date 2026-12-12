@@ -20,7 +20,7 @@ function fixture(filePath) {
   const edit = (session, name, extra = {}) =>
     store.setPersonal(session.token, {
       name,
-      expectedName: store.find(session.token).name,
+      acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: store.find(session.token).name,
       gender: "unspecified",
       confirmed: true,
       requestId: randomUUID(),
@@ -76,7 +76,7 @@ test("Офлайн-профиль и заблокированный профил
     () =>
       disk.setPersonal(f.b.token, {
         name: "сохранённый",
-        expectedName: disk.find(f.b.token).name,
+        acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: disk.find(f.b.token).name,
         gender: "male",
         requestId: randomUUID(),
       }),
@@ -96,7 +96,7 @@ test("Неудачная запись не занимает ник; повтор
   assert.deepEqual(f.store.data, before);
   assert.equal(fs.readFileSync(filePath, "utf8"), bytes);
   f.store.save = save;
-  const first = { requestId: randomUUID(), expectedName: f.store.find(f.b.token).name };
+  const first = { requestId: randomUUID(), acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.store.find(f.b.token).name };
   f.edit(f.b, "Феникс", first);
   assert.throws(() => f.edit(f.a, "Феникс"), /ник уже занят/);
   f.edit(f.b, "Дракон");
@@ -151,7 +151,7 @@ test("HTTP: два одновременных запроса на ник под�
         },
         body: JSON.stringify({
           name: i ? "победитель" : "Победитель",
-          expectedName: s.profile.name,
+          acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: s.profile.name,
           gender: "male",
           requestId: randomUUID(),
         }),

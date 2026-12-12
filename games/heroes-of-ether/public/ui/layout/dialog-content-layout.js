@@ -7,7 +7,6 @@
     [".chest-reward-grid", chestRewardPageSize],
     [".chest-items", 5],
     [".clan-applications-list", 6],
-    [".donation-grid", donationPageSize],
   ];
   function chestRewardPageSize(root) {
     const style = getComputedStyle(root),
@@ -20,24 +19,6 @@
     root.closest("dialog").dataset.rewardLayout = compact ? "single-row" : "two-rows";
     root.style.setProperty("--chest-reward-columns", compact ? count : 4);
     return compact ? count : 8;
-  }
-  function donationPageSize(root) {
-    const dialog = root.closest("dialog"),
-      style = getComputedStyle(dialog),
-      columns = Number(style.getPropertyValue("--donation-columns")) || 1,
-      card = root.querySelector(".donation-card"),
-      cardHeight = parseFloat(getComputedStyle(card).height),
-      gap = parseFloat(getComputedStyle(root).rowGap) || 0,
-      header = dialog.querySelector(".interface-header").getBoundingClientRect().height,
-      toolbar = dialog.querySelector(".interface-toolbar").getBoundingClientRect().height,
-      status = dialog.querySelector(".donation-bonus-status").getBoundingClientRect().height,
-      padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom) + 2,
-      available = innerHeight - 24 - header - toolbar - padding - 20 - status;
-    const total = root.children.length;
-    const fullRows = Math.ceil(total / columns);
-    if (fullRows * (cardHeight + gap) - gap <= available) return total;
-    // Кнопки страниц и их отступ оставляем внутри окна.
-    return columns * Math.max(1, Math.floor((available - 48 + gap) / (cardHeight + gap)));
   }
   const pages = new WeakMap();
   document.addEventListener("killex:window-reset", event => {

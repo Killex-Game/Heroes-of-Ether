@@ -1,0 +1,52 @@
+.entry-checklist:not([hidden]) { display:grid; gap:2px; margin:4px 0; }
+.entry-checklist p { margin:0 0 4px; font-size:13px; line-height:1.45; color:#bcd3de; }
+.personal-form .entry-checklist button {
+  display:flex; align-items:center; gap:10px; min-height:36px; padding:4px 0;
+  border:0; background:none; box-shadow:none; text-align:left; color:#ffdc91; cursor:pointer;
+  font:500 14px/1.35 var(--game-font,Inter,Arial,sans-serif); text-decoration:underline;
+  text-decoration-color:#c4aa79; text-underline-offset:3px;
+}
+.entry-checklist button::before {
+  content:""; box-sizing:border-box; width:19px; height:19px; flex:none; border-radius:5px;
+  background:#0c2135; border:1px solid #91a7b3;
+}
+.entry-checklist button[aria-pressed=true]::before {
+  background:#98e3cf url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 10l4 4 8-9' stroke='%23122c3e' fill='none' stroke-linecap='round' stroke-linejoin='round' stroke-width='2.5'/%3E%3C/svg%3E") center / 17px no-repeat;
+  border-color:#98e3cf;
+}
+dialog.entry-document[open] {
+  position:fixed; inset:0; margin:auto; padding:0; width:min(660px,94vw); height:fit-content;
+  max-width:94vw; min-width:0; min-height:0; max-height:90vh; max-height:92dvh;
+  box-sizing:border-box; display:grid; grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden;
+  border:1px solid #d5af6e; border-radius:18px; color:#f8f2e4; background:#10293b;
+  font:400 16px/1.55 var(--game-font,Inter,Arial,sans-serif); font-variant-numeric:lining-nums tabular-nums;
+  text-align:left; box-shadow:0 18px 70px #02061780; color-scheme:dark;
+}
+dialog.entry-document::backdrop { background:#030a1cc2; }
+.entry-document header, .entry-document footer {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:12px clamp(14px,4vw,26px); background:#0d1e354d;
+}
+.entry-document header { border-bottom:1px solid #ddbd784d; }
+.entry-document header h2 { margin:0; font:700 clamp(17px,4vw,24px)/1.25 var(--game-font,Inter,Arial,sans-serif); color:#ffdc91; overflow-wrap:anywhere; }
+.entry-document header button {
+  width:40px; height:40px; flex:none; border:1px solid #c6a366; border-radius:50%; padding:0;
+  background:#172a41; color:#ffdc91; font:400 28px/1 Arial,sans-serif; cursor:pointer;
+}
+.entry-document article { padding:18px clamp(14px,4vw,26px) 24px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#92acbe #11253a; }
+.entry-document small { color:#bdced9; font-size:13px; }
+.entry-document article h3 { font:inherit; font-weight:700; margin:16px 0 4px; color:#ffdc91; }
+.entry-document article h3:first-child { margin-top:0; }
+.entry-document article p { color:#f8f2e4; font:inherit; margin:0; }
+.entry-document footer { border-top:1px solid #ddbd784d; }
+.entry-document label { display:flex; gap:10px; align-items:center; padding:4px 0; font-size:14px; line-height:1.4; cursor:pointer; }
+.entry-document label input[type=checkbox] { flex:none; width:21px; height:21px; margin:0; accent-color:#a1e1cf; cursor:pointer; }
+.entry-document footer button { padding:10px 20px; border:1px solid #dab270; border-radius:10px; background:linear-gradient(#ffedc0,#e8c183); color:#302821; font:inherit; font-weight:700; cursor:pointer; }
+.entry-document :is(input,button):focus-visible { outline:2px solid #a1e1cf; outline-offset:3px; }
+.entry-document article:focus-visible { outline:1px solid #a1e1cf80; outline-offset:-2px; }
+@media (max-width:480px), (max-height:510px) {
+  .entry-document header, .entry-document footer { padding:8px 12px; gap:8px; }
+  .entry-document article p { font-size:15px; }
+  .entry-document label { font-size:13px; }
+  .entry-document footer button { padding:8px 12px; font-size:14px; }
+}

@@ -1,6 +1,7 @@
 /* Коллекция достижений, фильтры, детали и Карьера. */
 "use strict";
 (() => {
+  const compactPanels = matchMedia("(max-width: 780px), (max-height: 599px)");
   const el = (tag, cls, text) => {
     const n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -121,8 +122,9 @@
           1,
           Math.floor((this.grid.clientWidth - inset + gap) / (cardWidth + gap)),
         );
-        // Four stable rows; shorter windows scroll the content instead of reshuffling cards.
-        const rows = Math.max(1, Math.min(4, Math.ceil(this.entries().length / columns) || 1));
+        const cardHeight = parseFloat(style.getPropertyValue("--achievement-card-height"));
+        const space = this.grid.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+        const rows = Math.max(1, Math.min(4, Math.floor((space + gap) / (cardHeight + gap))));
         if (this.columns === columns && this.rows === rows) return;
         this.columns = columns;
         this.rows = rows;
@@ -239,7 +241,7 @@
         card.addEventListener("focus", () => this.select(a.id));
         card.addEventListener("click", () => {
           this.select(a.id);
-          if (matchMedia("(max-width: 700px)").matches) this.showPanel("detail");
+          if (compactPanels.matches) this.showPanel("detail");
         });
         this.grid.append(card);
       }
@@ -280,14 +282,16 @@
         window.KillexGreatnessUI.label(el("p", "achievement-description", a.description)),
       );
       this.detail.append(head, progress, meter(a.value, goal, a.name));
-      if (a.unit && a.id !== "career")
+      // Older profiles label the workshop counter with the generic wallet unit.
+      const unit = a.id === "winter_natural" ? "природного эфира" : a.unit;
+      if (unit && a.id !== "career")
         (complete ? value : remaining).append(
-          window.KillexGreatnessUI.label(el("span", "achievement-unit", a.unit)),
+          window.KillexGreatnessUI.label(el("span", "achievement-unit", unit)),
         );
       const tiers = el("ol", "achievement-milestones");
       tiers.style.setProperty("--achievement-degree-columns", Math.min(5, a.thresholds.length));
       if (a.titles) tiers.classList.add("career-milestones");
-      const compact = matchMedia("(max-width: 700px)").matches;
+      const compact = compactPanels.matches && a.thresholds.length > 5;
       const start = compact ? (this.milestonePage || 0) * 4 : 0;
       a.thresholds.forEach((threshold, i) => {
         if (compact && (i < start || i >= start + 4)) return;
@@ -416,6 +420,8 @@
       rewards.append(el("p", "honor-chest-state", chestState));
       const contents = el("details", "honor-chest-preview");
       contents.append(el("summary", "", "Состав сундука"));
+      const preview = el("div", "honor-chest-contents");
+      contents.append(preview);
       const wallet = el("ul", "honor-currencies");
       for (const [key, name] of [
         ["coins", "монет"],
@@ -428,7 +434,7 @@
         li.append(el("span", "", number(reward[key])), coin);
         wallet.append(li);
       }
-      contents.append(
+      preview.append(
         wallet,
         el(
           "p",
@@ -437,7 +443,7 @@
         ),
       );
       if (reward.accountDays)
-        contents.append(
+        preview.append(
           el(
             "p",
             "",
@@ -447,8 +453,8 @@
           ),
         );
       if (reward.tickets)
-        contents.append(window.KillexResourceText.render(el("p"), `+${number(reward.tickets)} билет рулетки с Lite`));
-      if (reward.reason) contents.append(el("p", "", reward.reason));
+        preview.append(window.KillexResourceText.render(el("p"), `+${number(reward.tickets)} билет рулетки с Lite`));
+      if (reward.reason) preview.append(el("p", "", reward.reason));
       const chestButton = el("button", "sf-button sf-tertiary honor-chests-button", "К сундукам");
       chestButton.type = "button";
       chestButton.addEventListener("click", () => {

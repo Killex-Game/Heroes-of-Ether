@@ -225,19 +225,19 @@ test("Owner permissions, balances, available nicknames, inventory and statuses",
   f.service.apply(f.owner, f.command({ action: "account", kind: "premium", days: 0 }));
   assert.equal(f.profiles.byId(f.target.id).account.premiumUntil, 0);
   f.profiles.setPersonal(f.b.token, {
-    name: "Killex", gender: "male", expectedName: f.target.name, confirmed: true, requestId: randomUUID(),
+    name: "Killex", gender: "male", acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.target.name, confirmed: true, requestId: randomUUID(),
   });
   assert.equal(f.profiles.byId(f.target.id).name, "Killex");
   assert.equal(f.access.isOwner(f.profiles.byId(f.target.id)), false);
   assert.throws(() => f.profiles.setPersonal(f.a.token, {
-    name: "kILLEX", gender: "male", expectedName: f.owner.name, confirmed: true, requestId: randomUUID(),
+    name: "kILLEX", gender: "male", acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.owner.name, confirmed: true, requestId: randomUUID(),
   }), /уже занят/);
   f.service.apply(f.owner, f.command({ action: "rename", name: "Игрок" }));
   assert.equal(f.profiles.byId(f.target.id).name, "Игрок");
   f.profiles.setPersonal(f.a.token, {
     name: "Killex",
     gender: "male",
-    expectedName: f.owner.name,
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.owner.name,
     confirmed: true,
     requestId: randomUUID(),
   });

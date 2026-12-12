@@ -43,6 +43,21 @@
   function regionalApi(path) {
     return alternate ? 'https://'+alternate+'/_play'+path : path;
   }
+  // The registration page already loads Bridge. Defer even the route probe until
+  // the player has entered a name, confirmed both documents and submitted.
+  if (document.documentElement.dataset.registration === 'true') {
+    window.KillexRegister = async function (registration, signal) {
+      alternate = '';
+      await chooseEntry();
+      return nativeFetch(regionalApi('/api/platform/session'), {
+        method:'POST', credentials:'omit', cache:'no-store', signal,
+        redirect:'error', referrerPolicy:'no-referrer',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({launch:location.search, registration})
+      });
+    };
+    return;
+  }
   function gameSocketUrl(path) {
     if (!/^\/ws\/(?:arena-[1-9]\d*|joker|winter-bustle)$/.test(path) || !alternate || !ticket) return null;
     return 'wss://'+alternate+'/_play'+path;

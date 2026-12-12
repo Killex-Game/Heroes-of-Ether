@@ -9,6 +9,7 @@ const { createGameServer } = require("../../src/server/game-server"),
   { ProfileStore } = require("../../src/server/profiles/profile-store"),
   { EventManager } = require("../../src/server/events/event-manager"),
   { manifest } = require("../../src/server/events/lucky-week/lucky-week");
+const {prepareContext, prepareProfile} = require("../helpers/browser-established-profile");
 const out = path.resolve(
   __dirname,
   "../../../../artifacts/event-presentation-20261027/events-browser",
@@ -30,8 +31,9 @@ fs.mkdirSync(out, { recursive: true });
       });
     act("upload", { manifest });
     act("start", { eventId: manifest.id });
-    const auth = profiles.open(),
-      app = createGameServer({
+    const auth = profiles.open();
+    prepareProfile(profiles, auth);
+    const app = createGameServer({
         profiles,
         events,
         autoTick: false,
@@ -50,6 +52,7 @@ fs.mkdirSync(out, { recursive: true });
       await context.addCookies([
         { name: "sferorumiya_session", value: auth.token, url, httpOnly: true },
       ]);
+      await prepareContext(context);
       const page = await context.newPage(),
         errors = [],
         missing = [];
@@ -59,13 +62,11 @@ fs.mkdirSync(out, { recursive: true });
       });
       await page.goto(url);
       await page.waitForFunction(() => !document.getElementById("playButton").disabled);
-      await page.locator("#eventAnnouncement[open]").waitFor();
-      assert.ok(
-        (await page.locator(".event-announcement-banner").getAttribute("src")).endsWith(
-          "banner-v3.webp",
-        ),
-      );
-      await page.getByRole("button", { name: "Закрыть объявление об ивенте" }).click();
+      const announcement = page.locator("#releaseNotesDialog[open] .news-article");
+      await announcement.waitFor();
+      assert.equal(await announcement.getAttribute("data-article-id"), "event:" + events.active(now).id);
+      await announcement.locator("img").first().waitFor();
+      await page.getByRole("button", { name: "Закрыть новости" }).click();
       await page.locator("#eventsSection").click();
       const dialog = page.locator("#eventsDialog");
       const waitForLayout = () =>
@@ -89,7 +90,7 @@ fs.mkdirSync(out, { recursive: true });
           ),
       );
       assert.equal(await dialog.locator(".event-card").count(), 8);
-      assert.equal(await dialog.locator(".event-card-lock").count(), 6);
+      assert.equal(await dialog.locator(".event-card-lock").count(), 1);
       assert.equal(await dialog.locator('[data-event-index="0"]').isEnabled(), true);
       await page.waitForFunction(() =>
         document
@@ -149,6 +150,16 @@ fs.mkdirSync(out, { recursive: true });
             JSON.stringify(layout),
           );
           assert.equal(layout.lines, layout.boxes.length === 8 ? 1 : 0);
+          for (const a of layout.boxes) for (const b of layout.boxes) {
+            if (a.id >= b.id) continue;
+            assert.ok(a.right <= b.x || b.right <= a.x || a.bottom <= b.y || b.bottom <= a.y,
+              JSON.stringify({ width, height, a, b }));
+          }
+          if (layout.lines) {
+            const middle = layout.boxes.filter(card => card.id === 0 || card.id === 4);
+            assert.equal(middle.length, 2);
+            assert.ok(Math.abs((middle[0].x + middle[1].right) / 2 - width / 2) <= 1);
+          }
           for (const b of layout.boxes) {
             seen.add(b.id);
             assert.ok(
@@ -181,7 +192,7 @@ fs.mkdirSync(out, { recursive: true });
       await page.waitForFunction(() =>
         document
           .getElementById("eventsDialog")
-          .getAnimations({ subtree: true })
+          .querySelector(".events-atmosphere").getAnimations({ subtree: true })
           .every((animation) => animation.playState !== "running"),
       );
       assert.equal(
@@ -198,20 +209,23 @@ fs.mkdirSync(out, { recursive: true });
       await page.getByRole("button", { name: "Закрыть рулетку" }).click();
       await page.locator("#eventsSection").click();
       now = events.active(now).endsAt;
+      // The clock jumps across login days. Keep this fixture's daily reward claimed.
+      prepareProfile(profiles, auth);
       await page.evaluate(
         (at) => document.dispatchEvent(new CustomEvent("killex:server-time", { detail: at })),
         now,
       );
-      await page.waitForFunction(() => document.querySelector(".event-card-lucky").disabled);
+      await dialog.locator('[data-event-index="0"]:disabled').waitFor();
       assert.equal(
         await dialog.locator(".event-card-status").first().innerText(),
         "Ожидает начала",
       );
+      await dialog.locator(".events-close").focus();
       await page.keyboard.press("Escape");
-      assert.equal(await dialog.evaluate((n) => n.open), false);
+      await dialog.waitFor({ state: "hidden" });
       await page.locator("#eventsSection").click();
-      await page.waitForFunction(() => document.querySelector(".event-card-lucky").disabled);
-      await dialog.getByRole("button", { name: "В лобби" }).click();
+      await dialog.locator('[data-event-index="0"]:disabled').waitFor();
+      await dialog.getByRole("button", { name: "В лобби", exact: true }).click();
       assert.equal(await dialog.evaluate((n) => n.open), false);
       assert.deepEqual(errors, []);
       assert.deepEqual(missing, []);

@@ -9,26 +9,59 @@
 @font-face{font-family:Inter;src:url("/assets/fonts/inter/InterVariable.woff2") format("woff2");font-display:swap}
 *{box-sizing:border-box}
 html{min-height:100%;background:#131830;color:#fff6e4;font-family:Inter,Arial,sans-serif}
-body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:clamp(12px,4vw,40px);background:radial-gradient(ellipse at 50% 18%,#35436a,transparent 66%),#131830}
-main{width:min(100%,590px);border:1px solid #b69454;border-radius:20px;overflow:hidden;background:#202a43;box-shadow:0 18px 56px #080a1973}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;padding:clamp(12px,3vh,36px) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 18%,#35436a,transparent 66%),#131830}
+main{width:min(100%,590px);border:1px solid #b69454;border-radius:20px;overflow:hidden;background:#202a43;box-shadow:0 18px 56px #080a1973;font-variant-numeric:lining-nums tabular-nums}
+.art{position:relative;container-type:inline-size}
 .cover{width:100%;height:auto;display:block;aspect-ratio:2/1;object-fit:contain}
-section{padding:clamp(20px,5vw,36px);border-top:2px solid #d6ac60}
-h1{margin:0 0 8px;font-size:clamp(25px,6vw,32px);letter-spacing:-.035em}
+.age{position:absolute;top:3%;right:2%;padding:.28em .52em;color:#fff4d8;background:#0b152ded;border:1px solid #e8c77d;border-radius:9px;font-weight:750;font-size:clamp(16px,3.8vw,22px);line-height:1;box-shadow:0 2px 6px #060e2859}
+@container (max-width:480px){.age{font-size:clamp(14px,4.4cqw,20px);padding:.21em .44em;border-radius:7px}}
+main section{padding:clamp(18px,5vw,36px) clamp(17px,5vw,36px) 14px;border-top:2px solid #d6ac60}
+.heading{display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}
+h1{margin:0;font-size:clamp(22px,6vw,32px);letter-spacing:-.035em}
 p{margin:0;color:#d7dbea;line-height:1.5;font-size:15px}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
-button{flex:1 1 180px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font:inherit;font-weight:700;border-radius:10px;border:1px solid #ddd8cf;cursor:default;background:#fffaf0;color:#23354b}
+.actions button{flex:1 1 180px;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;font:inherit;font-weight:700;border-radius:10px;border:1px solid #ddd8cf;cursor:default;background:#fffaf0;color:#23354b}
 button img{height:32px;width:auto;flex:none}
 button:disabled{opacity:.78}
 button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
-#status{margin-top:16px;min-height:2.9em;font-size:14px;color:#efdcad}
-@media (max-height:520px) and (min-width:650px){main{display:grid;align-items:center;grid-template-columns:46% 54%;width:min(850px,100%)}section{border-top:0;border-left:2px solid #d6ac60}.actions{margin-top:16px}}
+#status{margin-top:16px;font-size:14px;color:#efdcad}
+.online{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:14px;font-weight:500;color:#d7dbea}
+.online::before{content:"";width:8px;height:8px;border-radius:50%;background:#a7afc1}
+.online[data-ready]::before{background:#70e7ae;box-shadow:0 0 8px #6bedaf6b}
+.online strong{color:#fff6e4;font-weight:700}
+.site-footer{border-top:1px solid #d6ac604d;background:#182239;padding:6px 15px}
+.site-footer nav{display:flex;align-items:center;justify-content:space-evenly;flex-wrap:wrap;column-gap:12px}
+.site-footer a{padding:8px 0;color:#ffdc91;text-decoration:underline;text-underline-offset:4px;text-decoration-color:#ffdc9180;font-size:14px;line-height:1.35;text-align:center}
+.site-footer a:is(:hover,:focus-visible){color:#fff2cf;text-decoration-color:currentColor}
+.site-footer a:focus-visible{outline:2px solid #ffdc80;outline-offset:1px}
+.site-footer span{padding:8px 0;color:#ffdc91;font-size:14px;line-height:1.35}
+@media(max-width:550px){.site-footer nav{flex-direction:column}.site-footer a{padding:6px 0}.actions{margin-top:15px;gap:9px}.actions button{min-height:45px}#status{margin-top:12px}.online{font-size:13px}}
+@media(max-height:560px) and (min-width:560px) and (orientation:landscape){
+  body{padding-top:8px;padding-bottom:max(8px,env(safe-area-inset-bottom))}
+  main{display:grid;align-items:center;grid-template-columns:46% 54%;width:min(850px,100%)}
+  main section{border-top:0;border-left:1px solid #d6ac6080;padding:14px}
+  .heading{margin-bottom:5px}h1{font-size:24px}.online{font-size:13px}
+  .age{font-size:15px;padding:.2em .44em}
+  .actions{margin-top:12px;gap:8px}.actions button{min-height:44px;flex-basis:144px;font-size:14px}
+  #status{margin-top:10px}.site-footer{grid-column:1/-1;padding:4px 12px}.site-footer a{font-size:13px}
+}
 </style>
+<link rel="stylesheet" href="/welcome/entry-documents.css?v=20261212-final">
+<script defer src="/shared/entry-documents.js?v=20261212-final"></script>
+<script defer src="/welcome/entry-documents.js?v=20261212-final"></script>
+<script defer src="/welcome/social-entry.js?v=20261212-card"></script>
 </head>
 <body>
 <main>
+<div class="art">
 <img class="cover" src="/assets/social-entry/heroes-cover.webp?v=20261212-forest" alt="Герои Эфира" width="1200" height="600">
+<span class="age">16+</span>
+</div>
 <section aria-labelledby="login">
+<div class="heading">
 <h1 id="login">Вход в игру</h1>
+<p class="online">Онлайн <strong id="online">—</strong></p>
+</div>
 <p>Через какую социальную сеть ты хочешь войти?</p>
 <div class="actions">
 <button type="button" disabled aria-describedby="status" data-provider="VK"><img src="/assets/social-entry/vk.svg" alt="" width="29" height="28">Войти через VK</button>
@@ -36,6 +69,14 @@ button:focus-visible{outline:3px solid #ffdc80;outline-offset:3px}
 </div>
 <p id="status">Вход с сайта пока недоступен</p>
 </section>
+<footer class="site-footer">
+<nav aria-label="Информация об игре">
+<a href="#policy" data-document="privacy">Политика конфиденциальности</a>
+<a href="#terms" data-document="agreement">Пользовательское соглашение</a>
+<span aria-disabled="true">О нас</span>
+<noscript><a href="/terms">Соглашение без JavaScript</a><a href="/policy">Политика без JavaScript</a></noscript>
+</nav>
+</footer>
 </main>
 </body>
 </html>

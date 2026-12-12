@@ -8,7 +8,7 @@ test("Первый выбор имени включает экскурсию, з
   const filePath = path.join(temporary(t,"effi-progress"),"profiles.json");
   const store = new ProfileStore({filePath}), {token, profile} = store.open();
   assert.throws(() => store.finishLobbyGuide(token,randomUUID()), /имя/);
-  const details = {name:"Звездочёт",expectedName:profile.name,gender:"unspecified",requestId:randomUUID()};
+  const details = {name:"Звездочёт",acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:profile.name,gender:"unspecified",requestId:randomUUID()};
   assert.equal(store.setPersonal(token, details).profile.personal.guidePending,true);
   const resumed = new ProfileStore({filePath});
   assert.equal(resumed.view(resumed.find(token)).personal.guidePending,true);
@@ -19,7 +19,7 @@ test("Первый выбор имени включает экскурсию, з
   assert.equal(resumed.find(token).revision, revision);
   const again = new ProfileStore({filePath});
   assert.ok(!again.view(again.find(token)).personal.guidePending);
-  assert.ok(!again.setPersonal(token,{...details, expectedName:details.name, gender:"male",requestId:randomUUID()}).profile.personal.guidePending);
+  assert.ok(!again.setPersonal(token,{...details, acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:details.name, gender:"male",requestId:randomUUID()}).profile.personal.guidePending);
 });
 
 test("Старые профили впервые видят гайд и сохраняют завершение без повторной регистрации", () => {
@@ -30,6 +30,6 @@ test("Старые профили впервые видят гайд и сохр
     store.finishLobbyGuide(token, randomUUID());
     assert.ok(!store.view(store.find(token)).personal.guidePending);
     assert.equal(store.view(store.find(token)).personal.nameSet, !!personal);
-    assert.ok(!store.setPersonal(token,{name:p.name,expectedName:p.name,gender:"male",requestId:randomUUID()}).profile.personal.guidePending);
+    assert.ok(!store.setPersonal(token,{name:p.name,acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:p.name,gender:"male",requestId:randomUUID()}).profile.personal.guidePending);
   }
 });

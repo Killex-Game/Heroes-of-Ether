@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru" data-registration="true">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Герои Эфира</title>
+  <link rel="stylesheet" href="/welcome/welcome.css?v=20261206-game-font">
+  <link rel="stylesheet" href="/welcome/entry-documents.css?v=20261212-final">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b1934; font: 16px/1.45 Inter, Arial, sans-serif; font-variant-numeric: lining-nums tabular-nums; }
+    input, button { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .58; }
+  </style>
+</head>
+<body>
+  <dialog id="personalDialog" class="personal-dialog" data-required="true" aria-labelledby="personalTitle">
+    <header class="personal-heading"><h2 id="personalTitle">Как тебя зовут?</h2></header>
+    <form class="personal-form" method="dialog" autocomplete="off">
+      <label for="profileNickname">Имя героя</label>
+      <input id="profileNickname" type="text" maxlength="16" autocomplete="off" spellcheck="false" required>
+      <p class="personal-status" role="status"></p>
+      <button type="submit" disabled>Войти в мир Эфира</button>
+    </form>
+  </dialog>
+  <script src="/shared/entry-documents.js?v=20261212-final"></script>
+  <script src="/welcome/entry-documents.js?v=20261212-final"></script>
+  <script src="/welcome/stars.js?v=20261128-starlight"></script>
+  <script src="/welcome/welcome.js?v=20261211-effi-greeting"></script>
+  <script src="/vendor/vk-bridge/browser.min.js"></script>
+  <script src="/shared/social-platform.js?v=20261212-register-region"></script>
+  <script src="/welcome/register.js?v=20261212-register-region"></script>
+</body>
+</html>

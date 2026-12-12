@@ -75,12 +75,14 @@
       this.status.setAttribute("role", "status");
       this.save = el("button", "sf-button", "Сохранить");
       this.save.type = "submit";
+      this.documents = window.KillexDocuments.createChecklist(() => this.refresh());
       this.form.append(
         nameLabel,
         this.name,
         genderLabel,
         genderGroup,
         this.price,
+        this.documents.list,
         this.status,
         this.save,
       );
@@ -155,6 +157,7 @@
       const profile = this.owner.getProfile();
       window.KillexControls.state(this.trigger, !profile || !!this.pending, !profile);
       this.dialog.dataset.required = String(this.required());
+      this.documents.show(this.required() ? profile.id : null);
       this.close.hidden = this.required();
       window.KillexControls.state(this.close, this.required());
       if (!this.dialog.open) return;
@@ -164,7 +167,7 @@
       else this.price.textContent = "Первая установка ника - бесплатно.";
       window.KillexControls.state(
         this.save,
-        !!this.pending || this.owner.inArena(),
+        !!this.pending || this.owner.inArena() || (this.required() && !this.documents.complete()),
         this.owner.inArena(),
       );
       window.KillexControls.state(this.name, !!this.pending, false);
@@ -193,6 +196,7 @@
       if (
         this.pending ||
         this.confirm.open ||
+        (this.required() && !this.documents.complete()) ||
         !this.owner.isLobby() ||
         this.owner.inArena() ||
         !this.form.reportValidity()
@@ -211,6 +215,7 @@
         name: this.name.value,
         gender: this.gender,
         expectedName: this.expectedName,
+        ...(this.required() ? { acceptedDocuments: window.KillexDocuments.versions } : {}),
         confirmed,
         requestId: window.KillexRequestIds.create(),
       };

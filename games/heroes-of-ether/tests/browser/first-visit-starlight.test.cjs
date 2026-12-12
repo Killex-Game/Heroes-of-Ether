@@ -48,6 +48,21 @@ const {ProfileStore} = require("../../src/server/profiles/profile-store");
     await field.fill(name);
     // A failed save must keep the draft and the mandatory dialog for a retry.
     const save = intro.getByRole("button", {name:"Войти в мир Эфира"});
+    assert(await save.isDisabled());
+    const draft = await field.inputValue();
+    const checklist = intro.locator('.entry-checklist button');
+    const viewer = page.locator('dialog.entry-document[open]');
+    await checklist.first().click();
+    await viewer.getByRole('button',{name:'Закрыть'}).click();
+    assert.equal(await checklist.first().getAttribute('aria-pressed'),'false');
+    for (const [index,check] of [[0,true],[1,true],[0,false],[0,true]]) {
+      await checklist.nth(index).click();
+      await viewer.getByRole('checkbox').setChecked(check);
+      await viewer.getByRole('button',{name:'Готово'}).click();
+      assert.equal(await checklist.nth(index).getAttribute('aria-pressed'),String(check));
+      assert.equal(await save.isEnabled(), (await intro.locator('[aria-pressed=true]').count())===2);
+    }
+    assert.equal(await field.inputValue(),draft);
     await page.route("**/api/profile/personal", route =>
       route.fulfill({status:409, contentType:"application/json", body:JSON.stringify({error:"Ник уже занят."})}), {times:1});
     await save.click();

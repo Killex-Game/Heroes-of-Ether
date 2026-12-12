@@ -13,7 +13,7 @@ for (const engine of ['chromium','firefox','webkit']) test(engine + ': VK portra
   const base = 'http://127.0.0.1:' + app.httpServer.address().port;
   const linked = userId => {
     const identity = require('../../src/server/platform/launch').verify(signed('vk', userId), config);
-    const opened = app.profiles.openPlatform(identity, config.sessionSecret);
+    const opened = app.profiles.openPlatform(identity, config.sessionSecret, {name:'Герой'+userId,acceptedDocuments:require('../../public/shared/entry-documents').versions});
     return app.profiles.find(opened.token);
   };
   const player = linked('456'), spouse = linked('789'), guest = app.profiles.open().profile;
@@ -91,11 +91,12 @@ for (const engine of ['chromium','firefox','webkit']) test(engine + ': VK portra
   assert.equal(await photos.count(), 0);
   assert.deepEqual(await ids(), [456,789]);
 });
-function signed(site,userId='456'){const f={vk_app_id:'123',vk_user_id:userId,vk_ts:String(Math.floor(Date.now()/1000)),...(site==='ok'?{vk_client:'ok',vk_ok_app_id:'789',vk_ok_user_id:'9007199254740993'}:{})};const q=Object.keys(f).sort().map(k=>k+'='+encodeURIComponent(f[k])).join('&');return q+'&sign='+createHmac('sha256',config.appSecret).update(q).digest('base64url');}
+function signed(site,userId='456'){const f={vk_app_id:'123',vk_user_id:userId,vk_ts:String(site==='ok'?Date.now():Math.floor(Date.now()/1000)),...(site==='ok'?{vk_client:'ok',vk_ok_app_id:'789',vk_ok_user_id:'9007199254740993'}:{})};const q=Object.keys(f).sort().map(k=>k+'='+encodeURIComponent(f[k])).join('&');return q+'&sign='+createHmac('sha256',config.appSecret).update(q).digest('base64url');}
 for(const engine of ['chromium','firefox','webkit'])test(engine+': iframe session transport and reload for VK/OK; ordinary page has zero SDK requests',async t=>{
  const app=createGameServer({socialConfig:config,autoTick:false,arena:new Arena({etherCount:0}),testBots:{enabled:false}});t.after(()=>app.close());
  app.httpServer.listen(0,'127.0.0.1');await once(app.httpServer,'listening');const base='http://127.0.0.1:'+app.httpServer.address().port;
  const browser=await playwright[engine].launch({headless:true,...(engine==='chromium'?{channel:'chrome'}:{})});t.after(()=>browser.close());
+ for (const site of ['vk','ok']) app.profiles.openPlatform(require('../../src/server/platform/launch').verify(signed(site), config), config.sessionSecret,{name:'Игрок'+site,acceptedDocuments:require('../../public/shared/entry-documents').versions});
  const context=await browser.newContext();
  await context.route('**/social-container*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><iframe style="width:100%;height:600px" src="'+base+'/platform-test?'+signed(new URL(route.request().url()).searchParams.get('site'))+'"></iframe>'}));
  await context.route('**/platform-test*',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><meta name="referrer" content="no-referrer"><script src="/shared/social-platform.js"></script><body>Platform transport fixture</body>'}));
@@ -144,6 +145,17 @@ test('VK opens the actual lobby and the owned boss iframe uses the same profile'
   page.on("response", r => { const p=new URL(r.url()).pathname; if(r.status()>=400 || p==="/api/platform/session" || p==="/") observed.push(r.status()+" "+p); });
   const initial = page.waitForResponse(r => r.url() === base + '/api/profile', {timeout:15000}).catch(() => undefined);
   await page.goto('http://127.0.0.1:'+parentServer.address().port+'/social-container-live');
+  const firstVisit = page.frameLocator('iframe');
+  await firstVisit.locator('#personalDialog[data-cosmos] #profileNickname').fill('Смельчак',{timeout:5000});
+  const checklist = firstVisit.locator('.entry-checklist button');
+  const viewer = firstVisit.locator('dialog.entry-document[open]');
+  for(const index of [0,1]) {
+    await checklist.nth(index).click();
+    await viewer.getByRole('checkbox').check();
+    await viewer.getByRole('button',{name:'Готово'}).click();
+  }
+  assert.equal(observed.some(line=>line.includes('/api/platform/session')),false);
+  await firstVisit.locator('#personalDialog [type=submit]').click();
   const response = await initial;
   assert.ok(response,observed.slice(-15).join(", ")+" iframeCount="+page.frames().length);
   assert.equal(response.status(),200);
@@ -268,3 +280,91 @@ for (const [engine, device] of [['chromium','Pixel 7'], ['webkit','iPhone 13']])
     }
   });
 }
+
+for (const engine of ['chromium', 'firefox', 'webkit']) test(engine + ': public links and first visit have separate consent state', async t => {
+  const app = createGameServer({socialConfig:{...config,requirePlatform:true}, autoTick:false, arena:new Arena({etherCount:0})});
+  t.after(() => app.close());
+  app.httpServer.listen(0, '127.0.0.1');
+  await once(app.httpServer, 'listening');
+  const base = 'http://127.0.0.1:' + app.httpServer.address().port;
+  const browser = await playwright[engine].launch({headless:true, ...(engine==='chromium'?{channel:'chrome'}:{})});
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  page.setDefaultTimeout(5000);
+  const errors = [], requests = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('request', r => {if (new URL(r.url()).pathname.startsWith('/api/')) requests.push(new URL(r.url()).pathname);});
+  await page.route('**/vendor/vk-bridge/browser.min.js', route => route.fulfill({contentType:'application/javascript',body:`window.vkBridge={send:async method=>{if(method!=='VKWebAppInit')throw Error('unexpected SDK call');return {result:true}}};`}));
+  const viewer = page.locator('.entry-document[open]');
+  for (const [width, height] of [[1366,768],[390,780],[780,360]]) {
+    await page.setViewportSize({width,height});
+    const capture = async name => {
+      if (process.env.ENTRY_PREVIEW && engine==='chromium') await page.screenshot({path:require('node:path').join(process.env.ENTRY_PREVIEW, name+'-'+width+'.png')});
+    };
+    await page.goto(base + '/#policy');
+    await page.waitForFunction(() => document.getElementById('online').textContent==='0');
+    assert.equal(await viewer.locator('h2').textContent(), 'Политика конфиденциальности');
+    assert.equal(await viewer.locator('input').count(),0);
+    await capture('policy');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !location.hash);
+    assert.equal(await page.locator('.actions button:disabled').count(), 2);
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.locator('main .art .age').textContent(),'16+');
+    assert.equal(await page.locator('main .site-footer a[data-document]').count(),2);
+    assert.ok(await page.evaluate(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const [art, age, card, footer, heading, online] = ['.cover','.age','main','.site-footer','h1','.online'].map(box);
+      return age.top >= art.top && age.right <= art.right && age.left > art.left + art.width * .7 &&
+        age.bottom < art.top + art.height * .23 && footer.bottom <= card.bottom &&
+        footer.top >= art.bottom - .5 && online.left > heading.right && online.right < card.right &&
+        document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight;
+    }));
+    await capture('site');
+    assert.equal(await page.locator('.site-footer a[href="#about"]').count(),0);
+    for (const [hash,title] of [['terms','Пользовательское соглашение']]) {
+      await page.locator('a[href="#'+hash+'"]').click();
+      assert.equal(await viewer.locator('h2').textContent(),title);
+      await viewer.locator('header button').click();
+      await page.waitForFunction(() => !location.hash);
+    }
+    requests.length = 0;
+    await page.goto(base + '/?' + signed('ok'));
+    const input = page.locator('#profileNickname');
+    const rows = page.locator('.entry-checklist button');
+    const save = page.locator('.personal-form [type=submit]');
+    await input.fill('Арден');
+    await capture('effi');
+    await rows.first().click();
+    await viewer.locator('footer button').click();
+    assert.equal(await rows.first().getAttribute('aria-pressed'),'false');
+    for (const i of [0,1,0]) {
+      await rows.nth(i).click();
+      assert.match(await viewer.locator("footer label").textContent(),i===0?/ознакомился с политикой/:/принимаю условия/);
+      await viewer.locator('input').click();
+      if (i===1) await capture('accept');
+      await viewer.locator('footer button').click();
+      assert.equal(await save.isEnabled(), i===1);
+    }
+    assert.equal(await input.inputValue(),'Арден');
+    await input.press('Enter');
+    assert.deepEqual(requests, []);
+    assert.equal(Object.keys(app.profiles.data.profiles).length,0);
+  }
+  // The missing privacy mark is still off. Confirm it and submit once.
+  await page.locator('.entry-checklist button').first().click();
+  await viewer.locator('input').click();
+  await viewer.locator('footer button').click();
+  await page.route(url=>url.searchParams.get("social_launch")==="1",route=>route.fulfill({
+    contentType:"text/html",body:"<title>Герои Эфира</title>"
+  }));
+  await page.locator('.personal-form [type=submit]').click();
+  await page.waitForURL(base+'/?social_launch=1');
+  assert.deepEqual(requests, ['/api/platform/session']);
+  const profiles=Object.values(app.profiles.data.profiles);
+  assert.equal(profiles.length,1);
+  const {acceptedAt,...accepted}=profiles[0].personal.acceptedDocuments;
+  assert.ok(acceptedAt>0);
+  assert.deepEqual(accepted,require('../../public/shared/entry-documents').versions);
+  assert.deepEqual(errors, []);
+});

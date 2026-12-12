@@ -27,7 +27,7 @@ function fixture(filePath) {
 function edit(f, name, extra = {}) {
   return f.store.setPersonal(f.auth.token, {
     name,
-    expectedName: f.p().name,
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: f.p().name,
     gender: "unspecified",
     requestId: randomUUID(),
     ...extra,
@@ -59,7 +59,7 @@ test("Смена ника: повтор запроса, устаревшая в�
   edit(f, "Первый");
   const operation = {
     name: "Второй",
-    expectedName: "Первый",
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: "Первый",
     gender: "male",
     confirmed: true,
     requestId: randomUUID(),
@@ -213,7 +213,7 @@ test("Личные данные HTTP: авторизация, Origin и запр
   const url = "http://127.0.0.1:" + app.httpServer.address().port,
     response = await fetch(url + "/api/profile"),
     cookie = response.headers.get("set-cookie").split(";")[0];
-  const body = { name: "Тест", expectedName: "Путник", gender: "male", requestId: randomUUID() };
+  const body = { name: "Тест", acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: "Путник", gender: "male", requestId: randomUUID() };
   const post = (extra = {}) =>
     fetch(url + "/api/profile/personal", {
       method: "POST",

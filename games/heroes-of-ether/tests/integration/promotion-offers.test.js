@@ -18,7 +18,7 @@ function named(store) {
   const session = store.open();
   store.setPersonal(session.token, {
     name: "Новичок " + ++playerNumber,
-    expectedName: session.profile.name,
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: session.profile.name,
     gender: "unspecified",
     requestId: randomUUID(),
   });
@@ -119,7 +119,7 @@ test("Ровно неделя с первого ника: до ника закр
   at += 2 * 86400000;
   const first = {
     name: "Первый ник",
-    expectedName: store.find(token).name,
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: store.find(token).name,
     gender: "male",
     requestId: randomUUID(),
     firstNameSetAt: 1,
@@ -136,7 +136,7 @@ test("Ровно неделя с первого ника: до ника закр
   assert.equal(store.setPersonal(token, first).replay, true);
   store.setPersonal(token, {
     name: "Второй ник",
-    expectedName: "Первый ник",
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: "Первый ник",
     gender: "female",
     confirmed: true,
     requestId: randomUUID(),
@@ -168,7 +168,7 @@ test("Отказ записи ника не запускает срок; пре�
     { token } = store.open();
   const first = {
     name: "Проверка",
-    expectedName: store.find(token).name,
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: store.find(token).name,
     gender: "unspecified",
     requestId: randomUUID(),
   };
@@ -186,7 +186,7 @@ test("Отказ записи ника не запускает срок; пре�
   delete store.find(token).personal.firstNameSetAt;
   store.setPersonal(token, {
     name: "Старый игрок",
-    expectedName: "Проверка",
+    acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName: "Проверка",
     gender: "male",
     confirmed: true,
     requestId: randomUUID(),

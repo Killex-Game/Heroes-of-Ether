@@ -53,7 +53,7 @@ test('Отказ сохранения и переполнение не оста�
  f.p().inventory.fire_sword=0;legacyPurchase.purchase(f.store, f.token,input);for(const id of Object.keys(catalog.products[22].exactBoosters))assert.equal(f.p().inventory[id],200);
 });
 test('Новичковые, уровневая и пятничная акции доступны независимо при совпадении сроков',t=>{
- const f=fixture(t);f.store.setPersonal(f.token,{name:'Пересечение',expectedName:f.p().name,gender:'unspecified',requestId:randomUUID()});
+ const f=fixture(t);f.store.setPersonal(f.token,{name:'Пересечение',acceptedDocuments: require("../../public/shared/entry-documents").versions, expectedName:f.p().name,gender:'unspecified',requestId:randomUUID()});
  f.p().level=100;f.p().progress.levelOffers={100:START};const weekly=catalog.products[0].id+':2026-11-20:0';
  assert.deepEqual(new Set(f.store.view(f.p()).promotions),new Set(['promotion:starter','promotion:advanced','promotion:century:100',weekly]));
  legacyPurchase.purchase(f.store, f.token,order(weekly));assert.deepEqual(new Set(f.store.view(f.p()).promotions),new Set(['promotion:starter','promotion:advanced','promotion:century:100']));
