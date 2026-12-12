@@ -33,11 +33,18 @@ dialog.entry-document::backdrop { background:#030a1cc2; }
   width:40px; height:40px; flex:none; border:1px solid #c6a366; border-radius:50%; padding:0;
   background:#172a41; color:#ffdc91; font:400 28px/1 Arial,sans-serif; cursor:pointer;
 }
-.entry-document article { padding:18px clamp(14px,4vw,26px) 24px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#92acbe #11253a; }
+.entry-document article { min-width:0; overflow-wrap:anywhere; padding:18px clamp(14px,4vw,26px) 24px; overflow:auto; overscroll-behavior:contain; scrollbar-color:#92acbe #11253a; }
 .entry-document small { color:#bdced9; font-size:13px; }
-.entry-document article h3 { font:inherit; font-weight:700; margin:16px 0 4px; color:#ffdc91; }
-.entry-document article h3:first-child { margin-top:0; }
+.entry-document details { margin:12px 0 0; border-block:1px solid #ddbd784d; padding:8px 0; }
+.entry-document summary { color:#ffdc91; font-weight:600; cursor:pointer; }
+.entry-document details button {
+  display:block; width:100%; min-width:0; padding:7px 4px; border:0; background:none; box-shadow:none;
+  color:#ceeafa; text-align:left; font:inherit; white-space:normal; cursor:pointer;
+}
+.entry-document details button:hover { color:#ffdc91; text-decoration:underline; }
+.entry-document article h3 { font:inherit; font-size:1.12em; font-weight:700; margin:22px 0 8px; color:#ffdc91; }
 .entry-document article p { color:#f8f2e4; font:inherit; margin:0; }
+.entry-document article p + p { margin-top:.75em; }
 .entry-document footer { border-top:1px solid #ddbd784d; }
 .entry-document label { display:flex; gap:10px; align-items:center; padding:4px 0; font-size:14px; line-height:1.4; cursor:pointer; }
 .entry-document label input[type=checkbox] { flex:none; width:21px; height:21px; margin:0; accent-color:#a1e1cf; cursor:pointer; }

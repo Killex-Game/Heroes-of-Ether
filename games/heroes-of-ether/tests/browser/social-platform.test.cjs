@@ -325,6 +325,16 @@ for (const engine of ['chromium', 'firefox', 'webkit']) test(engine + ': public 
     for (const [hash,title] of [['terms','Пользовательское соглашение']]) {
       await page.locator('a[href="#'+hash+'"]').click();
       assert.equal(await viewer.locator('h2').textContent(),title);
+      const {agreement} = require('../../public/shared/entry-documents').documents;
+      assert.deepEqual(await viewer.locator('article p').allTextContents(),agreement.sections.flatMap(([,body])=>body.split('\n\n')));
+      await viewer.locator('summary').click();
+      await viewer.locator('details button').last().click();
+      assert.equal(await page.evaluate(()=>location.hash),'#'+hash);
+      assert(await viewer.locator('h3').last().evaluate(n=>{
+        const area = n.closest('article').getBoundingClientRect();
+        const rect = n.getBoundingClientRect();
+        return rect.top >= area.top && rect.bottom <= area.bottom;
+      }));
       await viewer.locator('header button').click();
       await page.waitForFunction(() => !location.hash);
     }

@@ -23,9 +23,23 @@
     const content = element("article");
     content.tabIndex = 0;
     content.autofocus = true;
-    if (versions[key]) content.append(element("small", "Редакция " + versions[key]));
-    for (const [title, paragraph] of doc.sections) {
-      content.append(element("h3", title), element("p", paragraph));
+    const edition = [doc.date, "Редакция " + versions[key]].filter(Boolean).join(" · ");
+    const contents = element("details");
+    contents.append(element("summary", "Содержание"));
+    content.append(element("small", edition), contents);
+    for (const [title, text] of doc.sections) {
+      const section = element("h3", title);
+      section.tabIndex = -1;
+      const jump = element("button", title);
+      jump.type = "button";
+      jump.onclick = () => {
+        contents.open = false;
+        section.focus({ preventScroll: true });
+        content.scrollTop += section.getBoundingClientRect().top - content.getBoundingClientRect().top - 12;
+      };
+      contents.append(jump);
+      content.append(section);
+      for (const clause of text.split("\n\n")) content.append(element("p", clause));
     }
     modal.append(header, content);
     if (consent) {

@@ -224,7 +224,12 @@ test('public pages and online count need no session, set no cookies and do not c
     assert.equal(res.headers.get('set-cookie'), null);
     const html = await res.text();
     assert(html.includes(documents[key].title) && html.includes(versions[key]));
-    for (const [,text] of documents[key].sections) assert(html.includes(text));
+    for (const [i, [heading, text]] of documents[key].sections.entries()) {
+      assert(html.includes(`<a href="#section-${i}">${heading}</a>`));
+      assert(html.includes(`<section id="section-${i}"><h2>${heading}</h2>`));
+      for (const clause of text.split('\n\n')) assert(html.includes(`<p>${clause}</p>`));
+    }
+    assert.doesNotMatch(html, /[\u2013\u2014]/u);
     assert.doesNotMatch(html, /<script/);
     const head = await fetch(base + url, {method:'HEAD'});
     assert.equal(head.status,200);
