@@ -1,0 +1,3 @@
+server time.cloudflare.com iburst nts
+server sth1.nts.netnod.se iburst nts
+server gbg2.nts.netnod.se iburst nts

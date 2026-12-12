@@ -14,6 +14,39 @@
   }
   if (!params.has('vk_app_id') && !params.has('sign') && !params.has('vk_client') && !params.has('social_launch')) return;
   var nativeFetch = window.fetch.bind(window), ticket = null, platform = null;
+  // Only a signed social launch can use these cookie-free game endpoints.
+  // Do not accept routing targets from the launch URL, storage or a server response.
+  const ingress = Object.freeze({ru:'195.208.123.221', nl:'170.168.91.254'});
+  const gamePath = /^\/api\/(?:access|accessories|alchemy|arena-entry|arena-reservations|arena|arenas|avatar-packs|black-friday|chests|clan-chests|clans|easter|events|exchange|feedback|hall-of-fame|joker|news|online|pets|players|presence|profile|promo-code|quests|roulette|shop|social|winter-bustle)(?:\/[a-zA-Z0-9_-]+)*$/;
+  var alternate = '';
+  async function routeInfo(base) {
+    const signal = new AbortController();
+    const timer = setTimeout(() => signal.abort(), 1300);
+    try {
+      const response = await nativeFetch(base+'/_play/route', {
+        credentials:'omit', cache:'no-store', redirect:'error', referrerPolicy:'no-referrer', signal:signal.signal
+      });
+      if (response.ok) return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+  async function chooseEntry() {
+    if (location.origin !== 'https://heroesether.ru') return;
+    try {
+      const route = await routeInfo('');
+      if (!route || !['ru','nl'].includes(route.node) || !['ru','nl'].includes(route.preferred) ||
+          route.node === route.preferred) return;
+      const host = ingress[route.preferred];
+      const direct = await routeInfo('https://'+host);
+      if (direct?.node === route.preferred) alternate = host;
+    } catch { /* The original domain remains available if direct HTTPS is blocked. */ }
+  }
+  function regionalApi(path) {
+    return alternate ? 'https://'+alternate+'/_play'+path : path;
+  }
+  function gameSocketUrl(path) {
+    if (!/^\/ws\/(?:arena-[1-9]\d*|joker|winter-bustle)$/.test(path) || !alternate || !ticket) return null;
+    return 'wss://'+alternate+'/_play'+path;
+  }
   var loginFailure = null;
   var launch = location.search, storageKey = 'heroether.social-session.v1';
   function bounded(promise, milliseconds) {
@@ -46,12 +79,14 @@
     }
   }
   var maintenancePage = document.documentElement.dataset.maintenance === 'true';
+  const routing = maintenancePage ? Promise.resolve() : chooseEntry();
   var ready = sdk().then(function (bridge) {
     if (!bridge || !bridge.send) throw Error('Открой игру заново из социальной сети.');
     if (!maintenancePage) bridge.subscribe?.(onViewEvent);
-    return bounded(bridge.send('VKWebAppInit', {}),15000).then(function () {
+    return bounded(bridge.send('VKWebAppInit', {}),15000).then(async function () {
       // Release the host splash even while profile creation and login are closed.
       if (maintenancePage) return null;
+      await routing;
       if (params.has('social_launch') && !params.has('sign')) {
         var saved; try {saved=JSON.parse(sessionStorage.getItem(storageKey));} catch (_) {}
         if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || !Number.isFinite(saved.expiresAt) || saved.expiresAt<=Date.now()) {
@@ -61,7 +96,8 @@
         ticket=saved.ticket;platform=saved.network;launch=null;
         return null;
       }
-      return bounded(nativeFetch('/api/platform/session', { method:'POST', credentials:'omit', cache:'no-store',
+      return bounded(nativeFetch(regionalApi('/api/platform/session'), { method:'POST', credentials:'omit', cache:'no-store',
+        redirect:'error', referrerPolicy:'no-referrer',
         headers:{'Content-Type':'application/json'}, body:JSON.stringify({launch:launch}) }),15000);
     });
   }).then(function (response) {
@@ -96,6 +132,8 @@
         return url.href;
       } catch { /* An unavailable VK photo leaves the equipped portrait in place. */ }
     },
+    gameSocketUrl:gameSocketUrl,
+    useDomain:function () { alternate = ''; },
     socketProtocols:function () { return ticket ? ['killex-session.' + ticket] : []; }
   });
   window.fetch = function (input, options) {
@@ -105,7 +143,15 @@
     return ready.then(function () {
       var headers = new Headers(options && options.headers || (input instanceof Request ? input.headers : undefined));
       headers.set('Authorization', 'Bearer ' + ticket);
-      const request = nativeFetch(input, Object.assign({}, options, {headers:headers, credentials:'omit'}));
+      const args = Object.assign({}, options, {headers:headers, credentials:'omit', redirect:'error', referrerPolicy:'no-referrer'});
+      const direct = alternate && ticket && !(input instanceof Request) && gamePath.test(url.pathname);
+      const request = direct ? nativeFetch(regionalApi(url.pathname + url.search), args).catch(error => {
+        if (args.signal?.aborted || error.name === 'AbortError') throw error;
+        alternate = '';
+        // Never replay an operation if its response may have been lost.
+        if ((args.method || 'GET').toUpperCase() !== 'GET') throw error;
+        return nativeFetch(input, args);
+      }) : nativeFetch(input, args);
       if (url.pathname !== '/api/profile') return request;
       return request.then(function (response) {
         if (response.status === 401) loginFailure = 'expired';

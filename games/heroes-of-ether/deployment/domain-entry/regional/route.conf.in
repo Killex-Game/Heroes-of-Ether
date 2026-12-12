@@ -1,0 +1,8 @@
+# Install the route on the game domain and both regional IP virtual hosts.
+location = /_play/route {
+    access_log off;
+    default_type application/json;
+    add_header Access-Control-Allow-Origin https://heroesether.ru always;
+    add_header Cache-Control "no-store" always;
+    return 200 '{"node":"@NODE@","preferred":"$heroether_preferred"}';
+}

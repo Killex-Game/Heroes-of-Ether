@@ -764,7 +764,8 @@
     try {
       const scheme = location.protocol === "https:" ? "wss:" : "ws:";
       arenaChat?.start(boosterUI.profile.id);
-      attempt = new WebSocket(`${scheme}//${location.host}${reservation.wsPath}`, [
+      const routed = window.KillexPlatformSession?.gameSocketUrl?.(reservation.wsPath);
+      attempt = new WebSocket(routed || `${scheme}//${location.host}${reservation.wsPath}`, [
         // Older servers select the first offer, which must remain v10.
         window.KillexArenaWire.PLAYER_SCHEMA_PROTOCOL,
         ...(window.KillexArenaWire.ROOM_HEADER_PROTOCOL ? [window.KillexArenaWire.ROOM_HEADER_PROTOCOL] : []),
@@ -782,6 +783,7 @@
         ...(window.KillexPlatformSession?.socketProtocols() || []),
         `ticket.${reservation.ticket}`,
       ]);
+      if (routed) attempt.addEventListener("error", () => window.KillexPlatformSession.useDomain(), { once: true });
     } catch (_) {
       arenaPicker.cancelPending();
       phase = "lobby";
