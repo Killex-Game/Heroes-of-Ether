@@ -12,7 +12,7 @@ const { createGameServer } = require("../../src/server/game-server"),
 const {prepareContext, prepareProfile} = require("../helpers/browser-established-profile");
 const out = path.resolve(
   __dirname,
-  "../../../../artifacts/event-presentation-20261027/events-browser",
+  process.env.EVENTS_OUTPUT || "../../../../artifacts/event-presentation-20261027/events-browser",
 );
 fs.mkdirSync(out, { recursive: true });
 (async () => {
@@ -90,7 +90,11 @@ fs.mkdirSync(out, { recursive: true });
           ),
       );
       assert.equal(await dialog.locator(".event-card").count(), 8);
-      assert.equal(await dialog.locator(".event-card-lock").count(), 1);
+      assert.equal(await dialog.locator(".event-card:disabled .event-card-lock").count(), 6);
+      assert.equal(await dialog.locator(".event-card:enabled .event-card-banner").count(), 2);
+      assert.equal(await dialog.locator(".event-card:disabled .event-card-action:visible").count(), 0);
+      assert.equal(await dialog.locator("#winterEventButton img").getAttribute("src"),
+        await dialog.locator('[data-event-index="7"] img').getAttribute("src"));
       assert.equal(await dialog.locator('[data-event-index="0"]').isEnabled(), true);
       await page.waitForFunction(() =>
         document
@@ -216,6 +220,28 @@ fs.mkdirSync(out, { recursive: true });
         now,
       );
       await dialog.locator('[data-event-index="0"]:disabled').waitFor();
+      assert.equal(await dialog.locator('[data-event-index="0"] .event-card-lock').count(), 1);
+      assert.equal(await dialog.locator(".event-card:disabled .event-card-lock").count(), 7);
+      const winter = dialog.locator("#winterEventButton");
+      await dialog.screenshot({path: path.join(out, engine + "-closed.png")});
+      const refreshCards = () => page.evaluate(async () => {
+        const {profile} = await (await fetch("/api/profile")).json();
+        document.dispatchEvent(new CustomEvent("killex:profile", {detail: profile}));
+      });
+      act("start", {eventId: "winter-bustle"});
+      await refreshCards();
+      await winter.locator("img.winter-banner").evaluate(img => img.decode());
+      assert.equal(await winter.isEnabled(), true);
+      assert.match(await winter.locator("img").getAttribute("src"), /winter-bustle\/fir-5\.webp/);
+      assert.equal(await winter.locator(".event-card-action").isVisible(), true);
+      await dialog.screenshot({path: path.join(out, engine + "-winter.png")});
+      act("stop", {runId: events.active(now).id});
+      await refreshCards();
+      assert.equal(await winter.isDisabled(), true);
+      assert.equal(await winter.locator(".event-card-action").isVisible(), false);
+      assert.equal(await winter.locator("img").getAttribute("class"), "event-card-lock");
+      assert.equal(await winter.locator("img").evaluate(img => getComputedStyle(img).objectFit), "contain");
+      assert.equal(await winter.locator("img").evaluate(img => img.offsetWidth === img.offsetHeight), true);
       assert.equal(
         await dialog.locator(".event-card-status").first().innerText(),
         "Ожидает начала",

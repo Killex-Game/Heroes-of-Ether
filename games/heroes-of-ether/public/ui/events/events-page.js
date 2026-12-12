@@ -1,6 +1,7 @@
 /* Каталог событий: кольцо вокруг Удачной недели, доступ определяется текущим запуском. */
 "use strict";
 (() => {
+  const lockArt = "assets/ui/svg/identity/access-lock.svg?art=20261123-interface-art";
   const el = (tag, className, text) => {
     const node = document.createElement(tag);
     node.className = className;
@@ -128,7 +129,7 @@
       card.dataset.eventIndex = index;
       card.style.setProperty("--event-phase", -index * 0.8 + "s");
       const number = el("span", "event-card-number", String(index === 4 ? 0 : index < 4 ? index + 1 : index).padStart(2, "0")),
-        image = el("img", index ? "event-card-lock" : "event-card-banner"),
+        image = el("img", "event-card-lock"),
         title = el(
           "strong",
           "event-card-title",
@@ -137,13 +138,8 @@
         status = el("span", "event-card-status", index ? "Недоступно" : "Ожидает начала");
       image.alt = "";
       image.draggable = false;
-      image.src = index
-        ? "assets/ui/svg/identity/access-lock.svg?art=20261123-interface-art"
-        : "assets/events/lucky-week/card-banner.webp?art=20261123-interface-art";
       card.append(number, image, title, status);
       if (index === 2) {
-        image.className = "event-card-banner";
-        image.src = "assets/events/easter-hunt/card-banner.webp?art=20261124-lobby-pets";
         title.textContent = "Пасхальная охота";
         this.easterStatus = status;
         this.related = el("span", "event-card-related", "Удачная неделя");
@@ -157,8 +153,6 @@
           this.easter.open();
         };
       } else if (index === 1) {
-        image.className = "event-card-banner";
-        image.src = "assets/events/black-friday/card-banner.webp?art=20261123-interface-art";
         title.textContent = "Чёрная пятница";
         this.blackFridayStatus = status;
         card.append(el("span", "event-card-action", "Лавка Мани"));
@@ -169,30 +163,26 @@
           this.blackFriday.open();
         };
       } else if (index === 3) {
-        image.className = "event-card-banner"; image.src = "assets/events/ether-alchemy/v1/card-banner.webp?art=20261123-interface-art";
         title.textContent = "Эфирная алхимия"; this.alchemyStatus = status;
         card.append(el("span", "event-card-action", "Лаборатория"));
         card.onclick = () => { this.update(); if (!card.disabled) { this.dialog.close(); this.alchemy.open(); } };
       } else if (index === 4) {
-        image.className='event-card-banner';image.src='assets/clans/calendar/quests.webp';
-        this.clanSeasonImage=image;this.clanSeasonTitle=title;this.clanSeasonStatus=status;
+        this.clanSeasonTitle=title;this.clanSeasonStatus=status;
         card.append(el('span','event-card-action','К клану'));
         card.onclick=()=>{this.dialog.close();document.getElementById('clanSection')?.click();};
       } else if (index === 5) {
         card.id = "jokerEventButton";
-        image.className="event-card-banner"; image.src="assets/events/joker/map-banner.webp";
         title.textContent="Джокер и Фокусник"; this.jokerStatus=status;
         card.append(el("span","event-card-action","Войти в лобби"));
         card.onclick=()=>{if(!card.disabled)window.JokerTransition.enter()};
       } else if (index === 6) {
         card.id = "winterEventButton";
-        image.className = "event-card-banner winter-banner";
-        this.winterImage=image;
         title.textContent = "Новогодняя суета";
         this.winterStatus = status;
         card.append(el("span", "event-card-action", "Войти в зимнее лобби"));
         card.onclick = () => { if (!card.disabled) window.JokerTransition.enterWinter(); };
       } else if (index) {
+        image.src = lockArt;
         window.KillexControls.state(card, true);
         card.setAttribute("aria-label", "Событие " + (index < 4 ? index + 1 : index) + ": недоступно");
       } else {
@@ -206,9 +196,20 @@
           document.getElementById("rouletteButton")?.click();
         };
       }
-      // Every illustrated event uses the same edge-to-edge banner layout.
-      card.classList.toggle("event-card-lucky", image.classList.contains("event-card-banner"));
       return card;
+    }
+    setAvailable(index, available, banner) {
+      const card = this.cards[index];
+      window.KillexControls.state(card, !available);
+      const image = card.querySelector("img");
+      const src = available ? banner : lockArt;
+      if (card.dataset.available === String(available) && image.getAttribute("src") === src) return;
+      card.dataset.available = String(available);
+      card.classList.toggle("event-card-lucky", available);
+      card.querySelector(".event-card-action").hidden = !available;
+      image.className = available ? "event-card-banner" : "event-card-lock";
+      if (available && index === 6) image.classList.add("winter-banner");
+      image.src = src;
     }
     updateShortcut(){
       const event=this.profile?.event, now=window.KillexAppearance?.now?.()??Date.now();
@@ -262,26 +263,19 @@
         );
       const calendar=window.KillexClanCalendar,season=this.profile?.clanCalendar?.find(s=>s.start<=now&&now<s.end)||calendar.season(now),seasonArt='assets/clans/calendar/'+season.mode+'.webp';
       this.clanSeasonTitle.textContent=season.name;
-      if(this.clanSeasonImage.getAttribute('src')!==seasonArt)this.clanSeasonImage.src=seasonArt;
+      this.setAvailable(4, true, seasonArt);
       this.clanSeasonStatus.textContent='До конца: '+calendar.countdown(season.end,now);
-      this.cards[4].dataset.available='true';window.KillexControls.state(this.cards[4],false);
-      const card = this.cards[0];
       const jokerOpen=event?.contentPack==="joker-v1" && event.startsAt<=now && now<event.endsAt;
       const winterOpen=event?.contentPack==="winter-bustle-v1" && event.startsAt<=now && now<event.endsAt;
-      window.KillexControls.state(this.cards[6], !winterOpen);
-      this.cards[6].dataset.available=String(winterOpen);
-      const winterBanner=winterOpen?"assets/events/winter-bustle/fir-5.webp":"assets/ui/svg/identity/access-lock.svg?art=20261123-interface-art";
-      if(this.winterImage.getAttribute("src")!==winterBanner)this.winterImage.src=winterBanner;
+      this.setAvailable(6, winterOpen, "assets/events/winter-bustle/fir-5.webp");
       this.winterStatus.textContent=winterOpen ? "До конца: "+calendar.countdown(event.endsAt,now) : "Ожидает начала";
       const remainingPacks=!!(this.profile?.jokerPacks || this.profile?.jokerPendingChest);
-      window.KillexControls.state(this.cards[5],!jokerOpen&&!remainingPacks);
-      this.cards[5].dataset.available=String(jokerOpen||remainingPacks);
+      this.setAvailable(5, jokerOpen || remainingPacks, "assets/events/joker/map-banner.webp");
       this.jokerStatus.textContent=jokerOpen?"Идёт охота":this.profile?.jokerPendingChest?"Получить сундук":remainingPacks?"Открыть скретч-набор":"Ожидает начала";
       const shopActive = !!(
         this.profile?.blackFriday?.active && this.profile.blackFriday.endsAt > now
       );
-      window.KillexControls.state(this.cards[1], !shopActive);
-      this.cards[1].dataset.available = String(shopActive);
+      this.setAvailable(1, shopActive, "assets/events/black-friday/card-banner.webp?art=20261123-interface-art");
       this.blackFridayStatus.textContent = shopActive ? "До конца: "+calendar.countdown(this.profile.blackFriday.endsAt,now) : "Ожидает начала";
       const hunt = this.profile?.easter;
       const huntActive = !!(hunt?.active && hunt.endsAt > now);
@@ -297,17 +291,14 @@
         this.linkSource = source;
         this.scheduleLayout();
       }
-      window.KillexControls.state(this.cards[2], !huntActive);
-      this.cards[2].dataset.available = String(huntActive);
+      this.setAvailable(2, huntActive, "assets/events/easter-hunt/card-banner.webp?art=20261124-lobby-pets");
       this.easterStatus.textContent = huntActive
         ? "До конца: "+calendar.countdown(hunt.endsAt,now)
         : "Ожидает начала";
       const alchemyActive = !!this.profile?.alchemy?.active && this.profile.alchemy.endsAt > now;
-      window.KillexControls.state(this.cards[3], !alchemyActive);
-      this.cards[3].dataset.available = String(alchemyActive);
+      this.setAvailable(3, alchemyActive, "assets/events/ether-alchemy/v1/card-banner.webp?art=20261123-interface-art");
       this.alchemyStatus.textContent = alchemyActive ? "До конца: "+calendar.countdown(this.profile.alchemy.endsAt,now) : "Ожидает начала";
-      window.KillexControls.state(card, !available);
-      card.dataset.available = String(available);
+      this.setAvailable(0, available, "assets/events/lucky-week/card-banner.webp?art=20261123-interface-art");
       if (available) {
         const seconds = Math.max(0, Math.ceil((event.endsAt - now) / 1000)),
           days = Math.floor(seconds / 86400),
