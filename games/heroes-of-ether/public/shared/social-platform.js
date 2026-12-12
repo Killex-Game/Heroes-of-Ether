@@ -14,6 +14,7 @@
   }
   if (!params.has('vk_app_id') && !params.has('sign') && !params.has('vk_client') && !params.has('social_launch')) return;
   var nativeFetch = window.fetch.bind(window), ticket = null, platform = null;
+  var loginFailure = null;
   var launch = location.search, storageKey = 'heroether.social-session.v1';
   function bounded(promise, milliseconds) {
     return new Promise(function (resolve,reject) {
@@ -53,8 +54,10 @@
       if (maintenancePage) return null;
       if (params.has('social_launch') && !params.has('sign')) {
         var saved; try {saved=JSON.parse(sessionStorage.getItem(storageKey));} catch (_) {}
-        if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || !Number.isFinite(saved.expiresAt) || saved.expiresAt<=Date.now())
+        if (!saved || !/^[a-f0-9]{64}$/.test(saved.ticket || '') || !Number.isFinite(saved.expiresAt) || saved.expiresAt<=Date.now()) {
+          loginFailure = 'expired';
           throw Error('Открой игру заново из приложения, в котором ты её запустил.');
+        }
         ticket=saved.ticket;platform=saved.network;launch=null;
         return null;
       }
@@ -63,6 +66,7 @@
     });
   }).then(function (response) {
     if (!response) return;
+    if (response.status === 401) loginFailure = 'rejected';
     return response.json().then(function (data) {
       if (!response.ok || !/^[a-f0-9]{64}$/.test(data.ticket || '')) throw Error(data.error || 'Не удалось войти в игру.');
       ticket = data.ticket; platform = data.network; launch = null;
@@ -73,9 +77,10 @@
       } catch (_) { /* Cookie/storage-blocking browsers still work until the page closes. */ }
     });
   });
-  ready.catch(function () {});
+  ready.catch(function () { if (!loginFailure) loginFailure = 'unavailable'; });
   if (maintenancePage) return;
   window.KillexPlatformSession = Object.freeze({ ready:ready,
+    loginFailure:function () {return loginFailure;},
     viewHidden:function () {return viewHidden;},
     network:function () {return platform;},
     async portrait(userId) {
@@ -100,7 +105,13 @@
     return ready.then(function () {
       var headers = new Headers(options && options.headers || (input instanceof Request ? input.headers : undefined));
       headers.set('Authorization', 'Bearer ' + ticket);
-      return nativeFetch(input, Object.assign({}, options, {headers:headers, credentials:'omit'}));
+      const request = nativeFetch(input, Object.assign({}, options, {headers:headers, credentials:'omit'}));
+      if (url.pathname !== '/api/profile') return request;
+      return request.then(function (response) {
+        if (response.status === 401) loginFailure = 'expired';
+        if (response.ok) loginFailure = null;
+        return response;
+      });
     });
   };
 })();

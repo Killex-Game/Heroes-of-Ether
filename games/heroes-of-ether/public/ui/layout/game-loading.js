@@ -40,7 +40,11 @@
     }, 25000);
   }
   retry.onclick = () => {
-    if (fatal || !reloadProfile || !runtime || !loaded) { location.reload(); return; }
+    // A failed platform handshake is shared by every API call in this page.
+    // Retry the launch itself, not another profile request with the same rejection.
+    if (fatal || window.KillexPlatformSession?.loginFailure?.() || !reloadProfile || !runtime || !loaded) {
+      location.reload(); return;
+    }
     failed = false; retry.hidden = true; armWatchdog(); update(); reloadProfile();
   };
   window.addEventListener("error", e => {
@@ -67,7 +71,21 @@
       if (!value?.id || !value.wallet || !Number.isFinite(value.revision)) { fail("Не удалось получить данные героя."); return; }
       profile = true; if (!fatal) { failed = false; retry.hidden = true; } complete();
     },
-    profileFailed() { if (!profile) fail("Не удалось получить данные героя. Проверь соединение и попробуй снова."); },
+    profileFailed() {
+      if (!active || profile || fatal) return;
+      clearTimeout(watchdog);
+      const reason = window.KillexPlatformSession?.loginFailure?.();
+      if (reason === "expired") {
+        fail("Сеанс завершён. Закрой игру и открой её заново из приложения.");
+        retry.hidden = true;
+      } else if (reason === "rejected") {
+        fail("Не удалось подтвердить вход. Закрой игру и открой её заново из приложения.");
+      } else if (reason === "unavailable") {
+        fail("Не удалось связаться с площадкой. Проверь соединение и попробуй снова.");
+      } else {
+        fail("Не удалось получить данные героя. Проверь соединение и попробуй снова.");
+      }
+    },
 
   });
 })();

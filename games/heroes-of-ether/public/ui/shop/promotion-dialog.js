@@ -27,6 +27,30 @@
       unit:"дня",icon:"assets/accounts/vip.png?art=20261123-interface-art"});
     return items;
   }
+  // The standard offers fit in full. Large custom sets and extra milestones
+  // get explicit pages instead of a scrollable strip.
+  function step(label, direction, move) {
+    const button = el("button", "promotion-step", direction < 0 ? "‹" : "›");
+    button.type = "button";
+    button.setAttribute("aria-label", label);
+    button.onclick = () => move(direction);
+    return button;
+  }
+  function pageRewards(card, list) {
+    const rows = [...list.children], pages = Math.ceil(rows.length / 6);
+    if (pages <= 1) return;
+    const nav = el("div", "promotion-pages"), counter = el("span");
+    counter.setAttribute("aria-live", "polite");
+    let page = 0;
+    const move = direction => {
+      page = (page + direction + pages) % pages;
+      list.replaceChildren(...rows.slice(page * 6, (page + 1) * 6));
+      counter.textContent = (page + 1) + " / " + pages;
+    };
+    nav.append(step("Предыдущие награды", -1, move), counter, step("Следующие награды", 1, move));
+    card.append(nav);
+    move(0);
+  }
   class PromotionsUI {
     constructor(owner) {
       this.owner = owner;
@@ -113,7 +137,7 @@
       const tabKey = JSON.stringify(offers.map(item => [item.id, item.name, window.KillexVirtualProducts.promotionIcon(item)]));
       if (tabKey !== this.tabKey) {
         this.tabKey = tabKey;
-        this.tabs.replaceChildren(...offers.map(item => {
+        const tabs = offers.map(item => {
           const tab = el("button", "promotion-tab");
           const icon = el("img"); icon.src = window.KillexArtRevision.url(window.KillexVirtualProducts.promotionIcon(item)); icon.alt = ""; icon.width = icon.height = 40;
           tab.append(icon,el("span","",item.name));
@@ -121,9 +145,22 @@
           tab.dataset.productId = item.id;
           tab.onclick = () => { this.selected = item.id; this.render(); };
           return tab;
-        }));
+        });
+        this.tabs.replaceChildren(...tabs);
+        if (tabs.length > 4) {
+          const move = direction => {
+            const index = tabs.findIndex(tab => tab.dataset.productId === this.selected);
+            tabs[(index + direction + tabs.length) % tabs.length].click();
+          };
+          this.tabs.prepend(step("Предыдущая акция", -1, move));
+          this.tabs.append(step("Следующая акция", 1, move));
+        }
       }
-      for (const tab of this.tabs.children) tab.setAttribute("aria-pressed", String(tab.dataset.productId === this.selected));
+      const selectedIndex = offers.indexOf(offer);
+      this.tabs.querySelectorAll(".promotion-tab").forEach((tab, index) => {
+        tab.hidden = offers.length > 4 && Math.floor(index / 2) !== Math.floor(selectedIndex / 2);
+        tab.setAttribute("aria-pressed", String(index === selectedIndex));
+      });
       this.grid.replaceChildren();
       this.title.textContent = offer?.name || "Акции";
       if (offer) this.renderOffer(offer, profile);
@@ -167,7 +204,9 @@
       purchase.append(buy);
       if (quote.previousLabel) purchase.append(el("del", "promotion-old-price", quote.previousLabel));
       footer.append(deadline, purchase);
-      card.append(list,footer);
+      card.append(list);
+      pageRewards(card, list);
+      card.append(footer);
       this.grid.append(card);
     }
     updateCountdown() {

@@ -2035,21 +2035,26 @@
   ui.previewName.textContent = "Путник";
   // Сохраняем ник целиком в одну строку, уменьшая шрифт только при нехватке места.
   const profileNameMeasure = document.createElement("canvas").getContext("2d");
-  let nameWidth = 0, naturalFontSize = 0;
+  let nameWidth = 0, naturalFontSize = 0, nameFitFrame = 0;
   const nameObserver = new ResizeObserver(([entry]) => {
     const node = ui.previewName, available = entry.contentRect.width;
     if (!available || available === nameWidth) return;
     nameWidth = available;
-    // Read only after layout. Writing the fitted size may change height, never the target width.
+    // Measure now, but don't change the observed element's height in this delivery.
     const style = getComputedStyle(node);
     const size = parseFloat(style.fontSize);
     if (!node.style.fontSize) naturalFontSize = size;
     profileNameMeasure.font = style.font;
     const measured = profileNameMeasure.measureText(node.textContent).width;
     const fitted = measured ? Math.floor(size * available / measured * 100) / 100 : naturalFontSize;
-    node.style.fontSize = fitted < naturalFontSize ? fitted + "px" : "";
+    const nextSize = fitted < naturalFontSize ? fitted + "px" : "";
+    cancelAnimationFrame(nameFitFrame);
+    if (node.style.fontSize !== nextSize) {
+      nameFitFrame = requestAnimationFrame(() => { node.style.fontSize = nextSize; });
+    }
   });
   function refitName() {
+    cancelAnimationFrame(nameFitFrame);
     nameWidth = 0;
     ui.previewName.style.fontSize = "";
     nameObserver.unobserve(ui.previewName);
