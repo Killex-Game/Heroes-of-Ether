@@ -11,6 +11,7 @@
     defeat: { file: "world/arenas/audio/defeat-v1.wav", volume: 0.65, cooldown: 800, voices: 1 },
     merge: { file: "world/arenas/audio/merge-v1.wav", volume: 0.48, cooldown: 160, voices: 2 },
     mine: { file: "boosters/mine/audio/mine-v1.wav", volume: 0.6, cooldown: 100, voices: 2 },
+    tap: { file: "gameplay/audio/ether-tap-v1.wav", volume: 0.38, cooldown: 38, voices: 3 },
     quests: { file: "quests/audio/quests-selected-v1.wav", volume: 0.8, cooldown: 180, voices: 1 },
     shop: { file: "shop/audio/shop-selected-v1.wav", volume: 0.7, cooldown: 250, voices: 1 },
     clan: { file: "clans/audio/clan-selected-v1.wav", volume: 0.7, cooldown: 350, voices: 1 },
@@ -40,6 +41,25 @@
         this.unlock();
         if (event.target?.closest?.("#rouletteButton, #rouletteDialog")) this.prepareTrack("roulette");
       };
+      // Capture dynamic controls before their handlers remove or disable them.
+      // Give a control's own cue priority, even when it stops propagation.
+      this.onButtonClick = (event) => {
+        if (!event.isTrusted || !this.enabled || !this.volume || audioHidden(document)) return;
+        const button = event.target?.closest?.(
+          "button, input[type=button], input[type=submit], input[type=reset], [role=button], [role=tab], [role=switch]",
+        );
+        if (!button || button.closest(":disabled, [aria-disabled=true], [inert]")) return;
+        this.unlock();
+        this.pendingTap = event;
+        setTimeout(() => this.finishButtonClick(event), 0);
+      };
+      this.finishButtonClick = (event) => {
+        if (this.pendingTap !== event) return;
+        this.pendingTap = null;
+        this.play("tap");
+      };
+      document.addEventListener("click", this.onButtonClick, true);
+      document.addEventListener("click", this.finishButtonClick);
       this.onVisibility = () => {
         if (audioHidden(document)) this.stop();
       };
@@ -88,6 +108,8 @@
       this.voices.set(id, voices);
     }
     play(id, gain = 1, rate = 1) {
+      if (this.pendingTap && ["quests", "shop", "clan", "wardrobe", "title", "roulette"].includes(id))
+        this.pendingTap = null;
       const track = TRACKS[id],
         now = this.now();
       if (
@@ -163,6 +185,7 @@
       }
     }
     stop() {
+      this.pendingTap = null;
       this.generation++;
       for (const voices of this.voices.values())
         for (const voice of voices) {
@@ -178,6 +201,8 @@
     }
     destroy() {
       this.stop();
+      this.document.removeEventListener("click", this.onButtonClick, true);
+      this.document.removeEventListener("click", this.finishButtonClick);
       this.document.removeEventListener("pointerdown", this.onGesture, { capture: true });
       this.document.removeEventListener("keydown", this.onGesture, { capture: true });
       this.document.removeEventListener("visibilitychange", this.onVisibility);

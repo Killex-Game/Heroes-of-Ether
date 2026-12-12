@@ -13,6 +13,47 @@ const part = (id, mergeVersion = 0) => ({ id, mergeVersion, x: 500, y: 500, radi
 function state(parts, audioEvents = [], spawnSerial = 1) {
   return { players: [{ id: "me", spawnSerial, parts }], audioEvents };
 }
+test("Button fallback respects existing cues, visibility, volume and teardown", async () => {
+  const handlers = new Map(), heard = [];
+  const document = {
+    hidden: false,
+    addEventListener(type, fn, capture) { handlers.set(type + !!capture, fn); },
+    removeEventListener(type, fn, capture) { handlers.delete(type + !!capture); },
+  };
+  class Audio {
+    constructor(src) { this.src = src; }
+    play() { heard.push([this.src.split("/").pop(), this.volume]); return Promise.resolve(); }
+    addEventListener() {}
+    removeAttribute() {}
+    pause() {}
+    load() {}
+  }
+  let time = 0;
+  const player = new Player({ document, Audio, volume: .5, now: () => (time += 1000) });
+  const click = (cue, blocked = false) => {
+    const event = { isTrusted: true, target: { closest: () => ({ closest: () => blocked }) } };
+    handlers.get("clicktrue")(event);
+    if (cue) player.play(cue);
+    handlers.get("clickfalse")(event);
+  };
+  click();
+  for (const id of ["shop", "clan", "wardrobe", "quests"]) click(id);
+  assert.deepEqual(heard.map(([file]) => file), [
+    "ether-tap-v1.wav", "shop-selected-v1.wav", "clan-selected-v1.wav",
+    "wardrobe-selected-v1.wav", "quests-selected-v1.wav",
+  ]);
+  assert.equal(heard[0][1], .19);
+  click(null, true);
+  document.hidden = true;
+  click();
+  document.hidden = false;
+  player.setVolume(0);
+  click();
+  player.destroy();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(heard.length, 5);
+  assert.equal(handlers.has("clicktrue") || handlers.has("clickfalse"), false);
+});
 test("Own merge sounds once; loss, spawn, repeated snapshot and other players stay silent", () => {
   const heard = [],
     events = new ArenaEvents((id) => heard.push(id));
