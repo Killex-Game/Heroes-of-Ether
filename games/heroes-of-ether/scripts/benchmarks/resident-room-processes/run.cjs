@@ -14,14 +14,37 @@ if (!Object.entries(wire).some(([name, value]) => name.endsWith('PROTOCOL') && n
 const durableCasts=process.env.ROOM_BENCH_DURABLE_CASTS==='1';
 const {summary}=require('./room-fixture.cjs');
 const count=Number(process.argv[2]||3),workers=Number(process.argv[3]||3),seconds=Number(process.argv[4]||30);
+const remote = process.env.ROOM_BENCH_REMOTE;
+const ticketEntry = process.env.ROOM_BENCH_ENTRY_TICKETS === '1';
+const resumeOnAck = process.env.ROOM_BENCH_RESUME_CLOCK === undefined
+  ? ticketEntry : process.env.ROOM_BENCH_RESUME_CLOCK === '1';
+const loseOneAck = process.env.ROOM_BENCH_LOSE_REMOTE_ACK === '1';
+if (loseOneAck && (!remote || !ticketEntry || !process.env.ROOM_BENCH_DATABASE_ROOT))
+  throw Error('Lost acknowledgement check needs remote room admission and a test database');
+const remoteGame = process.env.ROOM_BENCH_GAME_ORIGIN;
+if(remoteGame && (!remote || !ticketEntry || new URL(remoteGame).protocol!=='wss:'))
+  throw Error('Remote game clients require ticket admission and verified TLS');
+const playersPerRoom = Number(process.env.ROOM_BENCH_PLAYERS_PER_ROOM || 35);
+// A full first room makes the next automatic admission choose the other owner.
+const automaticEntry = ticketEntry && playersPerRoom === 30;
+if (!Number.isInteger(playersPerRoom) || playersPerRoom < 1 || playersPerRoom > 35) throw Error('Invalid players per room');
 const peerCount=Math.max(1,Math.min(count,Number(process.env.ROOM_BENCH_PEERS)||1));
 if(process.env.ROOM_BENCH_INPUTS && process.env.ROOM_BENCH_INPUTS!=='socket')throw Error('Invalid inputs');
 if(process.env.ROOM_BENCH_SCENARIO && process.env.ROOM_BENCH_SCENARIO!=='balanced-split')throw Error('Invalid scenario');
 if(process.env.ROOM_BENCH_INPUTS==='socket'&&!durableCasts)throw Error('Socket inputs require durable casts');
-if(![1,3,10,20].includes(count)||!Number.isInteger(workers)||workers<1||workers>count||seconds<10||seconds>3600)throw Error('Invalid load');
+if (remote && (workers !== 2 || peerCount !== 2)) throw Error('Use one room process and one generator per host');
+if (ticketEntry && (playersPerRoom>30 || peerCount!==count || workers!==count))
+  throw Error('Ticketed run needs one owner and driver per room within its configured 30 seats');
+if(![1,2,3,10,20].includes(count)||!Number.isInteger(workers)||workers<1||workers>count||seconds<10||seconds>3600)throw Error('Invalid load');
 const output=path.resolve(process.argv[5]||path.join(__dirname,'../../../../../artifacts/room-processes-20261110/resident-'+count+'-'+workers));
 const children=[];let store,services,aborted=false;
-function spawn(file){const execArgv=file==='child.cjs'&&process.env.ROOM_BENCH_PROFILE_ROOMS==='1'?
+async function spawn(file, index){
+  if (remote && index === 1 && (file==='child.cjs'||!remoteGame)) {
+    const child = await require('./remote-node.cjs').connect(file === 'child.cjs' ? 'room' : 'players');
+    children.push(child);
+    return child;
+  }
+  const execArgv=file==='child.cjs'&&process.env.ROOM_BENCH_PROFILE_ROOMS==='1'?
   ['--cpu-prof','--cpu-prof-dir='+output]:[];
   const peerCpus=file==='peers.cjs'&&process.env.ROOM_BENCH_PEER_CPUS;
   if(peerCpus&&(process.platform!=='linux'||!/^\d+(?:-\d+)?(?:,\d+(?:-\d+)?)*$/.test(peerCpus)))
@@ -50,8 +73,9 @@ async function run(){
   if(fs.existsSync(filePath))throw Error('Use a new output directory');
   const world=fixture?.data||{version:13,profiles:{},clans:{}};
   const fixtureProfiles=Object.values(world.profiles);
-  const tokens=new Map(),boosters=[...BOOSTERS.values()].filter(b=>b.ready).map(b=>b.id);
-  for(let i=0;i<count*35;i++){
+  const { itemAllowed }=require('../../../public/shared/quick-slot-rules');
+  const tokens=new Map(),boosters=[...BOOSTERS.values()].filter(b=>itemAllowed(b,600)).map(b=>b.id);
+  for(let i=0;i<count*playersPerRoom;i++){
     const fresh=fixture?null:new ProfileStore(),auth=fixture?{token:fixture.tokens[i]}:fresh.open(),p=fixture?fixtureProfiles[i]:fresh.find(auth.token);
     p.level=600;p.progress=freshProgress(600);p.name='Load '+i;p.skinId='moon-dragon';
     p.personal.nameSet=true;p.personal.introPending=false;
@@ -66,8 +90,8 @@ async function run(){
     }
     if(fresh)Object.assign(world.profiles,fresh.data.profiles);
   }
-  const lobbyTokens=fixture?.tokens.slice(count*35,count*35+lobbyCount)||[];
-  for(const p of fixtureProfiles.slice(count*35,count*35+lobbyCount)){
+  const lobbyTokens=fixture?.tokens.slice(count*playersPerRoom,count*playersPerRoom+lobbyCount)||[];
+  for(const p of fixtureProfiles.slice(count*playersPerRoom,count*playersPerRoom+lobbyCount)){
     p.wallet.coins=1000000;p.inventory.candy=100;
     p.account=require('../../../src/server/accounts/account-benefits').fresh();
     p.account.vipUntil=p.account.premiumUntil=Date.now()+86400000;
@@ -110,27 +134,59 @@ async function run(){
     await checkpoint();if(!already)journalStats.checkpoints.push(performance.now()-started);};
   const sink=new RoomProgressSink(store,{maxBatchSize:Number(process.env.ROOM_BENCH_WRITER_BATCH||64)}),all=Object.values(store.data.profiles),key=randomBytes(24).toString('hex');
   const casts=durableCasts?new DurableCasts(store,sink,tokens):null;
-  services=await require('./services.cjs').startServices(store,output,lobbyTokens,casts?.queue);
-  const configs=Array.from({length:count},(_,i)=>({id:'room-'+i,epoch:randomUUID(),profiles:all.slice(i*35,i*35+35)}));
+  services=await require('./services.cjs').startServices(store,output,lobbyTokens,casts?.queue,ticketEntry?count:0);
+  const admission = services.admission;
+  const configs=Array.from({length:count},(_,i)=>({id:ticketEntry?'arena-'+(i+1):'room-'+i,epoch:randomUUID(),profiles:all.slice(i*playersPerRoom,(i+1)*playersPerRoom)}));
   for(const c of configs)sink.claim(c.id,c.epoch,c.profiles.map(p=>p.id));
   let ipcBytes=0,acks=0,errors=0;const delays=[];
+  let lostAck = null;
   const shards=[];
   for(let i=0;i<workers;i++){
-    const child=spawn('child.cjs'),subset=configs.filter((_,n)=>n%workers===i);
+    const child=await spawn('child.cjs',i),subset=configs.filter((_,n)=>n%workers===i);
+    if(admission){
+      for(const c of subset)admission.bind(child,c.id);
+      child.once('exit',()=>admission.disconnect(child));
+    }
     for(const config of subset){sink.bind(config.id,config.epoch,child);casts?.claim(child,config);}
-    child.on('message',m=>{if(m.type!=='progress'){casts?.receive(child,m);return;}
+    child.on('message',m=>{
+      if(admission && ['claimRoom','leaveRoom','roomHeartbeat'].includes(m.type))return admission.receive(child,m);
+      if(m.type!=='progress'){casts?.receive(child,m);return;}
       const at=performance.now();ipcBytes+=Buffer.byteLength(JSON.stringify(m));
-      sink.commitFrom(child,m.batch).then(ack=>{acks++;delays.push(performance.now()-at);if(child.connected)child.send({type:'ack',...ack});},error=>{if(errors++<3)console.error(error.stack);});
+      sink.commitFrom(child,m.batch).then(ack=>{
+        acks++;delays.push(performance.now()-at);
+        if (loseOneAck && i === 1) {
+          if (!lostAck) {
+            lostAck = {roomId:ack.roomId, epoch:ack.epoch, sequence:ack.sequence, confirmedAgain:false};
+            return;
+          }
+          if (ack.epoch === lostAck.epoch && ack.sequence === lostAck.sequence) lostAck.confirmedAgain = true;
+        }
+        if(child.connected)child.send({type:'ack',...ack});
+      },error=>{if(errors++<3)console.error(error.stack);});
     });
-    const ready=wait(child,'ready');child.send({type:'init',rooms:subset,key,durableCasts});
+    const ready=wait(child,'ready');child.send({type:'init',rooms:subset,key:ticketEntry?undefined:key,durableCasts,ticketEntry,
+      resumeOnAck});
     shards.push({child,subset,...await ready});
   }
-  const urls=shards.flatMap(s=>s.subset.flatMap(c=>Array.from({length:35},(_,i)=>
+  const urlsByShard=shards.map(s=>s.subset.flatMap(c=>Array.from({length:playersPerRoom},(_,i)=>
     `ws://127.0.0.1:${s.port}/?room=${c.id}&player=${i}&key=${key}`)));
   const peerProcesses=[];
   for(let i=0;i<peerCount;i++){
-    const peer=spawn('peers.cjs'),ready=wait(peer,'ready');
-    peer.send({type:'connect',urls:urls.filter((_,j)=>j%peerCount===i)});await ready;peerProcesses.push(peer);
+    const peer=await spawn('peers.cjs',i);
+    const localToRoom = remote || (process.env.ROOM_BENCH_PEER_PER_OWNER === '1' && peerCount === workers);
+    let urls=localToRoom ? urlsByShard[i] : urlsByShard.flat().filter((_,j)=>j%peerCount===i);
+    if(admission){
+      urls=[];
+      const shard=shards[i], room=shard.subset[0];
+      for(const [index,p] of room.profiles.entries()){
+        const seat=await admission.book(room.id,p.id,index,tokens.get(p.id),automaticEntry);
+        const origin=i===1 && remoteGame ? remoteGame : 'ws://127.0.0.1:'+shard.port;
+        urls.push({url:new URL(seat.path,origin).href,ticket:seat.ticket});
+        await new Promise(resolve=>setTimeout(resolve,150));
+      }
+    }
+    const ready=wait(peer,'ready');
+    peer.send({type:'connect',urls});await ready;peerProcesses.push(peer);
   }
   const start=performance.now(),cpu=process.cpuUsage();let peakRss=process.memoryUsage().rss,minFree=os.freemem();
   let windowAt=start,windowAck=0,windowCast=0;
@@ -147,7 +203,7 @@ async function run(){
   for(const s of shards)s.child.send({type:'start'});
   if(process.env.ROOM_BENCH_INPUTS==='socket')for(const peer of peerProcesses)peer.send({type:'startInputs'});
   await services.start();
-  console.log(JSON.stringify({started:true,rooms:count,players:count*35,processes:workers,seconds,output}));
+  console.log(JSON.stringify({started:true,rooms:count,players:count*playersPerRoom,processes:workers,seconds,output}));
   while(!aborted&&performance.now()-start<seconds*1000)await new Promise(r=>setTimeout(r,250));
   if(process.env.ROOM_BENCH_INPUTS==='socket')await Promise.all(peerProcesses.map(async peer=>{
     const done=wait(peer,'inputsStopped');peer.send({type:'stopInputs'});await done;
@@ -165,8 +221,12 @@ async function run(){
   const report={scope:'isolated resident simulation + direct WebSocket state + local durable progress'+
       (durableCasts?' + real inventory/WAL casts':' (casts bypass inventory)')+
       (full?' + 1280 synthetic profiles/128 clans/30 real HTTP lobby clients':'')+
-      (serviceResults.database?' + PostgreSQL verified':'')+'; no production arena admission in this run',
-    rooms:count,players:count*35,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
+      (serviceResults.database?' + PostgreSQL verified':'')+(admission?'; ordinary HTTP reservations and delegated owner redemption on isolated profiles':'; no production arena admission in this run'),
+    admission:admission?{admitted:admission.admitted,denied:admission.denied,automatic:automaticEntry}:null,
+    peerLocation:remoteGame?'primary including cross-host room connections':remote?'beside each room':'local',
+    resumeOnAck,
+    lostAcknowledgement:lostAck,
+    rooms:count,players:count*playersPerRoom,processes:workers,seconds,aborted,shards:reports,peers:peerReports,
     scenario:{inputs:process.env.ROOM_BENCH_INPUTS||'in-process tick-based',layout:process.env.ROOM_BENCH_SCENARIO||'mixed-mass',event:eventKind||null,mixedSocial:process.env.LOAD_MIXED_SOCIAL==='1',respawnDelayMs:Number(process.env.ROOM_BENCH_RESPAWN_DELAY_MS)||0,meanAlive:rooms.reduce((sum,r)=>sum+r.meanAlive,0)},
     viewMode:process.env.ROOM_BENCH_VIEWS==='camera'?'synthetic moving mass-dependent cameras':
       process.env.ROOM_BENCH_INPUTS==='socket'?'socket-reported cameras':'whole room',peerProcesses:peerCount,
@@ -176,13 +236,16 @@ async function run(){
     progressWorker,
     ...serviceResults,
     casts:casts&&{...casts.metrics,latency:summary(casts.metrics.latency),waiting:casts.queue.waiting.length,restages:casts.queue.restages},
+    placement:shards.map((shard,index)=>({host:remote&&index===1?'secondary':'primary',rooms:shard.subset.map(c=>c.id),pid:shard.pid})),
     minFreeMiB:Math.round(minFree/1048576),durableSequences:cursors.reduce((s,c)=>s+c.sequence,0),
     pending:rooms.reduce((s,r)=>s+r.outbox,0),pendingCommandReplies:casts?.commandReplies.size||0,allBoosters:[...new Set(rooms.flatMap(r=>Object.keys(r.boosters)))].sort()};
   fs.writeFileSync(path.join(output,'report.json'),JSON.stringify(report,null,2));
   console.log(JSON.stringify({done:true,aborted,pending:report.pending,errors,boosters:report.allBoosters.length,
     minHz:Math.min(...reports.flatMap(r=>(r.measuredRooms||r.rooms).map(room=>room.ticks/(r.elapsed/1000)))),
     pauses:rooms.reduce((s,r)=>s+r.pauses,0),writerP95:report.writer.delayMs.p95,minFreeMiB:report.minFreeMiB}));
-  if(aborted||report.pending||errors)process.exitCode=1;
+  if(aborted||report.pending||errors||loseOneAck && !lostAck?.confirmedAgain||admission && (admission.admitted!==report.players || admission.denied ||
+      peerReports.some(peer=>peer.connectedAtEnd!==peer.clients || peer.failures) || report.pendingCommandReplies))
+    process.exitCode=1;
 }
 run().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=>{
   for(const child of children)if(child.connected)child.kill();

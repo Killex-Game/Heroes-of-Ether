@@ -8,13 +8,16 @@ const fail = (message, code, status = 409) =>
 const expired = () => fail("Это подключение уже завершено. Нажми «Играть» ещё раз.", "RESERVATION_EXPIRED");
 
 class ArenaRooms {
-  constructor({ policy, now = Date.now, gameNow, connections, createRoom, holdRemnants = true, levelGroups = false, profileFor = () => null }) {
+  constructor({ policy, now = Date.now, gameNow, connections, createRoom, holdRemnants = true, levelGroups = false, profileFor = () => null, recoveryRecordFor = () => null }) {
     this.now = now;
     this.gameNow = gameNow;
     this.connections = connections;
+    this.delegatedSessions = new Map();
+    this.delegatedRooms = new Map();
     this.createRoom = createRoom;
     this.holdRemnants = holdRemnants;
     this.profileFor = profileFor;
+    this.recoveryRecordFor = recoveryRecordFor;
     this.directory = new ArenaDirectory({ policy, now, levelGroups });
     this.rooms = new Map();
     this.requests = new Map();
@@ -25,17 +28,20 @@ class ArenaRooms {
   }
   ensureRooms() {
     for (const entry of this.directory.rooms.values()) {
-      if (this.rooms.has(entry.id)) continue;
+      if (this.rooms.has(entry.id) || this.delegatedRooms.has(entry.id) || entry.status === "offline") continue;
       this.rooms.set(entry.id, this.createRoom(entry.id, entry.group));
       this.directory.markReady(entry.id);
     }
   }
   refresh() {
     const at = this.now();
-    // Все симуляции принадлежат этому процессу. Их готовность подтверждается
-    // после создания; отсутствие сетевого worker здесь не имитируется таймером.
-    for (const entry of this.directory.rooms.values())
-      if (entry.status === "ready") entry.heartbeatAt = at;
+    // Local rooms live with this process. Only a real owner heartbeat may
+    // extend a delegated room's lease.
+    for (const entry of this.directory.rooms.values()) {
+      if (entry.status === "ready" && !this.delegatedRooms.has(entry.id)) entry.heartbeatAt = at;
+      if (entry.status === "offline" && this.delegatedRooms.has(entry.id))
+        this.clearRecoveredOwner(entry.id, this.delegatedRooms.get(entry.id));
+    }
     this.directory.remnants.clear();
     if (this.holdRemnants) {
       // Admission and profile polls only need lingering bodies, not every
@@ -49,7 +55,7 @@ class ArenaRooms {
         }
     }
     for (const [player, id] of this.directory.playing) {
-      if (this.connections.has(id)) continue;
+      if (this.connections.has(id) || this.delegatedSessions.has(id)) continue;
       this.directory.toLobby(player);
     }
     this.directory.sweep();
@@ -69,6 +75,15 @@ class ArenaRooms {
     if (!result.ok) throw fail(result.message, result.code, 503);
   }
   group(id) { return groupForLevel(this.profileFor(id)?.level).id; }
+  connectedProfileIds() {
+    if (!this.delegatedSessions.size) return this.connections;
+    const ids = new Set(this.connections.keys());
+    for (const [id, session] of this.delegatedSessions) {
+      const room = this.directory.rooms.get(session.arenaId);
+      if (room?.workerLease === session.lease && room.status === "ready") ids.add(id);
+    }
+    return ids;
+  }
   list(id) {
     this.refresh();
     return this.directory.list(id && this.directory.levelGroups ? this.group(id) : null);
@@ -77,6 +92,9 @@ class ArenaRooms {
     if (viewerId === memberId) return null;
     const viewer = this.profileFor(viewerId), member = this.profileFor(memberId);
     if (!viewer?.clanId || viewer.clanId !== member?.clanId || this.group(viewerId) !== this.group(memberId)) return null;
+    const delegated = this.delegatedSessions.get(memberId);
+    if (delegated && this.directory.rooms.get(delegated.arenaId)?.workerLease === delegated.lease)
+      return delegated.arenaId;
     for (const [id, room] of this.rooms) {
       const entry = this.directory.rooms.get(id);
       if (entry?.status !== "ready" || (this.directory.levelGroups && entry.group !== this.group(viewerId))) continue;
@@ -148,7 +166,7 @@ class ArenaRooms {
         return previous.result;
       throw expired();
     }
-    if (this.connections.has(id) || player.state === "playing")
+    if (this.connections.has(id) || this.delegatedSessions.has(id) || player.state === "playing")
       throw fail("Ты уже играешь в другой вкладке. Сначала выйди в лобби.", "ARENA_ACTIVE");
     if (player.state === "reserved")
       throw fail("Подключение уже выполняется в другой вкладке.", "ARENA_ACTIVE");
@@ -198,8 +216,48 @@ class ArenaRooms {
       this.directory.toLobby(player);
     return { ok: true };
   }
-  claim(id, arenaId, ticket) {
+  attachOwner(arenaId) {
+    const room = this.directory.rooms.get(arenaId);
+    if (!room || this.delegatedRooms.has(arenaId) || this.directory.roomMembers.has(arenaId) ||
+        this.rooms.get(arenaId)?.arena.players.size ||
+        [...this.directory.remnants.values()].includes(arenaId)) throw Error("Arena is not available for delegation");
+    if (room.status === "ready") this.directory.markOffline(arenaId, room.workerLease);
+    const lease = this.directory.markReady(arenaId);
+    this.rooms.delete(arenaId);
+    this.delegatedRooms.set(arenaId, lease);
+    return lease;
+  }
+  fenceOwner(arenaId, lease) {
+    if (!lease || this.delegatedRooms.get(arenaId) !== lease) return false;
+    this.directory.markOffline(arenaId, lease);
+    if (this.recoveryRecordFor(arenaId)?.epoch === lease) {
+      this.clearRecoveredOwner(arenaId, lease);
+      return true;
+    }
+    // Unsettled sessions stay pinned until their progress writer has drained.
+    for (const session of this.delegatedSessions.values()) if (session.lease === lease) return true;
+    this.delegatedRooms.delete(arenaId);
+    return true;
+  }
+  clearRecoveredOwner(arenaId, lease) {
+    // The coordinator's profile journal closes an epoch after settling its final
+    // frame, outstanding casts and lives. A worker message alone cannot release it.
+    const record = this.recoveryRecordFor(arenaId);
+    if (record?.status !== "CLOSED" || record.epoch !== lease || record.roomId !== arenaId ||
+        this.delegatedRooms.get(arenaId) !== lease || this.directory.rooms.get(arenaId)?.status !== "offline") return;
+    const owned = new Set(record.profiles);
+    const pinned = [];
+    for (const [id, session] of this.delegatedSessions) {
+      if (session.arenaId !== arenaId || session.lease !== lease) continue;
+      if (!owned.has(id)) return;
+      pinned.push(id);
+    }
+    for (const id of pinned) this.delegatedSessions.delete(id);
+    this.delegatedRooms.delete(arenaId);
+  }
+  claim(id, arenaId, ticket, ownerLease = undefined) {
     this.refresh();
+    if (this.delegatedRooms.get(arenaId) !== ownerLease || this.delegatedSessions.has(id)) return false;
     const player = this.directory.players.get(id);
     if (!player || player.state !== "reserved" || player.arenaId !== arenaId ||
         typeof ticket !== "string" || player.ticket !== ticket) return false;
@@ -212,10 +270,30 @@ class ArenaRooms {
       this.directory.toLobby(player);
       return false;
     }
-    return this.directory.confirm(id, ticket, room?.workerLease, this.group(id)).ok;
+    return this.directory.confirm(id, ticket, ownerLease === undefined ? room?.workerLease : ownerLease, this.group(id)).ok;
+  }
+  // Called by the coordinator after identifying the owner over its private channel.
+  // The handle identifies this connection, including across late close callbacks.
+  claimDelegated(id, arenaId, ticket, ownerLease, handle) {
+    if (!ownerLease || !handle || !this.claim(id, arenaId, ticket, ownerLease)) return false;
+    this.delegatedSessions.set(id, {handle, lease:ownerLease, arenaId});
+    return true;
+  }
+  releaseDelegated(id, handle) {
+    const session = this.delegatedSessions.get(id);
+    if (!handle || session?.handle !== handle) return false;
+    if (this.directory.rooms.get(session.arenaId)?.status === "offline" &&
+        this.recoveryRecordFor(session.arenaId)?.epoch === session.lease) {
+      this.clearRecoveredOwner(session.arenaId, session.lease);
+      return !this.delegatedSessions.has(id);
+    }
+    this.delegatedSessions.delete(id);
+    this.directory.leaveArena(id);
+    if (this.directory.rooms.get(session.arenaId)?.status === "offline") this.fenceOwner(session.arenaId, session.lease);
+    return true;
   }
   release(id) {
-    this.directory.leaveArena(id);
+    if (!this.delegatedSessions.has(id)) this.directory.leaveArena(id);
   }
 }
 module.exports = { ArenaRooms };
